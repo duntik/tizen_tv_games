@@ -101,7 +101,7 @@ def main():
         check(tv.evaluate("Quiz.cfg.cats.slice().sort().join()") == "film,music", "two categories picked")
         tvshot(tv, "08-categories")
         press(tv, "Escape"); wait(lambda: screen(tv) == "hsetup")
-        check("2 из 11" in tv.inner_text('[data-id="cats"]'), "setup shows the category choice")
+        check(tv.inner_text('[data-id="cats"]').strip().endswith("2 из %d" % tv.evaluate("Quiz.CATS.length")), "setup shows the category choice")
         goto_id(tv, "start"); press(tv, "Enter"); check(wait(lambda: screen(tv) == "hgame"), "game starts")
         cats = tv.evaluate("Quiz._hot.st.qs.map(function(q){return q.cat})")
         check(len(cats) == 8 and set(cats) <= {"film", "music"}, "8 questions, only from the chosen categories", cats)
@@ -118,10 +118,11 @@ def main():
                 press(tv, str(h["right"] + 1))                        # team 1 answers right with a digit
             else:
                 goto_id(tv, "a%d" % ((h["right"] + 1) % 4)); press(tv, "Enter")   # team 2 answers wrong with arrows + OK
-            check(wait(lambda: hot(tv)["phase"] == "reveal"), "Q%d: reveal" % (i + 1))
+            # reveal; on a slow machine the auto-advance (3.6–7 s) may already have moved on
+            check(wait(lambda: hot(tv)["phase"] == "reveal" or hot(tv)["i"] > i), "Q%d: reveal" % (i + 1))
             if i == 0: tv.wait_for_timeout(300); tvshot(tv, "11-hotseat-right")
             if i == 1: tv.wait_for_timeout(300); tvshot(tv, "11-hotseat-wrong")
-            press(tv, "Enter")
+            if hot(tv)["phase"] == "reveal" and hot(tv)["i"] == i: press(tv, "Enter")
         check(wait(lambda: screen(tv) == "final"), "final screen after the last question")
         tv.wait_for_timeout(2500); tvshot(tv, "12-hotseat-final")
         check(tv.inner_text(".qz-pod--1 .qz-pod-name").strip() == "Красные", "the team with the right answers wins")
@@ -207,7 +208,7 @@ def main():
         press(tv, "Enter"); check(wait(lambda: screen(tv) == "home"), "daily result: «В меню»")
 
         print("\n[6] questions do not repeat until the pool is exhausted")
-        res = tv.evaluate("""(function(){ Quiz.resetSeen(); var all = {}, dup = 0, n = 0, total = Quiz.pool.choice.length;
+        res = tv.evaluate("""(function(){ Quiz.resetSeen(); var all = {}, dup = 0, n = 0, total = Quiz.poolSize('choice');
           for (var g = 0; g < Math.floor(total / 12); g++) { var qs = Quiz.pick('choice', 12, {}); for (var i = 0; i < qs.length; i++) { n++; if (all[qs[i].id]) dup++; all[qs[i].id] = 1; Quiz.markSeen(qs[i].id); } }
           var left = total - n; var next = Quiz.pick('choice', 12, {}); var fresh = 0; for (var j = 0; j < next.length; j++) { if (!all[next[j].id]) fresh++; }
           var cats = {}; var one = Quiz.pick('choice', 11, {}); for (var k = 0; k < one.length; k++) cats[one[k].category] = 1;
@@ -244,8 +245,8 @@ def main():
     check(not other, "no request to anything but local files and the hub address", other[:5])
     check(all(u.endswith("/health") or "/packs/quiz_questions.json" in u for u in hubreq), "the only hub traffic is the availability probe and the pack request (all refused)", sorted(set(hubreq)))
     r = subprocess.run([sys.executable, os.path.join(FAMILY, "kit", "build.py"), ROOT], capture_output=True, text=True)
-    wgt = os.path.join(ROOT, "dist", "PartyQuiz.wgt")
-    check(r.returncode == 0 and os.path.exists(wgt), "build.py produces dist/PartyQuiz.wgt", r.stdout + r.stderr)
+    wgt = os.path.join(ROOT, "dist", json.load(open(os.path.join(ROOT, "game.json")))["id"] + ".wgt")
+    check(r.returncode == 0 and os.path.exists(wgt), "build.py produces dist/%s" % os.path.basename(wgt), r.stdout + r.stderr)
     names = zipfile.ZipFile(wgt).namelist() if os.path.exists(wgt) else []
     need = ["config.xml", "index.html", "icon.png", "tvkit.css", "tvkit.js", "party.js", "questions.js", "core.js", "ui.js", "phones.js", "hotseat.js", "main.js", "game.css"]
     check(all(n in names for n in need), "the package contains config.xml, index.html, icon.png, the kit and the game files", [n for n in need if n not in names])

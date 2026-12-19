@@ -42,6 +42,48 @@
     return t;
   }
 
+  /* ------------------------------------------------------- festive decor
+     One layer for the whole app, first child of the stage, so it is always BEHIND the screens: snow (a few dozen
+     dots moved by CSS transform animations — no canvas, no blur) and a garland along the top edge.
+     Q.decor(kind): kind = 'menu' (home and its sub-screens: festive whenever the mode is visible),
+     'game' (festive only in the festive mode), 'question' (festive colours but no snow over a question). */
+  var decorEl = null, snowEl = null;
+  function decorLayer() {
+    if (decorEl) { return decorEl; }
+    var stage = document.querySelector('.tv-stage');
+    decorEl = el('div', 'qz-decor');
+    decorEl.setAttribute('aria-hidden', 'true');
+    var garland = el('div', 'qz-garland', null, decorEl);
+    for (var g = 0; g < 34; g++) { el('i', 'qz-g' + (g % 3) + (g % 2 ? ' is-b' : ''), null, garland); }
+    snowEl = el('div', 'qz-snow', null, decorEl);
+    var r = TV.rng('quiz-snow');
+    for (var i = 0; i < 42; i++) {
+      var f = el('i', 'qz-flake qz-flake--' + (i % 3), null, snowEl);
+      var size = 6 + Math.round(r() * 12);
+      f.style.left = Math.round(r() * 1880) + 'px';
+      f.style.width = size + 'px';
+      f.style.height = size + 'px';
+      f.style.opacity = String(Math.round((0.35 + r() * 0.55) * 100) / 100);
+      var dur = 9 + r() * 10;
+      f.style.animationDuration = dur.toFixed(1) + 's';
+      f.style.animationDelay = (-r() * dur).toFixed(1) + 's';      /* already snowing when it appears */
+    }
+    stage.insertBefore(decorEl, stage.firstChild);
+    return decorEl;
+  }
+  Q.decor = function (kind) {
+    var fest = Q.festVisible() && (kind === 'menu' || Q.mode === 'fest');
+    var snow = fest && Q.cfg.snow !== false && kind !== 'question';
+    document.body.classList.toggle('qz-fest', fest);
+    if (!fest && !decorEl) { return; }
+    decorLayer();
+    decorEl.hidden = !fest;
+    snowEl.hidden = !snow;
+  };
+  Q.decorState = function () {          /* for tests */
+    return { fest: document.body.classList.contains('qz-fest'), snow: !!(decorEl && !decorEl.hidden && !snowEl.hidden) };
+  };
+
   function bulbs(parent, n) {
     var row = el('div', 'qz-bulbs', null, parent);
     for (var i = 0; i < n; i++) { el('i', i % 2 ? 'is-b' : '', null, row); }
@@ -52,6 +94,7 @@
   /* ------------------------------------------------------------------ home */
   TV.screen('home', {
     render: function (root) {
+      var self = this;
       root.classList.add('qz-home-screen');
       el('div', 'qz-beam qz-beam--l', null, root);
       el('div', 'qz-beam qz-beam--r', null, root);
@@ -60,13 +103,25 @@
 
       var home = el('div', 'qz-home', null, ui.body);
       var intro = el('div', 'qz-home-intro', null, home);
-      el('div', 'tv-eyebrow', 'Викторина для компании', intro);
+      this.eyebrow = el('div', 'tv-eyebrow', 'Викторина для компании', intro);
       var mark = el('div', 'qz-wordmark', null, intro);
       bulbs(mark, 14);
       el('div', 'qz-wordmark-text', 'КВИЗ', mark);
       bulbs(mark, 14);
-      el('p', 'tv-lead qz-home-lead', 'Телевизор — сцена, телефоны — кнопки. Вопросы, раунды на скорость и ставки в финале.', intro);
+      this.lead = el('p', 'tv-lead qz-home-lead', 'Телевизор — сцена, телефоны — кнопки. Вопросы, раунды на скорость и ставки в финале.', intro);
       this.stats = el('div', 'tv-chips qz-home-stats', null, intro);
+
+      /* seasonal: «Новогодний квиз» (1 December – 15 January, or as set in the settings) */
+      var fest = this.fest = el('div', 'qz-fest-panel', null, intro);
+      var fhead = el('div', 'qz-fest-head', null, fest);
+      el('div', 'qz-fest-mark', '\u2744', fhead);
+      var ftext = el('div', 'qz-fest-text', null, fhead);
+      el('div', 'qz-fest-title', 'Новогодний квиз', ftext);
+      el('div', 'qz-fest-sub', 'Вопросы попроще: Дед Мороз, ёлка, зима и любимые фильмы', ftext);
+      var frow = el('div', 'qz-fest-row', null, fest);
+      this.fPhones = TV.button('С телефонами', function () { self.festGo(true); }, 'qz-fest-btn', { id: 'fest-phones' });
+      this.fHot = TV.button('С одним пультом', function () { self.festGo(false); }, 'qz-fest-btn', { id: 'fest-hot' });
+      frow.appendChild(this.fPhones); frow.appendChild(this.fHot);
 
       var menu = el('div', 'qz-home-menu tv-stagger', null, home);
       this.tPhones = tile('▶', 'Игра с телефонами', 'Каждый отвечает со своего телефона', 'phones', 'qz-tile-main tv-anim-rise');
@@ -85,6 +140,9 @@
 
     onShow: function () {
       var self = this;
+      Q.setMode('normal');
+      Q.syncCats();
+      Q.decor('menu');
       this.paint();
       Q.checkHub(function () {
         if (TV.current().name !== 'home') { return; }
@@ -108,6 +166,16 @@
       this.chipHub.textContent = hub.ok ? 'Хаб на связи' : (hub.ok === false ? 'Хаб недоступен' : 'Хаб: проверяем…');
 
       var resume = saved && saved.phase === 'game' && saved.plan && saved.idx < saved.plan.length;
+      var fest = Q.festVisible();
+      this.fest.hidden = !fest;
+      if (fest) { this.fPhones.removeAttribute('hidden'); this.fHot.removeAttribute('hidden'); }
+      else { this.fPhones.setAttribute('hidden', ''); this.fHot.setAttribute('hidden', ''); }
+      this.lead.hidden = fest;
+      this.stats.hidden = fest;
+      var now = new Date();
+      this.eyebrow.textContent = !fest ? 'Викторина для компании'
+        : (Q.inSeason(now) ? (now.getMonth() === 11 ? 'С наступающим Новым годом!' : 'С Новым годом!') : 'Новогодний режим');
+      this.fPhones.classList.toggle('is-unavail', hub.ok === false);
       if (hub.ok === false) {
         this.tPhones.classList.add('is-unavail');
         this.tPhones.sub.textContent = 'Недоступно: домашний сервер игр не отвечает. Нажми OK — проверим ещё раз.';
@@ -127,30 +195,42 @@
       else if (st.games) { el('div', 'tv-chip', ['Сыграно игр', el('b', '', String(st.games))], this.stats); }
       if (st.dailyBest) { el('div', 'tv-chip', ['Рекорд дня', el('b', '', Q.fmt(st.dailyBest))], this.stats); }
       else if (st.lastWinner && st.games) { el('div', 'tv-chip', ['Сыграно игр', el('b', '', String(st.games))], this.stats); }
-      if (!st.games && !st.dailyBest) { el('div', 'tv-chip', ['Вопросов в игре', el('b', '', String(Q.pool.choice.length + Q.pool.number.length))], this.stats); }
+      if (!st.games && !st.dailyBest) { el('div', 'tv-chip', ['Вопросов в игре', el('b', '', String(Q.poolSize()))], this.stats); }
+    },
+
+    /* phones: the room (a game left unfinished keeps the mode it was started in) */
+    openLobby: function (fest) {
+      var saved = Q.party.resumable();
+      Q.setMode((saved ? saved.fest : fest) ? 'fest' : 'normal');
+      TV.go('lobby');
+    },
+    festGo: function (phones) {
+      if (!phones) { Q.setMode('fest'); TV.go('hsetup'); return; }
+      this.phonesOrExplain(true);
+    },
+    phonesOrExplain: function (fest) {
+      var self = this;
+      if (Q.hub.ok) { this.openLobby(fest); return; }
+      TV.toast('Проверяем хаб…', 1200);
+      Q.checkHub(function (ok) {
+        if (TV.current().name !== 'home') { return; }
+        self.paint();
+        if (ok) { self.openLobby(fest); return; }
+        TV.dialog({
+          title: 'Хаб не отвечает',
+          text: 'Для игры с телефонами нужен домашний сервер игр по адресу ' + Q.hubHost() +
+                '. Проверь, что он включён и телевизор в той же сети. Пока можно играть с одним пультом.',
+          buttons: [
+            { label: 'С одним пультом', primary: true, onPick: function () { Q.setMode(fest ? 'fest' : 'normal'); TV.go('hsetup'); } },
+            { label: 'Адрес хаба', onPick: function () { TV.go('hubaddr'); } },
+            { label: 'Закрыть' }
+          ]
+        });
+      });
     },
 
     actions: {
-      phones: function () {
-        var self = this;
-        if (Q.hub.ok) { TV.go('lobby'); return; }
-        TV.toast('Проверяем хаб…', 1200);
-        Q.checkHub(function (ok) {
-          if (TV.current().name !== 'home') { return; }
-          self.paint();
-          if (ok) { TV.go('lobby'); return; }
-          TV.dialog({
-            title: 'Хаб не отвечает',
-            text: 'Для игры с телефонами нужен домашний сервер игр по адресу ' + Q.hubHost() +
-                  '. Проверь, что он включён и телевизор в той же сети. Пока можно играть с одним пультом.',
-            buttons: [
-              { label: 'С одним пультом', primary: true, onPick: function () { TV.go('hsetup'); } },
-              { label: 'Адрес хаба', onPick: function () { TV.go('hubaddr'); } },
-              { label: 'Закрыть' }
-            ]
-          });
-        });
-      },
+      phones: function () { this.phonesOrExplain(false); },
       hotseat: function () { TV.go('hsetup'); },
       daily: function () {
         var daily = TV.store.get('daily', null);
@@ -206,8 +286,12 @@
         for (var j = 0; j < HOWTO[i].lines.length; j++) { el('p', 'qz-howto-line', HOWTO[i].lines[j], c); }
       }
       var row = el('div', 'tv-row tv-row--center qz-howto-ok', null, ui.body);
+      if (Q.festVisible()) {
+        el('p', 'qz-howto-fest', '\u2744 ' + (Q.inSeason() ? 'До 15 января' : 'Сейчас') + ' есть «Новогодний квиз»: вопросы попроще про праздники и зиму.', row);
+      }
       row.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
-    }
+    },
+    onShow: function () { Q.decor('menu'); }
   });
 
   /* --------------------------------------------------------------- settings */
@@ -232,6 +316,13 @@
         Q.checkHub(function () { if (TV.current().name === 'settings') { self.paint(); } });
       }, 'hub');
       var rAddr = Q.optionRow('Адрес хаба', '', function () { TV.go('hubaddr'); }, 'addr');
+      var rFest = Q.optionRow('Новогодний режим', '', function () {
+        Q.cfg.fest = Q.cfg.fest === 'auto' ? 'on' : (Q.cfg.fest === 'on' ? 'off' : 'auto');
+        Q.saveCfg(); Q.syncCats(); Q.decor('menu'); self.paint();
+      }, 'fest');
+      var rSnow = Q.optionRow('Снег на экране', '', function () {
+        Q.cfg.snow = Q.cfg.snow === false; Q.saveCfg(); Q.decor('menu'); self.paint();
+      }, 'snow');
       var rSeen = Q.optionRow('Забыть показанные вопросы', '', function () {
         TV.dialog({
           title: 'Забыть показанные вопросы?',
@@ -239,8 +330,9 @@
           buttons: [{ label: 'Отмена', primary: true }, { label: 'Забыть', onPick: function () { Q.resetSeen(); self.paint(); TV.toast('Готово: все вопросы снова новые'); } }]
         });
       }, 'seen');
-      this.rows = { sound: rSound, pace: rPace, specials: rSpec, hub: rHub, addr: rAddr, seen: rSeen };
+      this.rows = { sound: rSound, pace: rPace, specials: rSpec, fest: rFest, snow: rSnow, hub: rHub, addr: rAddr, seen: rSeen };
       list.appendChild(rSound); list.appendChild(rPace); list.appendChild(rSpec);
+      list.appendChild(rFest); list.appendChild(rSnow);
       list.appendChild(rHub); list.appendChild(rAddr); list.appendChild(rSeen);
 
       el('div', 'tv-eyebrow', 'Вопросы', side);
@@ -250,21 +342,29 @@
       this.hubText = el('p', 'tv-text tv-dim', '', side);
       this.paint();
     },
-    onShow: function () { this.paint(); },
+    onShow: function () { Q.decor('menu'); this.paint(); },
     paint: function () {
       var r = this.rows;
       r.sound.note.textContent = TV.sound() ? 'включён' : 'выключен';
+      r.fest.note.textContent = Q.cfg.fest === 'on' ? 'всегда' : (Q.cfg.fest === 'off' ? 'выключен' : 'авто: 1 дек – 15 янв');
+      r.snow.note.textContent = Q.cfg.snow === false ? 'выключен' : 'идёт';
+      if (Q.festVisible()) { r.snow.removeAttribute('data-disabled'); r.snow.classList.remove('is-disabled'); }
+      else { r.snow.setAttribute('data-disabled', ''); r.snow.classList.add('is-disabled'); r.snow.note.textContent = 'только в новогоднем режиме'; }
       r.pace.note.textContent = Q.cfg.pace === 'auto' ? 'сам, по таймеру' : 'по кнопке OK';
       r.specials.note.textContent = Q.cfg.specials ? 'включены' : 'выключены';
       r.hub.note.textContent = Q.hub.ok ? 'на связи' : (Q.hub.ok === false ? 'не отвечает' : 'не проверен');
       r.addr.note.textContent = Q.hubHost();
-      var total = Q.pool.choice.length + Q.pool.number.length;
+      var total = Q.poolSize();
       r.seen.note.textContent = 'показано ' + Math.min(Q.seenCount(), total) + ' из ' + total;
       this.dataBig.textContent = Q.fmt(total);
       var src = Q.info.source === 'hub' ? 'Свежий набор с хаба: ' + Q.fmt(Q.info.pack) + ' ' + Q.plural(Q.info.pack, 'вопрос', 'вопроса', 'вопросов') + ' из Wikidata.'
         : (Q.info.source === 'cache' ? 'Набор с хаба из памяти телевизора: ' + Q.fmt(Q.info.pack) + ' из Wikidata.'
         : 'Набор с хаба не загружен — играем встроенными.');
-      this.dataText.textContent = 'Встроенных авторских: ' + Q.info.own + '. ' + src;
+      var festN = 0;
+      for (var i = 0; i < Q.pool.choice.length; i++) { if (Q.pool.choice[i].category === Q.FEST.id) { festN++; } }
+      for (i = 0; i < Q.pool.number.length; i++) { if (Q.pool.number[i].category === Q.FEST.id) { festN++; } }
+      this.dataText.textContent = 'Встроенных авторских: ' + (Q.festVisible() ? Q.info.own : Q.info.own - festN) + '. ' + src +
+        (Q.festVisible() ? ' Из них новогодних: ' + festN + '.' : '');
       this.hubText.textContent = 'Домашний сервер игр: телефоны подключаются к нему по Wi-Fi. Без него работают режимы «С одним пультом» и «Вопросы дня».';
     }
   });
@@ -327,6 +427,7 @@
       TV.back();
       Q.checkHub(function () { if (TV.current().name === 'settings') { TV.refresh(); } });
     },
+    onShow: function () { Q.decor('menu'); },
     onKey: function (key) {
       var d = TV.digit(key);
       if (d >= 0) { this.type(String(d)); return true; }
@@ -353,11 +454,13 @@
         self.tiles[id] = t;
       }
       add('all', '★', 'Все темы');
-      for (var i = 0; i < Q.CATS.length; i++) { add(Q.CATS[i].id, Q.CATS[i].mark, Q.CATS[i].name); }
+      for (var i = 0; i < Q.CATS.length; i++) { add(Q.CATS[i].id, Q.CATS[i].mark, Q.CATS[i].long || Q.CATS[i].name); }
+      if (this.tiles[Q.FEST.id]) { this.tiles[Q.FEST.id].classList.add('qz-cat--fest'); grid.classList.add('qz-cats--more'); }
       this.tiles.all.setAttribute('data-autofocus', '');
       this.count = el('p', 'tv-text tv-dim tv-mt-2', '', ui.body);
       this.paint();
     },
+    onShow: function () { Q.decor('game'); },
     toggle: function (id) {
       var cats = Q.cfg.cats, i;
       if (id === 'all') { cats.length = 0; }
@@ -378,6 +481,7 @@
         this.tiles[id].mark.textContent = on ? '✓' : this.tiles[id].markText;
       }
       for (i = 0; i < Q.pool.choice.length; i++) {
+        if (!Q.usable(Q.pool.choice[i])) { continue; }
         if (!cats.length || cats.indexOf(Q.pool.choice[i].category) >= 0) { n++; }
       }
       this.count.textContent = 'Вопросов по выбранным темам: ' + Q.fmt(n) + (n < 30 ? '. Маловато — игра добавит вопросы из других тем, если этих не хватит.' : '');
@@ -465,6 +569,7 @@
       }
       this.onBack = params.onBack || function () { TV.home(); };
     },
+    onShow: function () { Q.decor('game'); },
     confetti: function (root) {
       var box = el('div', 'qz-confetti', null, root);
       var colors = ['#a67cff', '#ffd15c', '#3b82f6', '#e5484d', '#1fa85c', '#f5f3ee'];

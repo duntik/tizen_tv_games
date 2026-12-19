@@ -12,7 +12,7 @@
 
   function fresh(code) {
     return { code: code, phase: 'lobby', players: {}, order: [], teamScores: [0, 0, 0, 0],
-             plan: null, idx: 0, teams: 0, secs: 20, rev: 0 };
+             plan: null, idx: 0, teams: 0, secs: 20, rev: 0, fest: Q.mode === 'fest' };
   }
   function save() { if (G) { TV.store.set('party', G); } }
   function call(name, a, b) { if (listener && listener[name]) { listener[name](a, b); } }
@@ -65,15 +65,15 @@
   /* ------------------------------------------------------- phone views */
   function lobbyView(e) {
     if (!Q.cfg.teams) {
-      return { type: 'lobby', header: Q.TITLE, text: 'Ждём остальных. Смотри на экран телевизора — скоро начнём.' };
+      return { type: 'lobby', header: Q.title(), text: 'Ждём остальных. Смотри на экран телевизора — скоро начнём.' };
     }
     var opts = [];
     for (var t = 0; t < Q.cfg.teams; t++) { opts.push({ id: 't' + t, text: Q.TEAMS[t].name, color: Q.TEAMS[t].color }); }
-    return { type: 'choice', id: 'team-' + G.rev, repeat: true, header: Q.TITLE + ' · команды',
+    return { type: 'choice', id: 'team-' + G.rev, repeat: true, header: Q.title() + ' · команды',
              title: 'Команды', text: 'Ты в команде ' + teamName(e.team) + '. Можно выбрать другую:', options: opts };
   }
   function waitView() {
-    return { type: 'message', header: Q.TITLE, title: 'Игра уже идёт', text: 'Со следующего вопроса ты в деле. Пока смотри на экран.', icon: '…' };
+    return { type: 'message', header: Q.title(), title: 'Игра уже идёт', text: 'Со следующего вопроса ты в деле. Пока смотри на экран.', icon: '…' };
   }
   function greet(e) {
     if (!room) { return; }
@@ -89,7 +89,7 @@
   function openRoom() {
     if (room) { return; }
     hubStatus = 'connected';
-    room = Party.host({ game: Q.GAME, title: Q.TITLE }, {
+    room = Party.host({ game: Q.GAME, title: Q.title() }, {
       onReady: function (i) {
         info = i;
         var saved = TV.store.get('party', null);
@@ -217,7 +217,7 @@
     render: function (root) {
       var self = this;
       root.classList.add('qz-lobby-screen');
-      var ui = TV.layout(root, { sub: 'Игра с телефонами',
+      var ui = TV.layout(root, { sub: Q.mode === 'fest' ? 'Новогодний квиз' : 'Игра с телефонами',
         hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'изменить'], ['OK на игроке', 'удалить или пересадить'], ['Назад', 'закрыть комнату']] });
       this.hubChip = el('div', 'tv-chip qz-hubchip is-ok', 'Хаб на связи', ui.right);
       var wrap = el('div', 'qz-lobby', null, ui.body);
@@ -261,6 +261,7 @@
     },
     onShow: function () {
       listener = this;
+      Q.decor('game');
       this.paintOpts();
       if (info && G) { this.paintRoom(); this.paintPlayers(); }
       this.status(hubStatus);
@@ -367,7 +368,7 @@
       var plan = buildPlan();
       if (plan.length < 3) { TV.toast('Не хватает вопросов — выбери больше тем'); return; }
       resetGame();
-      G.plan = plan; G.idx = 0; G.phase = 'game'; G.teams = Q.cfg.teams; G.secs = Q.cfg.secs;
+      G.plan = plan; G.idx = 0; G.phase = 'game'; G.teams = Q.cfg.teams; G.secs = Q.cfg.secs; G.fest = Q.mode === 'fest';
       if (G.teams) { var l = present(); for (var i = 0; i < l.length; i++) { if (l[i].team >= G.teams) { l[i].team = smallestTeam(); } } }
       save();
       TV.replace('show');
@@ -417,7 +418,7 @@
       if (!G || !G.plan) { TV.after(0, function () { TV.replace('lobby'); }); return; }
       this.begin();
     },
-    onShow: function () { listener = this; this.status(hubStatus); },
+    onShow: function () { listener = this; this.status(hubStatus); if (this.s) { Q.decor(this.s.phase === 'intro' || this.s.phase === 'scores' || this.s.phase === 'stake' ? 'game' : 'question'); } },
     onHide: function () { if (listener === this) { listener = null; } },
 
     setHints: function (list) {
@@ -465,6 +466,7 @@
       for (k = 0; k < list.length; k++) { s.active.push(list[k].id); }
       G.idx = i; G.phase = 'game'; save();
       Q.markSeen(q.id);
+      Q.decor('game');
 
       this.subEl.textContent = this.header();
       TV.clear(this.body);
@@ -528,6 +530,7 @@
       if (s.cd) { s.cd.stop(); }
       s.phase = 'read';
       s.view = null;
+      Q.decor('question');
       TV.clear(this.body);
       var panel = el('div', 'qz-q', null, this.body);
       var top = el('div', 'qz-q-top', null, panel);
@@ -981,6 +984,7 @@
       var self = this, s = this.s, rows = standings(), i;
       s.phase = 'scores';
       s.view = null;
+      Q.decor('game');
       TV.clear(this.body);
       TV.clear(this.strip);
       this.strip.hidden = true;
@@ -1124,6 +1128,11 @@
   Q.party = {
     state: function () { return G; },
     room: function () { return room; },
-    info: function () { return info; }
+    info: function () { return info; },
+    /* a game that can be continued after a TV restart: {fest: bool} or null */
+    resumable: function () {
+      var saved = TV.store.get('party', null);
+      return saved && saved.phase === 'game' && saved.plan && saved.idx < saved.plan.length ? saved : null;
+    }
   };
 })();

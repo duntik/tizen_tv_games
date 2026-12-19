@@ -22,12 +22,17 @@ var Quiz = (function () {
     { id: 'animals', name: 'Животные', mark: 'Жи' },
     { id: 'misc', name: 'Обо всём', mark: '?!' }
   ];
+  /* the seasonal category: in Q.CATS (the list players see) only while the festive mode is visible */
+  Q.FEST = { id: 'newyear', name: 'Новый год', mark: '\u2744', long: 'Новый год и Рождество' };
+  Q.BASE_CATS = Q.CATS.slice(0);
   Q.catName = function (id) {
-    for (var i = 0; i < Q.CATS.length; i++) { if (Q.CATS[i].id === id) { return Q.CATS[i].name; } }
+    if (id === Q.FEST.id) { return Q.FEST.name; }
+    for (var i = 0; i < Q.BASE_CATS.length; i++) { if (Q.BASE_CATS[i].id === id) { return Q.BASE_CATS[i].name; } }
     return 'Обо всём';
   };
   function knownCat(id) {
-    for (var i = 0; i < Q.CATS.length; i++) { if (Q.CATS[i].id === id) { return true; } }
+    if (id === Q.FEST.id) { return true; }
+    for (var i = 0; i < Q.BASE_CATS.length; i++) { if (Q.BASE_CATS[i].id === id) { return true; } }
     return false;
   }
 
@@ -54,15 +59,75 @@ var Quiz = (function () {
 
   /* ------------------------------------------------------------ settings */
   var DEFAULTS = { len: 'm', cats: [], diff: 'any', secs: 20, teams: 0, pace: 'auto', specials: true,
-                   hsPlayers: 2, hsLen: 6 };
+                   hsPlayers: 2, hsLen: 6, fest: 'auto', snow: true };
   Q.cfg = {};
   Q.loadCfg = function () {
     var saved = TV.store.get('cfg', {}) || {};
     var k;
     for (k in DEFAULTS) { if (DEFAULTS.hasOwnProperty(k)) { Q.cfg[k] = saved[k] !== undefined ? saved[k] : DEFAULTS[k]; } }
     if (Object.prototype.toString.call(Q.cfg.cats) !== '[object Array]') { Q.cfg.cats = []; }
+    if (Q.cfg.fest !== 'on' && Q.cfg.fest !== 'off') { Q.cfg.fest = 'auto'; }
+    Q.mode = 'normal';
+    Q.syncCats();
   };
-  Q.saveCfg = function () { TV.store.set('cfg', Q.cfg); };
+  /* in the festive mode cats/diff/len are a temporary preset; what is stored is always the normal profile */
+  var PROFILE = ['cats', 'diff', 'len'];
+  var normal = null;
+  Q.saveCfg = function () {
+    var out = {}, k, i;
+    for (k in Q.cfg) { if (Q.cfg.hasOwnProperty(k)) { out[k] = Q.cfg[k]; } }
+    if (Q.mode === 'fest' && normal) { for (i = 0; i < PROFILE.length; i++) { out[PROFILE[i]] = normal[PROFILE[i]]; } }
+    TV.store.set('cfg', out);
+  };
+
+  /* ------------------------------------------------------- festive mode
+     Visible (home tile + category) from 1 December to 15 January by the TV clock, or always / never
+     (settings: cfg.fest = 'auto' | 'on' | 'off'). */
+  Q.mode = 'normal';
+  Q.inSeason = function (d) {
+    d = d || new Date();
+    var m = d.getMonth(), day = d.getDate();
+    return m === 11 || (m === 0 && day <= 15);
+  };
+  Q.festVisible = function () {
+    if (Q.cfg.fest === 'on') { return true; }
+    if (Q.cfg.fest === 'off') { return false; }
+    return Q.inSeason();
+  };
+  /* Q.CATS = what the categories screen lists; drops the seasonal category from a stored choice when hidden */
+  Q.syncCats = function () {
+    var vis = Q.festVisible(), i;
+    Q.CATS = vis ? Q.BASE_CATS.concat([Q.FEST]) : Q.BASE_CATS.slice(0);
+    if (!vis && Q.mode === 'fest') { Q.setMode('normal'); }
+    if (!vis && Q.cfg.cats) {
+      i = Q.cfg.cats.indexOf(Q.FEST.id);
+      if (i >= 0) { Q.cfg.cats.splice(i, 1); Q.saveCfg(); }
+    }
+  };
+  Q.setMode = function (m) {
+    var i, k;
+    if (m === 'fest' && !Q.festVisible()) { m = 'normal'; }
+    if (m === Q.mode) { return; }
+    if (m === 'fest') {
+      normal = {};
+      for (i = 0; i < PROFILE.length; i++) { k = PROFILE[i]; normal[k] = k === 'cats' ? Q.cfg.cats.slice(0) : Q.cfg[k]; }
+      Q.cfg.cats = [Q.FEST.id];
+      Q.cfg.diff = 'easy';
+      Q.cfg.len = 'm';
+    } else if (normal) {
+      for (i = 0; i < PROFILE.length; i++) { Q.cfg[PROFILE[i]] = normal[PROFILE[i]]; }
+      normal = null;
+    }
+    Q.mode = m;
+  };
+  Q.title = function () { return Q.mode === 'fest' ? 'Новогодний квиз' : Q.TITLE; };
+  /* questions a game may use: the seasonal ones only while the festive mode is visible */
+  Q.usable = function (q) { return q.category !== Q.FEST.id || Q.festVisible(); };
+  Q.poolSize = function (type) {
+    var n = 0, list = type ? Q.pool[type] : Q.pool.choice.concat(Q.pool.number);
+    for (var i = 0; i < list.length; i++) { if (Q.usable(list[i])) { n++; } }
+    return n;
+  };
   Q.byId = function (list, id) {
     for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } }
     return list[0];
@@ -201,7 +266,8 @@ var Quiz = (function () {
     return out;
   }
 
-  /* Q.pick('choice', 12, {cats: [...], diff: 'any', rnd: fn, bundledOnly: bool, exclude: {id:1}, track: bool})
+  /* Q.pick('choice', 12, {cats: [...], diff: 'any', rnd: fn, bundledOnly: bool, exclude: {id:1}, track: bool,
+                          noFest: bool — never the seasonal category («Вопросы дня»)})
      -> up to n raw questions. Unseen ones first; when a filter is exhausted its seen marks are cleared.
      If the filter is too narrow it is widened (difficulty first, then categories) rather than repeating. */
   Q.pick = function (type, n, o) {
@@ -214,6 +280,7 @@ var Quiz = (function () {
     var exclude = o.exclude || {};
     var m = seenMap();
     var chosen = [], taken = {};
+    var fest = Q.festVisible();
 
     function candidates(useCats, useDiff) {
       var out = [], i, q;
@@ -221,6 +288,7 @@ var Quiz = (function () {
         q = all[i];
         if (taken[q.id] || exclude[q.id]) { continue; }
         if (o.bundledOnly && !q.own) { continue; }
+        if (q.category === Q.FEST.id && (o.noFest || !fest)) { continue; }
         if (useCats && cats && !inList(cats, q.category)) { continue; }
         if (useDiff && !inList(levels, q.difficulty)) { continue; }
         out.push(q);

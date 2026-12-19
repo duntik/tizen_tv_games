@@ -16,12 +16,14 @@
   TV.screen('hsetup', {
     render: function (root) {
       var self = this;
-      var ui = TV.layout(root, { sub: 'С одним пультом', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var fest = Q.mode === 'fest';
+      var ui = TV.layout(root, { sub: fest ? 'Новогодний квиз' : 'С одним пультом', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
       var wrap = el('div', 'qz-hsetup', null, ui.body);
       var left = el('div', 'qz-hsetup-left', null, wrap);
       el('div', 'tv-eyebrow', 'Без телефонов', left);
       el('h1', 'tv-h1 tv-mt-1', 'Пульт по кругу', left);
-      el('p', 'tv-lead tv-mt-2', 'Игроки или команды отвечают по очереди и передают пульт. Вопросы те же, что и в игре с телефонами.', left);
+      el('p', 'tv-lead tv-mt-2', fest ? 'Игроки или команды отвечают по очереди и передают пульт. Вопросы про Новый год, Рождество и зиму — попроще.'
+        : 'Игроки или команды отвечают по очереди и передают пульт. Вопросы те же, что и в игре с телефонами.', left);
       this.seats = el('div', 'qz-seats tv-mt-3', null, left);
 
       var list = el('div', 'qz-hsetup-list', null, wrap);
@@ -38,7 +40,7 @@
       list.appendChild(start);
       this.paint();
     },
-    onShow: function () { this.paint(); },
+    onShow: function () { Q.decor('game'); this.paint(); },
     paint: function () {
       var n = Q.cfg.hsPlayers;
       this.oPlayers.note.textContent = n === 1 ? 'один игрок' : String(n);
@@ -65,7 +67,7 @@
       var per = daily ? DAILY_N : (params.per || 6);
       var rnd = daily ? TV.rng('quiz-daily-' + TV.dayNumber()) : Math.random;
       var raw = daily
-        ? Q.pick('choice', per, { rnd: rnd, bundledOnly: true, track: false })
+        ? Q.pick('choice', per, { rnd: rnd, bundledOnly: true, track: false, noFest: true })
         : Q.pick('choice', n * per, { cats: Q.cfg.cats, diff: Q.cfg.diff });
       var st = this.st = { daily: daily, n: n, total: raw.length, i: 0, qs: [], players: [], locked: true,
                            secs: daily ? DAILY_SECS : Q.cfg.secs, timer: null, results: [] };
@@ -74,7 +76,7 @@
 
       root.classList.add('qz-show');
       Q._hot = this;
-      this.ui = TV.layout(root, { sub: daily ? 'Вопросы дня · выпуск ' + (TV.dayNumber() + 1) : 'С одним пультом', hints: [['Назад', 'меню']] });
+      this.ui = TV.layout(root, { sub: daily ? 'Вопросы дня · выпуск ' + (TV.dayNumber() + 1) : (Q.mode === 'fest' ? 'Новогодний квиз' : 'С одним пультом'), hints: [['Назад', 'меню']] });
       this.chips = [];
       for (i = 0; i < n; i++) {
         var c = el('div', 'tv-chip qz-seatchip', null, this.ui.right);
@@ -106,6 +108,7 @@
       var self = this, st = this.st, p = st.players[st.i % st.n];
       st.locked = true;
       st.phase = 'handover';
+      Q.decor('game');
       this.paintChips();
       TV.clear(this.body);
       var box = el('div', 'qz-intro tv-anim-rise', null, this.body);
@@ -122,6 +125,7 @@
     ask: function () {
       var self = this, st = this.st, q = st.qs[st.i], p = st.players[st.i % st.n], i;
       st.phase = 'ask';
+      Q.decor('question');
       st.locked = false;
       st.t0 = Date.now();
       Q.markSeen(q.id);

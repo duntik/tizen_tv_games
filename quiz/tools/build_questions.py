@@ -8,7 +8,8 @@ sys.path.insert(0, HERE)
 import questions_src as S
 
 PREFIX = {"history": "h", "geo": "g", "science": "s", "film": "f", "music": "m", "lit": "l",
-          "sport": "p", "tech": "t", "food": "e", "animals": "a", "misc": "x"}
+          "sport": "p", "tech": "t", "food": "e", "animals": "a", "misc": "x",
+          "newyear": "y"}     # seasonal: shown 1 Dec – 15 Jan, never in «Вопросы дня» (core.js)
 items, problems, texts = [], [], set()
 for cat, rows in S.CHOICE.items():
     for i, (diff, text, right, wrong, expl) in enumerate(rows):
@@ -27,8 +28,11 @@ for cat, rows in S.CHOICE.items():
               "category": cat, "difficulty": diff}
         if expl: it["explanation"] = expl
         items.append(it)
-for i, (diff, cat, text, ans, lo, hi, unit, expl) in enumerate(S.NUMBER):
-    qid = "n%02d" % (i + 1)
+NUMBERS = [("n%02d" % (i + 1), row) for i, row in enumerate(S.NUMBER)]
+NUMBERS += [("yn%02d" % (i + 1), row) for i, row in enumerate(getattr(S, "NUMBER_NEWYEAR", []))]
+for qid, (diff, cat, text, ans, lo, hi, unit, expl) in NUMBERS:
+    if (cat == "newyear") != qid.startswith("yn"): problems.append(qid + ": festive numbers go to NUMBER_NEWYEAR")
+    if diff not in (1, 2, 3): problems.append(qid + ": difficulty")
     if not (lo <= ans <= hi): problems.append(qid + ": answer outside min/max")
     if cat not in PREFIX: problems.append(qid + ": category")
     if text in texts: problems.append(qid + ": duplicate text")

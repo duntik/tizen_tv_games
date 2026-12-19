@@ -305,3 +305,69 @@
 .qz-seat i { width: 22px; height: 22px; margin-right: 14px; border-radius: 50%; }
 .qz-seatchip i { width: 18px; height: 18px; margin-right: 14px; border-radius: 50%; }
 .qz-seatchip.tv-chip--accent { background: #241a44; }
+
+/* ===================================================== festive mode (Новогодний квиз)
+   body.qz-fest is set by Q.decor(): on the home screen while the mode is visible, on every screen of a festive
+   game. The violet show stays; red, green and gold are accents. Snow lives in .qz-decor, the first child of the
+   stage, so it is always painted BEHIND the screens; it is hidden while a question is on screen. */
+:root { --xmas-red: #ff4d5e; --xmas-green: #2fbf71; --xmas-pine: #0f2a1c; }
+
+.qz-decor { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none; }
+.qz-decor[hidden], .qz-snow[hidden] { display: none; }
+.qz-snow { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.qz-flake { position: absolute; top: -30px; border-radius: 50%; background: #f4f1ff; animation: qz-snow-0 12s linear infinite; }
+.qz-flake--1 { animation-name: qz-snow-1; }
+.qz-flake--2 { animation-name: qz-snow-2; }
+@keyframes qz-snow-0 { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(36px, 560px, 0); } to { transform: translate3d(-12px, 1130px, 0); } }
+@keyframes qz-snow-1 { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-40px, 560px, 0); } to { transform: translate3d(20px, 1130px, 0); } }
+@keyframes qz-snow-2 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(70px, 1130px, 0); } }
+
+/* a garland along the top edge: a wire and blinking bulbs (opacity steps only) */
+.qz-garland { position: absolute; left: 30px; right: 30px; top: 0; height: 40px; display: flex; justify-content: space-between; align-items: flex-start; border-top: 3px solid #3a3150; }
+.qz-garland i { width: 16px; height: 22px; margin-top: 6px; border-radius: 50% 50% 46% 46%; background: var(--gold); animation: qz-bulb 1.6s steps(1) infinite; }
+.qz-garland i:nth-child(4n+2) { margin-top: 12px; }
+.qz-garland i:nth-child(4n+3) { margin-top: 16px; }
+.qz-garland i:nth-child(4n) { margin-top: 10px; }
+.qz-garland i.qz-g0 { background: var(--xmas-red); }
+.qz-garland i.qz-g1 { background: var(--xmas-green); }
+.qz-garland i.is-b { animation-delay: .8s; }
+
+.qz-fest .tv-title::before { background: linear-gradient(180deg, var(--xmas-red) 0 50%, var(--xmas-green) 50% 100%); }
+.qz-fest .qz-bulbs i:nth-child(3n+1) { background: var(--xmas-red); }
+.qz-fest .qz-bulbs i:nth-child(3n+2) { background: var(--xmas-green); }
+.qz-fest .qz-home-screen .tv-eyebrow { color: var(--gold); }
+.qz-fest .qz-wordmark { border-color: var(--gold); }
+.qz-fest .qz-intro--special { border-color: var(--xmas-red); }
+.qz-fest .qz-stake-card { border-color: #2a4a36; }
+.qz-fest .qz-pod--1 .qz-pod-block { background: linear-gradient(180deg, #5a1a22, #211c31); }
+.qz-fest .qz-pod--2 .qz-pod-block { background: linear-gradient(180deg, #123b26, #211c31); }
+.qz-fest .qz-pod--3 .qz-pod-block { background: linear-gradient(180deg, #2b2147, #211c31); }
+
+/* home: the festive panel takes the place of the lead text */
+.qz-fest-panel { margin-top: 36px; padding: 26px 32px 30px; border-radius: 36px; border: 4px solid var(--gold);
+  background: linear-gradient(135deg, #13291d 0%, #1a1230 62%, #2a0f19 100%); }
+.qz-fest-panel[hidden] { display: none; }
+.qz-fest-head { display: flex; align-items: center; }
+.qz-fest-mark { flex: none; width: 84px; height: 84px; margin-right: 26px; border-radius: 22px; background: var(--xmas-red); color: #fff;
+  font-size: 52px; line-height: 84px; text-align: center; font-weight: 700; }
+.qz-fest-text { min-width: 0; }
+.qz-fest-title { font-size: 52px; font-weight: 900; line-height: 1.05; color: #fff; }
+.qz-fest-sub { margin-top: 6px; font-size: 28px; line-height: 1.25; color: #d9e8dc; }
+.qz-fest-row { display: flex; margin-top: 24px; }
+.qz-fest-row .tv-btn { flex: 1 1 0; min-width: 0; height: 88px; padding: 0 20px; font-size: 34px; border-color: #3d5c47; background: rgba(8, 6, 15, .55); --focus-scale: 1.03; }
+.qz-fest-row .tv-btn + .tv-btn { margin-left: 22px; }
+.qz-fest-row .tv-btn.is-focus { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.qz-fest-row .tv-btn.is-unavail { color: var(--text-faint); }
+.qz-fest-row .tv-btn.is-unavail.is-focus { color: var(--gold-ink); }
+
+/* categories: the seasonal tile */
+.qz-cat--fest { border-color: #3d5c47; background: linear-gradient(135deg, #13291d, #15121f 80%); }
+.qz-cat--fest .tv-tile-mark { background: var(--xmas-red); color: #fff; }
+.qz-cat--fest.is-on { border-color: var(--gold); background: linear-gradient(135deg, #1d3d2a, #241a44 80%); }
+.qz-cat--fest.is-on .tv-tile-mark { background: var(--gold); color: var(--gold-ink); }
+.qz-howto-fest { flex: 0 1 auto; min-width: 0; margin: 0 44px 0 0; font-size: 30px; line-height: 1.3; color: var(--gold); }
+/* 13 tiles in the season: lower tiles, the festive one across the whole last row */
+.qz-cats--more .tv-tile { min-height: 124px; padding: 16px 30px; }
+.qz-cats--more .qz-cat--fest { grid-column: 1 / -1; }
+/* settings: eight rows fit without scrolling */
+.qz-settings-list .tv-btn { height: 84px; margin-bottom: 14px; }

@@ -47,7 +47,8 @@ VERSION = 1
 # fewer than this in total = broken queries, keep the previous copy (the env var is a test hook)
 MIN_ITEMS = int(os.environ.get("QUIZ_PACK_MIN_ITEMS", "150"))
 
-CATEGORIES = ("history", "geo", "science", "film", "music", "lit", "sport", "tech", "food", "animals", "misc")
+CATEGORIES = ("history", "geo", "science", "film", "music", "lit", "sport", "tech", "food", "animals", "misc",
+              "newyear")   # newyear: only the bundled seasonal set uses it; no template generates it
 
 _RU = """
   ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru")

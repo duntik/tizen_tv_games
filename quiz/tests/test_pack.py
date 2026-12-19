@@ -128,7 +128,7 @@ check(keys_c <= keys_b | {"explanation"} and keys_b <= keys_c | {"explanation"},
 n_choice = sum(1 for it in bundled["items"] if it["type"] == "choice")
 check(n_choice >= 200, "bundled: at least 200 choice questions (%d)" % n_choice)
 cats = set(it["category"] for it in bundled["items"])
-check(cats == set(pack.CATEGORIES), "bundled: all 11 categories present")
+check(cats == set(pack.CATEGORIES), "bundled: all %d categories present (11 + the seasonal «newyear»)" % len(pack.CATEGORIES))
 check(set(it["difficulty"] for it in bundled["items"]) == {1, 2, 3}, "bundled: three difficulty levels")
 srv.shutdown()
 sys.exit(summary())

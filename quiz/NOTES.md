@@ -6,7 +6,7 @@ Nothing here has been run on a real TV; everything below was verified in desktop
 ## Files
 
 ```
-game.json                  PartyQuiz / Квиз / 0.1.0
+game.json                  PartyQuizT / Квиз / 0.2.0
 src/index.html             entry
 src/core.js                settings, question pool, picking without repeats, scoring, round plan
 src/ui.js                  home, how to play, settings, hub address, categories, final (podium / result)
@@ -18,9 +18,9 @@ src/party.js               copy of party/party.js (hub library, embeds qrcode-ge
 src/tvkit.css, tvkit.js    copies made by kit/build.py --dev
 tools/questions_src.py     the hand-written questions (edit here), tools/build_questions.py checks + writes questions.js
 packs/quiz_questions.py    hub content pack: questions from Wikidata by templates
-tests/                     test_remote.py, test_party.py, test_many.py, test_pack.py, fake_wikidata.py, common.py
+tests/                     test_remote.py, test_party.py, test_many.py, test_pack.py, test_newyear.py, fake_wikidata.py, common.py
 shots/                     screenshots of every screen and state (TV: NN-*.png, phones: pNN-*.png)
-dist/PartyQuiz.wgt         build
+dist/PartyQuizT.wgt        build
 ```
 
 ## Data
@@ -33,12 +33,14 @@ One JSON shape for both sources, **version 1**:
   {"id", "type": "number", "text", "answer", "min", "max", "unit", "category", "difficulty", "explanation"?}
 ]}
 ```
-Categories: `history geo science film music lit sport tech food animals misc`. The game re-checks every item it
+Categories: `history geo science film music lit sport tech food animals misc` + the seasonal `newyear` (see
+«Новогодний квиз» below; the pack's `validate()` accepts it, no Wikidata template produces it). The game re-checks every item it
 loads (`sane()` in core.js) and silently drops malformed ones, so a broken pack cannot break a round.
 
-1. **Bundled set** — 278 original questions written for this game (244 choice + 34 number), 21–23 choice
-   questions in each of the 11 categories; difficulty 1/2/3 = 99/121/24. Not copied from any quiz database.
-   No licence attached: it is the project's own text.
+1. **Bundled set** — 404 original questions written for this game: 278 general (244 choice + 34 number, 21–23
+   choice questions in each of the 11 categories; difficulty 1/2/3 = 99/121/24) and 126 seasonal (110 choice
+   `y01…y110` + 16 number `yn01…yn16`, category `newyear`, difficulty 1/2/3 = 55/46/9). Not copied from any quiz
+   database. No licence attached: it is the project's own text.
 2. **Pack `quiz_questions`** (`packs/quiz_questions.py`, TTL 14 days) — 7 SPARQL queries → 8 templates:
    capital of a state, author of a literary work, director of a film, year of a film (number question),
    chemical symbol, composer of an opera, painter of a painting, country of a UNESCO World Heritage site.
@@ -90,6 +92,56 @@ widened (difficulty first, then categories) instead of repeating inside a game.
 Deliberately avoided: capitals that were renamed recently, "the first/only/largest" claims that are disputed or
 change (tallest building, best-selling album, origin of tango/croissant), anything political.
 
+## «Новогодний квиз» (0.2.0, seasonal)
+
+- **When**: visible from 1 December to 15 January by the TV clock (`Q.inSeason`), or always / never:
+  Settings → «Новогодний режим: авто: 1 дек – 15 янв / всегда / выключен» (`cfg.fest = auto|on|off`).
+- **Home**: while visible, a festive panel «Новогодний квиз» replaces the lead text under the wordmark, with two
+  buttons: «С телефонами» (the normal phone lobby) and «С одним пультом» (hot-seat). The eyebrow congratulates
+  («С наступающим Новым годом!» in December, «С Новым годом!» in January). Focus still starts on «С одним пультом»
+  (moves to «Игра с телефонами» when the hub answers), as before.
+- **Preset**: entering through the panel switches `Q.mode` to `fest`: topics = «Новый год» only, difficulty
+  «полегче» (levels 1+2), game length 12. This is a temporary profile: `Q.saveCfg()` always stores the normal
+  topics/difficulty/length, and the home screen switches back to the normal mode. Changing topics in the festive
+  lobby works as usual for that session. A phone game remembers `G.fest`, so «Продолжить игру…» after a TV restart
+  comes back festive. The header reads «Квиз | Новогодний квиз»; phones get «Новогодний квиз» as the header (lobby
+  views and the room title).
+- **Category**: while visible, «Новый год и Рождество» is the 12th tile in the categories list (full-width last
+  row) and «Все темы» includes it. When hidden it is not listed, not usable by `Q.pick` (even «все темы»), and a
+  stored choice of it is dropped. **«Вопросы дня» never use it** (`noFest`), so the daily ten are exactly the same
+  as before 0.2.0 (checked in test_newyear).
+- **Look** (`Q.decor(kind)`, body class `qz-fest`): one layer `.qz-decor` is the first child of `.tv-stage`, so it
+  paints behind every screen: a garland of red/green/gold bulbs along the top edge (opacity steps, like the
+  marquee bulbs) and 42 snowflakes (plain dots, CSS `transform` keyframes, random duration/delay, no canvas, no
+  blur, `pointer-events: none`). Snow is shown on menus, lobby, setup, intros, scoreboards and the final podium,
+  and **hidden whenever a question or its answers are on screen** (read/answer/reveal, hot-seat ask/reveal); the
+  garland and colours stay. «Снег на экране: идёт / выключен» in Settings. Accents: red/green brand block, gold
+  wordmark frame, red/green/gold marquee bulbs, red/green podium blocks; the violet show identity is unchanged.
+  Out of the festive mode (or with «выключен») the layer is `display: none`, so its animations cost nothing.
+- Settings got two rows (8 in total), so the rows are a little lower (84 px) to fit without scrolling.
+
+### Festive questions I was least sure of (all believed correct)
+
+- y11 Дед Мороз's birthday 18 November — the Великий Устюг tradition (not a historical date).
+- y38 Mama reaches Простоквашино **on skis** in «Зима в Простоквашино» (from memory of the film).
+- y25 Ипполит gets into the shower «в пальто и шапке» (the wrong options are absurd, so no ambiguity).
+- y15 «В лесу родилась ёлочка» — Раиса Кудашева, printed 1903 (music by Леонид Бекман).
+- y39 «Падал прошлогодний снег»: the man goes to the forest for a New Year tree.
+- y41 «Снеговик-почтовик» (1955) is the one who carries the letter to Дед Мороз.
+- y84 Kiribati (Line Islands, UTC+14) meets the New Year first; NZ is the first *large* country.
+- y04 Оливье: Lucien Olivier is described only as the chef of the Moscow «Эрмитаж» (his origin is told differently).
+- yn02 «Ирония судьбы» first shown on TV on 1 January **1976** (the film itself is dated 1975 — the question asks
+  about the TV premiere on purpose).
+- yn08 first Winter Olympics 1924 in Chamonix (officially designated as such afterwards).
+- yn09 −89.2 °C at Vostok station (21 July 1983) asked as «89 градусов мороза».
+- yn07 Russia has 11 time zones; Kamchatka and Chukotka (both UTC+12) meet the New Year first.
+- yn06 108 bell strikes in Japanese temples (joya no kane) — a tradition, counts can vary by temple.
+- «Полюс холода» (Оймякон): phrased «называют полюсом холода» because Верхоянск disputes the title.
+- Snow "crunch" and "why snow is white" explanations are simplified for children.
+- Deliberately not asked: the length of the New Year address (varies every year, and political), «who invented the
+  Christmas tree», «Jingle Bells was written for Thanksgiving» (disputed), the first Russian region to meet the New
+  Year (Kamchatka and Chukotka share UTC+12).
+
 ## Design decisions worth knowing
 
 - **Team score = average of the members' points for each question** (a member who does not answer counts as 0),
@@ -118,14 +170,26 @@ change (tallest building, best-selling album, origin of tango/croissant), anythi
 - `tests/test_remote.py` — 200 checks, no hub: every screen, focus-graph walk on every screen with focusables,
   hub-unavailable state, hub address editor, hot-seat for two teams (8 questions), solo win/record/reload, solo
   loss with a real time-out, Back/abandon flows, daily determinism across two browser contexts, daily record,
-  no-repeat picking over the whole pool, long texts, only-hub network traffic, `.wgt` contents, ES5 check.
+  no-repeat picking over the whole (usable) pool, long texts, only-hub network traffic, `.wgt` contents, ES5 check.
 - `tests/test_party.py` — 286 checks, local hub on 127.0.0.1:8805, TV + 4 emulated iPhones: QR decodes (jsQR) to
   the join URL, join, kick with the remote, a full 8-question game through all four round types, phone reload
   mid-question, late joiner, time-out, scoring, podium, «Ещё игра», teams (phone picker + host move), TV reload
   and resume, pause menu, leaving, closing the room, hub killed and restarted with a room open, pack loaded from
   the hub.
 - `tests/test_many.py` — 36 checks, 14 simulated phones with long names, 4 teams, scoreboard movement, final.
-- `tests/test_pack.py` — 45 checks (see above).
+- `tests/test_pack.py` — 45 checks (see above; the bundled set incl. `newyear` passes the pack's validator).
+- `tests/test_newyear.py` — 241 checks, the TV clock faked per browser context (19 Dec, 3 Jan, 1 Jul): tile and
+  category visible in season, hidden in July with «авто», shown with «всегда», hidden with «выключен»; festive
+  questions never picked when hidden; «Вопросы дня» identical with and without the mode; festive hot-seat preset
+  (topics, «полегче», 12, stored profile untouched) and a full 8-question hot-seat game with festive easy/medium
+  questions only; the category in the normal list; snow off/on (persisted over a reload); snow hidden on every
+  question screen and shown on intros, scoreboards and the podium; snow layer behind the screens, no text, no
+  blur, no canvas; a phone game through the hub (3 iPhones) with all four round types including a festive
+  «Ближе всех», phone header «Новогодний квиз», «Ещё игра» keeps the mode, closing the room restores the normal
+  settings; no console errors. Screenshots 70–79, p70–p73.
+- Test fixes in 0.2.0: test_remote looked for `dist/PartyQuiz.wgt` (the id is `PartyQuizT`; now read from
+  game.json), «2 из 11» is now «2 из N», the no-repeat check counts usable questions, and the hot-seat loop
+  tolerates the reveal auto-advancing on a slow machine (it failed once in the unchanged 0.1.0 under load).
 - Layout assertions on every screenshot: nothing outside the stage, no text under 28px, content not running into
   the key hints. All screenshots in `shots/` were looked at.
 
@@ -145,6 +209,12 @@ change (tallest building, best-selling album, origin of tango/croissant), anythi
 9. `tests/` needs `npm install` in `tests/` once (jsqr + pngjs, MIT/MIT, dev-only, not shipped) for the QR check.
 10. When the hub is absent Chromium logs the refused probe (`/health`, `/packs/quiz_questions.json`) as console
     errors; these two requests are the only network traffic and are unavoidable with `Party.available`/`Party.pack`.
+11. Festive mode: the snow (42 transform-animated dots + 34 blinking bulbs) is cheap on desktop Chromium, but its
+    cost on the TV is unmeasured; if it stutters, «Снег на экране: выключен» removes the flakes (the garland keeps
+    blinking), «Новогодний режим: выключен» removes all of it.
+12. The season is taken from the TV clock; a TV with a wrong date shows or hides the tile accordingly («всегда»
+    / «выключен» override it).
+13. Hot-seat in the festive mode uses the shared «Вопросов каждому» setting (default 6 × 2 players = 12).
 
 ## Licences
 
