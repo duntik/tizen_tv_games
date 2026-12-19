@@ -5,7 +5,7 @@
     python3 build.py --dev <game-dir>    -> copy tvkit.css / tvkit.js into <game-dir>/src/
                                             so src/index.html opens straight from disk
 
-<game-dir>/game.json : {"id": "HigherLower", "name": "Больше-меньше", "version": "0.1.0"}
+<game-dir>/game.json : {"id": "HigherLowr", "name": "Больше-меньше", "version": "0.1.0"}
 <game-dir>/src/      : index.html, icon.png (512x512), everything else the game needs
 
 The .wgt is a plain zip with config.xml at the root. It is NOT signed: the installer
@@ -52,8 +52,8 @@ def load_game(game_dir):
     for key in ("id", "name", "version"):
         if not isinstance(meta.get(key), str) or not meta[key].strip():
             fail('в game.json нет строки "%s"' % key)
-    if not re.match(r"^[A-Za-z][A-Za-z0-9]{0,49}$", meta["id"]):
-        fail('game.json: "id" = %r — только латинские буквы и цифры, с буквы (например HigherLower)' % meta["id"])
+    if not re.match(r"^[A-Za-z0-9]{10}$", meta["id"]):
+        fail('game.json: "id" = %r — Tizen требует ровно 10 латинских букв или цифр (например HigherLowr)' % meta["id"])
     if not re.match(r"^\d{1,3}\.\d{1,3}(\.\d{1,5})?$", meta["version"]):
         fail('game.json: "version" = %r — нужен вид X.Y.Z (например 0.1.0)' % meta["version"])
     src = game_dir / "src"
