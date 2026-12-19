@@ -8,7 +8,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from common import GAME, KIT, SHOTS, check, cur, explore, focus_text, look, passed, screen, url
+from common import GAME, KIT, OFF_SEASON, SHOTS, check, clock_script, cur, explore, focus_text, look, passed, screen, url
 
 DEAD_HUB = "http://127.0.0.1:8899"          # nothing listens here: "hub absent"
 errors = []
@@ -106,6 +106,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+        ctx.add_init_script(clock_script(OFF_SEASON))     # out of the New Year season: the classic layout
         page = ctx.new_page()
         ok_noise = ("Scripts may close only the windows", "ERR_CONNECTION_REFUSED")
         page.on("console", lambda m: errors.append("console.%s: %s" % (m.type, m.text))
@@ -442,9 +443,9 @@ def main():
         page.keyboard.press("Escape")
         page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
         check(screen(page) == "settings", "settings")
-        for _ in range(3):
+        for _ in range(5):
             page.keyboard.press("ArrowDown")
-        check("Сбросить" in focus_text(page), "Down x3 -> «Сбросить рекорды»")
+        check("Сбросить" in focus_text(page), "Down x5 -> «Сбросить рекорды»")
         page.keyboard.press("Enter")
         look(page, "25-settings-reset-dialog")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")

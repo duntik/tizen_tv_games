@@ -6,6 +6,7 @@ emulated phones (iPhone 13, touch). Also: content pack from the hub and from the
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,7 +15,7 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
-from common import GAME, KIT, PARTY, SHOTS, check, explore, focus_text, look, passed, screen, url
+from common import GAME, KIT, OFF_SEASON, PARTY, SHOTS, check, clock_script, explore, focus_text, look, passed, screen, url
 
 PORT = 8802
 HUB = "http://127.0.0.1:%d" % PORT
@@ -137,6 +138,7 @@ def main():
             browser = pw.chromium.launch()
             iphone = pw.devices["iPhone 13"]
             tv_ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+            tv_ctx.add_init_script(clock_script(OFF_SEASON))   # out of the New Year season: the classic hall list
             tv = tv_ctx.new_page()
             watch(tv, "tv", noise=("ERR_CONNECTION_REFUSED", "ERR_EMPTY_RESPONSE", "ERR_CONNECTION_RESET", "ERR_INCOMPLETE_CHUNKED", "Scripts may close"))
             names = ["Аня", "Борис", "Виктория"]
@@ -250,7 +252,7 @@ def main():
             check(got == exp, "scores: perfect 4+2, swapped pair 2, untouched %d" % exp["Борис"], got)
             tv.wait_for_timeout(700 + 1600 + 4 * 420 + 900)
             order_on_tv = tv.evaluate("""() => Array.prototype.slice.call(document.querySelectorAll('.pt-card')).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(c => c.querySelector('.pt-card-year').textContent)""")
-            check(order_on_tv == sorted(order_on_tv, key=lambda s: int(s.split()[0]) * (-1 if "до" in s else 1)) and len(order_on_tv) == 4, "TV animated the cards into chronological order with years: %s" % order_on_tv)
+            check(order_on_tv == sorted(order_on_tv, key=lambda s: int(re.match(r"\d+", s).group(0)) * (-1 if "до" in s else 1)) and len(order_on_tv) == 4, "TV animated the cards into chronological order with years: %s" % order_on_tv)
             check(tv.locator(".pt-card.is-open").count() == 4 and tv.locator(".pt-line").count() == 3, "years are open, the scoreboard has 3 lines")
             check(tv.locator(".pt-line").first.inner_text().split("\n")[1] == "Аня" and "★ +6" in tv.locator(".pt-line").first.inner_text(), "leader first, with the bonus marked")
             look(tv, "35-party-reveal")
@@ -318,9 +320,9 @@ def main():
             check(screen(tv) == "home" and "Продолжить игру · раунд 4 из 6" in tv.inner_text('[data-id="party"]'), "after a restart the home tile offers to continue the party")
             look(tv, "38-home-resume")
             tv.keyboard.press("ArrowDown"); tv.keyboard.press("Enter")
-            check(wait(lambda: screen(tv) == "party" and pstate(tv) and pstate(tv)["phase"] == "ask"), "the room is resumed straight into the round")
+            check(wait(lambda: screen(tv) == "party" and pstate(tv) and pstate(tv)["phase"] == "ask" and pstate(tv)["cur"]["vid"] != before["cur"]["vid"]), "the room is resumed straight into the round")
             ps = pstate(tv)
-            check(ps["code"] == code and ps["round"] == 4 and ps["cur"]["correct"] == before["cur"]["correct"] and ps["cur"]["vid"] != before["cur"]["vid"], "same room code, same events, the round is dealt again")
+            check(ps["code"] == code and ps["round"] == 4 and ps["cur"]["correct"] == before["cur"]["correct"] and ps["cur"]["vid"] != before["cur"]["vid"], "same room code, same events, the round is dealt again", (ps["code"], code, ps["round"], ps["cur"]["correct"], before["cur"]["correct"], ps["cur"]["vid"], before["cur"]["vid"]))
             check({k: v["score"] for k, v in ps["scores"].items()} == {k: v["score"] for k, v in before["scores"].items()}, "scores survived the TV restart")
             check(ps["answers"] == {}, "answers of the interrupted deal are discarded")
             p1 = ctxs[1].new_page(); watch(p1, "phone:Борис2", noise=("Failed to load resource", "ERR_"))

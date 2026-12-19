@@ -144,3 +144,22 @@ def look(page, name, label=None):
     clip = page.evaluate(JS_CLIP)
     check(clip == [], "%s: nothing outside the safe area / overflowing" % label, clip)
     check(page.evaluate("() => { const h = (TV.current().root).querySelector('.tv-hints'); return !!h && h.children.length > 0; }"), "%s: key-hints footer is shown" % label)
+
+
+# The festive mode («Новогодний зал») shows itself from 1 December to 15 January by the TV clock.
+# Tests pin the page clock: the classic suites run out of season, test_newyear.py moves it around.
+OFF_SEASON = "2026-06-15T12:00:00"
+IN_SEASON = "2026-12-20T12:00:00"
+
+
+def clock_script(iso):
+    """Init script: the page's Date runs from `iso` (local time) onwards, at normal speed."""
+    return """(() => {
+  const Real = Date, shift = new Real(%r).getTime() - Real.now();
+  function D(...a) {
+    if (!new.target) return new Real(Real.now() + shift).toString();
+    return a.length ? new Real(...a) : new Real(Real.now() + shift);
+  }
+  D.now = () => Real.now() + shift; D.UTC = Real.UTC; D.parse = Real.parse; D.prototype = Real.prototype;
+  window.Date = D;
+})();""" % iso

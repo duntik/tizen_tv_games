@@ -1,15 +1,15 @@
 # Хронология (timeline) — notes
 
-Slug `timeline`, id `Timeline`, version 0.1.0. Built on `kit/` (TV kit) and `party/` (party hub); neither was modified.
+Slug `timeline`, id `TimelineTV`, version 0.2.0 (0.2.0 adds the seasonal New Year mode, see below). Built on `kit/` (TV kit) and `party/` (party hub); neither was modified.
 
 ```
 game.json
-src/index.html  boot.js  data.js  game.js  party-mode.js  game.css  icon.svg  icon.png
+src/index.html  boot.js  data.js  newyear-data.js  game.js  party-mode.js  game.css  icon.svg  icon.png
 src/party.js tvkit.js tvkit.css      copies (party.js from party/, kit files via build.py --dev)
 packs/timeline_events.py             content pack for the hub
-tests/test_solo.py  test_party.py  test_pack.py  common.py  (decode-qr.js, package.json: dev-only QR decoder)
+tests/test_solo.py  test_party.py  test_newyear.py  test_pack.py  common.py  (decode-qr.js, package.json: dev-only QR decoder)
 shots/                                screenshots written by the tests
-dist/Timeline.wgt
+dist/TimelineTV.wgt
 ```
 
 ## What is in the game
@@ -84,6 +84,43 @@ To deploy: copy `packs/timeline_events.py` into the hub's `packs/` folder; no re
 - `tests/node_modules` (jsqr — Apache-2.0, pngjs — MIT): development-only, used to decode the QR screenshot; not part of the `.wgt` and can be deleted (re-create with `cd tests && npm install`).
 - No images, fonts or other third-party assets. The icon is my own SVG.
 
+## Новогодний режим (0.2.0, seasonal)
+
+**Visibility.** Setting «Новогодний режим»: *Авто* (default — shown from 1 December to 15 January inclusive by the TV clock, `new Date()` local time), *Всегда*, *Выключен* (`TV.store` key `festive` = `auto|on|off`). Setting «Снег на праздничных экранах» (`snow`, default on). Both are rows 2–3 of Settings.
+
+**What appears while it is visible.**
+- Home: the decorative rail under the lead is replaced by a garland and two tiles — «Новогодняя хронология» (classic game, 3 lives, in «Новогодний зал»; autofocused in season) and «Новогодние игры». Eyebrow and lead text change.
+- Halls: a 9th, tall hall «Новогодний зал» in the first column (5-column grid); its record is `rec.newyear`.
+- «Новогодние игры» (screen `nydecks`): a 5×2 grid of 10 fixed, hand-curated decks — 1 starting card + 10 cards each, in a fixed order (fully deterministic, same on every TV), scored out of 10 like the daily game, no lives. Per deck `nyDecks[i] = {best, plays}`; a tile shows ✓ (played) or ★ (10/10) and the best score; header chip «Пройдено N из 10». Result: score, marks, best in this game, games played, «Игра N+1» / «Ещё раз» / «Все игры».
+- Party mode: the hall button cycles through «Новогодний зал» too (only while visible; a saved `partyPrefs.cat = newyear` falls back to «Всё вместе» out of season).
+- The festive hall is **never** part of «Всё вместе», the daily game, or the hub pack (the hub cannot add to it).
+
+**Decks:** 1 Наше новогоднее кино · 2 Мультфильмы · 3 Зарубежное Рождество · 4 Песни и музыка · 5 Сказки и книги · 6 Стихи и картины · 7 Традиции и календарь · 8 Дед Мороз и Санта-Клаус · 9 Зимний спорт и полюса · 10 Всего понемногу. Each has 11 distinct years (checked by the test).
+
+**Look.** Stage class `tl-ny` (festive game/result/decks screens): gold accent instead of teal, warm paper, green rail, static red glow bottom-left, red kicker on the cream hand card. `tl-snowing`: a layer of 34 flakes (28 dots + 6 SVG snowflakes) inserted as the **first child of the stage**, so every screen paints over it; `pointer-events: none`; each flake has one linear `transform` keyframe animation (12–32 s); no canvas, no blur/filters; `display: none` when off, so the animations stop. In the festive look the cards, slot and hand card are fully opaque (dimmed cards fade their *content*, not the card) and the years outside cards (map labels, prompt) sit on a dark pill, so no flake ever shows through a card or a year. The edge «шторки» of the line are hidden in this look (they would cut rectangles out of the snow/glow), and cards farther than the two neighbours are hidden instead. Home/halls/settings in season get snow only (teal stays). Garlands are inline SVG; a third of the bulbs blink with an `opacity` animation.
+
+### Festive data — `src/newyear-data.js` (`TIMELINE_NEWYEAR`)
+
+141 hand-written events (same item shape as the main set plus `k` = theme, shown as the kicker on the hand card): Наше кино 9, Мультфильмы 24, Зарубежное кино 6, Песни и музыка 24, Сказки и книги 14, Стихи и картины 11, Традиции 26, Зимний спорт 15, Холод и полюса 12. 137 distinct years; four years are shared on purpose (both cards too good to drop; decks and the classic deck never deal both): 1937 (Снегурочка на ёлке / «Северный полюс-1»), 1955 («Снеговик-почтовик» / NORAD), 1983 («Падал прошлогодний снег» / −89,2 °C на «Востоке»), 1984 («Зима в Простоквашино» / «Last Christmas»).
+
+Deliberate choices: «Ирония судьбы» is the TV premiere on 1 January **1976** (filmed 1975); «Чародеи» — premiere 31 Dec 1982 («Три белых коня» is on the same card); «Пять минут» is on the «Карнавальная ночь» card (1956); films/cartoons use their release year; nothing tragic (no «Девочка со спичками», no Scott's expedition, no Christmas truce), no politics beyond neutral calendar facts.
+
+**Least sure (please review):**
+- «Морозко» 1964 — the film's year; the cinema premiere may have been in early 1965.
+- «Двенадцать месяцев» (телефильм Граника) 1972; «Снегурочка» (Иванов-Вано) 1952; «Снеговик-почтовик» 1955; «Дед Мороз и Серый волк» 1978; «Ну, погоди!» New Year episode (№ 8) 1974.
+- «Снегурочка впервые пришла на ёлку вместе с Дедом Морозом» (Дом союзов) 1937 — widely repeated, not checked.
+- «Рождество 7 января стало выходным днём в России» 1991 (decision of late Dec 1990, first day off 7 Jan 1991).
+- «Первое известное упоминание Рождества 25 декабря — в Риме» 336 (Chronograph of 354).
+- «По преданию, в Риге нарядили первую ёлку» 1510 — legend, worded as such.
+- Тютчев «Зима недаром злится…» 1836, «Чародейкою Зимою…» 1852; Есенин «Берёза» 1913 (written; published 1914); Шишкин «Зима» 1890; Одоевский «Мороз Иванович» 1841; Бажов «Серебряное копытце» 1938; Маршак «Двенадцать месяцев» 1943.
+- Чайковский «Времена года» 1876 (published monthly through 1876); Лерой Андерсон «Sleigh Ride» 1948; Бинг Кросби *recorded* «White Christmas» 1942 (first sung on radio at Christmas 1941 — card says «записал»).
+- Первый чемпионат мира по фигурному катанию (Петербург) 1896.
+Nothing was checked against an online source.
+
+**Verified (Chromium, keyboard only):** `python3 tests/test_newyear.py` — season boundaries (30 Nov / 1 Dec / 15 Jan / 16 Jan, also by pinning the page clock), hidden in June on «авто», shown on «всегда», hidden in December on «выкл»; home/halls/decks/game/result screenshots with the 28 px and safe-area checks and focus-graph walks; snow layer structure (under the screens, no pointer events, transform animations only, no filters, no canvas) and an `elementFromPoint` sweep proving no flake is on top of a tile/card/slot/year; all 141 texts fit the hand card, the line card and the party cards; 10 decks × 11 distinct years; a deck dealt identically twice and after a reload; a deck played to 8/10 → best saved, survives a reload, worse replay keeps the best; deck 10 at 10/10 (★); «Игра 2» from a result; classic game in the festive hall (137-card deck, no shared years, record `rec.newyear` shown on the hall tile); the snow switch; reset clears `nyDecks`; a party round in the festive hall through the local hub with one emulated phone. The two older suites pin the page clock to June so they keep testing the classic layout. Two latent flakes in `test_party.py` were fixed on the way: the BC-year parse in the reveal-order check (`'480до н. э.'`) and a race after the TV reload (it now waits for the re-dealt round, not just for phase `ask`).
+
+**Not verified / weak spots:** performance of 34 animated layers on the real TV GPU (each is a small composited layer; if it stutters, lower the count in `snowLayer()` in `game.js`); the TV clock/time zone deciding the season; party screens keep the teal look even in the festive hall (no snow there); the four shared years mean a festive classic game holds 137 of the 141 cards.
+
 ## Verified (desktop Chromium via Playwright, keyboard only on the TV page)
 
 - `python3 tests/test_solo.py` — hub absent: every screen, focus-graph walk on every screen, classic game with 3 / 8 / 15 / 31 cards (slot centred, neighbours fully visible and highlighted, map ticks and labels without overlap), wrong placement flow, lose, record, no-record, win by exhausting the «Космос» deck (51 placements), BC labels, daily determinism (two starts + reload + different day), daily result and replay, abandon flows (also mid-animation), persistence across reload, reset, no network requests other than the two hub probes, scaled 1280x800 window.
@@ -101,7 +138,7 @@ To deploy: copy `packs/timeline_events.py` into the hub's `packs/` folder; no re
 1. Party scoring is by exact position, as the phone's `order` reveal shows it. One early card placed last shifts everything and scores 0–1 even if the relative order was mostly right. A "longest correctly ordered run" score would be kinder but would not match the ✓/→N marks on the phone.
 2. After a TV restart in the middle of a round the round is dealt again (same events, full timer): answers given to the interrupted deal are discarded, because the hub does not replay events that arrived while no host page existed.
 3. A late joiner gets the running round only if at least 20 s remain; otherwise they wait for the next round. A phone that drops off during a round (reload, locked screen) is waited for 10 s before «все ответили» can trigger the reveal; a phone that was already offline when the round started is not waited for.
-   Results of the three suites at hand-over: solo 205 checks, party 151 checks, pack 50 checks, all passing, no console errors.
+   Results at hand-over of 0.2.0: solo 205 checks, party 151 checks, newyear 171 checks, pack 50 checks, all passing, no console errors.
 4. Hub address cannot be edited on the TV (default from `party.js`, or `localStorage.PARTY_URL`, or `?hub=` on a desktop). Settings only show it and re-check it.
 5. The daily game uses the bundled set only, so it changes only with an app update; with 244 distinct years and 11 cards a day, repeats across days are normal.
 6. In «Всё вместе» with a very long line (30+ cards) map year labels thin out — only those that fit are printed; the two neighbours are always printed.

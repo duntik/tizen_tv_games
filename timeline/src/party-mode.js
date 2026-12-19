@@ -22,9 +22,15 @@
   var leftAt = {};             /* id игрока -> когда он пропал в текущем раунде */
 
   function prefs() { return TV.store.get('partyPrefs', { cat: 'all', rounds: 6 }); }
+  /* зал из настроек, если он сейчас доступен (новогодний — только в сезон) */
+  function okCat(cat) {
+    var cats = T.cats(), i;
+    for (i = 0; i < cats.length; i++) { if (cats[i].id === cat) { return cat; } }
+    return 'all';
+  }
   function fresh(code) {
     var pr = prefs();
-    return { code: code, phase: 'lobby', round: 0, rounds: pr.rounds || 6, cat: pr.cat || 'all', used: [], cur: null, answers: {}, scores: {}, last: {} };
+    return { code: code, phase: 'lobby', round: 0, rounds: pr.rounds || 6, cat: okCat(pr.cat || 'all'), used: [], cur: null, answers: {}, scores: {}, last: {} };
   }
   function save() { if (P) { TV.store.set('party', P); } }
   function now() { return new Date().getTime(); }
@@ -316,6 +322,7 @@
       this.banner = TV.el('div', 'pt-banner is-hidden', '', this.ui.body);
       this.box = TV.el('div', 'tv-body', null, this.ui.body);
       P = TV.store.get('party', null);
+      T.look(null);
       this.wait();
       connect();
     },
