@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f0e11"/>
+  <path d="M0 330 L512 140 L512 220 L0 410 Z" fill="#ffecc8" opacity=".06"/>
+  <g transform="translate(56 40) scale(2)" fill="#efe6d2">
+    <path d="M40 92 Q100 70 160 92 L150 98 Q100 84 50 98 Z"/>
+    <path d="M62 90 L70 44 Q100 30 130 44 L138 90 Z"/>
+    <rect x="66" y="78" width="68" height="9" fill="#ff4a3d"/>
+    <path d="M58 104 Q100 98 142 104 L140 132 Q120 170 100 172 Q80 170 60 132 Z" opacity=".55"/>
+    <rect x="62" y="110" width="32" height="18" rx="8"/><rect x="106" y="110" width="32" height="18" rx="8"/>
+    <rect x="92" y="115" width="16" height="5"/>
+    <path d="M44 200 Q48 172 100 168 Q152 172 156 200 Z"/>
+  </g>
+  <g transform="translate(256 420) rotate(-8)">
+    <rect x="-170" y="-46" width="340" height="92" rx="14" fill="none" stroke="#e03a2f" stroke-width="12"/>
+    <text x="0" y="22" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-weight="bold" font-size="60" fill="#e03a2f" letter-spacing="6">ШПИОН</text>
+  </g>
+</svg>
