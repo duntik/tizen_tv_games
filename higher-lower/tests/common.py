@@ -211,7 +211,27 @@ def answer(page, want):
     key(page, "Enter", 60)
 
 
-def _wire(page, hub, errors, requests):
+NY_KEY = "tv.higher-lower.newyear"
+
+JS_FAKE_DATE = """(() => {
+  const Real = Date, shift = new Real(%s).getTime() - Real.now();
+  function FakeDate(...a) { return a.length ? new Real(...a) : new Real(Real.now() + shift); }
+  FakeDate.prototype = Real.prototype;
+  FakeDate.now = () => Real.now() + shift;
+  FakeDate.UTC = Real.UTC; FakeDate.parse = Real.parse;
+  window.Date = FakeDate;
+})();"""
+
+
+def _wire(page, hub, errors, requests, newyear="off", date=None):
+    """newyear: the seasonal-themes setting to start with ('off' keeps the pre-0.2 screens the old tests
+    expect, whatever today's date is; None = leave it to the game, i.e. 'auto').
+    date: 'YYYY-MM-DDTHH:MM:SS' to run the page with a shifted clock (the clock keeps ticking)."""
+    if date:
+        page.add_init_script(JS_FAKE_DATE % json.dumps(date))
+    if newyear:
+        page.add_init_script("try { if (localStorage.getItem(%s) === null) localStorage.setItem(%s, %s); } catch (e) {}"
+                             % (json.dumps(NY_KEY), json.dumps(NY_KEY), json.dumps(json.dumps(newyear))))
     page.add_init_script("try { if (!localStorage.getItem('PARTY_URL')) localStorage.setItem('PARTY_URL', %s); } catch (e) {}" % json.dumps(hub))
     if errors is not None:
         def on_console(m):
@@ -227,19 +247,19 @@ def _wire(page, hub, errors, requests):
     return page
 
 
-def new_page(pw_browser, hub=DEAD_HUB, errors=None, requests=None):
+def new_page(pw_browser, hub=DEAD_HUB, errors=None, requests=None, newyear="off", date=None):
     """A fresh TV (empty storage) in a throw-away context."""
     ctx = pw_browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
-    return ctx, _wire(ctx.new_page(), hub, errors, requests)
+    return ctx, _wire(ctx.new_page(), hub, errors, requests, newyear, date)
 
 
-def tv_app(pw, profile, hub=DEAD_HUB, errors=None, requests=None):
+def tv_app(pw, profile, hub=DEAD_HUB, errors=None, requests=None, newyear="off", date=None):
     """The TV app with a real on-disk profile. Closing the returned context and calling this again
     with the same `profile` is a true app restart (an in-page reload from file:// is NOT used:
     headless Chromium sporadically drops localStorage on it - see NOTES.md)."""
     ctx = pw.chromium.launch_persistent_context(profile, viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
-    return ctx, _wire(page, hub, errors, requests)
+    return ctx, _wire(page, hub, errors, requests, newyear, date)
 
 
 def t(page, sel):

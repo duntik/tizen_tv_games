@@ -54,6 +54,8 @@ def main():
             wire_images(ctx)
             tv = ctx.pages[0]
             tv.add_init_script("try { localStorage.setItem('PARTY_URL', %s); } catch (e) {}" % json.dumps(HUB))
+            # 0.2: keep the seasonal themes off so the 0.1 screens this test walks are the same on any date
+            tv.add_init_script("try { if (localStorage.getItem(%s) === null) localStorage.setItem(%s, '\"off\"'); } catch (e) {}" % (json.dumps(NY_KEY), json.dumps(NY_KEY)))
             tv.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
             tv.on("pageerror", lambda e: errors.append("pageerror: %s" % e))
             tv.goto(URL)

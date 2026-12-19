@@ -1,16 +1,17 @@
 # Больше-меньше — notes
 
-Version 0.1.0. Built on `kit/` (TV kit) and `party/` (hub); neither was modified. `src/party.js` is a byte-identical copy of `party/party.js`.
+Version 0.2.0 (0.2.0 adds the seasonal «Новогодний режим», see below). Built on `kit/` (TV kit) and `party/` (hub); neither was modified. `src/party.js` is a byte-identical copy of `party/party.js`.
 
 ## Files
 
 ```
-src/data.js      bundled starter facts (HL_BUNDLED), exactly the pack shape
+src/data.js      bundled starter facts (HL_BUNDLED), exactly the pack shape; seasonal themes (HL_NEWYEAR), same shape
 src/engine.js    pure logic: number formatting, fair-pair selection, difficulty ramp, pack merge (global HL)
 src/game.js      screens: home, cats, howto, settings, game, result, party (lobby), pgame, pfinal
 src/game.css     identity: hot orange-red «больше» / cold blue «меньше»
 packs/hl_facts.py  hub content pack (Wikidata)
-tests/           engine_check.js, test_pack.py, test_pack_client.py, test_game.py, test_party.py (+ common.py, shot.py)
+tests/           engine_check.js, test_pack.py, test_pack_client.py, test_game.py, test_party.py,
+                 test_newyear.py, test_party_newyear.py (+ common.py, shot.py)
 ```
 
 ## Data
@@ -95,3 +96,52 @@ Wikidata content is CC0. Commons photos are loaded at runtime by URL (`Special:F
 - The hub URL can only be changed through `localStorage.PARTY_URL` / `window.PARTY_URL`; there is no on-screen way to type an address (no keyboard input on the TV).
 - Result screens are centred and plain compared with the game screen.
 - A category smaller than ~45 items can be exhausted in one very good run; the game then ends with «Тема пройдена целиком».
+
+
+## 0.2.0 — «Новогодний режим» (seasonal New Year / Christmas themes)
+
+### What it is
+
+- `HL_NEWYEAR` in `src/data.js`: 5 categories, 225 facts, exactly the pack category shape, plus `season: {from: [12, 1], to: [1, 15]}` and `title: 'Всё новогоднее'`. Kept **apart from `HL_BUNDLED`** on purpose: the hub pack `hl_facts`, its `validate()` and `test_pack.py` know nothing about them, and the daily game (which plans from `HL_BUNDLED.categories`) is unchanged by the season. The hub cannot serve or replace them (bundled only).
+- Setting `newyear` (TV.store): `auto` (default; shown 1 December – 15 January inclusive by the TV clock), `on` (always), `off`. Settings → «Новогодний режим: авто / всегда / выключен» cycles it; the side card says «показаны до 15 января / показаны всегда / появятся 1 декабря / спрятаны». Setting `snow` (default on): Settings → «Снег: идёт / выключен».
+- When shown: home gets a «Новогодняя игра» tile (red→green with a garland and a snowflake mark, second in the menu; «Играть» keeps the initial focus), a gold greeting line («С наступающим!» in December, «С Новым годом!» to 20 January, «Новогодний режим включён» when forced out of season) and snowfall. The tile starts the endless mix «Всё новогоднее» (record key `newyear`). The theme list gets 6 more tiles after the regular 9 (the list scrolls): «Всё новогоднее» + the 5 themes, each with its own record. The phone lobby's «Тема» cycle offers «Всё новогоднее» right after «Всё подряд».
+- Festive look on festive games (solo, result, party game): gold accent, card plates in red (кино), ice blue (холод), green (звери), gold (песни), wine red (история) with a big faint snowflake and a garland of bulbs (inline SVG), snow. Regular themes look exactly as in 0.1.
+- Snow: 34 absolutely positioned elements (26 in the party game) in a layer with `z-index: -1` and `pointer-events: none` inside the screen, so it is painted *under* everything else and only shows on the bare background — never over a card or a number. Transform-only CSS keyframes (`translate3d` + rotate), 11–19 s per fall, no canvas, no filters, no JS timers.
+- New number formats in the engine: `temp` (`−39 °C`, `+27 °C`, `0 °C`) and `kg` (`80 т`, `1 200 кг`, `3,5 кг`, `30 г`). `HL.FMTS` knows them; the hub pack's `FMTS` does not (it has no such categories).
+- Name sizing fix (affects all themes): a name with a subtitle and 25–60 characters now uses the 40 px size, because two lines at 50 px plus the subtitle did not fit above the answer buttons (found with the festive names; no 0.1 name was affected in the tests).
+- No festive daily game (skipped to keep the daily identical everywhere).
+
+### Bundled festive set — 225 facts, written from memory
+
+| id | title | items | gap | buttons |
+|---|---|---|---|---|
+| ny_films | Новогоднее кино | 49 | ≥ 3 years | Позже / Раньше |
+| ny_cold | Где холоднее (средняя температура января) | 67 | ≥ 5 °C | Теплее / Холоднее |
+| ny_animals | Зимние звери: вес | 32 | ×2.2 … ×400 | Тяжелее / Легче |
+| ny_music | Новогодние песни (год появления) | 36 | ≥ 3 years | Позже / Раньше |
+| ny_history | Зима в истории (что раньше) | 41 | ≥ 3 years | Позже / Раньше |
+
+Least sure, all protected by the minimum gap but worth a look:
+
+- **Temperatures** are rounded 1991–2020-style January normals; older normals are 1–3 °C colder for many Russian/Nordic cities (Санкт-Петербург −5 vs −7.8, Иркутск −17 vs −20.6, Москва −6 vs −7.8, Хельсинки, Рига, Осло, Стокгольм). Least sure: Великий Устюг −12 and Рованиеми −12 (−11…−13), Анадырь −22, Хатанга −31, Квебек −13, Монреаль −9, Анкоридж −8, Чикаго −4, Варшава −2, Барселона 10, Сингапур/Бангкок/Рио 27, Мельбурн 21. Станция Восток −32 is the January (summer) mean. The 5 °C minimum gap means two values that are each off by 2 °C still cannot swap.
+- **Animal weights** vary a lot by sex, age and population; "typical adult (male where noted)" values were used and the ×2.2 minimum ratio is wide. Least sure: Северный олень 130 (males 100–200+), Овцебык 300, Росомаха 15, Рысь 20 vs Снежный барс 45 (they are paired; a big Siberian lynx can reach a small snow leopard's weight), Глухарь 4, Японский макак 10, Шерстистый мамонт 6000 (a scientific estimate, 4–8 t), Гренландский кит 80 т (75–100 т), Южный морской слон 3000.
+- **Films**: Soviet production vs release year (Морозко 1964/1965, Ирония судьбы 1975/1976, Три орешка для Золушки 1973/1974 in the USSR). Least sure: «Старый Новый год» 1980 (TV film), «Снеговик-почтовик» 1955, «Когда зажигаются ёлки» 1950.
+- **Songs**: «В лесу родилась ёлочка» 1903 is the poem (music 1905); «Лесной олень» 1971 (film «Ох уж эта Настя!»); «O Tannenbaum» 1824 (Anschütz text); «Времена года» Чайковского 1876; Vivaldi 1725 = publication.
+- **History**: «Мороз Иванович» 1841, «Девочка со спичками» 1845, первая публичная ёлка в Петербурге 1852 (commonly cited, Екатерингофский вокзал), «Великий Устюг — вотчина Деда Мороза» 1998 (project start), first «Голубой огонёк» 1962.
+- Song titles in English are kept in Latin (that is how they are known); each has a Russian subtitle. The engine's client-side cleaner would drop Latin names from a *hub* category, so these could not be moved to the hub pack as they are.
+
+### Tests added / changed in 0.2.0
+
+- `tests/common.py`: `new_page()/tv_app()` take `newyear='off'` (default, so the 0.1 tests see the 0.1 screens on any date) and `date='YYYY-MM-DDTHH:MM:SS'` (replaces `Date` in the page by an init script; the clock keeps ticking). `test_pack_client.py` sets the same `off` default for its own page; `test_game.py` presses ▼ four times to reach «Сбросить рекорды» (two new buttons in Settings).
+- `node tests/engine_check.js`: the festive categories get the same checks as the 0.1 ones (shape, no duplicates, 300 single-theme runs each: only fair pairs, no repeats, never runs out before 27 pairs, answer balance 48–50 %), plus: ≥ 30 items, every item has a fair partner, ids do not clash, «Всё новогоднее» mixes (300 × 60 pairs: fair, no repeats, only festive themes, ≥ 3 themes per run), 300 party plans of 10, daily plan never festive, and the new number formats. (The new "every item has a partner" check is only enforced for the festive set: in 0.1's `country_pop`, Монако and Сан-Марино have no fair partner and are never asked.)
+- `python3 tests/test_newyear.py` (144 checks): in season on «авто» the tile, greeting, snow (behind the content, no pointer events, CSS animation, no canvas, opaque cards), 6-focusable walk; themes list with the festive rows (scrolling, focused tile fully in view); «Где холоднее» 5 right + a miss (≥ 5 °C gaps, «−39 °C / +27 °C», own record, tile shows it); «Всё новогоднее» 12 right + a miss by keyboard (fair, no repeats, only festive, ≥ 3 themes, 3-pair segments, festive cards, no clipping on any pair), result with greeting + snow, «Ещё раз», abandon; Settings toggles auto → всегда → выкл → авто and snow off (no snow on home or in the festive game, colours stay); season edges: 1 Dec and 15 Jan shown, 30 Nov / 16 Jan / 10 Mar hidden, 10 Mar + «всегда» shown, 20 Dec + «выкл» hidden; the daily game is unaffected; 1280×720; no text < 28 px; no console errors; no network requests except the absent hub.
+- `python3 tests/test_party_newyear.py` (72 checks, real hub on 127.0.0.1:8802): out of season the lobby cycle has no festive theme; in season one OK on «Тема» gives «Всё новогоднее»; a 10-round game with two emulated iPhones, every round festive, ≥ 3 themes, festive look and snow on the TV, phones name both items, podium and «Победа» on the phone of the player who was always right.
+- Screenshots 70–84 in `shots/` (home in December / January / forced, game question and reveal for several themes, result, themes list, settings, no-snow game, lobby, party question/reveal/final, phone).
+
+### Known weak spots of 0.2.0
+
+- Not run on a TV: the snow's cost on the real Tizen GPU is unknown (34 composited elements; turn it off in Settings if it stutters).
+- Snowflakes pass *behind* plain text on the bare background (headers, the question line, the result screen); they are small and dim, but they are not masked out there.
+- The festive tiles sit after the 9 regular ones in the theme list, so they need two rows of scrolling; the home tile is the quick way in.
+- Season dates come from the TV clock; a TV with a wrong date shows or hides the mode wrongly (use «всегда» / «выкл»).
+- Party: the lobby itself has no festive look; the TV's party screen and the phones show the festive themes but phones are not decorated.

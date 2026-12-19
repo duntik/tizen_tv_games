@@ -112,7 +112,9 @@ def main():
         check("выключен" in focus_text(page) and page.evaluate("() => TV.sound()") is False, "OK toggles the sound off")
         key(page, "Enter", 200)
         check("включён" in focus_text(page), "and on again")
-        key(page, "down"); key(page, "down"); key(page, "Enter", 300)
+        for _ in range(4):          # Звук, Новогодний режим, Снег, Проверить сервер, Сбросить рекорды
+            key(page, "down")
+        key(page, "Enter", 300)
         check(page.evaluate("() => TV.dialogOpen()"), "reset asks first")
         shot(page, "05-settings-reset-dialog")
         key(page, "Escape", 200); key(page, "Escape", 300)
@@ -304,7 +306,9 @@ def main():
         print("== reset records")
         key(page, "down"); key(page, "down"); key(page, "down"); key(page, "right"); key(page, "Enter", 400)
         check(screen(page) == "settings", "settings again")
-        key(page, "down"); key(page, "down"); key(page, "Enter", 300); key(page, "right"); key(page, "Enter", 500)
+        for _ in range(4):
+            key(page, "down")
+        key(page, "Enter", 300); key(page, "right"); key(page, "Enter", 500)
         check(page.evaluate("() => TV.store.get('rec', null)") is None and page.evaluate("() => TV.store.get('daily', null)") is None, "«Сбросить» clears records and the daily result")
         key(page, "Escape", 300)
         check("0" in t(page, ".tv-header-right"), "home shows 0 again")

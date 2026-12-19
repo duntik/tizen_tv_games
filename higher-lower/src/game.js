@@ -29,9 +29,12 @@
   }
 
   function findCat(id, list) {
-    list = list || DATA.categories;
-    for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } }
-    return null;
+    var i;
+    if (list) {
+      for (i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } }
+      return null;
+    }
+    return findCat(id, DATA.categories) || findCat(id, NY.categories);
   }
   function catIndex(cat) {
     for (var i = 0; i < DATA.categories.length; i++) { if (DATA.categories[i].id === cat.id) { return i; } }
@@ -41,6 +44,98 @@
     var n = 0;
     for (var i = 0; i < DATA.categories.length; i++) { n += DATA.categories[i].items.length; }
     return n;
+  }
+
+  /* ------------------------------------------------------ New Year mode */
+  /* Seasonal themes live in HL_NEWYEAR (data.js), apart from the hub pack and the daily game.
+     Setting 'newyear': 'auto' (1 Dec - 15 Jan by the TV clock) | 'on' (always) | 'off'. */
+  var NY = window.HL_NEWYEAR || { categories: [], title: 'Всё новогоднее', season: { from: [12, 1], to: [1, 15] } };
+  var NY_KEY = 'newyear';
+  var NY_IDS = {};
+  for (var nyi = 0; nyi < NY.categories.length; nyi++) { NY_IDS[NY.categories[nyi].id] = true; }
+  var NY_HUES = { ny_films: 354, ny_cold: 204, ny_animals: 146, ny_music: 40, ny_history: 336 };
+  var NY_MODES = ['auto', 'on', 'off'];
+  var NY_MODE_NOTE = { auto: 'авто', on: 'всегда', off: 'выключен' };
+
+  function nyMode() {
+    var v = TV.store.get('newyear', 'auto');
+    return v === 'on' || v === 'off' ? v : 'auto';
+  }
+  function nyInSeason(d) {
+    d = d || new Date();
+    var md = (d.getMonth() + 1) * 100 + d.getDate();
+    var from = NY.season.from[0] * 100 + NY.season.from[1], to = NY.season.to[0] * 100 + NY.season.to[1];
+    return from <= to ? (md >= from && md <= to) : (md >= from || md <= to);
+  }
+  function nyOn() {
+    var m = nyMode();
+    return NY.categories.length > 0 && (m === 'on' || (m === 'auto' && nyInSeason()));
+  }
+  function isNY(cat) { return !!(cat && NY_IDS[cat.id]); }
+  function isNYKey(key) { return key === NY_KEY || !!NY_IDS[key]; }
+  function nyCount() {
+    var n = 0;
+    for (var i = 0; i < NY.categories.length; i++) { n += NY.categories[i].items.length; }
+    return n;
+  }
+  function snowOn() { return TV.store.get('snow', true) !== false; }
+  function greeting() {                      /* «С наступающим!» in December, «С Новым годом!» in early January */
+    var d = new Date();
+    if (d.getMonth() === 11) { return 'С наступающим!'; }
+    if (d.getMonth() === 0 && d.getDate() <= 20) { return 'С Новым годом!'; }
+    return 'Новогодний режим';
+  }
+
+  /* SVG bits (strings: no fonts or images needed) */
+  function flakeSvg(size, color, width) {
+    var arms = '', a, r = 44;
+    for (a = 0; a < 6; a++) {
+      arms += '<g transform="rotate(' + (a * 60) + ' 50 50)">' +
+        '<line x1="50" y1="50" x2="50" y2="' + (50 - r) + '"/>' +
+        '<polyline points="38,20 50,30 62,20" fill="none"/>' +
+        '<polyline points="42,8 50,15 58,8" fill="none"/></g>';
+    }
+    return '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '" stroke="' + color +
+      '" stroke-width="' + (width || 6) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + arms + '</svg>';
+  }
+  var BULBS = ['#ff4d5e', '#ffd34d', '#45d483', '#5cc2ff'];
+  function garlandSvg(w) {
+    var path = 'M0 4', bulbs = '', x, i = 0, step = 64;
+    for (x = 0; x < w; x += step) {
+      path += ' Q' + (x + step / 2) + ' 30 ' + (x + step) + ' 4';
+      var cx = x + step / 2, cy = 17;
+      bulbs += '<rect x="' + (cx - 4) + '" y="' + (cy - 1) + '" width="8" height="7" rx="2" fill="#2b3a2f"/>' +
+        '<ellipse cx="' + cx + '" cy="' + (cy + 15) + '" rx="8" ry="11" fill="' + BULBS[i % BULBS.length] + '"/>' +
+        '<ellipse cx="' + (cx - 3) + '" cy="' + (cy + 11) + '" rx="2.5" ry="4" fill="#fff" opacity=".55"/>';
+      i++;
+    }
+    return '<svg viewBox="0 0 ' + w + ' 46" width="100%" height="46" preserveAspectRatio="xMinYMin slice" aria-hidden="true">' +
+      '<path d="' + path + '" fill="none" stroke="#2b3a2f" stroke-width="3"/>' + bulbs + '</svg>';
+  }
+  function garland(cls, w) { return TV.el('div', 'hl-garland' + (cls ? ' ' + cls : ''), { html: garlandSvg(w || 960) }); }
+  function flake(cls, size, color, width) { return TV.el('div', cls, { html: flakeSvg(size, color, width) }); }
+
+  /* Light CSS snowfall behind the screen content (z-index -1: never over cards or text blocks).
+     A few dozen small elements, transform-only animation, no canvas, no filters. */
+  function addSnow(root, n) {
+    if (!snowOn()) { return null; }
+    var layer = TV.el('div', 'hl-snow');
+    n = n || 34;
+    for (var i = 0; i < n; i++) {
+      var big = i % 6 === 0;
+      var f = big ? flake('hl-flake hl-flake--star', 30, '#ffffff', 7) : TV.el('i', 'hl-flake');
+      var size = big ? 30 : 6 + (i * 7) % 9;
+      f.style.left = ((i * 37 + 11) % 100) + '%';
+      if (!big) { f.style.width = f.style.height = size + 'px'; }
+      f.style.opacity = String(big ? 0.3 : 0.25 + ((i * 13) % 5) / 16);
+      f.style.animationName = i % 2 ? 'hl-fall-a' : 'hl-fall-b';
+      var dur = 11 + (i * 5) % 9;
+      f.style.animationDuration = dur + 's';
+      f.style.animationDelay = '-' + ((i * 2.3) % dur).toFixed(1) + 's';
+      layer.appendChild(f);
+    }
+    root.insertBefore(layer, root.firstChild);
+    return layer;
   }
 
   function checkHub(done) {
@@ -95,8 +190,11 @@
     for (var i = 0; i < parts.length; i++) { TV.el('span', 'g', parts[i], el); }
   }
 
-  function nameClass(name) {
+  /* With a subtitle under it, a name may take two lines only at the 40 px size (two lines of 50 px + the
+     subtitle do not fit above the buttons), so names from 25 characters drop to is-l. */
+  function nameClass(name, sub) {
     var n = name.length;
+    if (sub && n > 24 && n <= 60) { return 'hl-name is-l'; }
     return 'hl-name' + (n <= 17 ? '' : (n <= 38 ? ' is-m' : (n <= 60 ? ' is-l' : ' is-xl')));
   }
 
@@ -105,13 +203,21 @@
   /* card(cat, item, mode): mode = 'known' (value shown) | 'ask' (two buttons) | 'wait' (hidden, phones answer) */
   function makeCard(cat, item, mode) {
     var el = TV.el('div', 'hl-card');
-    var hue = HUES[catIndex(cat) % HUES.length];
+    var ny = isNY(cat);
+    var hue = ny ? NY_HUES[cat.id] || 354 : HUES[catIndex(cat) % HUES.length];
 
     var art = TV.el('div', 'hl-art', null, el);
     var plate = TV.el('div', 'hl-art-plate', null, art);
-    plate.style.background = 'linear-gradient(135deg, hsl(' + hue + ',62%,36%), hsl(' + ((hue + 28) % 360) + ',68%,17%))';
-    var first = item.name.replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '').charAt(0) || '?';
-    TV.el('div', 'hl-art-letter', first, art);
+    if (ny) {
+      el.classList.add('hl-card--ny');
+      plate.style.background = 'linear-gradient(135deg, hsl(' + hue + ',70%,' + (hue === 40 ? 36 : 33) + '%), hsl(' + ((hue + 18) % 360) + ',74%,14%))';
+      art.appendChild(flake('hl-art-flake', 210, 'rgba(255,255,255,.22)', 5));
+      art.appendChild(garland('', 800));
+    } else {
+      plate.style.background = 'linear-gradient(135deg, hsl(' + hue + ',62%,36%), hsl(' + ((hue + 28) % 360) + ',68%,17%))';
+      var first = item.name.replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '').charAt(0) || '?';
+      TV.el('div', 'hl-art-letter', first, art);
+    }
     TV.el('div', 'hl-art-tag', mode === 'known' ? 'Подсказка' : (mode === 'ask' ? 'Угадай' : 'Угадайте'), art);
     if (item.img && /^https:\/\//.test(item.img)) {
       var img = document.createElement('img');
@@ -119,12 +225,12 @@
       img.setAttribute('referrerpolicy', 'no-referrer');
       img.onload = function () { img.className = 'is-ready'; art.classList.add('has-img'); };
       img.onerror = function () { if (img.parentNode) { img.parentNode.removeChild(img); } };
-      art.insertBefore(img, art.children[2]);
+      art.insertBefore(img, plate.nextSibling);
       img.src = item.img;
     }
 
     var info = TV.el('div', 'hl-info', null, el);
-    TV.el('div', nameClass(item.name), item.name, info);
+    TV.el('div', nameClass(item.name, item.sub), item.name, info);
     if (item.sub) { TV.el('div', 'hl-sub', item.sub, info); }
 
     var val = TV.el('div', 'hl-val', null, el);
@@ -289,6 +395,17 @@
         : 'Выпуск № ' + (today + 1) + ' · 10 пар, одинаковых у всех';
 
       menu.appendChild(tile('▶', 'Играть', DATA.categories.length + ' ' + plural(DATA.categories.length, 'тема', 'темы', 'тем') + ' · ' + nFacts(countFacts()), 'play', true));
+      if (nyOn()) {
+        home.classList.add('is-ny');
+        addSnow(root);
+        var nt = tile('', 'Новогодняя игра', NY.categories.length + ' зимних ' + plural(NY.categories.length, 'тема', 'темы', 'тем') + ' · ' + (recOf(NY_KEY) ? 'рекорд ' + recOf(NY_KEY) : 'кино, мороз, звери, песни'), 'newyear');
+        nt.classList.add('hl-menu-tile--ny');
+        var mk = nt.querySelector('.tv-tile-mark');
+        mk.appendChild(flake('hl-mark-flake', 52, 'currentColor', 8));
+        nt.insertBefore(garland('hl-garland--tile', 960), nt.firstChild);
+        menu.appendChild(nt);
+        TV.el('div', 'hl-home-ny', [flake('hl-home-ny-flake', 40, 'currentColor', 8), greeting() + (greeting().indexOf('С ') === 0 ? ' Зимние темы уже здесь' : ' включён')], intro);
+      }
       menu.appendChild(tile('№', 'Игра дня', dailySub, 'daily'));
 
       var saved = TV.store.get('party', null);
@@ -321,6 +438,7 @@
 
     actions: {
       play: function () { TV.go('cats'); },
+      newyear: function () { TV.go('game', { mode: 'endless', cat: NY_KEY }); },
       daily: function () { TV.go('game', { mode: 'daily', cat: 'all' }); },
       party: function () {
         if (hub.ok) { TV.go('party'); return; }
@@ -370,6 +488,13 @@
         var c = DATA.categories[i];
         grid.appendChild(catTile(c.id, c.title, nFacts(c.items.length), recOf(c.id), false));
       }
+      if (nyOn()) {
+        grid.appendChild(catTile(NY_KEY, NY.title, 'Новогодние темы вперемешку', recOf(NY_KEY), false, true));
+        for (var j = 0; j < NY.categories.length; j++) {
+          var n = NY.categories[j];
+          grid.appendChild(catTile(n.id, n.title, nFacts(n.items.length), recOf(n.id), false, true));
+        }
+      }
     },
     onShow: function () { redrawOnReturn(this); },
     actions: {
@@ -377,8 +502,8 @@
     }
   });
 
-  function catTile(id, title, sub, rec, autofocus) {
-    var t = TV.el('div', 'tv-tile hl-cat', [
+  function catTile(id, title, sub, rec, autofocus, ny) {
+    var t = TV.el('div', 'tv-tile hl-cat' + (ny ? ' hl-cat--ny' : ''), [
       TV.el('div', 'tv-tile-title', title),
       TV.el('div', 'tv-tile-sub', sub),
       TV.el('div', 'hl-cat-rec', rec ? ['Рекорд', TV.el('b', '', String(rec))] : 'Ещё не играли')
@@ -388,6 +513,10 @@
     t.setAttribute('data-value', id);
     t.setAttribute('data-id', 'cat-' + id);
     if (autofocus) { t.setAttribute('data-autofocus', ''); }
+    if (ny) {
+      t.appendChild(flake('hl-cat-flake', 64, 'currentColor', 7));
+      if (NY_HUES[id] !== undefined) { t.style.setProperty('--ny-hue', String(NY_HUES[id])); } else { t.classList.add('hl-cat--mix'); }
+    }
     return t;
   }
 
@@ -440,6 +569,20 @@
       }, 'tv-btn--wide tv-btn--left', { autofocus: true, id: 'sound' });
       main.appendChild(snd);
 
+      main.appendChild(TV.button(['Новогодний режим', TV.el('span', 'tv-btn-note', NY_MODE_NOTE[nyMode()])], function (b) {
+        var m = NY_MODES[(NY_MODES.indexOf(nyMode()) + 1) % NY_MODES.length];
+        TV.store.set('newyear', m);
+        b.querySelector('.tv-btn-note').textContent = NY_MODE_NOTE[m];
+        TV.toast(m === 'off' ? 'Новогодние темы спрятаны' : (nyOn() ? 'Новогодние темы включены' : 'Новогодние темы появятся 1 декабря'));
+        if (side) { paintSide(); }
+      }, 'tv-btn--wide tv-btn--left', { id: 'newyear' }));
+
+      main.appendChild(TV.button(['Снег', TV.el('span', 'tv-btn-note', snowOn() ? 'идёт' : 'выключен')], function (b) {
+        var on = !snowOn();
+        TV.store.set('snow', on);
+        b.querySelector('.tv-btn-note').textContent = on ? 'идёт' : 'выключен';
+      }, 'tv-btn--wide tv-btn--left', { id: 'snow' }));
+
       main.appendChild(TV.button('Проверить сервер игр', function () {
         checkHub(function (ok) {
           TV.toast(ok ? 'Сервер на связи' : 'Сервер не отвечает');
@@ -464,15 +607,21 @@
       }, 'tv-btn--wide tv-btn--left', { id: 'reset' }));
 
       var side = TV.el('div', 'tv-card hl-set-side', null, wrap);
-      TV.el('div', 'tv-eyebrow', 'Данные и сервер', side);
-      var st = TV.store.get('stats', { games: 0, right: 0, total: 0 });
-      kv(side, 'Сервер игр', !window.Party ? 'нет' : (!hub.checked ? 'проверяем…' : (hub.ok ? 'на связи' : 'не отвечает')));
-      kv(side, 'Адрес', window.Party ? Party.url().replace(/^https?:\/\//, '') : '—');
-      kv(side, 'Факты', packSource === 'hub' ? 'свежие, с сервера' : (packSource === 'cache' ? 'из памяти телевизора' : 'встроенный набор'));
-      kv(side, 'Обновлены', ruDate(DATA.built));
-      kv(side, 'Тем и фактов', DATA.categories.length + ' / ' + countFacts());
-      kv(side, 'Сыграно игр', String(st.games));
-      kv(side, 'Верных ответов', st.total ? Math.round(st.right / st.total * 100) + '%' : '—');
+      function paintSide() {
+        TV.clear(side);
+        TV.el('div', 'tv-eyebrow', 'Данные и сервер', side);
+        var st = TV.store.get('stats', { games: 0, right: 0, total: 0 });
+        kv(side, 'Сервер игр', !window.Party ? 'нет' : (!hub.checked ? 'проверяем…' : (hub.ok ? 'на связи' : 'не отвечает')));
+        kv(side, 'Адрес', window.Party ? Party.url().replace(/^https?:\/\//, '') : '—');
+        kv(side, 'Факты', packSource === 'hub' ? 'свежие, с сервера' : (packSource === 'cache' ? 'из памяти телевизора' : 'встроенный набор'));
+        kv(side, 'Обновлены', ruDate(DATA.built));
+        kv(side, 'Тем и фактов', DATA.categories.length + ' / ' + countFacts());
+        var m = nyMode();
+        kv(side, 'Новогодние темы', m === 'off' ? 'спрятаны' : (m === 'on' ? 'показаны всегда' : (nyOn() ? 'показаны до 15 января' : 'появятся 1 декабря')));
+        kv(side, 'Сыграно игр', String(st.games));
+        kv(side, 'Верных ответов', st.total ? Math.round(st.right / st.total * 100) + '%' : '—');
+      }
+      paintSide();
     },
     onShow: function () {
       checkHub(function (ok, changed) {
@@ -503,11 +652,17 @@
         s.day = TV.dayNumber();
         s.rounds = HL.plan(HL_BUNDLED.categories, TV.rng('hl-daily-' + s.day), DAILY_N);
       } else {
-        var one = params.cat === 'all' ? null : findCat(params.cat);
-        var cats = one ? [one] : DATA.categories;
+        var mixNY = params.cat === NY_KEY;
+        var one = params.cat === 'all' || mixNY ? null : findCat(params.cat);
+        var cats = one ? [one] : (mixNY ? NY.categories : DATA.categories);
         s.rng = TV.rng(params.seed !== undefined ? params.seed : (Date.now() % 2147483647));
         s.run = HL.run(cats, s.rng, { mix: cats.length > 1, seg: 3 });
-        s.title = one ? one.title : 'Всё подряд';
+        s.title = one ? one.title : (mixNY ? NY.title : 'Всё подряд');
+        if (isNYKey(params.cat)) {
+          s.ny = true;
+          root.classList.add('hl-ny');
+          addSnow(root);
+        }
       }
 
       var ui = TV.layout(root, {
@@ -602,7 +757,7 @@
       var s = this.s;
       if (s.over) { return; }
       s.over = true;
-      var out = { mode: s.daily ? 'daily' : 'endless', cat: s.catKey, title: s.title, score: s.streak, abandoned: !!abandoned };
+      var out = { mode: s.daily ? 'daily' : 'endless', cat: s.catKey, title: s.title, score: s.streak, abandoned: !!abandoned, ny: !!s.ny };
       if (s.daily) {
         var right = 0;
         for (var i = 0; i < s.results.length; i++) { if (s.results[i]) { right++; } }
@@ -686,6 +841,11 @@
         row.appendChild(TV.button('В меню', function () { TV.back(); }, '', { id: 'menu' }));
         TV.sfx(p.score >= 6 ? 'win' : 'bad');
       } else {
+        if (p.ny) {
+          root.classList.add('hl-ny');
+          addSnow(root);
+          TV.el('div', 'hl-res-ny', [flake('hl-res-ny-flake', 44, 'currentColor', 8), greeting()], res);
+        }
         TV.el('div', 'tv-eyebrow', p.record ? 'Новый рекорд!' : (p.cleared ? 'Тема пройдена целиком' : (p.abandoned ? 'Игра остановлена' : 'Серия оборвалась')), res);
         TV.el('div', 'tv-result-score', String(p.score), res);
         TV.el('div', 'hl-res-label', plural(p.score, 'верный ответ подряд', 'верных ответа подряд', 'верных ответов подряд'), res);
@@ -740,6 +900,7 @@
     return list;
   }
   function ptCatTitle() {
+    if (PT.st.cat === NY_KEY) { return NY.title; }
     var c = PT.st.cat === 'all' ? null : findCat(PT.st.cat);
     return c ? c.title : 'Всё подряд';
   }
@@ -750,8 +911,9 @@
     return cat ? { cat: cat, a: raw.a, b: raw.b, fresh: raw.fresh } : null;
   }
   function ptNewPlan() {
-    var one = PT.st.cat === 'all' ? null : findCat(PT.st.cat);
-    var plan = HL.plan(one ? [one] : DATA.categories, TV.rng(Date.now() % 2147483647), PARTY_N);
+    var mixNY = PT.st.cat === NY_KEY;
+    var one = PT.st.cat === 'all' || mixNY ? null : findCat(PT.st.cat);
+    var plan = HL.plan(one ? [one] : (mixNY ? NY.categories : DATA.categories), TV.rng(Date.now() % 2147483647), PARTY_N);
     var out = [];
     for (var i = 0; i < plan.length; i++) { out.push({ c: plan[i].cat.id, a: plan[i].a, b: plan[i].b, fresh: plan[i].fresh }); }
     PT.st.plan = out;
@@ -926,6 +1088,7 @@
         actions.appendChild(TV.button(['Тема', TV.el('span', 'tv-btn-note', st ? ptCatTitle() : '—')], function () {
           if (!PT.st) { return; }
           var ids = ['all'];
+          if (nyOn()) { ids.push(NY_KEY); }
           for (var k = 0; k < DATA.categories.length; k++) { ids.push(DATA.categories[k].id); }
           var at = ids.indexOf(PT.st.cat);
           PT.st.cat = ids[(at + 1) % ids.length];
@@ -1000,6 +1163,7 @@
       self.eyebrow = TV.el('div', 'tv-eyebrow', '', qt);
       self.question = TV.el('h2', '', '', qt);
       self.arenaWrap = TV.el('div', 'tv-mt-1', null, main);
+      if (st && isNYKey(st.cat)) { root.classList.add('hl-ny'); addSnow(root, 26); }
       self.arena = new Arena(self.arenaWrap, 'wait');
 
       var side = TV.el('div', 'hl-pg-side', null, pg);

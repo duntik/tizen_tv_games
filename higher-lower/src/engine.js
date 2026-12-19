@@ -6,7 +6,7 @@ var HL = (function () {
   var NBSP = '\u00a0';
   var HL = {};
   HL.PACK_VERSION = 1;
-  HL.FMTS = { people: 1, km2: 1, m: 1, km: 1, year: 1 };
+  HL.FMTS = { people: 1, km2: 1, m: 1, km: 1, year: 1, temp: 1, kg: 1 };
 
   /* ---------------------------------------------------------------- numbers */
   function group(n) {                       /* 17098246 -> "17 098 246" (NBSP between groups) */
@@ -59,6 +59,20 @@ var HL = (function () {
     if (fmt === 'year') {
       if (v < 0) { return { unit: 'до н. э.', at: function (x) { return String(Math.round(Math.abs(x))); } }; }
       return { unit: 'год', at: function (x) { return String(Math.round(x)); } };
+    }
+    if (fmt === 'temp') {                   /* −39 °C, +27 °C, 0 °C (whole degrees) */
+      return { unit: '°C', at: function (x) {
+        var r = Math.round(x);
+        return r === 0 ? '0' : (r > 0 ? '+' : '') + group(r);
+      } };
+    }
+    if (fmt === 'kg') {                     /* 80 т, 1 200 кг, 3,5 кг, 30 г */
+      if (v >= 10000) { return { unit: 'т', at: function (x) { return group(x / 1000); } }; }
+      if (v >= 1) {
+        d = v < 10 ? decimalsFor(v, 1) : 0;
+        return { unit: 'кг', at: function (x) { return d ? fixed(x, d) : group(x); } };
+      }
+      return { unit: 'г', at: function (x) { return group(x * 1000); } };
     }
     return { unit: '', at: function (x) { return group(x); } };
   };

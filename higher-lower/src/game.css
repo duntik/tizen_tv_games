@@ -261,3 +261,72 @@
   background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.62));
 }
 .hl-art.has-img .hl-art-tag { z-index: 1; }
+
+/* =================================================================== New Year mode
+   Seasonal themes: gold accent, red / green / gold / ice card plates, a garland, light snow.
+   Snow sits at z-index -1 inside the screen: it shows only on the bare background, never over a card or text block. */
+.hl-ny { --accent: #ffcf4a; --accent-ink: #2a1a00; }
+
+.hl-snow { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none; z-index: -1; }
+.hl-flake {
+  position: absolute; top: -40px; display: block; border-radius: 50%; background: #fff;
+  animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both;
+}
+.hl-flake--star { width: 30px; height: 30px; border-radius: 0; background: none; }
+.hl-flake--star svg { display: block; }
+@keyframes hl-fall-a { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(90px, 1140px, 0) rotate(180deg); } }
+@keyframes hl-fall-b { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-80px, 1140px, 0) rotate(-160deg); } }
+
+/* garland: a wire with bulbs, static */
+.hl-garland { position: absolute; left: 0; right: 0; top: 0; height: 46px; pointer-events: none; overflow: hidden; }
+.hl-garland svg { display: block; }
+
+/* cards */
+.hl-art-flake { position: absolute; right: 26px; top: -30px; }
+.hl-art-flake svg { display: block; }
+.hl-card--ny .hl-art-tag { text-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.hl-card--ny .hl-garland { top: 0; }
+.hl-card--ny .hl-art-tag { bottom: 22px; }
+
+/* home: the festive tile and the greeting line */
+.hl-home-ny {
+  display: flex; align-items: center; margin-top: 30px; font-size: 32px; font-weight: 800; color: #ffcf4a;
+}
+.hl-home-ny-flake { flex: none; margin-right: 16px; }
+.hl-home-ny-flake svg { display: block; }
+.hl-home.is-ny .hl-home-lead { margin-top: 30px; }
+.hl-home.is-ny .hl-logo { font-size: 136px; }
+.hl-home.is-ny .hl-menu-tile { min-height: 140px; margin-bottom: 22px; padding-top: 28px; padding-bottom: 28px; }
+
+.hl-menu-tile--ny {
+  position: relative; --accent: #ffcf4a; --accent-ink: #2a1a00;
+  background: linear-gradient(115deg, #7a1424 0%, #561020 46%, #0f4a30 100%); border-color: #a3283a;
+}
+.hl-menu-tile--ny.is-focus { background: linear-gradient(115deg, #9a1a2e 0%, #6e1428 46%, #136040 100%); border-color: #ffcf4a; }
+.hl-menu-tile--ny .tv-tile-sub { color: rgba(255,255,255,.82); }
+.hl-menu-tile--ny .tv-tile-mark { background: rgba(0,0,0,.28); color: #ffcf4a; }
+.hl-menu-tile--ny.is-focus .tv-tile-mark { background: #ffcf4a; color: #5a0f1c; }
+.hl-mark-flake svg { display: block; }
+.hl-garland--tile { top: 0; opacity: .95; }
+.hl-menu-tile--ny .hl-tile-text { position: relative; padding-top: 14px; }
+
+/* themes list */
+.hl-cat--ny {
+  position: relative; --ny-hue: 354; --accent: #ffcf4a; --accent-ink: #2a1a00;
+  background: linear-gradient(135deg, hsl(var(--ny-hue), 62%, 24%), hsl(var(--ny-hue), 60%, 12%));
+  border-color: hsla(var(--ny-hue), 70%, 50%, .6);
+}
+.hl-cat--ny.is-focus { background: linear-gradient(135deg, hsl(var(--ny-hue), 66%, 31%), hsl(var(--ny-hue), 62%, 16%)); border-color: #ffcf4a; }
+.hl-cat--ny .tv-tile-sub { color: rgba(255,255,255,.8); }
+.hl-cat--ny .hl-cat-rec { color: rgba(255,255,255,.8); }
+.hl-cat-flake { position: absolute; right: 30px; top: 28px; color: rgba(255,255,255,.5); }
+.hl-cat-flake svg { display: block; }
+.hl-cat--ny.is-focus .hl-cat-flake { color: #ffcf4a; }
+.hl-cat--ny .tv-tile-title { padding-right: 80px; }
+.hl-cat--ny.hl-cat--mix { background: linear-gradient(115deg, #6e1222 0%, #4e0f1d 50%, #0f4430 100%); border-color: #a3283a; }
+.hl-cat--ny.hl-cat--mix.is-focus { background: linear-gradient(115deg, #8e182c 0%, #661326 50%, #13583c 100%); border-color: #ffcf4a; }
+
+/* result */
+.hl-res-ny { display: flex; align-items: center; margin-bottom: 14px; font-size: 40px; font-weight: 900; color: #ffcf4a; }
+.hl-res-ny-flake { flex: none; margin-right: 16px; }
+.hl-res-ny-flake svg { display: block; }
