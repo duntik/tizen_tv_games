@@ -1,0 +1,275 @@
+# tvkit — shared foundation for the TV games
+
+Small web games for a Samsung Smart TV (Tizen 10, 65" OLED, Chromium-based runtime), controlled **only with
+the remote**. Every game is a folder of static files + this kit (`tvkit.css`, `tvkit.js`), packed into a `.wgt`.
+All user-visible text is Russian.
+
+```
+kit/
+  tvkit.css            design system (tokens + components + focus state)
+  tvkit.js             the TV global: keys, screens, focus, dialog/toast, store, rng, sfx, timers
+  config.template.xml  Tizen manifest template ({{APP_ID}} {{NAME}} {{VERSION}})
+  build.py             build a .wgt / copy the kit into src/ for development
+  icon.py              SVG -> 512x512 PNG
+  demo/                a complete small game that uses every component — copy patterns from here
+  tests/test_demo.py   keyboard-only Playwright test of the kit (106 checks) + screenshots into shots/
+  shots/               reference screenshots of the demo
+```
+
+## 1. Layout of a game
+
+```
+mygame/
+  game.json            {"id": "HigherLower", "name": "Больше-меньше", "version": "0.1.0"}
+  src/
+    index.html         required
+    icon.png           required, 512x512 (python3 kit/icon.py src/icon.svg src/icon.png)
+    game.css           your styles; override --accent here
+    game.js            your code
+    data.js            your data as a script: var DATA = [...]
+    img/…              anything else; the whole src/ tree is packed
+    tvkit.css tvkit.js copies made by `build.py --dev` (do not edit; add to .gitignore if you like)
+  dist/HigherLower.wgt build output
+```
+
+`id`: latin letters/digits, starts with a letter. `version`: `X.Y.Z`.
+
+`index.html` — copy this exactly, scripts at the END of `<body>`:
+
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, user-scalable=no">
+<title>Больше-меньше</title>
+<link rel="stylesheet" href="tvkit.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div class="tv-stage"></div>
+<script src="tvkit.js"></script>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
+```
+
+Commands:
+
+```
+python3 /home/claude/tvgames/kit/build.py --dev mygame   # copy tvkit.css/js into mygame/src -> open src/index.html from disk
+python3 /home/claude/tvgames/kit/build.py mygame         # -> mygame/dist/<id>.wgt (always packs the kit's current files)
+python3 /home/claude/tvgames/kit/icon.py mygame/src/icon.svg mygame/src/icon.png
+```
+
+Re-run `--dev` after the kit changes. Do not edit the kit from a game; if something is missing, add it in
+your `game.css` / `game.js`.
+
+## 2. Minimal game
+
+```js
+(function () {
+  TV.init({ id: 'higher-lower', title: 'Больше-меньше' });   // id = localStorage prefix
+
+  TV.screen('home', {
+    render: function (root) {                    // build the DOM of the screen into root
+      var ui = TV.layout(root, { hints: [['◀ ▶', 'выбор'], ['OK', 'играть'], ['Назад', 'выход']] });
+      TV.el('h1', 'tv-hero', 'Больше-меньше', ui.body);
+      var row = TV.el('div', 'tv-row tv-mt-3', null, ui.body);
+      row.appendChild(TV.button('Играть', function () { TV.go('game', { level: 1 }); }, 'tv-btn--primary', { autofocus: true }));
+      row.appendChild(TV.button('Правила', function () { TV.dialog({ title: 'Правила', text: '…' }); }));
+    }
+  });
+
+  TV.screen('game', { render: function (root, params) { /* … */ } });
+
+  TV.go('home');
+})();
+```
+
+## 3. Rules every game follows
+
+1. **1920x1080 stage, remote only**: arrows, OK, Back; optionally digits and colour keys as shortcuts.
+   Every screen must be fully usable with just arrows + OK + Back. **Always show the key-hints footer.**
+2. **No keyboard text input.** If letters are needed, draw your own on-screen keyboard (`.tv-key`).
+3. **No network at runtime** unless the game explicitly needs it. Bundle all data as JS files loaded with
+   `<script>` — **not `fetch`/XHR**: the page runs from the widget's local file origin, where fetching local
+   files can fail.
+4. **No external fonts, CDNs, analytics.** No emoji that must render as colour glyphs to carry meaning (the
+   TV font may lack them). Simple symbols are fine: ◀ ▶ ▲ ▼ ✓ ✕ ● ♪ №.
+5. **Back never traps the user.** Back pops one screen / closes the dialog; at the home screen it asks to
+   exit (the kit does this). If your `onKey` handles Back, it must still lead somewhere.
+6. **Performance**: animate `transform` / `opacity` only; no `backdrop-filter`, no big blurs, no animated
+   box-shadows; modest DOM (hundreds of nodes, not thousands). Honour `--motion`.
+7. **Type**: nothing below 28px (`--fs-small`); primary labels 36–48px; titles 72px+. Keep content inside the
+   safe area (96px left/right, 54px top/bottom — `.tv-screen` already has this padding).
+8. **Focus**: use `data-focus` + the kit's `.is-focus`. Never rely on `:focus` or `:hover`. Do not weaken the
+   focus ring. Leave ≥ 32px between focusable neighbours so the ring has room.
+9. Plain ES5-style JS (`var`, functions, no modules/build step/optional chaining), no dependencies.
+
+## 4. JavaScript API (`TV.*`)
+
+### Setup
+| | |
+|---|---|
+| `TV.init({id, title, accent, accentInk, autoSfx, exitConfirm})` | Once, first. `TV.init({id:'wordle-ru', title:'5 букв'})`. `id` prefixes storage. `autoSfx:false` turns off the automatic move/ok/back blips. Creates `.tv-stage` if the page has none. |
+| `TV.KEY` | `LEFT 37, UP 38, RIGHT 39, DOWN 40, OK 13, BACK 10009, EXIT 10182, PLAY 415, PAUSE 19, PLAYPAUSE 10252, RED 403, GREEN 404, YELLOW 405, BLUE 406, D0…D9 48–57`. Numpad digits arrive as 48–57. Escape and Backspace arrive as `BACK` (desktop testing). |
+| `TV.digit(key)` | `var d = TV.digit(key); if (d >= 1 && d <= 4) …` — 0..9 or -1. |
+
+### Screens
+| | |
+|---|---|
+| `TV.screen(name, def)` | `TV.screen('game', {render: function (root, params) {}, onKey: function (key, ev) {}, onShow: function (root, params) {}, onHide: function () {}, actions: {}})` |
+| `TV.go(name, params)` | `TV.go('game', {level: 2})` — push. A new root element is created and `render` is called every time. |
+| `TV.replace(name, params)` | `TV.replace('result', {score: 4})` — swap the top screen (Back will not return into the finished round). |
+| `TV.back()` | Pop. At the root: «Выйти из игры?» dialog, then exit. |
+| `TV.home()` | Pop everything down to the first screen. |
+| `TV.refresh(params?)` | Re-run `render` of the current screen into an emptied root; focus is kept by `data-id`. |
+| `TV.current()` | `{name, root, params, depth}` |
+| `TV.exit()` | Close the app (`tizen.application.getCurrentApplication().exit()`, else `window.close()`). |
+
+Lifecycle: `go` → `render(root, params)` → focus → `onShow`. Going deeper: `onHide`, timers stopped, DOM kept
+(hidden). Coming back: shown again with its **last focused element restored**, `onShow` again (restart your
+timers there if needed — `render` is NOT called again). Popped screens are destroyed. `this` inside
+`render/onKey/onShow/onHide/actions.*` is the definition object, so you can keep state on it (`this.state = …`).
+
+Key order: EXIT exits → open dialog owns the keys → `onKey(key, ev)` of the screen (**return `true` =
+handled**) → kit default (arrows move focus, OK activates, BACK = `TV.back()`). Handled keys are
+`preventDefault`-ed. Auto-repeat (held key) is ignored for OK and BACK and allowed for everything else.
+
+### Focus / spatial navigation
+- Any element with **`data-focus`** inside the current screen (or the open dialog) is focusable. Arrows move
+  to the nearest focusable in that direction by geometry (rectangles on screen), so grids, rows and
+  irregular layouts just work. Elements in the "beam" of the current one win; diagonal ones are a fallback.
+- **`data-autofocus`** — initial focus of the screen (else the first focusable).
+- **`data-wrap`** on a container — wrap around inside it when there is nothing further (`data-wrap="x"` /
+  `"y"` to limit the axis).
+- **`data-nav-left|right|up|down="<selector>"`** — explicit override for one direction (`"none"` blocks it).
+- **`data-disabled`** (+ class `is-disabled` for the look) — skipped. Zero-size / `hidden` elements are skipped.
+- **`data-id`** — stable name used by `TV.refresh()` to keep focus.
+- **`data-silent`** — no automatic "ok" blip on activation (play your own).
+- OK → the element's `click` listeners fire, then **`data-action="name"`** calls
+  `screen.actions.name(el, el.getAttribute('data-value'))`. Use either style.
+- The kit owns the `transform` of focusable elements (scale + lift). Do not position a `[data-focus]` element
+  with your own `transform`; wrap it and transform the wrapper (transforms on ancestors are fine).
+- Inside **`.tv-scroll`** (or `[data-scroll]`) the kit scrolls the container to keep the focus visible.
+
+| | |
+|---|---|
+| `TV.focus(elOrSelector, silent?)` | `TV.focus(tile)` / `TV.focus('[data-id="play"]')` — returns `true` if focused. |
+| `TV.focused()` | the focused element or `null` |
+| `TV.move(dir)` | `TV.move('left')` — what the arrow key does; `true` if focus moved (use it in `onKey` to detect an edge). |
+| `TV.activate(el?)` | what OK does |
+| `TV.focusables()` | focusable elements in the current scope |
+| events | focusable elements get bubbling `tv:focus` / `tv:blur` DOM events: `grid.addEventListener('tv:focus', fn)` |
+| `TV.press(key)` | feed a key programmatically: `TV.press(TV.KEY.OK)` |
+
+### UI helpers
+| | |
+|---|---|
+| `TV.el(tag, className, content, parent?)` | `TV.el('div', 'tv-card', 'Текст', root)`; content may be text, a node, an array of nodes/strings, or an attribute map `{ 'data-focus': true, text: 'Ок', onPick: fn }`. |
+| `TV.button(label, onPick, extraClass?, {autofocus, id}?)` | `TV.button('Играть', start, 'tv-btn--primary', {autofocus: true})` |
+| `TV.clear(el)` | remove all children |
+| `TV.layout(root, {title, sub, right, hints, bodyClass})` | Standard skeleton; returns `{header, title, right, body, hints}`. `title` defaults to the game title; `right` is text or a node. |
+| `TV.hints(list, parent?)` | `root.appendChild(TV.hints([['◀ ▶','выбор'],['OK','ответить'],['Назад','выход']]))`. Third item colours the cap: `['A','подсказка','red']` (red/green/yellow/blue). With `parent` it replaces that parent's old hint line: `TV.hints([...], root)`. |
+| `TV.dialog({title, text, buttons, onClose, wide, column, content})` | `TV.dialog({title:'Сдаться?', text:'Ответ будет показан.', buttons:[{label:'Нет', primary:true}, {label:'Да', onPick: giveUp}]})`. Focus is trapped; BACK closes (`onClose` fires only then); picking a button closes it, then calls `onPick` (`keepOpen:true` to stay). First `primary` button gets focus. 4+ buttons stack vertically. Returns `{close(), el}`. Screen timers keep running under a dialog — pause them yourself if that matters. |
+| `TV.dialogOpen()` | boolean |
+| `TV.toast(text, ms?)` | `TV.toast('Нет такого слова')` — top centre, 2.2 s by default. |
+
+### Storage, random, sound, timers
+| | |
+|---|---|
+| `TV.store.get(key, fallback)` | `var best = TV.store.get('best', 0)` — JSON from localStorage under `tv.<id>.<key>`; never throws. |
+| `TV.store.set(key, value)` | `TV.store.set('best', 7)` — returns `false` if storage failed. Also `TV.store.remove(key)`. |
+| `TV.dayNumber(date?)` | whole days since 2026-01-01 local time (that day = 0). Daily puzzle: `TV.rng('wordle-' + TV.dayNumber())`. |
+| `TV.rng(seed)` | `var r = TV.rng(42); r()` → deterministic 0..1 (mulberry32). Seed: number or string. |
+| `TV.shuffle(array, rng?)` | returns a NEW shuffled array: `TV.shuffle(items, r)`. Without `rng` uses `Math.random`. |
+| `TV.pick(array, rng?)` | one random element |
+| `TV.sfx(name)` | `'move' 'ok' 'back' 'good' 'bad' 'win' 'tick'` — synthesised blips; silent if muted or no WebAudio. move/ok/back play automatically. |
+| `TV.sound(on?)` | `TV.sound()` → is it on; `TV.sound(false)` → mute (persisted). |
+| `TV.countdown(seconds, onTick, onDone)` | `var t = TV.countdown(30, function (left, fraction) { num.textContent = left; }, timeUp)` → `{stop(), pause(), resume(), left()}`. `onTick` fires immediately and once per second. |
+| `TV.after(ms, fn)` / `TV.every(ms, fn)` | `setTimeout` / `setInterval` that belong to the screen → `{stop()}` |
+
+**All three timer kinds are stopped automatically when their screen is hidden or popped** — use them instead
+of raw `setTimeout` so nothing fires on a screen the player has left.
+
+## 5. CSS
+
+Override per game in `game.css`:
+
+```css
+:root { --accent: #4dd4ac; --accent-ink: #00241a; }
+```
+
+Tokens (`:root`): `--accent --accent-ink` · `--bg --black --surface --surface-2 --line` · `--text --text-dim
+--text-faint` · `--good --good-ink --bad --bad-ink` · `--safe-x 96px --safe-y 54px` · `--r-s 14 --r-m 22 --r-l 32
+--r-pill` · `--sp-1…7` = 8 16 24 32 48 64 96 · `--fs-small 28 --fs-body 32 --fs-label 40 --fs-h2 52 --fs-h1 72
+--fs-hero 124 --fs-num 200` · `--font` · focus: `--focus-ring 8px --focus-gap 5px --focus-scale 1.05 --focus-lift
+-6px` · motion: `--motion 1` (set `0` to disable all animation), `--t-fast 130ms --t-med 220ms --ease` ·
+`--glow .13` (accent glow in the top-right corner; `0` = off).
+
+| Class | What it looks like |
+|---|---|
+| `.tv-stage` | The fixed 1920x1080 canvas, near-black, faint accent glow top-right. Scaled to fit other window sizes. |
+| `.tv-screen` | One full-stage screen (created by the kit), flex column with the safe-area padding. |
+| `.tv-header` › `.tv-title` (+ `.tv-title-sub`), `.tv-header-right` | Top line: accent bar + spaced caps game title, optional grey section name; right side for score/chips. |
+| `.tv-body` (`--center`, `--middle`) | Fills the middle. `--middle` centres everything both ways. |
+| `.tv-hints` › `.tv-hint` › `.tv-kbd` (`--red --green --yellow --blue`) | Footer: outlined key caps with grey labels. Build with `TV.hints`. |
+| `.tv-row` (`--wide --center --between --top --stretch`), `.tv-col` (`--tight`), `.tv-grow`, `.tv-spacer` | Flex helpers with built-in gaps (36px in rows, 24px in columns). |
+| `.tv-grid` (`--3 --4 --5`) | CSS grid, 2 columns by default, 32px gap. |
+| `.tv-scroll` | Clipped area the kit auto-scrolls to the focus (give it a height or `flex: 1; min-height: 0`). |
+| `.tv-mt-1…4` | margin-top 16 / 32 / 48 / 64. |
+| `.tv-hero` `.tv-h1` `.tv-h2` | 124 / 72 / 52px heavy titles, tight tracking. |
+| `.tv-label` `.tv-lead` `.tv-text` `.tv-small` | 40 bold / 40 grey paragraph / 32 / 28. |
+| `.tv-eyebrow` | 28px accent caps with wide tracking, goes above a title. |
+| `.tv-dim` `.tv-accent` `.tv-good` `.tv-bad` | text colours |
+| `.tv-num` (`--m --s`, `.is-urgent`, `.is-accent`) | Huge tabular number / timer: 200 / 120 / 72px; red when urgent. |
+| `.tv-btn` (`--primary --big --small --wide --left`), `.tv-btn-note` | 104px tall dark button; primary = accent outline + accent text. **Focused: solid accent fill + ring.** `--wide` = full-width list row, `-note` = grey text at its right. |
+| `.tv-card` (`--line --well`) | Static panel: filled / outlined / pure-black well. |
+| `.tv-tile` (`--center --row`) › `.tv-tile-mark`, `.tv-tile-title`, `.tv-tile-sub` | Focusable card: badge on top, big title, grey subtitle. `--row` = badge + title in one line (answer options). Focused: accent border, lighter fill, badge turns accent. |
+| `.tv-chips` › `.tv-chip` (`--accent`), `<b>` inside | Row of pills (wraps). `<b>` = bright value: «Счёт **3**». Focusable when given `data-focus`. |
+| `.tv-key` (`--wide`) | 92px square on-screen keyboard key; focused = accent fill, bigger scale. |
+| `.tv-progress` › `.tv-progress-bar` (`--thick`, `.is-urgent`) | Thin track; set `el.style.setProperty('--p', 0.4)` (0..1). |
+| `.tv-steps` › `.tv-step` (`.is-now .is-done .is-good .is-bad`) | Row of dots: question N of M, lives, attempts. |
+| `.tv-result` › `.tv-result-title`, `.tv-result-score` (+ `<small>`), `.tv-result-note` | Centred results block with a 260px accent score. |
+| `.tv-stats` › `.tv-stat` › `.tv-stat-value`, `.tv-stat-label` | Row of small stat boxes under the result. |
+| `.tv-dialog-layer` › `.tv-dialog` (`--wide`) › `-title -text -buttons` | Modal on a flat 82% black veil. Build with `TV.dialog`. |
+| `.tv-toast` | White pill at the top centre. Build with `TV.toast`. |
+| **States** `.is-focus` | Set by the kit: 8px accent ring with a dark gap + scale + lift. |
+| `.is-selected` | chosen option: off-white fill, dark text |
+| `.is-good` / `.is-bad` | green / red fill (right / wrong answer); keep the ring if also focused |
+| `.is-dim` / `.is-disabled` / `.is-hidden` | 38% / 32% opacity / invisible but keeps its place |
+| **Motion** `.tv-anim-rise -pop -fade -shake -pulse`, `.tv-stagger` | One-shot entrance / feedback animations (≤ 250ms). `.tv-stagger` on a parent delays its children 40ms each. To replay, remove the class, read `el.offsetWidth`, add it again. |
+
+Big focusable elements should grow less so the ring stays near the safe area: set `--focus-scale: 1.02` on
+anything wider than ~600px (tiles and wide buttons already do).
+
+## 6. How to test
+
+Desktop: `build.py --dev mygame`, open `mygame/src/index.html` in Chrome. The stage scales to the window.
+Keys: arrows, Enter = OK, Esc or Backspace = Back, digits. Mouse clicks also activate focusables (debugging
+aid only). Colour keys have no desktop equivalent — call `TV.press(TV.KEY.RED)` from the console.
+
+Automated (required for every game): Playwright + Chromium, viewport 1920x1080, `deviceScaleFactor: 1`, open
+`file://…/src/index.html`, **drive only with keyboard events**, collect console errors, take screenshots and
+look at them. Copy `kit/tests/test_demo.py` — its `explore()` walks the focus graph with real arrow presses
+and asserts that every focusable is reachable.
+
+```
+python3 /home/claude/tvgames/kit/tests/test_demo.py
+```
+
+Checklist before you call a game done: every focusable reachable on every screen · focus obvious in every
+screenshot · hints footer everywhere · Back works from every state (also mid-animation and mid-timer) ·
+no text under 28px · no console errors · no network requests · `build.py` produces the `.wgt`.
+
+## 7. Tizen notes
+
+- `config.template.xml` is derived from a manifest that is known to work on this TV. **Do not add
+  `<tizen:allow-navigation>`** — on this TV it makes the local `index.html` fail to load (black screen).
+- The `.wgt` is an unsigned zip with `config.xml` at the root; the installer re-signs it.
+- `TV.init` registers the media, colour, digit and Exit keys via `tizen.tvinputdevice.registerKey`. Arrows,
+  OK and Back need no registration. Because Exit is registered, the kit handles it (exits at once).
+- localStorage belongs to the installed app; expect it to be wiped when the app is uninstalled.
+- Nothing here has been run on a real TV yet — see the kit author's report.

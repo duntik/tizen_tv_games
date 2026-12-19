@@ -1,0 +1,406 @@
+# Party Hub
+
+One small server on the home LAN that every TV game shares. It does two independent things and contains **no per-game code**:
+
+1. **Relay** — phones become controllers for a game shown on the TV. The game logic lives in the TV app (the *host*). The hub only knows rooms, a host and players, and relays JSON. Phones run one universal web page served by the hub; the host tells each phone what to show by sending a declarative **view**, and the phone sends back **events**.
+2. **Content packs** — data sets (countries, films, quiz questions…) built in the background from Wikidata/Wikipedia by small Python files in `packs/`, cached on disk and served as JSON, so games load fresh data instead of hard-coding it.
+
+Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
+
+```
+server.py            the hub (Python 3 standard library only)
+phone/index.html     the universal phone page (one file, no dependencies)
+party.js             TV-side library, global `Party` (ES5, includes the QR encoder)
+example-host.html    complete minimal game: room, QR, players, choice, reveal, score, pack
+packs/               content packs, one .py per pack (example_countries.py)
+vendor/qrcode.js     qrcode-generator 2.0.4 (MIT), the copy embedded in party.js
+tests/               Playwright end-to-end tests and the pack tests
+shots/               screenshots of every phone view and the example host
+```
+
+> **LAN only.** The hub is unauthenticated by design: anyone who can reach the port can create rooms, join with a code and trigger pack rebuilds. Never forward this port to the internet or put it behind a public reverse proxy.
+
+---
+
+## 1. Запуск на домашнем сервере (один раз)
+
+Скопировать папку на сервер (например в `/opt/party`) и запустить контейнер:
+
+```sh
+docker run -d --name party --restart unless-stopped --network host \
+  -v /opt/party:/app -w /app python:3-alpine \
+  python3 /app/server.py --port 8787
+```
+
+Проверка: `curl http://192.168.55.78:8787/health` → `{"ok":true,"name":"party-hub",…}`. Страница телефона: `http://192.168.55.78:8787/`. Состояние наборов данных: `http://192.168.55.78:8787/packs`.
+
+Без Docker: `python3 server.py --port 8787` (нужен только Python 3.8+).
+
+- Обновление: заменить файлы, `docker restart party`. Комнаты переживают перезапуск (файл `party-state.json`), наборы данных лежат в `data/`.
+- Новая игра — на сервере ничего делать не нужно. Новый набор данных — положить файл в `packs/`, перезапуск не нужен (подхватывается за 30 с).
+- Адрес хаба в играх по умолчанию `http://192.168.55.78:8787`; у сервера должен быть постоянный IP.
+- Для наборов данных серверу нужен выход в интернет к `query.wikidata.org`, `*.wikipedia.org`, `commons.wikimedia.org`. Без интернета хаб работает и раздаёт то, что уже собрано.
+
+Options: `python3 server.py --help`. The useful ones:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--port` / `--host` | `8787` / `0.0.0.0` | listen address |
+| `--state FILE` / `--no-state` | `party-state.json` next to `server.py` | where rooms are kept across restarts |
+| `--max-rooms`, `--max-players`, `--ttl` | 200, 30, 7200 s | limits |
+| `--user-agent` | `tvgames-hub/0.1 (home LAN party hub)` | sent on every outgoing request; Wikimedia asks for a descriptive one, ideally with a contact |
+| `--no-packs` / `--no-build` | | disable packs / serve cached packs but never go to the network |
+| `--build-pack NAME [--out FILE]` | | build one pack once and exit (for pack authors) |
+| `--fetch-interval`, `--fetch-timeout`, `--fetch-retries`, `--fetch-backoff` | 1 s, 60 s, 4, 2 s | politeness of outgoing requests |
+| `--verbose` | | log every request |
+
+---
+
+## 2. Concepts
+
+- **Room** — created by the host. Has a 4-character **code** and a secret **host token**. Code alphabet: `ACEHKMPTX2345679` — no `0/O/1/I`, and every letter has an identical-looking Cyrillic twin, so the code can be typed on a Russian keyboard without switching layout (the phone page and the hub fold `АСЕНКМРТХ` to Latin).
+- **Player** — a phone. Gets a stable `id` and a secret `key`, stored in the phone's `localStorage` per room, so a refresh, a locked screen or a dropped connection comes back as the same player (same id, same name, same current view, same answer state).
+- **View** — a JSON object the host sends to one, some or all players. The hub stores the latest view per player and gives it again on reconnect. Every view has an `id`; a new `id` means "new screen, the player may act again".
+- **Event** — what a player did on the current view. The hub stamps it with its own clock (`at`), so the host can rank fairly by who was first regardless of phone clocks.
+- **One answer per view.** For a view without `repeat: true` the hub accepts exactly one event per player per view `id`; retries and double taps are answered `duplicate` and not relayed. Events for a view that is no longer the player's current one are rejected (`stale`).
+
+Limits: 30 players per room, 200 rooms, POST body 64 KB, one view 16 KB, one event value 2 KB, name 16 characters, title 40. Rooms are dropped after 2 hours without any request.
+
+---
+
+## 3. TV library: `party.js`
+
+Copy `party.js` into the game (it is also served at `http://<hub>/party.js`, but bundle it so the game starts with the hub off). Plain ES5, one global, no dependencies.
+
+```html
+<script src="party.js"></script>
+<script>
+  var room = Party.host({ game: 'quiz', title: 'Квиз' }, {
+    onReady: function (info) {              // {code, joinUrl, resumed, title}
+      codeEl.textContent = info.code;
+      qrEl.appendChild(Party.qr(info.joinUrl, 320));
+    },
+    onJoin:   function (player) { room.send(player.id, { type: 'lobby' }); },
+    onLeave:  function (player) { },        // connection lost (player.gone === true: left for good)
+    onRejoin: function (player) { },
+    onEvent:  function (player, ev) { },    // {player, view_id, type, value, at, ms}
+    onStatus: function (s) { },             // 'connected' | 'reconnecting' | 'offline'
+    onError:  function (err) { }            // {code, message}
+  });
+  room.send('all', { type: 'choice', id: 'q1', text: 'Столица Перу?', options: ['Лима', 'Кито'] });
+</script>
+```
+
+### `Party.configure({url, remember})`
+Sets the hub base URL. Without it the URL is taken from `window.PARTY_URL`, then `localStorage.PARTY_URL`, then `http://192.168.55.78:8787`. `remember: true` also stores it in `localStorage.PARTY_URL`. Call it before `Party.host`. `Party.url()` returns the URL in use.
+
+The join URL shown on the TV is built from this base URL (`<url>/?r=CODE`), so it must be the address phones can reach on Wi-Fi — never `localhost`.
+
+### `Party.available(cb [, timeoutMs])`
+`cb(ok, info)` — `ok` is `true` when `GET /health` answers within 2.5 s. Use it to hide phone modes when the hub is unreachable.
+
+### `Party.host(opts, callbacks)` → `room`
+`opts`: `game` (slug; also the key under which the room is remembered), `title` (shown on phones), `resume` (default `true`), `recreate` (default `true`).
+
+Callbacks (all optional):
+
+| Callback | When |
+|---|---|
+| `onReady({code, joinUrl, resumed, title})` | the room exists and the stream is open. Fires again with a new code if the room had to be recreated. |
+| `onJoin(player)` | a new player (also once per existing player after a resume) |
+| `onLeave(player)` | the player's connection dropped (`player.online === false`). `player.gone === true` when they pressed «Выйти» or were removed. |
+| `onRejoin(player)` | the same player is back |
+| `onPlayers(players)` | the full list, after every (re)connect of the host stream |
+| `onEvent(player, event)` | a player did something |
+| `onStatus(s)` | `'connected'`, `'reconnecting'` (stream lost, retrying), `'offline'` (10 s or 4 attempts without the hub; it keeps retrying every 5 s) |
+| `onError({code, message})` | `unreachable`, `room_lost`, `replaced`, `busy`, or a hub error code from a failed `send` without its own callback |
+
+`player` is `{id, name, online}`; the same object is kept for the life of the room, so a game may hang its own fields on it — but scores that must survive a reload of the TV page should be stored by the game (e.g. `localStorage`), keyed by `player.id`.
+
+`room`:
+
+| Member | |
+|---|---|
+| `room.code`, `room.joinUrl`, `room.title`, `room.resumed` | |
+| `room.players()` | array of players in join order |
+| `room.player(id)` | one player or `null` |
+| `room.send(target, view [, cb])` | `target`: a player id, an array of ids, or `'all'`. `cb(err, {at, view_id, delivered})` |
+| `room.update(target, patch [, cb])` | shallow-merge `patch` into the current view of each target, keeping its `id`, its timer and the player's answer. A key with value `null` is removed. Use for reveal, score, unlock. |
+| `room.kick(id [, cb])` | remove a player; their phone returns to the join screen |
+| `room.close([cb])` | delete the room; phones show «Игра завершена» |
+| `room.detach()` | stop talking to the hub but leave the room alive |
+| `room.status()` | last status |
+
+Behaviour worth knowing:
+
+- **Sends are ordered and retried.** `send`/`update`/`kick` go through one queue; if the hub is unreachable they wait and are delivered in order when it is back.
+- **Different views for different players at the same moment** — just call `send` per player (or per group). Views sent to an offline player are kept by the hub and shown when the phone returns.
+- **Automatic reconnect.** If the stream drops, the library retries with backoff (0.4 s … 5 s). After reconnect it receives the player list again (`onPlayers`, plus `onJoin`/`onLeave`/`onRejoin` for what changed meanwhile) and the hub replays the events that arrived while the stream was down, so no answer is lost or delivered twice.
+- **Reload of the TV page = resume.** The room code and host token are kept in `localStorage` under `party:host:<game>`. `Party.host` with the same `game` re-attaches to the same room (`info.resumed === true`); players stay connected and see «Телевизор не на связи — ждём…» for the moment in between. The library does not persist the *game's* state — keep round number and scores in your own `localStorage` if you want to continue (see `example-host.html`). Pass `resume: false` to always start a fresh room.
+- **Room lost** (hub restarted without its state file, or the room expired): `onError({code:'room_lost'})`, `onLeave` for every player, then a new room is created and `onReady` fires with the new code. Phones show the join screen and must enter the new code.
+- If a second TV page opens the same room, the newer one wins and the older gets `onError({code:'replaced'})`.
+
+### `Party.qr(text, sizePx [, opts])` → `<svg>` element
+QR code generated locally (no network, no external service) with the embedded qrcode-generator. Includes the white quiet zone, so it can sit directly on a dark background. `opts`: `margin` (modules, default 4), `ecc` (`'L'|'M'|'Q'|'H'`, default `'M'`), `dark`, `light`.
+
+### `Party.pack(name, fallbackData, cb [, opts])`
+Loads a content pack. `cb(data, source)` is called **exactly once** with the first of:
+
+1. `'hub'` — fresh from `GET /packs/<name>.json`, if it answers within 2.5 s;
+2. `'cache'` — the last copy this TV stored in `localStorage` (`party:pack:<name>`);
+3. `'bundled'` — `fallbackData` shipped with the game.
+
+If the hub answers later than the timeout, the answer still refreshes the cache for the next start. The cache write is size-guarded (skipped above 1.5 M characters, and quota errors are swallowed). `opts`: `timeout` (ms), `version` (accept hub/cached data only if `data.version === version` — set it when the game depends on the pack's shape), `cache: false`.
+
+**Games must be fully playable with only the bundled fallback.**
+
+```js
+Party.pack('countries', BUNDLED_COUNTRIES, function (data, source) {
+  startGame(data.items);        // source: 'hub' | 'cache' | 'bundled'
+}, { version: 1 });
+```
+
+### `Party.colors`
+`{red, blue, green, yellow, purple, orange, pink, teal, gray}` → the hex colours the phone uses for coloured buttons, so the TV can paint matching answer tiles.
+
+---
+
+## 4. Views
+
+Fields common to every view:
+
+| Field | |
+|---|---|
+| `type` | required, one of the types below. An unknown type is shown as its `title` + `text`, so a newer game never blanks an older phone page. |
+| `id` | optional string. Omitted → the hub generates one. Sending a view with the **same** `id` again updates it in place (answer and timer are kept); a different `id` is a new screen. |
+| `header` | small text under the player name: game name, round |
+| `score` | string or number shown as a pill at the top right |
+| `timer` | `{seconds: N}` — countdown bar. When it runs out the phone locks («Время вышло») and the hub rejects events arriving more than 1 s late (`late`). Counted from the moment the hub received the view. |
+| `locked` | `true` — inputs disabled, the hub rejects events (`locked`). Unlock with `room.update(t, {locked: null})`. `lock_text` replaces «Подожди…». |
+| `repeat` | `true` — the player may send any number of events from this view (default: one) |
+| `reveal` | result shown after answering — see each view. Common: `reveal.result` (`'good'|'bad'|'neutral'`, overrides what the phone works out), `reveal.title`, `reveal.text`. |
+
+`title` is a small coloured kicker, `text` the main prompt, in every input view.
+
+Colour names: `red blue green yellow purple orange pink teal gray`.
+
+### `lobby` — waiting
+```json
+{"type": "lobby", "header": "Квиз «Столицы»", "text": "Ждём остальных игроков"}
+```
+Shows the player's name, `title` (default «<имя>, ты в игре!») and `text` (default «Смотри на экран телевизора — скоро начнём»). This is also what a phone shows before the host has sent anything.
+
+### `message` — title + text
+```json
+{"type": "message", "state": "good", "title": "Верно!", "text": "+150 очков\nТы на 1-м месте", "icon": "🏆"}
+```
+`state`: `neutral` (default) / `good` / `bad`. `icon`: optional emoji or 1–2 characters in the round badge (default ✓ for good, ✕ for bad). `text` may contain `\n`. No events.
+
+### `choice` — 2..8 buttons, one answer
+```json
+{"type": "choice", "id": "q7", "header": "Вопрос 7 из 10", "score": "300 очк.",
+ "text": "Столица страны Перу?",
+ "options": [{"id": "lima", "text": "Лима", "color": "red"},
+             {"id": "quito", "text": "Кито", "color": "blue"},
+             "Богота", "Ла-Пас"],
+ "timer": {"seconds": 20}}
+```
+`options`: strings or `{id, text, color}`. Event: `{type: "answer", value: <option id, or its index when no id>}`. `colors: "auto"` paints options without a colour from the palette in order blue, red, yellow, green, purple, orange, teal, pink. After the tap the phone locks and shows «Ответ принят».
+
+Reveal: `room.update('all', {reveal: {correct: "lima"}})` — `correct` is an option value or an array of them. Each phone marks the right option and shows «Верно!» / «Неверно» / «Нет ответа» for its own answer. `reveal.text` adds a line («+100»).
+
+### `buzzer` — one huge button
+```json
+{"type": "buzzer", "id": "b3", "title": "Своя игра", "text": "Жми, если знаешь ответ", "locked": true}
+```
+Event: `{type: "press", value: null}`; rank by `at`. Reacts on touch-down. `button` (default «Жми!»), `done_text` (default «Нажато!»), `lock_text` (default «Жди…»). Typical flow: send `locked: true` while the question is read, then `room.update('all', {locked: null})`.
+
+### `text` — prompt + text input
+```json
+{"type": "text", "id": "t1", "title": "Вопрос 3", "text": "Назови любой город на букву «К»", "max": 30, "placeholder": "Город"}
+```
+Event: `{type: "submit", value: "<string>"}` (trimmed, at most `max` characters; default 60, cap 500). `button` (default «Отправить»).
+
+### `card` — a secret word for one player
+```json
+{"type": "card", "id": "w12", "header": "Шляпа · команда «Коты»", "score": "4 слова",
+ "hint": "Объясни слово", "word": "Электричка", "sub": "без однокоренных",
+ "actions": [{"id": "ok", "text": "Угадано", "color": "green"},
+             {"id": "skip", "text": "Пропуск", "color": "gray"}],
+ "timer": {"seconds": 40}}
+```
+Send it only to the explaining player. The word is auto-sized as large as fits; a warning strip «Не показывай экран!» is always shown (`warn` replaces the text). `actions`: 1..3 strings or `{id, text, color}`. Event: `{type: "action", value: <action id or index>}`. One action per card `id` — send the next word as a new view. With `repeat: true` the buttons stay active (e.g. a «+1» counter).
+
+### `order` — arrange a short list
+```json
+{"type": "order", "id": "o2", "text": "Расставь от раннего к позднему",
+ "items": [{"id": "c", "text": "Полёт Гагарина"}, {"id": "a", "text": "Крещение Руси"},
+           {"id": "d", "text": "Первый iPhone"}, {"id": "b", "text": "Отмена крепостного права"}]}
+```
+Up to 10 items, moved with up/down arrows. Shuffle them yourself — they are shown in the order sent. Event: `{type: "submit", value: ["a", "b", "c", "d"]}` (item ids, or indexes when no id). `button` (default «Готово»). Reveal: `{reveal: {correct: ["a","b","c","d"], text: "2 из 4 на месте"}}` marks each row ✓ or shows its right position.
+
+### `number` — numeric keypad
+```json
+{"type": "number", "id": "n1", "text": "В каком году вышел фильм «Бриллиантовая рука»?", "min": 1900, "max": 2025, "unit": "г."}
+```
+Non-negative integers. Event: `{type: "submit", value: 1968}`. `min`/`max` are checked on the phone (the display shakes), `max_digits` (default: digits of `max`, else 6), `placeholder`, `unit`, `button` (default «ОК»). Reveal: `{reveal: {correct: 1968}}` shows «Правильный ответ: 1968»; for "closest wins" pass `reveal.result` per player.
+
+### Events as the host receives them
+```json
+{"player": "p3fa94c1e", "view_id": "q7", "type": "answer", "value": "lima", "at": 1797685214914, "ms": 3412}
+```
+`at` — hub clock, milliseconds since the epoch, strictly ordered with arrival. `ms` — milliseconds since the hub received the view (handy for speed bonuses).
+
+---
+
+## 5. Wire protocol
+
+Only needed to write a client other than `party.js` / the phone page. All responses are JSON with `Access-Control-Allow-Origin: *`; `OPTIONS` is answered for preflight. POST bodies are JSON **whatever the Content-Type** — both clients send `text/plain`, which makes the request a CORS "simple request" with no preflight. Errors: HTTP status + `{"ok": false, "error": "<code>", "message": "<русский текст>"}`.
+
+| Method & path | Auth | Body → Response |
+|---|---|---|
+| `GET /health` | – | → `{ok, name: "party-hub", version, boot, uptime, rooms, players, packs: [names], now}` |
+| `GET /` | – | the phone page (`/?r=CODE` prefills the code) |
+| `GET /party.js` | – | the TV library |
+| `POST /api/rooms` | – | `{game, title}` → `{ok, code, token, room: {code, game, title}, boot, now}` |
+| `GET /api/rooms/CODE` | – | → `{ok, room, players: <count>, host_online}`; 404 `no_room` |
+| `GET /api/rooms/CODE/host?token=T` | host | → `{ok, room, players: [...], boot, now}`; 403 / 404. Used to resume and to tell "hub down" from "room gone". |
+| `GET /api/rooms/CODE/host/stream?token=T[&since=N&boot=B]` | host | SSE stream for the host |
+| `POST /api/rooms/CODE/send` | host | `{token, to, view}` or `{token, to, patch}` → `{ok, at, view_id, delivered: [ids]}`. `to`: id, array of ids, `"all"`. |
+| `POST /api/rooms/CODE/kick` | host | `{token, player}` → `{ok}` |
+| `POST /api/rooms/CODE/close` | host | `{token}` → `{ok}` |
+| `POST /api/rooms/CODE/join` | – / player | `{name}` → `{ok, id, key, name, rejoined: false, room, now}`. With `{id, key}` of an existing player → same player back (`rejoined: true`). With `{id, key, rejoin: true}` and no such player → 410 `gone` instead of creating one. Errors: 400 `bad_name`, 409 `full`. A taken name gets a suffix («Аня 2»). |
+| `GET /api/rooms/CODE/stream?id=P&key=K` | player | SSE stream for the phone |
+| `POST /api/rooms/CODE/event` | player | `{id, key, view_id, type, value, cid}` → `{ok, at, done}`. `type`: `answer|press|submit|action`. `cid`: optional client-generated id; a retry with the same `cid` is not relayed twice. Errors: 409 `stale` / `locked` / `late`, 413 `too_large`, 410 `gone`, 403. A second event on a non-`repeat` view → `{ok, duplicate: true, done}` and nothing is relayed. |
+| `POST /api/rooms/CODE/leave` | player | `{id, key}` → `{ok}`; the player is removed |
+
+Host actions require the host token; player actions require that player's own key. Ids alone authorise nothing. Tokens are compared in constant time.
+
+**SSE streams.** `Content-Type: text/event-stream`; each message is one `data: <json>` line with a `t` field; a `{"t":"ping","now":…}` message preceded by a `: keep-alive` comment is sent every 10 s of silence. Clients treat 25 s of silence as a dead stream. A closed socket is noticed by the hub within about 1 s.
+
+Host stream messages:
+
+```
+{"t":"hello","room":{…},"boot":"9f1c2a7e","seq":12,"players":[{"id","name","online","view_id","done"}],"now":…}
+{"t":"join","player":{…}}        {"t":"rejoin","player":{…}}
+{"t":"leave","player":{…}}       (+ "gone": true when the player left for good)
+{"t":"event","seq":13,"event":{"player","view_id","type","value","at","ms"}}     (also carries an SSE `id:` line)
+{"t":"replaced"}                 another host connection took over this room
+{"t":"closed","reason":"closed"|"expired"}
+```
+`since=N&boot=B` on reconnect: the hub replays logged events with `seq > N` (last 500 per room are kept). If `boot` differs — the hub was restarted — it replays everything logged since the restart.
+
+Player stream messages:
+
+```
+{"t":"hello","player":{"id","name"},"room":{…},"view":{…}|null,"done":{…}|null,"host_online":true,"boot":…,"now":…}
+{"t":"view","view":{…},"done":{…}|null,"now":…}
+{"t":"host","online":false}      the TV went away / came back
+{"t":"kicked"}  {"t":"closed","reason":…}  {"t":"replaced"}   (opened in another tab)
+```
+`view` carries two hub-added fields: `id` and `sent` (hub time the view was first received; timers count from it). `done` is `{view_id, type, value, at}` when this player already answered the current view — the phone uses it to restore the locked state after a reload. `now` lets the phone compute its clock offset.
+
+**Presence rules.** `join` is reported when a player's stream opens for the first time (a `POST join` that never opens a stream is invisible to the host, though it does occupy one of the 30 places). `leave` when their only stream closes; `rejoin` when a stream opens again. A page reload that reconnects in under about a second replaces the old stream directly and produces no `leave`/`rejoin` at all.
+
+---
+
+## 6. Content packs
+
+### For game authors
+`GET http://<hub>/packs/<name>.json` — or simply `Party.pack(name, fallback, cb)`.
+
+| Endpoint | |
+|---|---|
+| `GET /packs` | index: `{ok, now, building, queued, packs: [{name, description, status, available, url, ttl_hours, built_at, age_hours, next_build_at, count, bytes, build_seconds, last_attempt, last_error, problems, etag}], load_errors: {file: reason}}` |
+| `GET /packs/<name>.json` | the cached pack exactly as `build()` returned it. `ETag` + `If-None-Match` → 304; gzip when accepted; `X-Pack-Built-At` (unix seconds). 404 `not_built` (known pack, no successful build yet — the message includes the last error) or 404 `no_pack`. |
+| `POST /packs/<name>/rebuild` | queue a rebuild → 202 `{ok, queued}`. At most once per 60 s per pack (429 + `Retry-After`). No auth: LAN tool. |
+
+`status`: `ok`, `building`, `expired` (older than its TTL, rebuild pending), `stale` (the last build failed; the previous good copy is being served), `missing` (never built), `error` (never built and the last attempt failed), `orphan` (cache exists, the `.py` is gone).
+
+### For pack authors: the contract
+A pack is one Python file in `packs/` (names starting with `_` are ignored). It is discovered automatically — at startup and every 30 s after — and that is the only step.
+
+```python
+NAME = "countries"          # required. URL slug: /packs/countries.json  (a-z 0-9 _ -, max 40)
+TTL_HOURS = 24 * 7          # rebuild at most this often (default 24)
+DESCRIPTION = "Страны мира" # optional, shown in GET /packs
+MAX_PROBLEMS = 10           # optional, default 0: how many validate() problems are tolerated
+
+def build(ctx):             # required. Return anything JSON-serialisable,
+    rows = ctx.sparql("SELECT ?country ?countryLabel WHERE { … }")
+    return {"version": 1, "items": [...]}    # normally this shape
+
+def validate(data):         # optional. Return a list of human-readable problems.
+    return ["no capital: Франция (FR)"]
+```
+
+`ctx` — so that a pack never contains HTTP code:
+
+| Helper | Returns |
+|---|---|
+| `ctx.sparql(query)` | list of row dicts from the Wikidata Query Service. Values are flattened: numbers → `int`/`float`, booleans → `bool`, a Wikidata entity URI → its id (`"Q159"`), everything else a string. Unbound `OPTIONAL` variables are absent from the row. No prefix declarations are needed (`wd:`, `wdt:`, `wikibase:`, `bd:` … are predefined by the service). |
+| `ctx.wiki_api(lang, params)` | parsed JSON of the MediaWiki Action API at `<lang>.wikipedia.org/w/api.php`. `format=json&formatversion=2` are added unless you override them. |
+| `ctx.commons_api(params)` | same for `commons.wikimedia.org` |
+| `ctx.get_json(url, params=None, headers=None)` | parsed JSON from any URL |
+| `ctx.log(msg)` | a line in the hub log, prefixed with the pack name |
+| `ctx.previous` | the last good data of this pack, or `None` (for incremental builds) |
+| `ctx.name` | the pack name |
+
+Every helper sends the configured `User-Agent`, times out (60 s), keeps at least 1 s between two requests to the same host, and retries up to 4 times with exponential backoff on 429, 5xx, network errors and malformed JSON, honouring `Retry-After`. Other 4xx responses fail at once with the server's message (a SPARQL syntax error is a 400). One build may spend at most 15 minutes on the network.
+
+Rules the hub enforces:
+
+- Builds run one at a time in a background thread: at startup for packs with no cached copy or an expired one, then whenever a pack's TTL runs out.
+- The result is written atomically to `data/<name>.json`, with metadata in `data/<name>.meta.json`.
+- **A failed build never replaces a good copy.** Failure = an exception in `build()`, a result that is not JSON-serialisable or exceeds 20 MB, a network failure after retries, or more `validate()` problems than `MAX_PROBLEMS`. The reason and the problems are shown in `GET /packs`. After a failure the hub waits 5 minutes before retrying that pack, doubling up to 6 hours; editing the file or `POST …/rebuild` retries at once.
+- The hub starts and serves cached packs with no internet at all.
+- `version` is yours: bump it when the shape of the items changes, and have games pass `{version: N}` to `Party.pack` so an old cached copy is not fed to a new game.
+- Keep packs small enough for a TV: only the fields the game uses. Under roughly 1 MB they are also cached in the TV's `localStorage`.
+
+Test a pack without running the server:
+
+```
+$ python3 server.py --build-pack countries --out /tmp/countries.json
+Building pack 'countries' (TTL 168 h) ...
+  [pack countries] 203 rows from Wikidata
+OK: 195 items, 41230 bytes, 3.1 s, 1 request(s)
+version: 1
+  {"id": "Q889", "iso": "AF", "name": "Афганистан", "capital": "Кабул", ...}
+  ...
+validation: no problems
+written to /tmp/countries.json
+```
+(illustrative output). Exit code 0 = usable, 1 = build or validation failed, 2 = no such pack.
+
+`packs/example_countries.py` is the worked example: countries with Russian name, capital, population, area, ISO code and flag image URL from Wikidata, with merging of duplicate rows and a `validate()`.
+
+> The example's SPARQL query was written from knowledge of the Wikidata model and **has not been executed against the real service** — the machine it was developed on cannot reach Wikimedia hosts. Run `python3 server.py --build-pack countries` on the home server once and check the summary before relying on it.
+
+---
+
+## 7. What happens when things break
+
+| Situation | Phones | TV host | Lost |
+|---|---|---|---|
+| Phone reloads / closes and reopens the page | rejoins as the same player with the current view and its answer state; no form | `onLeave` + `onRejoin` (nothing at all if back within ~1 s) | text typed but not submitted, the arrangement of an unsubmitted `order` |
+| Phone loses Wi-Fi or the screen locks | banner «Нет связи — переподключаемся…», retries every 0.3–3 s and when the page becomes visible; a tap made meanwhile is sent when the link returns | `onLeave`, later `onRejoin`; views sent meanwhile are delivered on return | nothing, unless the view changed before the tap could be sent (then the tap is dropped as stale) |
+| TV page reloads | banner «Телевизор не на связи — ждём…» | resumes the same room (`resumed: true`), gets the player list | the game's in-memory state unless the game stores it; events that arrived while no host page existed |
+| Hub restarts (crash, reboot), state file present | reconnecting banner, then back in the same room with the same view | `reconnecting` → `offline` after ~10 s → `connected`; same code, same players; queued sends are delivered; answers accepted after the restart are replayed | changes made in the last ~1 s before a hard kill (state is written at most once a second); the list of already-relayed events (a host that was mid-reconnect at that moment may miss them) |
+| Hub restarts without state (`--no-state`, or the file was deleted) | «Игра завершена» and the join screen | `onError('room_lost')`, a new room with a new code | the room: players must join again with the new code |
+| Hub unreachable at game start | – | `Party.available` → false; `onError('unreachable')`, status `offline`, keeps retrying | – |
+
+---
+
+## 8. Tests
+
+```
+cd tests && npm install          # dev-only: jsqr + pngjs, to decode the QR screenshot
+python3 tests/e2e.py             # relay: TV page from file:// + 3 emulated phones + 20 simulated players
+python3 tests/packs_test.py      # content packs against a local fake SPARQL/MediaWiki endpoint
+python3 tests/pack_client_test.py  # Party.pack / Party.available in a browser
+```
+They need Python `playwright` with Chromium. Each starts its own hub on ports 8791–8794 with temporary state.
+
+## 9. Licences
+
+`party.js` embeds, unmodified, *QR Code Generator for JavaScript* © 2009 Kazuhiko Arase (qrcode-generator 2.0.4), MIT licence; its header is kept in `party.js` and `vendor/qrcode.js`. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

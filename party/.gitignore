@@ -1,0 +1,5 @@
+party-state.json
+party-state.json.tmp
+data/
+__pycache__/
+tests/node_modules/

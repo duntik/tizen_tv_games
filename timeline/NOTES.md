@@ -1,0 +1,109 @@
+# Хронология (timeline) — notes
+
+Slug `timeline`, id `Timeline`, version 0.1.0. Built on `kit/` (TV kit) and `party/` (party hub); neither was modified.
+
+```
+game.json
+src/index.html  boot.js  data.js  game.js  party-mode.js  game.css  icon.svg  icon.png
+src/party.js tvkit.js tvkit.css      copies (party.js from party/, kit files via build.py --dev)
+packs/timeline_events.py             content pack for the hub
+tests/test_solo.py  test_party.py  test_pack.py  common.py  (decode-qr.js, package.json: dev-only QR decoder)
+shots/                                screenshots written by the tests
+dist/Timeline.wgt
+```
+
+## What is in the game
+
+- **Home** — «Играть», «Игра дня», «С телефонами», «Как играть», «Настройки».
+- **Classic** («Играть» → hall): 3 lives, one card on the line to start, place cards until the lives or the deck run out. Record per hall. 8 halls: «Всё вместе» + 7 categories.
+- **Игра дня**: 1 starting card + 10 cards, no lives, score out of 10. Seed `timeline-day-<TV.dayNumber()>`; built **only from the bundled set** so it is identical on every TV regardless of the hub. The first attempt of the day counts; a replay is allowed and flagged.
+- **С телефонами** (party hub): 6–8 rounds; rounds 1–2 have 4 events (50 s), later rounds 5 events (65 s). Every phone gets the same events in an `order` view. 1 point per event in its exact position, +2 for a perfect order; ties are broken by total answering time. TV shows who has submitted, then sorts the cards, opens the years one by one, and shows the scoreboard; final podium.
+- **Layout of the line** (the core): the insertion slot is fixed in the centre of the screen and carries the kit's focus ring; the line slides under it. The two neighbours are full-brightness cards; one more card on each side is dimmed; arrows at the edges say there is more. Under it a mini-map shows every card as a tick with its year (labels are dropped only where they would collide; the two neighbours are always labelled), a frame around the part shown large, and a diamond at the insertion point. Above the line the prompt says it in words: «Между 1947 и 1955?».
+- Fairness: a deck never contains two events of the same year (classic, daily and each party round); BC years are written «N до н. э.»; card texts are checked not to contain their year (bundled data: by the tests; hub data: by the pack and again by the game).
+
+## Data
+
+### Shape (pack `timeline_events`, version 1 — bundled file uses exactly the same shape)
+
+```json
+{"version": 1,
+ "categories": [{"id": "russia", "name": "История России"}, ...],
+ "items": [{"id": "b-space-11", "t": "Полёт Юрия Гагарина", "y": 1961, "c": "space"},
+           {"id": "Q83495", "t": "«Матрица»", "d": "фильм · реж. …", "y": 1999, "c": "cinema", "n": 142}]}
+```
+
+`t` card text (never contains the year), `d` optional second line, `y` year (negative = BC), `c` category id, `n` sitelinks (pack only, ignored by the game). Categories are fixed: `russia world science cinema music space sport`.
+
+Loading: `Party.pack('timeline_events', TIMELINE_BUNDLED, cb, {version: 1})`. The game starts on the bundled set at once and **merges** hub/cache items into it when the pack answers (bundled cards win on equal id or equal text; every incoming item is re-validated in `clean()` in `game.js`). So the hub only ever adds cards.
+
+### Bundled starter set — `src/data.js`
+
+446 events written by hand from memory, no third-party text: История России 74, Всемирная история 70, Изобретения и открытия 66, Кино и мультфильмы 65, Музыка 66, Космос 52, Спорт 53. Inside every category all years are distinct; over the whole set there are 244 distinct years (that is the deck size of «Всё вместе»).
+
+Selection rules I applied: one well-known year; for Soviet films only those whose production year and premiere year coincide (this is why «Бриллиантовая рука», «Ирония судьбы», «Кавказская пленница», «Москва слезам не верит», «Белое солнце пустыни» etc. are deliberately absent — their two years differ); no politically charged recent events; no disasters with many victims except long-established history.
+
+**Cards I am less than fully sure about / conventional dates** (please review):
+
+- «Гутенберг напечатал свою Библию» — 1455 is the conventional date (printing finished c. 1454–1455).
+- «Призвание Рюрика (по летописи)» — 862, legendary, marked «по летописи».
+- «Первые Олимпийские игры в Древней Греции (по традиции)» — 776 BC, traditional.
+- «Начало восстания Спартака» — 73 BC (some sources give 74).
+- «Галилей впервые направил телескоп на небо» — 1609 (publication was 1610).
+- «Публике представлен компьютер ЭНИАК» — 1946 (built 1945; wording chosen for 1946).
+- «Основан Большой театр» — 1776, the theatre's official founding date.
+- «Рахманинов впервые исполнил Второй концерт целиком» — 1901 (parts were played in 1900).
+- «Мусоргский написал „Картинки с выставки“» — 1874 (published 1886).
+- «Вивальди издал „Времена года“» — 1725 (written earlier).
+- «Впервые прозвучала песня „Катюша“» — 1938.
+- «Доклад Хрущёва…», «В СССР отменены продовольственные карточки» (1947), «Достроена Останкинская телебашня» (1967) — sure of the year, wording is mine.
+- Films: years are the year of first release («Кин-дза-дза!» 1986, «Вий» 1967, «Золушка» 1947, «Движение вверх» 2017 — released 28 December 2017, «Иван Царевич и Серый Волк» 2011 — released late December 2011).
+- «Александр Овечкин побил рекорд Гретцки по голам» — 2025; «Олимпийские игры в Париже» — 2024: recent, from memory.
+- «Заработала сеть биткойна» — 2009 (the paper was 2008); «Завершена расшифровка генома человека» — 2003 (draft was 2000–2001); «Объявлено об открытии бозона Хиггса» — 2012.
+
+Nothing in the set was verified against an online source: the machine had no access to one.
+
+### Hub pack — `packs/timeline_events.py`
+
+12 SPARQL queries against Wikidata (films and animated films by P577 with director; albums, singles/songs by P577 with performer; operas by P1191 with composer; spacecraft by launch date P619; discoveries/inventions by P575; battles and treaties by P585; dated events with country Russia / Russian Empire / USSR / Tsardom; Summer and Winter Olympics and FIFA World Cups by P580/P585 with host). Notability = sitelink thresholds, top 300 per category. Only best-rank statements with at least year precision; an item with two different years is dropped; labels with a 4-digit number, the item's own year, or a year in a trailing parenthesis are dropped; identical texts are all dropped (a city that hosted the Olympics twice, two films with one title and director); tragedy/election keywords are filtered; BC dates are not emitted at all (the RDF year numbering differs by one from the historical one and I could not check it live). Each query is independent: a failing one is logged and that category is taken from the previous good build.
+
+**The real queries have NOT been executed.** `query.wikidata.org` is blocked from the development machine (proxy 403 on the single probe). Tested only against canned SPARQL JSON through the real `server.py --build-pack` (see `tests/test_pack.py`). Before relying on it, run on the home server:
+
+```
+python3 /opt/party/server.py --packs-dir <folder with timeline_events.py> --build-pack timeline_events --out /tmp/t.json
+```
+
+Likely trouble spots when it first meets the real service: (1) query time-outs for films / albums / singles (large classes filtered by sitelinks) — lower `PER_CATEGORY` does not help, raise the `FILTER(?links >= N)` thresholds; (2) the «Россия» query is broad (any dated item with P17 = Russia…) and may return odd items — read the output and extend `_BLOCK`; (3) the property path `(p:P580|p:P585)` / `(psv:P580|psv:P585)` in the sport queries can pair a P580 statement node with a psv:P585 value only if both exist on the same node, which never happens, so it should be safe — but it is untested; (4) wording of machine-built cards («Запуск: Вояджер-1», «Гелий — химический элемент — когда открыли?») is serviceable, not beautiful.
+
+To deploy: copy `packs/timeline_events.py` into the hub's `packs/` folder; no restart needed.
+
+### Licences
+
+- Bundled events: facts and my own wording; no copied text.
+- Wikidata content (hub pack): CC0.
+- `src/party.js`: copy of `party/party.js`, embeds qrcode-generator 2.0.4 © Kazuhiko Arase, MIT (header kept in the file).
+- `tests/node_modules` (jsqr — Apache-2.0, pngjs — MIT): development-only, used to decode the QR screenshot; not part of the `.wgt` and can be deleted (re-create with `cd tests && npm install`).
+- No images, fonts or other third-party assets. The icon is my own SVG.
+
+## Verified (desktop Chromium via Playwright, keyboard only on the TV page)
+
+- `python3 tests/test_solo.py` — hub absent: every screen, focus-graph walk on every screen, classic game with 3 / 8 / 15 / 31 cards (slot centred, neighbours fully visible and highlighted, map ticks and labels without overlap), wrong placement flow, lose, record, no-record, win by exhausting the «Космос» deck (51 placements), BC labels, daily determinism (two starts + reload + different day), daily result and replay, abandon flows (also mid-animation), persistence across reload, reset, no network requests other than the two hub probes, scaled 1280x800 window.
+- `python3 tests/test_party.py` — real hub on 127.0.0.1:8802, TV page from file://, 4 emulated iPhones: pack from hub merged (junk refused), QR decodes to the join URL, lobby options, 6 rounds with: perfect / partial / untouched answers, phone reload mid-round, late joiner, a phone closing and later returning, host revealing early, **TV page reload mid-round and resume**, hub killed and restarted mid-game, timer expiry, final podium, play again, close room; then hub down at start: pack from cache, phone mode unavailable, solo still works.
+- `python3 tests/test_pack.py` — the pack builder and `validate()` against canned data; bundled set obeys the pack's rules.
+
+## Not verified
+
+- **Nothing was run on a real TV.** In particular: the serif font stack for years and titles (`Georgia, "PT Serif", "Noto Serif", "Times New Roman", serif`) — the TV will substitute whatever serif it has, or a sans; widths were not tuned for that. `-webkit-line-clamp` (used to clamp card text) and the `rotateX` flip are standard in Chromium but untested on Tizen 10. Performance of ~40 simultaneously transitioning cards on the TV GPU is unknown (cards more than 5 places from the slot are `visibility: hidden`).
+- Real phones (only Chromium's iPhone emulation), real Wi-Fi, more than 4 players in my own test (the scoreboard shows 8 lines, the final 3 + 5; the rest are "и ещё N").
+- The real Wikidata queries (see above).
+
+## Known issues / weak spots
+
+1. Party scoring is by exact position, as the phone's `order` reveal shows it. One early card placed last shifts everything and scores 0–1 even if the relative order was mostly right. A "longest correctly ordered run" score would be kinder but would not match the ✓/→N marks on the phone.
+2. After a TV restart in the middle of a round the round is dealt again (same events, full timer): answers given to the interrupted deal are discarded, because the hub does not replay events that arrived while no host page existed.
+3. A late joiner gets the running round only if at least 20 s remain; otherwise they wait for the next round. A phone that drops off during a round (reload, locked screen) is waited for 10 s before «все ответили» can trigger the reveal; a phone that was already offline when the round started is not waited for.
+   Results of the three suites at hand-over: solo 205 checks, party 151 checks, pack 50 checks, all passing, no console errors.
+4. Hub address cannot be edited on the TV (default from `party.js`, or `localStorage.PARTY_URL`, or `?hub=` on a desktop). Settings only show it and re-check it.
+5. The daily game uses the bundled set only, so it changes only with an app update; with 244 distinct years and 11 cards a day, repeats across days are normal.
+6. In «Всё вместе» with a very long line (30+ cards) map year labels thin out — only those that fit are printed; the two neighbours are always printed.
+7. Classic mode does not save an unfinished game: leaving it loses the line (the player is asked first).
+8. Machine-built hub cards are less elegant than the hand-written ones and are mixed into the same halls; there is no switch to play "bundled only".

@@ -1,0 +1,1129 @@
+/* «Квиз» — the phone mode: room on the party hub, lobby, the show (rounds), scoreboard. */
+(function () {
+  'use strict';
+  var Q = Quiz;
+  var el = TV.el;
+
+  var room = null;        /* Party room handle */
+  var info = null;        /* {code, joinUrl, resumed} */
+  var G = null;           /* persisted game state, TV.store 'party' */
+  var listener = null;    /* the screen that currently reacts to room events */
+  var hubStatus = 'connected';
+
+  function fresh(code) {
+    return { code: code, phase: 'lobby', players: {}, order: [], teamScores: [0, 0, 0, 0],
+             plan: null, idx: 0, teams: 0, secs: 20, rev: 0 };
+  }
+  function save() { if (G) { TV.store.set('party', G); } }
+  function call(name, a, b) { if (listener && listener[name]) { listener[name](a, b); } }
+
+  /* ------------------------------------------------------------- players */
+  function entries() {
+    var out = [], i, e;
+    if (!G) { return out; }
+    for (i = 0; i < G.order.length; i++) { e = G.players[G.order[i]]; if (e) { out.push(e); } }
+    return out;
+  }
+  function present() {             /* still in the game (not left for good) */
+    var all = entries(), out = [];
+    for (var i = 0; i < all.length; i++) { if (!all[i].gone) { out.push(all[i]); } }
+    return out;
+  }
+  function online(id) { var p = room && room.player(id); return !!(p && p.online); }
+  function teamCount() { return G.phase === 'lobby' ? Q.cfg.teams : G.teams; }
+  function smallestTeam() {
+    var n = teamCount(), counts = [], i, best = 0, list = present();
+    if (!n) { return 0; }
+    for (i = 0; i < n; i++) { counts.push(0); }
+    for (i = 0; i < list.length; i++) { if (list[i].team < n) { counts[list[i].team]++; } }
+    for (i = 1; i < n; i++) { if (counts[i] < counts[best]) { best = i; } }
+    return best;
+  }
+  function ensure(hp) {
+    var e = G.players[hp.id];
+    if (!e) {
+      e = G.players[hp.id] = { id: hp.id, name: hp.name, score: 0, streak: 0, right: 0, team: 0, gone: false };
+      e.team = smallestTeam();
+      G.order.push(hp.id);
+    }
+    e.name = hp.name;
+    e.gone = false;
+    return e;
+  }
+  function drop(id) {
+    delete G.players[id];
+    var i = G.order.indexOf(id);
+    if (i >= 0) { G.order.splice(i, 1); }
+  }
+  function rebalance() {
+    var list = present(), n = Q.cfg.teams || 1;
+    for (var i = 0; i < list.length; i++) { list[i].team = i % n; }
+  }
+  function scoreText(e) { return Q.fmt(e.score) + ' очк.'; }
+  function teamName(t) { return '«' + Q.TEAMS[t].name + '»'; }
+
+  /* ------------------------------------------------------- phone views */
+  function lobbyView(e) {
+    if (!Q.cfg.teams) {
+      return { type: 'lobby', header: Q.TITLE, text: 'Ждём остальных. Смотри на экран телевизора — скоро начнём.' };
+    }
+    var opts = [];
+    for (var t = 0; t < Q.cfg.teams; t++) { opts.push({ id: 't' + t, text: Q.TEAMS[t].name, color: Q.TEAMS[t].color }); }
+    return { type: 'choice', id: 'team-' + G.rev, repeat: true, header: Q.TITLE + ' · команды',
+             title: 'Команды', text: 'Ты в команде ' + teamName(e.team) + '. Можно выбрать другую:', options: opts };
+  }
+  function waitView() {
+    return { type: 'message', header: Q.TITLE, title: 'Игра уже идёт', text: 'Со следующего вопроса ты в деле. Пока смотри на экран.', icon: '…' };
+  }
+  function greet(e) {
+    if (!room) { return; }
+    room.send(e.id, G.phase === 'lobby' ? lobbyView(e) : waitView());
+  }
+  function sendLobbyViews() {
+    var list = present();
+    G.rev++;
+    for (var i = 0; i < list.length; i++) { room.send(list[i].id, lobbyView(list[i])); }
+  }
+
+  /* ----------------------------------------------------------------- room */
+  function openRoom() {
+    if (room) { return; }
+    hubStatus = 'connected';
+    room = Party.host({ game: Q.GAME, title: Q.TITLE }, {
+      onReady: function (i) {
+        info = i;
+        var saved = TV.store.get('party', null);
+        if (i.resumed && saved && saved.code === i.code && saved.players) { G = saved; }
+        else { G = fresh(i.code); }
+        save();
+        call('ready');
+      },
+      onJoin: function (p) {
+        if (!G) { return; }
+        var isNew = !G.players[p.id];
+        var e = ensure(p);
+        save();
+        greet(e);
+        if (isNew) { TV.sfx('ok'); }
+        call('players', e, isNew);
+      },
+      onRejoin: function (p) { if (G && G.players[p.id]) { call('players'); } },
+      onLeave: function (p) {
+        if (!G || !G.players[p.id]) { return; }
+        if (p.gone) {
+          if (G.phase === 'lobby') { drop(p.id); } else { G.players[p.id].gone = true; }
+          save();
+        }
+        call('players');
+      },
+      onPlayers: function (list) {
+        if (!G) { return; }
+        var here = {}, i, all;
+        for (i = 0; i < list.length; i++) { here[list[i].id] = 1; ensure(list[i]); }
+        all = entries();
+        for (i = 0; i < all.length; i++) {
+          if (!here[all[i].id]) {
+            if (G.phase === 'lobby') { drop(all[i].id); } else { all[i].gone = true; }
+          }
+        }
+        save();
+        call('players');
+      },
+      onEvent: function (p, ev) {
+        if (!G) { return; }
+        var e = G.players[p.id];
+        if (!e) { return; }
+        if (G.phase === 'lobby') {
+          if (ev.type === 'answer' && ev.view_id === 'team-' + G.rev && /^t\d$/.test(String(ev.value))) {
+            var t = +String(ev.value).charAt(1);
+            if (t < Q.cfg.teams) {
+              e.team = t; save();
+              room.update(e.id, { text: 'Ты в команде ' + teamName(t) + '. Можно выбрать другую:' });
+              call('players');
+            }
+          }
+          return;
+        }
+        call('event', e, ev);
+      },
+      onStatus: function (s) { hubStatus = s; call('status', s); },
+      onError: function (err) {
+        if (err && err.code === 'room_lost') {
+          TV.toast('Комната пропала на хабе — создаём новую', 3500);
+          info = null;
+          G = fresh(null);
+          call('lost');
+        } else if (err && err.code === 'replaced') {
+          TV.toast('Эта комната открыта на другом экране', 3500);
+        }
+      }
+    });
+  }
+  function closeRoom() {
+    if (room) { try { room.close(); } catch (e) { /* ignore */ } }
+    room = null; info = null; G = null; listener = null;
+    TV.store.remove('party');
+  }
+  function resetGame() {
+    var all = entries(), i;
+    for (i = 0; i < all.length; i++) {
+      if (all[i].gone) { drop(all[i].id); } else { all[i].score = 0; all[i].streak = 0; all[i].right = 0; }
+    }
+    G.phase = 'lobby'; G.plan = null; G.idx = 0; G.teamScores = [0, 0, 0, 0];
+    save();
+  }
+  function buildPlan() {
+    var n = Q.byId(Q.LENGTHS, Q.cfg.len).n;
+    var kinds = Q.plan(n, Q.cfg.specials);
+    var i, need = 0, filter = { cats: Q.cfg.cats, diff: Q.cfg.diff };
+    for (i = 0; i < n; i++) { if (kinds[i] === 'number') { need++; } }
+    var numbers = need ? Q.pick('number', need, filter) : [];
+    var choices = Q.pick('choice', n - numbers.length, filter);
+    var plan = [], raw;
+    for (i = 0; i < n; i++) {
+      if (kinds[i] === 'number' && numbers.length) { raw = numbers.shift(); }
+      else { raw = choices.shift(); if (kinds[i] === 'number') { kinds[i] = 'choice'; } }
+      if (!raw) { break; }
+      plan.push({ kind: kinds[i], q: Q.prepare(raw) });
+    }
+    return plan;
+  }
+
+  /* standings: players (or teams) sorted by score */
+  function standings() {
+    var rows = [], list = entries(), i, t, n = G.teams;
+    if (n) {
+      var members = [];
+      for (t = 0; t < n; t++) { members.push([]); }
+      for (i = 0; i < list.length; i++) { if (list[i].team < n) { members[list[i].team].push(list[i].name); } }
+      for (t = 0; t < n; t++) {
+        if (!members[t].length) { continue; }
+        rows.push({ id: 'team' + t, name: Q.TEAMS[t].name, score: G.teamScores[t] || 0, color: Q.color(Q.TEAMS[t].color),
+                    note: members[t].slice(0, 4).join(', ') + (members[t].length > 4 ? ' +' + (members[t].length - 4) : ''), team: t });
+      }
+    } else {
+      for (i = 0; i < list.length; i++) { rows.push({ id: list[i].id, name: list[i].name, score: list[i].score, gone: list[i].gone }); }
+    }
+    rows.sort(function (a, b) { return b.score - a.score; });
+    return rows;
+  }
+  function placeOf(rows, id) {
+    for (var i = 0; i < rows.length; i++) { if (rows[i].id === id) { return i + 1; } }
+    return rows.length;
+  }
+
+  /* =================================================================== lobby */
+  TV.screen('lobby', {
+    render: function (root) {
+      var self = this;
+      root.classList.add('qz-lobby-screen');
+      var ui = TV.layout(root, { sub: 'Игра с телефонами',
+        hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'изменить'], ['OK на игроке', 'удалить или пересадить'], ['Назад', 'закрыть комнату']] });
+      this.hubChip = el('div', 'tv-chip qz-hubchip is-ok', 'Хаб на связи', ui.right);
+      var wrap = el('div', 'qz-lobby', null, ui.body);
+
+      /* left: how to join */
+      var join = el('div', 'qz-join', null, wrap);
+      this.qrBox = el('div', 'qz-qr', null, join);
+      el('div', 'qz-join-label', 'Код комнаты', join);
+      this.codeEl = el('div', 'qz-code', '····', join);
+      this.urlEl = el('div', 'qz-url', '', join);
+
+      /* right: players + options */
+      var right = el('div', 'qz-lobby-right', null, wrap);
+      var head = el('div', 'qz-lobby-head', null, right);
+      this.countEl = el('div', 'tv-h2', 'Игроки', head);
+      this.headNote = el('div', 'tv-text tv-dim', 'Наведи камеру телефона на QR-код', head);
+      this.grid = el('div', 'qz-players tv-scroll', null, right);
+
+      var opts = el('div', 'qz-lobby-opts', null, right);
+      this.oLen = Q.optionRow('Игра', '', function () { Q.cfg.len = Q.cycle(Q.LENGTHS, Q.cfg.len, 'id'); Q.saveCfg(); self.paintOpts(); }, 'len');
+      this.oCats = Q.optionRow('Темы', '', function () { TV.go('cats'); }, 'cats');
+      this.oMode = Q.optionRow('Состав', '', function () {
+        Q.cfg.teams = Q.cfg.teams === 0 ? 2 : (Q.cfg.teams >= 4 ? 0 : Q.cfg.teams + 1);
+        Q.saveCfg();
+        if (G && G.phase === 'lobby') { rebalance(); save(); sendLobbyViews(); }
+        self.paintOpts(); self.paintPlayers();
+      }, 'mode');
+      this.oDiff = Q.optionRow('Сложность', '', function () { Q.cfg.diff = Q.cycle(Q.DIFFS, Q.cfg.diff, 'id'); Q.saveCfg(); self.paintOpts(); }, 'diff');
+      this.oSecs = Q.optionRow('Время на ответ', '', function () { Q.cfg.secs = Q.cycle(Q.SECS, Q.cfg.secs); Q.saveCfg(); self.paintOpts(); }, 'secs');
+      opts.appendChild(this.oLen); opts.appendChild(this.oCats); opts.appendChild(this.oMode);
+      opts.appendChild(this.oDiff); opts.appendChild(this.oSecs);
+      this.startBtn = TV.button('Начать игру', function () { self.start(); }, 'tv-btn--primary qz-start', { id: 'start', autofocus: true });
+      opts.appendChild(this.startBtn);
+      this.newBtn = TV.button('Новая игра', function () { self.newGame(); }, 'tv-btn--small qz-newgame', { id: 'newgame' });
+      head.appendChild(this.newBtn);
+
+      this.couldStart = false;
+      this.paintOpts();
+      openRoom();
+      if (info && G) { this.ready(); }
+    },
+    onShow: function () {
+      listener = this;
+      this.paintOpts();
+      if (info && G) { this.paintRoom(); this.paintPlayers(); }
+      this.status(hubStatus);
+    },
+    onHide: function () { if (listener === this) { listener = null; } },
+
+    /* --- room events --- */
+    ready: function () {
+      if (G.phase === 'final') { resetGame(); sendLobbyViews(); }
+      this.paintRoom(); this.paintPlayers(); this.paintOpts();
+      if (G.phase === 'game' && info.resumed) { TV.toast('Игра восстановлена — можно продолжать', 3000); }
+    },
+    players: function () { this.paintPlayers(); },
+    status: function (s) {
+      this.hubChip.className = 'tv-chip qz-hubchip ' + (s === 'connected' ? 'is-ok' : 'is-down');
+      this.hubChip.textContent = s === 'connected' ? 'Хаб на связи' : (s === 'offline' ? 'Хаб не отвечает — ждём…' : 'Связь с хабом потеряна…');
+    },
+    lost: function () { this.codeEl.textContent = '····'; TV.clear(this.qrBox); this.paintPlayers(); },
+
+    paintRoom: function () {
+      this.codeEl.textContent = info.code;
+      this.urlEl.textContent = 'или открой ' + String(info.joinUrl).replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, '');
+      TV.clear(this.qrBox);
+      this.qrBox.appendChild(Party.qr(info.joinUrl, 380));
+    },
+    paintOpts: function () {
+      var len = Q.byId(Q.LENGTHS, Q.cfg.len);
+      this.oLen.note.textContent = len.n + ' ' + Q.plural(len.n, 'вопрос', 'вопроса', 'вопросов');
+      this.oCats.note.textContent = Q.catsLabel(Q.cfg.cats);
+      this.oMode.note.textContent = Q.cfg.teams ? Q.cfg.teams + ' ' + Q.plural(Q.cfg.teams, 'команда', 'команды', 'команд') : 'каждый за себя';
+      this.oDiff.note.textContent = Q.byId(Q.DIFFS, Q.cfg.diff).name;
+      this.oSecs.note.textContent = Q.cfg.secs + ' секунд';
+      var resumed = G && G.phase === 'game' && G.plan && G.idx < G.plan.length;
+      this.startBtn.textContent = resumed ? 'Продолжить · вопрос ' + (G.idx + 1) + ' из ' + G.plan.length : 'Начать игру';
+      this.newBtn.hidden = !resumed;
+      var lock = resumed ? 'add' : 'remove';
+      var rows = [this.oLen, this.oCats, this.oMode, this.oDiff, this.oSecs];
+      for (var i = 0; i < rows.length; i++) {
+        rows[i].classList[lock]('is-disabled');
+        if (resumed) { rows[i].setAttribute('data-disabled', ''); } else { rows[i].removeAttribute('data-disabled'); }
+      }
+    },
+    paintPlayers: function () {
+      var self = this, list = G ? present() : [], i;
+      var focused = TV.focused();
+      var keep = focused && focused.getAttribute('data-id');
+      var wasPlayer = keep && keep.indexOf('p-') === 0;
+      TV.clear(this.grid);
+      this.countEl.textContent = list.length ? 'Игроки · ' + list.length : 'Игроки';
+      this.headNote.textContent = list.length ? 'Можно начинать, когда все в сборе' : 'Наведи камеру телефона на QR-код';
+      if (!list.length) {
+        var empty = el('div', 'qz-empty', null, this.grid);
+        el('div', 'qz-empty-step', [el('b', '', '1'), 'Подключи телефон к домашнему Wi-Fi'], empty);
+        el('div', 'qz-empty-step', [el('b', '', '2'), 'Наведи камеру на QR-код слева'], empty);
+        el('div', 'qz-empty-step', [el('b', '', '3'), 'Введи имя — и ты появишься здесь'], empty);
+      }
+      var teams = G && G.phase !== 'lobby' ? G.teams : Q.cfg.teams;
+      for (i = 0; i < list.length; i++) { this.grid.appendChild(chip(list[i])); }
+      function chip(e) {
+        var c = el('div', 'qz-player' + (online(e.id) ? '' : ' is-off'));
+        c.setAttribute('data-focus', '');
+        c.setAttribute('data-id', 'p-' + e.id);
+        var dot = el('i', 'qz-player-dot', null, c);
+        if (teams) { dot.style.background = Q.color(Q.TEAMS[e.team % 4].color); }
+        el('span', 'qz-player-name', e.name, c);
+        if (!online(e.id)) { el('span', 'qz-player-note', 'нет связи', c); }
+        else if (e.score) { el('span', 'qz-player-note', Q.fmt(e.score), c); }
+        c.addEventListener('click', function () { self.playerMenu(e); });
+        return c;
+      }
+      var canStart = list.length > 0;
+      this.startBtn.classList[canStart ? 'remove' : 'add']('is-disabled');
+      if (canStart) { this.startBtn.removeAttribute('data-disabled'); } else { this.startBtn.setAttribute('data-disabled', ''); }
+      if (TV.current().name !== 'lobby' || TV.dialogOpen()) { return; }
+      /* keep the focus where it was; the first player makes «Начать» reachable, so jump there */
+      var first = canStart && !this.couldStart;
+      this.couldStart = canStart;
+      if (first && G.phase !== 'game' && TV.focus(this.startBtn, true)) { return; }
+      if (wasPlayer && TV.focus('[data-id="' + keep + '"]', true)) { return; }
+      if (wasPlayer || !TV.focused() || !document.body.contains(TV.focused()) || TV.focused().hasAttribute('data-disabled')) {
+        if (!(canStart && TV.focus(this.startBtn, true))) { TV.focus(G && G.phase === 'game' ? this.newBtn : this.oLen, true); }
+      }
+    },
+    playerMenu: function (e) {
+      var self = this, buttons = [];
+      if (Q.cfg.teams && G.phase === 'lobby') {
+        var next = (e.team + 1) % Q.cfg.teams;
+        buttons.push({ label: 'В команду ' + teamName(next), onPick: function () {
+          e.team = next; save();
+          room.update(e.id, { text: 'Ты в команде ' + teamName(next) + '. Можно выбрать другую:' });
+          self.paintPlayers();
+        } });
+      }
+      buttons.push({ label: 'Удалить из игры', onPick: function () {
+        room.kick(e.id); drop(e.id); save(); self.paintPlayers();
+        TV.toast(e.name + ' больше не в игре');
+      } });
+      buttons.push({ label: 'Отмена', primary: true });
+      TV.dialog({ title: e.name, text: Q.cfg.teams ? 'Команда ' + teamName(e.team) : 'Что сделать с игроком?', buttons: buttons });
+    },
+    start: function () {
+      if (!G || !present().length) { TV.toast('Нужен хотя бы один игрок'); return; }
+      if (G.phase === 'game' && G.plan && G.idx < G.plan.length) { TV.replace('show'); return; }
+      var plan = buildPlan();
+      if (plan.length < 3) { TV.toast('Не хватает вопросов — выбери больше тем'); return; }
+      resetGame();
+      G.plan = plan; G.idx = 0; G.phase = 'game'; G.teams = Q.cfg.teams; G.secs = Q.cfg.secs;
+      if (G.teams) { var l = present(); for (var i = 0; i < l.length; i++) { if (l[i].team >= G.teams) { l[i].team = smallestTeam(); } } }
+      save();
+      TV.replace('show');
+    },
+    newGame: function () {
+      resetGame(); sendLobbyViews();
+      this.paintOpts(); this.paintPlayers();
+      TV.focus(this.startBtn, true);
+    },
+    onKey: function (key) {
+      if (key === TV.KEY.BACK) {
+        TV.dialog({
+          title: 'Закрыть комнату?',
+          text: 'Игроки будут отключены, а счёт этой игры сбросится.',
+          buttons: [{ label: 'Остаться', primary: true }, { label: 'Закрыть и выйти', onPick: function () { closeRoom(); TV.back(); } }]
+        });
+        return true;
+      }
+      return false;
+    }
+  });
+
+  /* ==================================================================== show */
+  var ROUND = {
+    choice: { name: 'Вопрос' },
+    number: { name: 'Ближе всех', rule: 'Введи число на телефоне. Побеждает самая точная догадка: 150, 100 и 50 очков, за точное попадание ещё 50.' },
+    buzzer: { name: 'Кто быстрее', rule: 'Жми кнопку на телефоне первым и назови ответ вслух. Верно: +150. Ошибся: −50, и шанс переходит к другим.' },
+    stake: { name: 'Ставка', rule: 'Финальный вопрос. Сначала тема — и ставка: 50, 150 или 300 очков. Верный ответ приносит ставку, неверный её сжигает.' }
+  };
+
+  TV.screen('show', {
+    render: function (root) {
+      root.classList.add('qz-show');
+      Q.party._show = this;
+      this.ui = TV.layout(root, { sub: 'Игра', hints: [['Назад', 'пауза']] });
+      this.subEl = this.ui.title.querySelector('.tv-title-sub');
+      this.hubChip = el('div', 'tv-chip qz-hubchip is-down', '', this.ui.right);
+      this.hubChip.hidden = true;
+      this.codeChip = el('div', 'tv-chip', ['Код', el('b', '', G ? G.code : '')], this.ui.right);
+      this.body = this.ui.body;
+      this.strip = el('div', 'qz-strip');
+      root.insertBefore(this.strip, this.ui.hints);
+      this.s = null;
+      this.skip = null;
+      this.token = 0;
+      this.rank = null;
+      if (!G || !G.plan) { TV.after(0, function () { TV.replace('lobby'); }); return; }
+      this.begin();
+    },
+    onShow: function () { listener = this; this.status(hubStatus); },
+    onHide: function () { if (listener === this) { listener = null; } },
+
+    setHints: function (list) {
+      var all = list.concat([['Назад', 'пауза']]);
+      var fresh = TV.hints(all);
+      var old = this.ui.hints;
+      old.parentNode.replaceChild(fresh, old);
+      this.ui.hints = fresh;
+    },
+
+    /* run fn after ms (or on OK). manual=true: in «по кнопке OK» pace there is no timer at all. */
+    wait: function (ms, fn, manual) {
+      var self = this, token = ++this.token;
+      function run() {
+        if (self.token !== token) { return; }
+        if (TV.dialogOpen()) { TV.after(400, run); return; }      /* the pause dialog holds the show */
+        self.skip = null;
+        self.token++;
+        fn();
+      }
+      this.skip = run;
+      if (!(manual && Q.cfg.pace === 'manual')) { TV.after(ms, run); }
+    },
+
+    begin: function () {
+      if (G.idx >= G.plan.length) { this.finish(); } else { this.question(G.idx); }
+    },
+
+    active: function () {
+      var out = [], s = this.s, i;
+      for (i = 0; i < s.active.length; i++) { if (G.players[s.active[i]]) { out.push(G.players[s.active[i]]); } }
+      return out;
+    },
+    toEach: function (fn) {
+      var list = this.active();
+      for (var i = 0; i < list.length; i++) { var v = fn(list[i]); if (v) { room.send(list[i].id, v); } }
+    },
+    header: function () { return 'Вопрос ' + (this.s.i + 1) + ' из ' + G.plan.length; },
+
+    /* ---------------------------------------------------------- 1. intro */
+    question: function (i) {
+      var self = this, item = G.plan[i], q = item.q, list = present(), k;
+      var s = this.s = { i: i, kind: item.kind, q: q, phase: 'intro', answers: {}, active: [], gains: {}, stakes: {},
+                         failed: {}, wrong: {}, attempt: 0, id: 'q' + i + '-' + (Date.now() % 1000000).toString(36), view: null, secs: G.secs };
+      for (k = 0; k < list.length; k++) { s.active.push(list[k].id); }
+      G.idx = i; G.phase = 'game'; save();
+      Q.markSeen(q.id);
+
+      this.subEl.textContent = this.header();
+      TV.clear(this.body);
+      TV.clear(this.strip);
+      this.strip.hidden = false;
+      var special = item.kind !== 'choice';
+      var box = el('div', 'qz-intro' + (special ? ' qz-intro--special' : '') + ' tv-anim-rise', null, this.body);
+      if (special) { Q.bulbs(box, 18); }
+      el('div', 'tv-eyebrow', special ? 'Особый раунд · ' + this.header().toLowerCase() : this.header(), box);
+      el('div', 'qz-intro-title', special ? ROUND[item.kind].name : Q.catName(q.cat), box);
+      if (special) {
+        el('div', 'qz-intro-cat', 'Тема: ' + Q.catName(q.cat), box);
+        el('p', 'qz-intro-rule', ROUND[item.kind].rule, box);
+        Q.bulbs(box, 18);
+      } else {
+        el('div', 'qz-intro-cat', q.diff === 1 ? 'Разминка' : (q.diff === 3 ? 'Вопрос со звёздочкой' : 'Приготовьтесь'), box);
+      }
+      this.setHints([['OK', 'дальше']]);
+      TV.sfx(special ? 'win' : 'ok');
+
+      this.toEach(function (e) {
+        return { type: 'message', header: self.header(), score: scoreText(e), icon: String(i + 1),
+                 title: special ? 'Раунд «' + ROUND[item.kind].name + '»' : Q.catName(q.cat),
+                 text: special ? ROUND[item.kind].rule : 'Смотри на экран — вопрос уже там.' };
+      });
+      this.wait(special ? 6500 : 2400, function () { if (item.kind === 'stake') { self.stake(); } else { self.read(); } });
+    },
+
+    /* ------------------------------------------------- 1b. stake (final) */
+    stake: function () {
+      var self = this, s = this.s;
+      s.phase = 'stake';
+      s.view = s.id + '-s';
+      TV.clear(this.body);
+      var box = el('div', 'qz-stake tv-anim-rise', null, this.body);
+      el('div', 'tv-eyebrow', 'Финал · ставка', box);
+      el('div', 'qz-intro-title', Q.catName(s.q.cat), box);
+      el('p', 'qz-intro-rule', 'Выбери ставку на телефоне. Вопрос появится, когда все определятся.', box);
+      var row = el('div', 'qz-stake-row', null, box);
+      var names = ['осторожно', 'уверенно', 'ва-банк'];
+      for (var i = 0; i < 3; i++) { el('div', 'qz-stake-card', [el('b', '', String(Q.STAKES[i])), el('span', '', names[i])], row); }
+      this.timerBox = el('div', 'qz-stake-timer tv-num tv-num--s', '', box);
+      this.setHints([]);
+      this.toEach(function (e) {
+        return { type: 'choice', id: s.view, header: 'Финал · ставка', score: scoreText(e),
+                 title: 'Тема: ' + Q.catName(s.q.cat), text: 'Сколько очков поставишь на свой ответ?',
+                 options: [{ id: 's0', text: '50 — осторожно', color: 'teal' }, { id: 's1', text: '150 — уверенно', color: 'orange' },
+                           { id: 's2', text: '300 — ва-банк', color: 'pink' }],
+                 timer: { seconds: 15 } };
+      });
+      this.paintStrip();
+      s.cd = TV.countdown(15, function (left) {
+        self.timerBox.textContent = String(left);
+        if (left <= 5 && left > 0) { TV.sfx('tick'); }
+      }, function () { TV.after(600, function () { if (s.phase === 'stake') { self.read(); } }); });
+    },
+
+    /* ------------------------------------------------ 2. the question */
+    read: function () {
+      var self = this, s = this.s, q = s.q, i;
+      if (s.cd) { s.cd.stop(); }
+      s.phase = 'read';
+      s.view = null;
+      TV.clear(this.body);
+      var panel = el('div', 'qz-q', null, this.body);
+      var top = el('div', 'qz-q-top', null, panel);
+      var tw = el('div', 'qz-q-textwrap', null, top);
+      el('div', 'tv-eyebrow', (s.kind === 'choice' ? '' : ROUND[s.kind].name + ' · ') + Q.catName(q.cat), tw);
+      var h = el('h1', 'qz-q-text tv-anim-rise', q.text, tw);
+      h.style.fontSize = Q.qSize(q.text) + 'px';
+      this.timer = el('div', 'qz-timer is-hidden', null, top);
+      this.num = el('div', 'tv-num tv-num--m', '', this.timer);
+      this.numLabel = el('div', 'tv-small tv-dim', 'секунд', this.timer);
+      this.bar = el('div', 'tv-progress tv-progress--thick qz-bar is-hidden', [el('div', 'tv-progress-bar')], panel);
+      this.zone = el('div', 'qz-zone', null, panel);
+      this.expl = el('div', 'qz-expl is-hidden', '', panel);
+      this.tiles = [];
+      if (s.kind === 'number') {
+        var card = el('div', 'qz-number is-hidden', null, this.zone);
+        this.numberBig = el('div', 'qz-number-big', '?', card);
+        this.numberNote = el('div', 'qz-number-note', 'Вводи ответ на телефоне' + (q.unit ? ' · ' + q.unit : ''), card);
+        this.numberCard = card;
+        this.guesses = el('div', 'qz-guesses', null, this.zone);
+      } else {
+        var grid = el('div', 'qz-answers', null, this.zone);
+        for (i = 0; i < 4; i++) { this.tiles.push(this.tile(i, q.opts[i], grid)); }
+        this.banner = el('div', 'qz-banner is-hidden', '', panel);
+      }
+      this.setHints([['OK', 'показать ответы']]);
+      this.paintStrip();
+      if (s.kind === 'buzzer') {
+        s.view = s.id + '-b0';
+        this.toEach(function (e) {
+          return { type: 'buzzer', id: s.view, header: self.header() + ' · кто быстрее', score: scoreText(e),
+                   title: 'Кто быстрее', text: 'Читай вопрос на экране. Кнопка вот-вот включится.', locked: true, lock_text: 'Жди…' };
+        });
+      }
+      this.wait(Q.readTime(q.text), function () { self.answer(); });
+    },
+
+    tile: function (i, text, parent) {
+      var t = el('div', 'tv-tile tv-tile--row qz-ans is-hidden', null, parent);
+      var mark = el('div', 'tv-tile-mark qz-ans-mark', Q.LETTERS[i], t);
+      mark.style.background = Q.color(Q.ANSWER_COLORS[i]);
+      var title = el('div', 'tv-tile-title', text, t);
+      if (text.length > 26) { title.classList.add('is-long'); }
+      t.votes = el('div', 'qz-votes', null, t);
+      t.setAttribute('data-id', 'a' + i);
+      return t;
+    },
+
+    /* --------------------------------------------- 3. collecting answers */
+    answer: function () {
+      var self = this, s = this.s, q = s.q, i, secs;
+      this.timer.classList.remove('is-hidden');
+      this.bar.classList.remove('is-hidden');
+      this.setHints([]);
+      for (i = 0; i < this.tiles.length; i++) {
+        this.tiles[i].classList.remove('is-hidden');
+        this.tiles[i].classList.add('tv-anim-rise');
+        this.tiles[i].style.animationDelay = (i * 70) + 'ms';
+      }
+      if (s.kind === 'buzzer') { this.buzz(15); return; }
+      s.phase = 'answer';
+      s.view = s.id;
+      if (s.kind === 'number') {
+        secs = s.secs + 10;
+        this.numberCard.classList.remove('is-hidden');
+        this.numberCard.classList.add('tv-anim-pop');
+        this.toEach(function (e) {
+          return { type: 'number', id: s.view, header: self.header() + ' · ближе всех', score: scoreText(e),
+                   text: q.text, min: q.min, max: q.max, unit: q.unit || undefined, timer: { seconds: secs } };
+        });
+      } else {
+        secs = s.secs;
+        var opts = [];
+        for (i = 0; i < 4; i++) { opts.push({ id: 'o' + i, text: q.opts[i], color: Q.ANSWER_COLORS[i] }); }
+        this.toEach(function (e) {
+          return { type: 'choice', id: s.view, header: self.header() + (s.kind === 'stake' ? ' · ставка ' + (s.stakes[e.id] || Q.STAKES[0]) : ''),
+                   score: scoreText(e), text: q.text, options: opts, timer: { seconds: secs } };
+        });
+      }
+      this.paintStrip();
+      this.countdown(secs, function () { self.reveal(); });
+    },
+    countdown: function (secs, done) {
+      var self = this, s = this.s;
+      if (s.cd) { s.cd.stop(); }
+      this.num.classList.remove('is-urgent');
+      this.bar.firstChild.classList.remove('is-urgent');
+      s.cd = TV.countdown(secs, function (left) {
+        self.num.textContent = String(left);
+        self.bar.firstChild.style.setProperty('--p', String(left / secs));
+        if (left <= 5) {
+          self.num.classList.add('is-urgent');
+          self.bar.firstChild.classList.add('is-urgent');
+          if (left > 0) { TV.sfx('tick'); }
+        }
+      }, function () { TV.after(700, done); });     /* the hub still accepts answers for 1 s */
+    },
+    allIn: function (map) {
+      var list = this.active(), n = 0, i;
+      for (i = 0; i < list.length; i++) {
+        if (map[list[i].id] !== undefined) { n++; }
+        else if (online(list[i].id) && !list[i].gone) { return false; }
+      }
+      return n > 0;
+    },
+
+    /* --- room events --- */
+    event: function (e, ev) {
+      var self = this, s = this.s;
+      if (!s || ev.view_id !== s.view || s.active.indexOf(e.id) < 0) { return; }
+      if (s.phase === 'stake' && ev.type === 'answer') {
+        var k = +String(ev.value).charAt(1);
+        if (s.stakes[e.id] === undefined && Q.STAKES[k]) {
+          s.stakes[e.id] = Q.STAKES[k];
+          TV.sfx('move');
+          this.paintStrip();
+          if (this.allIn(s.stakes)) { s.cd.stop(); TV.after(700, function () { if (s.phase === 'stake') { self.read(); } }); }
+        }
+      } else if (s.phase === 'answer' && (ev.type === 'answer' || ev.type === 'submit')) {
+        if (s.answers[e.id]) { return; }
+        s.answers[e.id] = { value: ev.value, ms: ev.ms || 0, at: ev.at };
+        TV.sfx('move');
+        this.paintStrip();
+        if (this.allIn(s.answers)) { s.cd.stop(); TV.after(600, function () { self.reveal(); }); }
+      } else if (s.phase === 'buzz' && ev.type === 'press') {
+        if (!s.failed[e.id]) { this.judge(e); }
+      }
+    },
+    players: function (e, isNew) {
+      if (isNew && e && this.s && this.s.phase !== 'scores') { TV.toast(e.name + ' в игре — со следующего вопроса'); }
+      if (this.s && (this.s.phase === 'answer' || this.s.phase === 'stake' || this.s.phase === 'read' || this.s.phase === 'buzz')) { this.paintStrip(); }
+    },
+    status: function (s) {
+      this.hubChip.hidden = s === 'connected';
+      this.hubChip.textContent = s === 'offline' ? 'Хаб не отвечает — ждём…' : 'Связь с хабом потеряна…';
+    },
+    lost: function () { TV.replace('lobby'); },
+
+    /* --------------------------------------------------- the player strip */
+    paintStrip: function (gains) {
+      var s = this.s, list = this.active(), i, e, c, done = 0, shown = [], hidden = 0;
+      var map = s.phase === 'stake' ? s.stakes : s.answers;
+      var buzzing = s.phase === 'buzz' || s.phase === 'judge' || (s.kind === 'buzzer' && s.phase === 'read');
+      TV.clear(this.strip);
+      var label = el('div', 'qz-strip-label', '', this.strip);
+      for (i = 0; i < list.length; i++) { if (map[list[i].id] !== undefined) { done++; } }
+
+      if (gains) {
+        /* who gained or lost, biggest first */
+        var movers = [];
+        for (i = 0; i < list.length; i++) { if (gains[list[i].id]) { movers.push(list[i]); } }
+        movers.sort(function (x, y) { return gains[y.id] - gains[x.id]; });
+        list = movers;
+        label.textContent = movers.length ? 'Очки' : 'Очков никто не получил';
+      } else if (buzzing) { label.textContent = 'Игроки'; }
+      else if (s.phase === 'read') { label.textContent = 'Читаем'; }
+      else { label.textContent = (s.phase === 'stake' ? 'Ставки ' : 'Ответы ') + done + ' из ' + list.length; }
+
+      if (!gains && list.length > 10) {
+        /* a full room: one light per player instead of names that would not fit */
+        var dots = el('div', 'qz-dots', null, this.strip);
+        for (i = 0; i < list.length; i++) {
+          e = list[i];
+          c = el('i', (map[e.id] !== undefined ? 'is-in' : '') + (buzzing && s.failed[e.id] ? ' is-out' : '') + (!online(e.id) ? ' is-off' : ''), null, dots);
+          if (G.teams && map[e.id] === undefined) { c.style.borderColor = Q.color(Q.TEAMS[e.team % 4].color); }
+        }
+        return;
+      }
+      for (i = 0; i < list.length; i++) {
+        e = list[i];
+        var isDone = map[e.id] !== undefined;
+        c = el('div', 'qz-pchip' + (isDone && !gains ? ' is-in' : '') + (!online(e.id) ? ' is-off' : ''), null, this.strip);
+        if (G.teams) { c.style.borderColor = Q.color(Q.TEAMS[e.team % 4].color); }
+        if (isDone && !gains) { el('i', 'qz-pchip-tick', '✓', c); }
+        el('span', '', e.name, c);
+        if (buzzing && s.failed[e.id]) { c.classList.add('is-out'); }
+        if (gains && gains[e.id]) {
+          el('b', gains[e.id] > 0 ? 'is-plus' : 'is-minus', (gains[e.id] > 0 ? '+' : '−') + Math.abs(gains[e.id]), c);
+          c.classList.add(gains[e.id] > 0 ? 'is-won' : 'is-lost');
+        }
+        shown.push(c);
+      }
+      /* names are never squeezed: chips that do not fit are folded into «+N» */
+      var more = null;
+      while (shown.length > 1 && this.strip.scrollWidth > this.strip.clientWidth + 1) {
+        this.strip.removeChild(shown.pop());
+        hidden++;
+        if (!more) { more = el('div', 'qz-pchip qz-pchip--more', '', this.strip); }
+        more.textContent = '+' + hidden;
+      }
+    },
+
+    /* --------------------------------------------------------- 4. reveal */
+    teamGains: function (gains, whole) {
+      /* team score = average of its members' points for the question (see NOTES.md);
+         whole: buzzer points go to the team as they are */
+      if (!G.teams) { return; }
+      var list = this.active(), sum = [0, 0, 0, 0], cnt = [0, 0, 0, 0], i, t;
+      for (i = 0; i < list.length; i++) {
+        t = list[i].team;
+        if (t >= G.teams) { continue; }
+        cnt[t]++;
+        sum[t] += gains[list[i].id] || 0;
+      }
+      for (t = 0; t < G.teams; t++) {
+        if (!cnt[t]) { continue; }
+        G.teamScores[t] = Math.max(0, (G.teamScores[t] || 0) + (whole ? sum[t] : Math.round(sum[t] / cnt[t])));
+      }
+    },
+    commit: function () {
+      G.idx = this.s.i + 1;
+      save();
+    },
+    showExpl: function (text) {
+      if (!text) { return; }
+      this.expl.textContent = text;
+      this.expl.classList.remove('is-hidden');
+      this.expl.classList.add('tv-anim-fade');
+    },
+    afterReveal: function (extra) {
+      var self = this;
+      this.setHints([['OK', 'дальше']]);
+      this.wait(6500 + (this.s.q.expl ? 2500 : 0) + (extra || 0), function () { self.scores(); }, true);
+    },
+
+    reveal: function () {
+      var self = this, s = this.s, q = s.q, list = this.active(), i, e, a;
+      if (s.phase !== 'answer') { return; }
+      if (s.cd) { s.cd.stop(); }
+      s.phase = 'reveal';
+      this.timer.classList.add('is-hidden');
+      this.bar.classList.add('is-hidden');
+      if (s.kind === 'number') { this.revealNumber(); return; }
+
+      var anyRight = false, votes = [[], [], [], []];
+      for (i = 0; i < list.length; i++) {
+        e = list[i]; a = s.answers[e.id];
+        var pick = a ? +String(a.value).charAt(1) : -1;
+        var ok = pick === q.right;
+        if (pick >= 0 && pick < 4) { votes[pick].push(e); }
+        var gain = 0;
+        if (s.kind === 'stake') {
+          var st = s.stakes[e.id] || Q.STAKES[0];
+          gain = ok ? st : -Math.min(st, e.score);
+          e.streak = ok ? e.streak + 1 : 0;
+        } else if (ok) {
+          e.streak++;
+          gain = Q.points(a.ms, s.secs, e.streak).total;
+        } else { e.streak = 0; }
+        if (ok) { e.right++; anyRight = true; }
+        e.score = Math.max(0, e.score + gain);
+        s.gains[e.id] = gain;
+      }
+      this.teamGains(s.gains, false);
+      this.commit();
+
+      for (i = 0; i < 4; i++) {
+        var t = this.tiles[i];
+        t.classList.remove('tv-anim-rise');
+        t.style.animationDelay = '';
+        if (i === q.right) { t.classList.add('is-good', 'tv-anim-pop'); } else { t.classList.add('is-dim'); }
+        this.paintVotes(t, votes[i]);
+      }
+      this.showExpl(q.expl);
+      this.paintStrip(s.gains);
+      TV.sfx(anyRight ? 'good' : 'bad');
+
+      this.toEach(function (p) {
+        var g = s.gains[p.id], ans = s.answers[p.id], right = ans && +String(ans.value).charAt(1) === q.right;
+        var text = right ? '+' + g + (p.streak >= 2 && s.kind !== 'stake' ? ' · серия ' + p.streak : '')
+                         : (g < 0 ? '−' + (-g) + ' · ' : '') + 'Верный ответ: ' + q.opts[q.right];
+        room.update(p.id, { reveal: { correct: 'o' + q.right, text: text }, score: scoreText(p) });
+        return null;
+      });
+      this.afterReveal();
+    },
+    paintVotes: function (tile, voters) {
+      TV.clear(tile.votes);
+      if (!voters.length) { return; }
+      el('b', 'qz-votes-n', String(voters.length), tile.votes);
+      var names = [];
+      for (var i = 0; i < voters.length && i < 3; i++) { names.push(voters[i].name); }
+      el('span', 'qz-votes-names', names.join(', ') + (voters.length > 3 ? ' +' + (voters.length - 3) : ''), tile.votes);
+    },
+
+    revealNumber: function () {
+      var s = this.s, q = s.q, list = this.active(), rows = [], i, e, a;
+      for (i = 0; i < list.length; i++) {
+        e = list[i]; a = s.answers[e.id];
+        if (a && typeof a.value === 'number' && isFinite(a.value)) { rows.push({ e: e, v: a.value, d: Math.abs(a.value - q.answer), at: a.at }); }
+      }
+      rows.sort(function (x, y) { return x.d - y.d || x.at - y.at; });
+      var rank = -1, last = null;
+      for (i = 0; i < rows.length; i++) {
+        if (rows[i].d !== last) { rank++; last = rows[i].d; }       /* equal distance = equal prize */
+        rows[i].gain = (Q.NUMBER_PRIZES[rank] || 0) + (rows[i].d === 0 ? Q.NUMBER_EXACT : 0);
+        rows[i].e.score += rows[i].gain;
+        if (rows[i].d === 0) { rows[i].e.right++; }
+        s.gains[rows[i].e.id] = rows[i].gain;
+      }
+      this.teamGains(s.gains, false);
+      this.commit();
+
+      this.numberBig.textContent = Q.fmt(q.answer).replace(/\u00a0/g, q.unit === 'г.' ? '' : '\u00a0');
+      this.numberBig.classList.add('is-shown', 'tv-anim-pop');
+      this.numberNote.textContent = q.unit === 'г.' ? 'год' : (q.unit || 'правильный ответ');
+      TV.clear(this.guesses);
+      for (i = 0; i < rows.length && i < 5; i++) {
+        var r = el('div', 'qz-guess tv-anim-rise' + (rows[i].gain ? ' is-won' : ''), null, this.guesses);
+        r.style.animationDelay = (i * 90) + 'ms';
+        el('span', 'qz-guess-name', rows[i].e.name, r);
+        el('span', 'qz-guess-val', String(rows[i].v), r);
+        el('span', 'qz-guess-gain', rows[i].gain ? '+' + rows[i].gain : (rows[i].d === 0 ? '' : 'мимо'), r);
+      }
+      if (!rows.length) { el('div', 'qz-guess qz-guess--none', 'Никто не ответил', this.guesses); }
+      else if (rows.length > 5) { el('div', 'tv-small tv-dim', 'и ещё ' + (rows.length - 5), this.guesses); }
+      this.showExpl(q.expl);
+      this.paintStrip(s.gains);
+      TV.sfx(rows.length ? 'good' : 'bad');
+      this.toEach(function (p) {
+        var g = s.gains[p.id] || 0, ans = s.answers[p.id];
+        room.update(p.id, { reveal: { correct: q.answer, result: g > 0 ? 'good' : 'bad',
+                                      title: g > 0 ? (ans && ans.value === q.answer ? 'Точно в цель!' : 'Близко!') : (ans ? 'Мимо' : 'Нет ответа'),
+                                      text: g > 0 ? '+' + g : 'Очки достались тем, кто ближе' }, score: scoreText(p) });
+        return null;
+      });
+      this.afterReveal(1000);
+    },
+
+    /* ----------------------------------------------------- buzzer round */
+    buzz: function (secs) {
+      var self = this, s = this.s;
+      s.phase = 'buzz';
+      this.strip.hidden = s.attempt > 0;          /* the banner takes its place after a wrong answer */
+      this.banner.classList.add('is-hidden');
+      if (s.attempt === 0) {
+        room.update(s.active, { locked: null, text: 'Знаешь ответ? Жми!' });
+      } else {
+        s.view = s.id + '-b' + s.attempt;
+        this.toEach(function (e) {
+          var out = !!s.failed[e.id];
+          return { type: 'buzzer', id: s.view, header: self.header() + ' · кто быстрее', score: scoreText(e), title: 'Кто быстрее',
+                   text: out ? 'Ты уже отвечал — теперь шанс у остальных.' : 'Ответ был неверным. Знаешь правильный? Жми!',
+                   locked: out ? true : undefined, lock_text: out ? 'Пропуск' : undefined };
+        });
+      }
+      this.setHints([]);
+      this.paintStrip();
+      this.timer.classList.remove('is-hidden');
+      this.bar.classList.remove('is-hidden');
+      this.countdown(secs, function () { if (s.phase === 'buzz') { self.revealBuzzer(null); } });
+    },
+    judge: function (e) {
+      var self = this, s = this.s, i;
+      s.cd.stop();
+      s.phase = 'judge';
+      s.who = e.id;
+      this.strip.hidden = true;
+      this.timer.classList.add('is-hidden');
+      this.bar.classList.add('is-hidden');
+      this.banner.className = 'qz-banner tv-anim-pop';
+      TV.clear(this.banner);
+      el('b', '', e.name, this.banner);
+      el('span', '', ' отвечает вслух. Ведущий, выбери названный ответ.', this.banner);
+      this.silent = TV.button('Нет ответа', function () { self.judged(-1); }, 'tv-btn--small qz-silent', { id: 'silent' });
+      this.banner.appendChild(this.silent);
+      for (i = 0; i < 4; i++) {
+        if (s.wrong[i]) { continue; }
+        (function (idx, t) {
+          t.setAttribute('data-focus', '');
+          t.onclick = function () { if (self.s && self.s.phase === 'judge') { self.judged(idx); } };
+        })(i, this.tiles[i]);
+      }
+      this.setHints([['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'это ответ игрока'], ['1–4', 'то же, что A–D']]);
+      TV.sfx('ok');
+      if (!TV.dialogOpen()) { for (i = 0; i < 4; i++) { if (!s.wrong[i]) { TV.focus(this.tiles[i], true); break; } } }
+      this.toEach(function (p) {
+        if (p.id === e.id) { return { type: 'message', state: 'good', icon: '!', header: self.header(), score: scoreText(p), title: 'Твой ответ!', text: 'Назови его вслух — ведущий отметит на экране.' }; }
+        return { type: 'message', header: self.header(), score: scoreText(p), icon: '…', title: 'Отвечает ' + e.name, text: 'Слушаем. Если ошибётся — кнопка включится снова.' };
+      });
+    },
+    unfocusTiles: function () {
+      for (var i = 0; i < this.tiles.length; i++) { this.tiles[i].removeAttribute('data-focus'); this.tiles[i].classList.remove('is-focus'); this.tiles[i].onclick = null; }
+      if (this.silent && this.silent.parentNode) { this.silent.parentNode.removeChild(this.silent); }
+      this.silent = null;
+    },
+    judged: function (idx) {
+      var self = this, s = this.s, q = s.q, e = G.players[s.who];
+      if (s.phase !== 'judge' || !e) { return; }
+      this.unfocusTiles();
+      if (idx === q.right) {
+        s.gains[e.id] = (s.gains[e.id] || 0) + Q.BUZZ_WIN;
+        e.score += Q.BUZZ_WIN; e.streak++; e.right++;
+        this.revealBuzzer(e);
+        return;
+      }
+      var loss = Math.min(Q.BUZZ_FAIL, e.score);
+      e.score -= loss; e.streak = 0;
+      s.gains[e.id] = (s.gains[e.id] || 0) - loss;
+      s.failed[e.id] = 1;
+      if (idx >= 0) { s.wrong[idx] = 1; this.tiles[idx].classList.add('is-bad', 'tv-anim-shake'); }
+      TV.sfx('bad');
+      var list = this.active(), left = 0, opts = 0, i;
+      for (i = 0; i < list.length; i++) { if (!s.failed[list[i].id] && online(list[i].id)) { left++; } }
+      for (i = 0; i < 4; i++) { if (!s.wrong[i]) { opts++; } }
+      if (left && opts >= 2) {
+        s.attempt++;
+        s.phase = 'pause';
+        TV.clear(this.banner);
+        el('b', '', e.name, this.banner);
+        el('span', '', ' ошибается: −' + loss + '. Кнопки снова включены!', this.banner);
+        this.buzz(10);
+        this.banner.classList.remove('is-hidden');
+      } else {
+        this.revealBuzzer(null);
+      }
+    },
+    revealBuzzer: function (winner) {
+      var self = this, s = this.s, q = s.q, i;
+      if (s.cd) { s.cd.stop(); }
+      s.phase = 'reveal';
+      this.strip.hidden = true;
+      this.unfocusTiles();
+      this.timer.classList.add('is-hidden');
+      this.bar.classList.add('is-hidden');
+      this.teamGains(s.gains, true);
+      this.commit();
+      for (i = 0; i < 4; i++) {
+        this.tiles[i].classList.remove('tv-anim-rise', 'tv-anim-shake');
+        if (i === q.right) { this.tiles[i].classList.add('is-good', 'tv-anim-pop'); }
+        else if (!s.wrong[i]) { this.tiles[i].classList.add('is-dim'); }
+      }
+      this.banner.className = 'qz-banner tv-anim-pop' + (winner ? ' is-win' : '');
+      TV.clear(this.banner);
+      if (winner) { el('b', '', winner.name, this.banner); el('span', '', ' берёт вопрос: +' + Q.BUZZ_WIN, this.banner); }
+      else { el('span', '', 'Вопрос остался без хозяина. Верный ответ: ', this.banner); el('b', '', q.opts[q.right], this.banner); }
+      this.paintStrip(s.gains);
+      TV.sfx(winner ? 'good' : 'bad');
+      this.toEach(function (p) {
+        var g = s.gains[p.id] || 0;
+        return { type: 'message', header: self.header(), score: scoreText(p),
+                 state: g > 0 ? 'good' : (g < 0 ? 'bad' : 'neutral'),
+                 title: g > 0 ? 'Верно! +' + g : (g < 0 ? 'Мимо: −' + (-g) : (s.failed[p.id] ? 'Мимо' : (winner ? 'Быстрее был ' + winner.name : 'Никто не ответил'))),
+                 text: 'Верный ответ: ' + q.opts[q.right] };
+      });
+      this.afterReveal();
+    },
+
+    /* ----------------------------------------------------- 5. scoreboard */
+    scores: function () {
+      var self = this, s = this.s, rows = standings(), i;
+      s.phase = 'scores';
+      s.view = null;
+      TV.clear(this.body);
+      TV.clear(this.strip);
+      this.strip.hidden = true;
+      var last = s.i + 1 >= G.plan.length;
+      var big = rows.length <= 4;
+      var wrap = el('div', 'qz-board' + (big ? ' qz-board--big' : ''), null, this.body);
+      el('div', 'tv-eyebrow', last ? 'Перед финалом… нет, это и был финал' : 'После вопроса ' + (s.i + 1) + ' из ' + G.plan.length, wrap);
+      el('div', 'tv-h1 qz-board-title', G.teams ? 'Счёт команд' : 'Таблица', wrap);
+      var H = big ? 116 : 86, shown = Math.min(rows.length, 7);
+      var box = el('div', 'qz-board-rows', null, wrap);
+      box.style.height = (shown * H) + 'px';
+      var prev = this.rank || [];
+      var gainOf = {};
+      if (G.teams) { for (i = 0; i < rows.length; i++) { gainOf[rows[i].id] = rows[i].score - (this.prevScore && this.prevScore[rows[i].id] || 0); } }
+      else { gainOf = s.gains; }
+      var els = [];
+      for (i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var was = prev.indexOf(r.id);
+        if (was < 0) { was = Math.max(i, prev.length); }
+        var row = el('div', 'qz-row' + (r.gone ? ' is-gone' : ''), null, box);
+        row.style.transform = 'translateY(' + (was * H) + 'px)';
+        var place = el('span', 'qz-row-place', String(was + 1), row);
+        var dot = el('i', 'qz-row-dot', null, row);
+        if (r.color) { dot.style.background = r.color; } else { dot.style.display = 'none'; }
+        var nm = el('span', 'qz-row-name', r.name, row);
+        if (r.note) { el('small', '', r.note, nm); }
+        var move = el('span', 'qz-row-move', '', row);
+        var g = gainOf[r.id] || 0;
+        el('span', 'qz-row-gain' + (g > 0 ? ' is-plus' : (g < 0 ? ' is-minus' : '')), g ? (g > 0 ? '+' : '−') + Math.abs(g) : '', row);
+        var sc = el('span', 'qz-row-score', Q.fmt(r.score - g), row);
+        els.push({ row: row, place: place, move: move, score: sc, from: r.score - g, to: r.score, was: was, now: i });
+      }
+      /* FLIP: rows start where they were, then slide to the new places while the scores count up */
+      TV.after(700, function () {
+        var moved = false;
+        for (var k = 0; k < els.length; k++) {
+          var x = els[k];
+          x.row.style.transform = 'translateY(' + (x.now * H) + 'px)';
+          x.place.textContent = String(x.now + 1);
+          if (prev.length && x.now < x.was) { x.move.textContent = '▲'; x.move.className = 'qz-row-move is-up'; moved = true; }
+          else if (prev.length && x.now > x.was) { x.move.textContent = '▼'; x.move.className = 'qz-row-move is-down'; }
+          if (x.now === 0) { x.row.classList.add('is-lead'); }
+        }
+        if (moved) { TV.sfx('good'); }
+        var step = 0;
+        var tick = TV.every(50, function () {
+          step++;
+          for (var m = 0; m < els.length; m++) {
+            els[m].score.textContent = Q.fmt(Math.round(els[m].from + (els[m].to - els[m].from) * Math.min(1, step / 12)));
+          }
+          if (step >= 12) { tick.stop(); }
+        });
+      });
+      this.rank = [];
+      this.prevScore = {};
+      for (i = 0; i < rows.length; i++) { this.rank.push(rows[i].id); this.prevScore[rows[i].id] = rows[i].score; }
+      if (rows.length > shown) { el('div', 'tv-small tv-dim qz-board-more', 'и ещё ' + (rows.length - shown), wrap); }
+      if (G.teams) {
+        var solo = entries().slice(0).sort(function (a, b) { return b.score - a.score; });
+        if (solo.length && solo[0].score > 0) { el('div', 'tv-text tv-dim qz-board-more', 'Лучший игрок: ' + solo[0].name + ' · ' + Q.fmt(solo[0].score), wrap); }
+      }
+
+      this.setHints([['OK', last ? 'к награждению' : 'следующий вопрос']]);
+      this.toEach(function (p) {
+        var place = G.teams ? placeOf(rows, 'team' + p.team) : placeOf(rows, p.id);
+        return { type: 'message', header: self.header(), score: scoreText(p), icon: String(place),
+                 state: place === 1 ? 'good' : 'neutral',
+                 title: G.teams ? 'Команда ' + teamName(p.team) + ': ' + Q.place(place) : 'Ты на ' + place + '-м месте',
+                 text: (G.teams ? 'У команды ' + Q.pts(G.teamScores[p.team] || 0) + ', у тебя ' : 'У тебя ') + Q.pts(p.score) +
+                       (last ? '' : '\nСледующий вопрос — на экране.') };
+      });
+      this.wait(5600, function () { if (last) { self.finish(); } else { self.question(s.i + 1); } }, true);
+    },
+
+    /* ------------------------------------------------------------ final */
+    finish: function () {
+      var rows = standings(), list = entries(), i, best = null;
+      G.phase = 'final'; G.idx = G.plan.length; save();
+      for (i = 0; i < list.length; i++) { if (!best || list[i].score > best.score) { best = list[i]; } }
+      var st = TV.store.get('stats', {}) || {};
+      st.games = (st.games || 0) + 1;
+      st.partyGames = (st.partyGames || 0) + 1;
+      if (rows.length) { st.lastWinner = rows[0].name; }
+      if (best && best.score > (st.partyBest || 0)) { st.partyBest = best.score; st.partyBestName = best.name; }
+      TV.store.set('stats', st);
+
+      for (i = 0; i < list.length; i++) {
+        if (list[i].gone) { continue; }
+        var place = G.teams ? placeOf(rows, 'team' + list[i].team) : placeOf(rows, list[i].id);
+        room.send(list[i].id, { type: 'message', header: 'Итоги', score: scoreText(list[i]), state: place === 1 ? 'good' : 'neutral',
+          icon: String(place), title: place === 1 ? (G.teams ? 'Победа команды!' : 'Победа!') : Q.place(place),
+          text: (G.teams ? 'Команда ' + teamName(list[i].team) + ' — ' + Q.pts(G.teamScores[list[i].team] || 0) + '\n' : '') +
+                'Твой счёт: ' + Q.pts(list[i].score) + ', верных ответов: ' + list[i].right });
+      }
+      var total = 0, right = 0;
+      for (i = 0; i < list.length; i++) { right += list[i].right; total++; }
+      var stats = [[G.plan.length, Q.plural(G.plan.length, 'вопрос', 'вопроса', 'вопросов')], [list.length, Q.plural(list.length, 'игрок', 'игрока', 'игроков')]];
+      if (best) { stats.push([best.name, G.teams ? 'лучший игрок · ' + Q.fmt(best.score) : 'больше всех верных: ' + mostRight(list)]); }
+      TV.replace('final', {
+        sub: 'Награждение', eyebrow: G.teams ? 'Команды-победители' : 'Победители', rows: rows, stats: stats,
+        buttons: [
+          { label: 'Ещё игра', primary: true, onPick: function () { TV.replace('lobby'); } },
+          { label: 'В меню', onPick: function () { closeRoom(); TV.home(); } }
+        ],
+        backHint: 'в лобби',
+        onBack: function () { TV.replace('lobby'); }
+      });
+      function mostRight(l) { var m = 0; for (var j = 0; j < l.length; j++) { m = Math.max(m, l[j].right); } return m; }
+    },
+
+    onKey: function (key) {
+      var self = this, s = this.s;
+      if (key === TV.KEY.BACK) {
+        TV.dialog({
+          title: 'Пауза',
+          text: 'Игра подождёт между вопросами, пока открыто это окно.',
+          buttons: [
+            { label: 'Продолжить', primary: true },
+            { label: 'Закончить и показать итоги', onPick: function () { self.token++; self.finish(); } },
+            { label: 'Закрыть комнату и выйти', onPick: function () { closeRoom(); TV.home(); } }
+          ],
+          column: true
+        });
+        return true;
+      }
+      if (s && s.phase === 'judge') {
+        var d = TV.digit(key);
+        if (d >= 1 && d <= 4 && !s.wrong[d - 1]) { this.judged(d - 1); return true; }
+        return false;                       /* arrows + OK go to the tiles */
+      }
+      if (key === TV.KEY.OK) {
+        if (this.skip) { TV.sfx('ok'); this.skip(); }
+        return true;
+      }
+      return true;                          /* nothing to focus during the show */
+    }
+  });
+
+  /* test hook + what other files need */
+  Q.party = {
+    state: function () { return G; },
+    room: function () { return room; },
+    info: function () { return info; }
+  };
+})();

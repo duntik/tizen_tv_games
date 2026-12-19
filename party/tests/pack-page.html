@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>pack</title></head><body>
+<script>var m=/[?&]hub=([^&#]+)/.exec(location.search); if(m) window.PARTY_URL=decodeURIComponent(m[1]);</script>
+<script src="../party.js"></script>
+<script>
+  var FALLBACK = { version: 1, items: ['встроенное'] };
+  function run(opts) { window.R = null; var t = Date.now();
+    Party.pack('demo', FALLBACK, function (data, source) { window.R = { source: source, n: data.items.length, first: data.items[0], ms: Date.now() - t }; }, opts); }
+</script></body></html>

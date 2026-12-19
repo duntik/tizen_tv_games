@@ -1,0 +1,118 @@
+# «Шляпа» — notes
+
+Samsung TV party game: explain words to your team against the clock. Variants: «Шляпа» (three rounds with the same
+words: словами → жестами → одно слово), «Крокодил» (gestures, fixed number of laps), «Алиас» (words, play to a target).
+The secret word goes to the explainer's phone through the party hub; without the hub (or for a team without phones)
+the word is shown on the TV after an explicit «Отвернитесь!» screen and the remote judges (OK / ▶ / ◀).
+
+```
+game.json  src/  packs/hat_words.py  tools/  tests/  shots/  dist/HatGame.wgt
+src/engine.js   rules, no DOM (global Hat; also loads in Node)
+src/game.js     screens, remote, phones (party hub), storage
+src/words.js    GENERATED word sets — edit tools/wordsrc/*.txt and run tools/build_words.py
+src/party.js    copy of ../party/party.js (unmodified)
+```
+
+Build: `python3 ../kit/build.py .` → `dist/HatGame.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
+
+## Data sources and licences
+
+| What | Source | Licence |
+|---|---|---|
+| Word sets, `src/words.js` (1818 distinct words: лёгкие 539, средние 450, сложные 400, кино 104, еда 141, животные 128, профессии 118, путешествия 117, детский 145) | Hand-written lists in `tools/wordsrc/*.txt`; every word looked up in the openrussian.org noun list — `nouns.csv` from github.com/Badestrand/russian-dictionary, branch `master`, downloaded 2026-12-19, sha256 `c388f9e6dde51932832be8d7e9afdbe9f0acee72fcf70677f0fe25ea61293c84` (26 982 rows, ordered by frequency; row number = rank). `tools/ranks.json` keeps the ranks of the words used. | Dictionary: CC BY-SA 4.0 (© openrussian.org and contributors; Wiktionary-derived). `words.js` and `ranks.json` are therefore distributed under **CC BY-SA 4.0** too; attribution is in the header of `words.js`. The CSV itself is not bundled. |
+| QR code generator inside `party.js` | qrcode-generator 2.0.4, © Kazuhiko Arase | MIT (header kept in party.js) |
+| Hub pack `hat_words` (optional extra sets) | Wikidata Query Service | Wikidata data is CC0 |
+| Icons, hat artwork | drawn for this game (inline SVG) | — |
+
+How the lists were made (honest version): I read ~3 600 nouns of the frequency list in rank order (ranks 300–4 600 of the
+concrete ones, plus the abstract ones up to rank 5 000) to see what the common vocabulary looks like, then wrote the
+lists by hand from that reading and from knowledge of what plays well in «Шляпа», and let `build_words.py` check each
+word against the dictionary and report its rank. Median rank: лёгкие ≈1 230, средние ≈1 900, сложные ≈1 870 —
+i.e. the levels differ by concreteness, not by rarity: лёгкие are things you can point at, сложные are
+abstractions («совпадение», «репутация»). A word listed in two levels stays in the easier one. Words the dictionary
+does not have are kept only where I am sure of them — they are plurals («пельмени», «варежки»), recent loanwords
+(«спойлер», «селфи», «блогер», «хостел») and a few terms («метаболизм», «дежавю», «харизма»): 51 single words in total, plus 16 two-word or hyphenated entries that are not looked up, printed by
+the build script. Removed on purpose: death/violence vocabulary, alcohol, politically loaded words, anything crude.
+No proper names in the bundled sets.
+
+Not done: a second reader. The lists were curated by one author in one pass; expect a handful of words a family will
+want to drop — edit `tools/wordsrc/<set>.txt` and rebuild.
+
+## Content pack `hat_words` (packs/hat_words.py)
+
+Shape, version 1 — identical to `HAT_WORDS` in `src/words.js`:
+`{"version": 1, "sets": [{"id", "kind", "title", "note", "words": [...]}]}`.
+The pack adds proper-name sets that suit «Крокодил»: `films` (Soviet/Russian films), `cartoons`, `countries`.
+The game calls `Party.pack('hat_words', HAT_WORDS, cb, {version: 1})`, keeps its 9 bundled sets and appends pack sets
+with unknown ids (a set needs ≥ 20 words). `validate()` rejects wrong version/shape, sets that came back too small,
+non-Russian or junk labels, duplicates; `build()` drops Q-ids, Latin titles, digits-only, titles over 30 characters,
+titles with stems unsuitable for a family evening, and cuts «(фильм, 1967)» suffixes.
+
+**The real SPARQL queries have NOT been executed** — query.wikidata.org is blocked from the build machine (403 from
+the proxy). They were written from knowledge of the Wikidata model (P31/P495/wikibase:sitelinks). Things most likely
+to need tuning on the first real run: the sitelink thresholds (18 for films, 6 for cartoons), a possible timeout of the
+films query, and how family-friendly the top film titles really are. Run once on the home server:
+`python3 server.py --packs-dir <hat/packs> --build-pack hat_words --out /tmp/hat_words.json` and read the output.
+To serve it, copy `packs/hat_words.py` into the hub's `packs/` folder.
+
+## What is verified (Chromium via Playwright, 1920x1080, page from file://, keyboard events only for the TV)
+
+- `node tests/test_engine.js` — 44 checks: data sanity; hat rounds; penalties; crocodile laps; alias target, equal turns
+  and overtime on a tie; recent-word avoidance; daily determinism; state survives JSON.
+- `python3 tests/test_offline.py` — 194 checks, hub address pointing at a dead port: every screen walked with the
+  focus-graph explorer (all focusables reachable); no text under 28px; nothing outside the stage; hints everywhere;
+  full «Алиас» game with 4 teams on the remote (OK/▶/◀, held OK counted once, pause/resume, end turn, a real 30 s
+  timeout with the urgent state, review list of 27 words scrolling, corrections), exit-and-resume across a reload,
+  «Крокодил» ending in a draw, abandon flows, records/statistics across reloads, recent words avoided in the next
+  game, daily words identical in two fresh browser contexts, the only network attempts are `/health` and the pack.
+- `python3 tests/test_party.py` — 114 checks, real hub on 127.0.0.1:8806, TV + 3 emulated iPhones (touch): QR and code,
+  team choice and switching, complete classic game through all three rounds, secrecy (the word is on the explainer's
+  phone only — not in the TV DOM, not on other phones; skipped words stay secret), phone reload mid-turn, late joiner
+  mid-turn, pause, time-out, review corrections, TV reload with host resume (same room code), hat emptied, fair
+  rotation inside a team, «Другой игрок», final places on phones, «Ещё раз», explainer's phone leaving, hub killed
+  mid-game → automatic fallback to the word on the TV.
+- `python3 tests/test_pack.py` (13) and `python3 tests/test_pack_ui.py` (15) — pack builder/validator on canned rows,
+  through the hub's own `--build-pack` CLI and through a running hub fed by a fake SPARQL endpoint; TV loads it from
+  the hub, then from cache; a cached pack of another version is ignored.
+- Screenshots of every screen and state are in `shots/` and were looked at.
+
+## What is NOT verified
+
+- Nothing ran on the TV. Tizen specifics (remote key codes, WebAudio autoplay, localStorage, performance of the red
+  "last 10 seconds" veil, which is a full-stage radial gradient whose opacity changes once) are untested.
+- Sound was never heard: the tick/buzzer code runs without errors in headless Chromium, that is all.
+- Real phones, real Wi-Fi, a real QR scan from the sofa (the hub's own tests decode the QR; mine only check it is drawn 372px wide).
+- The Wikidata queries (see above).
+- Colour keys (green/yellow/red as OK/▶/◀ shortcuts during a TV-mode turn) are implemented but not exercised by tests.
+
+## Rules as implemented (and where they differ from house rules)
+
+- Угадано +1. Пропуск: 0 or −1 (setting; default 0). Ошибка: 0 or −1 (default −1).
+- «Шляпа»: a skipped or unfinished word stays in the hat (not shown again in the same turn); an error word is out
+  until the next round. A round ends when the hat is empty; the turn ends there too — the leftover seconds are NOT
+  carried into the next round (many groups do carry them).
+- «Крокодил»/«Алиас»: a skipped word is gone for the rest of the game; only the word cut off by the timer returns
+  to the pile. «Алиас» ends only at the end of a lap, with a single leader at or above the target; a tie adds a lap.
+- The word in play when time runs out is listed as «Не в счёт»; the host can grant it (or change any other row) on
+  the review screen before «Записать счёт».
+- Scores may go below zero.
+
+## Known issues / weak spots
+
+1. If the TV app is killed in the middle of a turn, the turn restarts on resume and, in «Шляпа», the explainer may get
+   the same first words again (state is saved at turn boundaries and on every review edit, not per word). Leaving
+   through «Пауза → Выйти в меню» does reshuffle.
+2. A short hub hiccup while the «ready» screen is open flips it to "word on the TV" and back when the link returns;
+   during a running turn nothing changes, but the explainer's taps wait for the hub.
+3. If the explainer's phone dies mid-turn the timer keeps running; the host must press Back → «Показать слово на ТВ»
+   or «Закончить ход». There is no automatic detection.
+4. Team membership can be changed from the phone only in the lobby; mid-game there is no way to move or remove a
+   player from the TV (no kick UI). A player who pressed «Выйти» on the phone is dropped from the rotation.
+5. No hub address entry on the TV (no keyboard): the address is `Party.url()` — the default from party.js or
+   `localStorage.PARTY_URL`. Settings only show it and re-check.
+6. Daily mode is "Слова дня" as a word source (same hat/pile for everyone that day, seeded by `TV.dayNumber()`,
+   variant and hat size); there is no daily score to compare, because the result depends on the company.
+7. Phones of non-explainers show a countdown that ends with the hub page's own «Время вышло» line; harmless.
+8. Pack sets that arrive after the setup screen is already open appear only when it is opened again; if the saved
+   word-set choice is a pack set and the pack is not loaded yet, the choice falls back to «Микс».
+9. Result statistic «дольше всего» measures the time the word was on screen, pauses included.

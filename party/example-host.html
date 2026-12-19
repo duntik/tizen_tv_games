@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пример: квиз «Столицы»</title>
+<meta name="viewport" content="width=1920">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0d17; color: #f5f6fc; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; }
+  #stage { width: 1920px; height: 1080px; padding: 60px 80px; display: flex; gap: 60px;
+    background: radial-gradient(90% 70% at 20% 0%, rgba(88,101,242,.22), transparent 60%), #0b0d17; }
+  #side { width: 460px; flex: none; display: flex; flex-direction: column; }
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  h1 { margin: 0 0 6px; font-size: 54px; font-weight: 800; }
+  .dim { color: #99a0c4; }
+  .panel { background: #161a2c; border-radius: 32px; padding: 32px; box-shadow: inset 0 0 0 2px #2d3357; }
+  #joinbox { text-align: center; }
+  #joinbox .lbl { font-size: 26px; font-weight: 700; color: #99a0c4; }
+  #code { font: 800 120px/1.05 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 14px; color: #ffcc33; margin: 6px 0 18px 14px; }
+  #qr { width: 320px; height: 320px; margin: 0 auto 18px; border-radius: 20px; overflow: hidden; background: #fff; }
+  #qr svg { display: block; }
+  #url { font-size: 24px; font-weight: 700; word-break: break-all; }
+  #status { margin-top: 18px; font-size: 22px; font-weight: 700; }
+  #status.connected { color: #2bd07b; } #status.reconnecting { color: #ffcc33; } #status.offline { color: #ff5468; }
+  #players { margin-top: 28px; flex: 1; min-height: 0; overflow: hidden; }
+  #players h2 { margin: 0 0 14px; font-size: 28px; }
+  .pl { display: flex; align-items: center; gap: 14px; padding: 10px 0; font-size: 28px; font-weight: 700; }
+  .pl i { width: 14px; height: 14px; border-radius: 50%; background: #2bd07b; flex: none; }
+  .pl.off { opacity: .45; } .pl.off i { background: #ff5468; }
+  .pl .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl .ok { color: #2bd07b; } .pl .sc { color: #ffcc33; font-variant-numeric: tabular-nums; }
+  #round { font-size: 30px; font-weight: 800; color: #ffcc33; letter-spacing: 1px; text-transform: uppercase; }
+  #question { font-size: 76px; font-weight: 800; line-height: 1.1; margin: 16px 0 26px; min-height: 170px; }
+  #bar { height: 16px; border-radius: 99px; background: #1f2440; overflow: hidden; margin-bottom: 30px; }
+  #bar div { height: 100%; width: 100%; background: #ffcc33; border-radius: 99px; }
+  #opts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; flex: 1; }
+  .opt { border-radius: 28px; padding: 26px 34px; font-size: 48px; font-weight: 800; display: flex; align-items: center; color: #fff;
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,.28); transition: opacity .3s; }
+  .opt.dim2 { opacity: .25; }
+  #hint { margin-top: 26px; font-size: 28px; font-weight: 700; color: #99a0c4; }
+  #start { font: inherit; font-size: 34px; font-weight: 800; color: #231a00; background: #ffcc33; border: 0; border-radius: 22px; padding: 22px 44px;
+    box-shadow: inset 0 -6px 0 rgba(0,0,0,.22); margin-top: 30px; align-self: flex-start; cursor: pointer; }
+  #start:focus { outline: 6px solid #fff; outline-offset: 4px; }
+  #src { position: absolute; right: 80px; bottom: 22px; font-size: 18px; color: #5f668f; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="side">
+    <div class="panel" id="joinbox">
+      <div class="lbl">Открой на телефоне и введи код</div>
+      <div id="code">····</div>
+      <div id="qr"></div>
+      <div id="url" class="dim"></div>
+      <div id="status" class="dim">Подключаемся к хабу…</div>
+    </div>
+    <div class="panel" id="players"><h2>Игроки</h2><div id="plist" class="dim">Пока никого</div></div>
+  </div>
+  <div id="main">
+    <div id="round">Квиз «Столицы»</div>
+    <div id="question">Сканируй QR-код телефоном, чтобы войти в игру</div>
+    <div id="bar" hidden><div></div></div>
+    <div id="opts"></div>
+    <div id="hint"></div>
+    <button id="start" hidden>Начать</button>
+  </div>
+</div>
+<div id="src"></div>
+
+<script>
+  // The hub address. A real TV app hard-codes it or reads it from its settings;
+  // for trying things out it can be passed as  example-host.html?hub=http://192.168.1.10:8787
+  (function () {
+    var m = /[?&]hub=([^&#]+)/.exec(location.search);
+    if (m) window.PARTY_URL = decodeURIComponent(m[1]);
+  })();
+</script>
+<script src="party.js"></script>
+<script>
+(function () {
+  var SECONDS = 20, ROUNDS = 5;
+  var COLORS = ['red', 'blue', 'yellow', 'green'];
+  // Bundled data: the game is fully playable with no hub pack at all.
+  var FALLBACK = { version: 1, items: [
+    { name: 'Франция', capital: 'Париж' }, { name: 'Япония', capital: 'Токио' },
+    { name: 'Египет', capital: 'Каир' }, { name: 'Канада', capital: 'Оттава' },
+    { name: 'Австралия', capital: 'Канберра' }, { name: 'Бразилия', capital: 'Бразилиа' },
+    { name: 'Турция', capital: 'Анкара' }, { name: 'Латвия', capital: 'Рига' },
+    { name: 'Перу', capital: 'Лима' }, { name: 'Кения', capital: 'Найроби' },
+    { name: 'Норвегия', capital: 'Осло' }, { name: 'Таиланд', capital: 'Бангкок' }
+  ] };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var countries = FALLBACK.items;
+  var room = null;
+  var state = load() || { round: 0, phase: 'lobby', scores: {} };   // survives a reload of this page
+  var q = null, answers = {}, tickInt = null, endsAt = 0;
+
+  function load() { try { return JSON.parse(localStorage.getItem('example-quiz')); } catch (e) { return null; } }
+  function save() { try { localStorage.setItem('example-quiz', JSON.stringify(state)); } catch (e) {} }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function score(id) { return state.scores[id] || 0; }
+
+  /* 1. Data: fresh from the hub, else the last cached copy, else the bundled list. */
+  Party.pack('countries', FALLBACK, function (data, source) {
+    var ok = [];
+    for (var i = 0; i < data.items.length; i++) if (data.items[i].capital) ok.push(data.items[i]);
+    if (ok.length >= 8) countries = ok;
+    $('src').textContent = 'Данные: ' + { hub: 'с хаба', cache: 'из кэша', bundled: 'встроенные' }[source] + ' · стран: ' + countries.length;
+  }, { version: 1 });
+
+  /* 2. Room. */
+  room = Party.host({ game: 'example-quiz', title: 'Квиз «Столицы»' }, {
+    onReady: function (info) {
+      if (!info.resumed) { state = { round: 0, phase: 'lobby', scores: {}, code: info.code }; save(); }
+      $('code').textContent = info.code;
+      $('url').textContent = info.joinUrl.replace(/^https?:\/\//, '');
+      $('qr').innerHTML = '';
+      $('qr').appendChild(Party.qr(info.joinUrl, 320));
+      lobby(info.resumed && state.round > 0);
+    },
+    onJoin: function (p) { greet(p); paintPlayers(); },
+    onRejoin: function () { paintPlayers(); },
+    onLeave: function () { paintPlayers(); },
+    onPlayers: function () { paintPlayers(); },
+    onEvent: function (p, ev) {
+      if (!q || ev.view_id !== q.id || ev.type !== 'answer') return;
+      answers[p.id] = ev;                       // ev.at = hub time (ms), ev.ms = time since the question was sent
+      paintPlayers();
+      var all = room.players().filter(function (x) { return x.online; });
+      if (all.length && all.every(function (x) { return answers[x.id]; })) reveal();
+    },
+    onStatus: function (s) {
+      $('status').className = s;
+      $('status').textContent = { connected: 'Хаб на связи', reconnecting: 'Связь с хабом потеряна, переподключаемся…', offline: 'Хаб недоступен' }[s];
+    },
+    onError: function (e) { if (window.console) console.warn('party:', e.code, e.message); }
+  });
+  window.__room = room;                          // handy in the browser console
+
+  function greet(p) {
+    if (state.phase === 'lobby') room.send(p.id, { type: 'lobby', header: 'Квиз «Столицы»', score: score(p.id) ? score(p.id) + ' очк.' : undefined });
+    else room.send(p.id, { type: 'message', title: 'Игра уже идёт', text: 'Со следующего вопроса ты в деле', header: 'Квиз «Столицы»' });
+  }
+
+  function paintPlayers() {
+    var list = room.players(), box = $('plist');
+    box.className = list.length ? '' : 'dim';
+    box.innerHTML = list.length ? '' : 'Пока никого';
+    list.sort(function (a, b) { return score(b.id) - score(a.id); });
+    list.forEach(function (p) {
+      var row = document.createElement('div'); row.className = 'pl' + (p.online ? '' : ' off');
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+      var ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = q && answers[p.id] ? '✓' : '';
+      var sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = score(p.id);
+      row.appendChild(document.createElement('i')); row.appendChild(nm); row.appendChild(ok); row.appendChild(sc);
+      box.appendChild(row);
+    });
+    if (state.phase === 'lobby') $('start').hidden = list.length === 0;
+  }
+
+  function lobby(resumed) {
+    state.phase = 'lobby'; save();
+    q = null; clearInterval(tickInt);
+    $('bar').hidden = true; $('opts').innerHTML = '';
+    $('round').textContent = 'Квиз «Столицы»';
+    $('question').textContent = resumed ? 'Игра восстановлена. Продолжим?' : 'Сканируй QR-код телефоном, чтобы войти в игру';
+    $('hint').textContent = 'Или открой адрес слева и введи код';
+    $('start').textContent = resumed ? 'Продолжить' : 'Начать';
+    $('start').hidden = room.players().length === 0;
+    if (!$('start').hidden) $('start').focus();
+  }
+
+  function ask() {
+    if (state.round >= ROUNDS) return finish();
+    state.round++; state.phase = 'question'; save();
+    var pool = shuffle(countries.slice()), right = pool[0], opts = shuffle(pool.slice(0, 4));
+    q = { id: 'q' + state.round + '-' + Date.now(), right: right.capital, options: opts.map(function (c) { return c.capital; }) };
+    answers = {};
+    $('start').hidden = true;
+    $('round').textContent = 'Вопрос ' + state.round + ' из ' + ROUNDS;
+    $('question').textContent = 'Столица страны ' + right.name + '?';
+    $('hint').textContent = 'Отвечайте на телефонах';
+    $('opts').innerHTML = '';
+    q.options.forEach(function (text, i) {
+      var d = document.createElement('div'); d.className = 'opt'; d.textContent = text;
+      d.style.background = Party.colors[COLORS[i]];
+      $('opts').appendChild(d);
+    });
+    /* 3. One declarative view to every phone. Per-player fields (score) go in separate sends. */
+    room.players().forEach(function (p) {
+      room.send(p.id, {
+        type: 'choice', id: q.id,
+        header: 'Вопрос ' + state.round + ' из ' + ROUNDS, score: score(p.id) + ' очк.',
+        text: 'Столица страны ' + right.name + '?',
+        options: q.options.map(function (text, i) { return { id: text, text: text, color: COLORS[i] }; }),
+        timer: { seconds: SECONDS }
+      });
+    });
+    endsAt = Date.now() + SECONDS * 1000;
+    $('bar').hidden = false;
+    clearInterval(tickInt);
+    tickInt = setInterval(function () {
+      var left = Math.max(0, endsAt - Date.now());
+      $('bar').firstChild.style.width = (100 * left / (SECONDS * 1000)) + '%';
+      if (left <= 0) reveal();
+    }, 100);
+    paintPlayers();
+  }
+
+  function reveal() {
+    if (!q || state.phase !== 'question') return;
+    state.phase = 'reveal';
+    clearInterval(tickInt);
+    $('bar').hidden = true;
+    // fastest correct answer gets a bonus: rank by the hub's timestamp
+    var right = [], id;
+    for (id in answers) if (answers[id].value === q.right) right.push(answers[id]);
+    right.sort(function (a, b) { return a.at - b.at; });
+    right.forEach(function (ev, i) { state.scores[ev.player] = score(ev.player) + 100 + (i === 0 ? 50 : 0); });
+    save();
+    Array.prototype.forEach.call($('opts').children, function (d) { if (d.textContent !== q.right) d.className = 'opt dim2'; });
+    $('hint').textContent = right.length ? 'Быстрее всех: ' + room.player(right[0].player).name : 'Никто не угадал';
+    /* 4. Reveal: patch the same view in place. The phone knows what its owner picked. */
+    room.players().forEach(function (p) {
+      var fast = right.length && right[0].player === p.id;
+      room.update(p.id, { reveal: { correct: q.right, text: answers[p.id] && answers[p.id].value === q.right ? (fast ? '+150 — быстрее всех!' : '+100') : 'Правильно: ' + q.right }, score: score(p.id) + ' очк.' });
+    });
+    $('start').textContent = state.round >= ROUNDS ? 'Итоги' : 'Дальше';
+    $('start').hidden = false; $('start').focus();
+    paintPlayers();
+  }
+
+  function finish() {
+    state.phase = 'final'; save();
+    q = null;
+    var list = room.players().sort(function (a, b) { return score(b.id) - score(a.id); });
+    $('round').textContent = 'Итоги';
+    $('question').textContent = list.length ? 'Победитель: ' + list[0].name + ' — ' + score(list[0].id) : 'Игра окончена';
+    $('opts').innerHTML = ''; $('hint').textContent = '';
+    list.forEach(function (p, i) {
+      room.send(p.id, { type: 'message', state: i === 0 ? 'good' : 'neutral', icon: i === 0 ? '🏆' : String(i + 1),
+        title: i === 0 ? 'Победа!' : (i + 1) + '-е место', text: score(p.id) + ' очков', header: 'Итоги' });
+    });
+    $('start').textContent = 'Новая игра'; $('start').hidden = false; $('start').focus();
+  }
+
+  $('start').onclick = function () {
+    if (state.phase === 'final') { state.round = 0; state.scores = {}; state.phase = 'lobby'; save(); room.send('all', { type: 'lobby', header: 'Квиз «Столицы»' }); lobby(false); paintPlayers(); return; }
+    ask();
+  };
+  // TV remote: OK = Enter (13)
+  document.addEventListener('keydown', function (e) { if (e.keyCode === 13 && !$('start').hidden && document.activeElement !== $('start')) $('start').click(); });
+})();
+</script>
+</body>
+</html>

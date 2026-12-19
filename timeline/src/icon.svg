@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#07100f"/>
+  <circle cx="420" cy="70" r="260" fill="#35d0c3" opacity=".12"/>
+  <rect x="56" y="318" width="400" height="10" rx="5" fill="#2b3a39"/>
+  <g fill="#14201f" stroke="#35d0c3" stroke-width="8">
+    <rect x="70" y="150" width="104" height="132" rx="18"/>
+    <rect x="338" y="150" width="104" height="132" rx="18"/>
+  </g>
+  <rect x="198" y="118" width="116" height="164" rx="20" fill="#35d0c3"/>
+  <text x="256" y="238" text-anchor="middle" font-family="Georgia, serif" font-size="120" font-weight="700" fill="#00201d">?</text>
+  <g fill="#35d0c3">
+    <circle cx="122" cy="323" r="16"/><circle cx="390" cy="323" r="16"/>
+  </g>
+  <path d="M256 296 l22 27 -22 27 -22 -27z" fill="#f5f3ee"/>
+  <g font-family="Georgia, serif" font-size="46" font-weight="700" fill="#f5f3ee" text-anchor="middle">
+    <text x="122" y="398">988</text><text x="390" y="398">1961</text>
+  </g>
+</svg>

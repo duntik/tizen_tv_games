@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+*.pyc
+party/data/
+party-state.json
+*/shots/
+shots/

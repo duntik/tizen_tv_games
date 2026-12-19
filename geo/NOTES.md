@@ -1,0 +1,184 @@
+# Гео (GeoGuess) — notes
+
+Geography quiz for the TV: country by flag, by silhouette, by position on a map, capital ↔ country.
+One TV with the remote (free play, game of the day) or a party with phones through the hub.
+
+Nothing here has been run on a real TV, against the real Wikidata service, or with real phones.
+Everything below that says "tested" means Chromium via Playwright on the build machine.
+
+## Layout
+
+```
+game.json                 id GeoGuess, name «Гео», version 0.1.0
+src/index.html            entry; script order matters (kit, boot, party, data, core, game, party-mode, start)
+src/boot.js               ?hub=http://host:port  → window.PARTY_URL (development / tests only)
+src/core.js               data + question logic, no DOM (GeoCore) — unit-tested in Node
+src/game.js               screens: home, setup, game, result, howto, stats, settings (GeoUI)
+src/party-mode.js         the phone mode (screen "party")
+src/data-countries.js     GENERATED: bundled fallback of the content pack (193 UN members)
+src/data-geo.js           GENERATED: world map, silhouettes, adjacency (pre-projected SVG paths)
+src/flags/xx.svg          193 flags (flag-icons), loaded with <img>
+src/party.js              copy of party/party.js (unmodified)
+packs/countries.py        content pack for the hub
+tools/                    build-time only: countries.src.txt (the hand-checked table), build_geo.js, check_countries.js, sheet.py
+tests/                    test_core.js, test_pack.py, test_game.py, test_party.py
+shots/                    screenshots written by the tests
+dist/GeoGuess.wgt         784 KB (2.1 MB unpacked): flags 415 KB packed, map data 184 KB packed
+```
+
+Regenerate the data files after editing `tools/countries.src.txt` or the map settings:
+
+```
+cd tools && npm install && node build_geo.js      # writes src/data-geo.js and src/data-countries.js
+node check_countries.js                           # prints the table next to two independent npm sources
+python3 sheet.py                                  # contact sheet of all silhouettes + the map → /tmp/sheet*.png
+```
+
+## Data sources and licences
+
+| What | Source | Licence | Shipped |
+|---|---|---|---|
+| Country outlines, world map | Natural Earth 1:50m and 1:110m, via npm `world-atlas` 2.0.2 | Natural Earth: public domain. world-atlas: ISC © Mike Bostock (`src/LICENSE-world-atlas.txt`) | derived paths in `src/data-geo.js` |
+| Flags | npm `flag-icons` 7.9.0, `flags/4x3/*.svg`, unmodified | MIT © Panayiotis Lipiridis (`src/flags/LICENSE-flag-icons.txt`) | 193 SVG files |
+| QR encoder | inside `party.js` (qrcode-generator 2.0.4) | MIT, header kept | yes |
+| Country facts, live | Wikidata through the hub pack `countries` | CC0 | no (loaded at run time) |
+| Country facts, bundled | written by hand in `tools/countries.src.txt` | — | `src/data-countries.js` |
+| Build only: `d3-geo`, `topojson-client`, `topojson-simplify` (ISC/BSD), `i18n-iso-countries` (MIT), `world-countries` (ODbL), `acorn` (MIT) | npm | | **not shipped** — used to project, to map ISO numeric → alpha-2, to cross-check my table, to check ES5 syntax |
+
+## Content pack `countries`
+
+`packs/countries.py`, served at `/packs/countries.json`, version 1:
+
+```
+{"version": 1, "scope": "un-members", "items": [
+  {"iso": "NL", "id": "Q55", "name": "Нидерланды", "capital": "Амстердам", "capitals": ["Амстердам", "Гаага"],
+   "region": "europe", "population": 17900000, "area": 41543, "flag": "https://commons.wikimedia.org/…?width=640"},
+  {"iso": "ZA", …, "capital": "Претория", "capitals": [...], "capitalUnclear": true}, …]}
+```
+
+Required: `iso`, `name`, `region`, `population`. Optional: `id`, `capital` (may be null), `capitals` (first = `capital`;
+the others are never offered as wrong answers), `capitalUnclear` (no capital question), `area`, `flag`.
+The bundled fallback has exactly this shape (without `id`, `area`, `flag`) and passes the pack's own `validate()`.
+
+- **The real SPARQL query has NOT been executed.** `query.wikidata.org` is blocked on the build machine (403 from the
+  proxy on the single probe). The builder and `validate()` are tested through the real hub CLI (`--build-pack`) against
+  canned SPARQL JSON. First thing to do on the home server:
+  `python3 server.py --packs-dir <packs> --build-pack countries --out /tmp/c.json` and read the summary.
+  Likely trouble spots: the capital sub-pattern (`p:P36` / `ps:P36` / `wikibase:rank` / `pq:P582`), countries whose ISO
+  code sits on two entities (handled: shortest Russian label wins), and Russian labels that are longer or differently
+  spelled than the game's (`DISPLAY_NAME` covers the ones I know of; anything else is shown as Wikidata has it).
+- **It replaces the hub's example pack.** `party/packs/example_countries.py` uses the same NAME; the hub refuses two files
+  with one NAME. Remove the example when installing this one. The shape is a superset of the example's (same `version: 1`,
+  `id/iso/name/capital/population/area/flag` keep their meaning), so a game written against the example keeps working.
+- What is live: name, capital(s), population, area, flag URL. What is fixed in the pack file: the list of the 193 UN
+  members and their region, ~30 display names, which capital to ask about where Wikidata has several, and the list of
+  countries with no capital question.
+- The game never trusts the pack blindly: it merges it country by country over the bundled record and ignores any value
+  that is not Russian text, an unknown code, a duplicate name or an absurd population (`GeoCore.applyPack`). It also
+  accepts the example pack's shape. A new pack is applied only between rounds.
+- `validate()` rejects: codes outside the list, duplicates, names/capitals that are not Cyrillic text (catches missing
+  Russian labels and QIDs), population outside 5 000 … 2 000 000 000, absurd area, wrong region, two countries with one
+  name or one capital, a broken `capitals` list, missing countries, wrong version. `MAX_PROBLEMS = 6`.
+- Photo mode ("город или достопримечательность по фото") was **not built**: the brief makes it conditional on the
+  Wikidata check succeeding, and it did not. Future work: a second pack (`geo_photos`: item, Russian label, country,
+  Commons thumbnail URL, licence/author) and a sixth question kind with the bundled picture-less fallback.
+
+## Decisions that affect what players see
+
+- **Which countries**: exactly the 193 UN member states. Vatican, Palestine, Kosovo, Taiwan, Western Sahara and
+  dependent territories are never a question and never an answer.
+- **Borders and disputed areas**: the map is drawn exactly as Natural Earth draws it (its "de facto" policy). Concretely,
+  in this data Crimea is part of the Russia polygon (also in the Russia silhouette), Kosovo, Northern Cyprus, Somaliland,
+  Western Sahara, Taiwan and Palestine are separate unlabelled shapes, Kashmir follows the lines of control. I did not
+  edit any geometry. All non-quiz land has the same colour as everything else. This is the one place where the game
+  unavoidably shows a position on a dispute; if that is not acceptable, the options are to drop the affected countries
+  from the silhouette and map modes or to swap the data set — a decision for the owner, not made here.
+- **Regions** follow the UN M49 geoscheme: Russia is in "Европа"; Turkey, Cyprus, Georgia, Armenia, Azerbaijan and
+  Kazakhstan are in "Азия"; "Америка" is both Americas and the Caribbean.
+- **Names**: short everyday Russian names. Where usage differs I used: Беларусь, Молдова, Киргизия, Туркменистан, Чехия,
+  Восточный Тимор, Эсватини, Кабо-Верде, Кот-д’Ивуар (typographic apostrophe), ДР Конго / Республика Конго, США, ОАЭ, ЮАР,
+  Северная Корея / Южная Корея, Киев. Compared with npm `i18n-iso-countries` (ru) and `world-countries` (rus): they
+  agree except for these deliberate choices.
+- **No capital question** for: ЮАР, Боливия, Шри-Ланка, Эсватини (several capitals with different roles), Израиль
+  (status of Jerusalem is disputed), Науру (no official capital), Экваториальная Гвинея (a move of the capital from
+  Malabo to Ciudad de la Paz was being announced around the time of writing — I am not sure of the current status).
+  Also automatically for countries whose capital has the country's name in it (Люксембург, Монако, Сингапур, Алжир,
+  Тунис, Джибути, Панама, Гватемала, Кувейт/Эль-Кувейт, Сан-Марино, Андорра-ла-Велья, Сан-Сальвадор, Бисау, Сан-Томе):
+  the question would answer itself. 172 countries remain in the capital modes.
+- **Never offered as a wrong capital** for their own country: Гаага, Стамбул, Алма-Ата, Дубай, Сидней, Нью-Йорк, Лагос,
+  Рио-де-Жанейро, Котону, Абиджан, Бужумбура, Дар-эс-Салам, Путраджая, Янгон, Цетине… (`alt=` in the table).
+- **Silhouettes**: 161 countries. Excluded: under 1 500 km² of main territory (microstates, small islands) and eight
+  scattered archipelagos whose outline is a handful of dots (Vanuatu, Solomon Is., Bahamas, Fiji, Samoa, Comoros,
+  Cape Verde, Mauritius). A silhouette shows the main territory: far-away parts are dropped (French Guiana, Hawaii,
+  Canaries, Azores, Galápagos…), large far parts are kept (Alaska, East Malaysia, Svalbard).
+- **Map**: 192 countries (Tuvalu is not in the 1:50m data). The map zooms to the country's part of the world (nine windows)
+  with a locator inset; a country too small to see gets a gold ring, and then no neighbour and nothing near the ring can
+  be a wrong answer. Oceania + "Силуэты" has only 3 countries → a 3-question round; the setup screen says so.
+- **Flags**: Indonesia/Monaco and Romania/Chad are the same picture at 4:3 and are never offered together.
+  Look-alike groups for "Сложно" are hand-written (`FLAG_GROUPS` in core.js) — they only choose wrong answers.
+- **Difficulty**: "Легко" = 64 hand-picked well-known countries (`TOP` in core.js, chosen for a Russian-speaking family
+  in Europe — a judgement call), wrong answers from other parts of the world; "Средне" = plus the better-known half of the
+  rest (ranked by population with bonuses), wrong answers from the same region; "Сложно" = all, wrong answers are
+  neighbours / nearest countries / look-alike flags. Points ×1 / ×1.5 / ×2; 100 for a right answer + up to 50 for speed.
+- **Game of the day**: 10 mixed questions, medium, 15 s, seeded with `TV.dayNumber()`. It uses the *bundled* ranking and
+  eligibility, so it is the same on every TV with the same app version whatever the hub serves; only the first finished
+  attempt of a day is recorded.
+
+## Bundled facts I am less than sure about
+
+Everything was typed from memory and cross-checked against two npm data sets in English (capitals) and Russian (names);
+Russian capital names had no independent source on this machine. Worth a second pair of eyes:
+
+- Indonesia → Джакарта (the move to Nusantara had not taken legal effect as far as I know).
+- Burundi → Гитега (political capital since 2019; `flag-icons` still says Bujumbura). Tanzania → Додома. Côte d'Ivoire → Ямусукро.
+  Benin → Порто-Ново. Myanmar → Нейпьидо. Kazakhstan → Астана. Palau → Нгерулмуд. Kiribati → Южная Тарава.
+- Spellings that have variants: Тхимпху, Асмэра, Нукуалофа, Бандар-Сери-Бегаван, Уагадугу, Антананариву, Валлетта,
+  Кингстаун (St Vincent) vs Кингстон (Jamaica), Сент-Джонс vs Сент-Джорджес, Бастер, Розо, Паликир.
+- `population` is rounded and approximate; it is only used for ranking, never shown or asked.
+
+## What was tested (all pass)
+
+- `node tests/test_core.js` — 55 016 assertions: 193 records well-formed, flag files and map data exist for all; every
+  eligible (kind × country × difficulty) question generated 4 times with different seeds (10 680 questions): four distinct
+  options, right index, identical flags never together, a wrong capital is never a capital of the country asked, ring
+  questions keep wrong answers away from the ring; hard uses look-alikes/neighbours and easy avoids them; every
+  type × region × difficulty round; daily determinism; weak spots come back > 3× as often; pack merge and rejection of junk.
+- `python3 tests/test_pack.py` — 42 checks through the real hub CLI against a fake SPARQL endpoint: build, display names,
+  duplicate entities, multiple capitals, preferred rank, missing labels, non-members dropped, failures (too few, junk),
+  `validate()` case by case, bundled set = same shape, same codes, same regions, passes `validate()`.
+- `python3 tests/test_game.py` — 267 checks, keyboard only, file://, hub absent (closed port): focus graph of every
+  screen and dialog walked with real arrow presses; text ≥ 28 px and inside the safe area on every screen; hints footer;
+  a perfect round with digits, a lost round with arrows + OK, record kept, weak spots; timer pause under the Back dialog,
+  time-out, Back during the reveal, abandon without counting; daily game same after reload and in a fresh profile, second
+  attempt not recorded; records/statistics across reload; all types and a short round; statistics reset; no console
+  errors; the only network requests are `/health` and `/packs/countries.json` at the hub address.
+- `python3 tests/test_party.py` — 159 checks with a real hub on 127.0.0.1:8804, a TV page and 3–4 emulated phones
+  (390×844, touch): the hub builds the pack and the game shows hub data; lobby, QR size, settings by remote; a full
+  10-question game with speed bonus, reveal on all-answered and on time-out, phone reload mid-question, late joiner,
+  TV reload mid-question → same room and scores → continue, a phone leaving, podium and per-phone places, second round,
+  closing the room, hub killed (badge, leaving still works, entering explains, the rest of the game works), next start
+  from the TV's cached pack.
+- Syntax of all my scripts parsed as ECMAScript 5 (acorn). `.wgt` built and its file list checked.
+
+## Not tested / known issues
+
+1. Real TV (Tizen runtime, remote keys, performance), real phones, real Wikidata — none.
+2. Performance on the TV is a guess: the map is one SVG with 214 paths (290 KB of path data) built on the first map
+   question and then reused; a few flags are heavy SVGs (Serbia 180 KB, Bolivia 100 KB, Mexico 85 KB). If the TV is slow
+   here, pre-rendering flags to PNG at build time is the fix.
+3. The QR code was checked for size and the address next to it, not decoded (the hub's own tests decode its encoder).
+   On the TV the QR points at whatever `Party.url()` is — the default `http://192.168.55.78:8787` unless changed. There
+   is no on-TV way to edit the hub address (no text input); `?hub=` is for development only.
+4. Party mode paths not exercised: hub restart with its state file mid-game, `room_lost` (code written: toast + fresh
+   lobby), more than 4 players (the answered-strip shows 5 names then "+ ещё N", the scoreboard 6 rows or 9 dense rows,
+   the podium line places 4–8), ties (shared place is sent to phones; the podium still orders them).
+5. A phone that joins with under 5 s left gets "Со следующего вопроса ты в игре" instead of the question.
+6. If the TV restarts during the reveal, the game continues from the next question (points of the revealed question are
+   kept); during a question, that question is asked again and answers already given to it are discarded.
+7. Easy difficulty in a small region runs out of "well-known" countries (Africa has 4, Oceania 2) and silently continues
+   with the next tier.
+8. World-window map questions (Russia, Canada, Kiribati) leave empty bands above and below the map in the tall panel.
+9. Result strip shows the flag of each asked country even for non-flag questions (it identifies the country; not a bug,
+   but it is not the clue that was shown).
+10. `shots/23-*.png` etc. in the "gallery" part of the test are staged with `evaluate()`; their header still shows the
+    round's settings, not the staged question's difficulty.

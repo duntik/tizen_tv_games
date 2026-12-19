@@ -1,0 +1,272 @@
+/* Больше-меньше — pure logic: number formatting, pair selection, data merging.
+   No DOM here, so it can be tested on its own. ES5. Global: HL. */
+var HL = (function () {
+  'use strict';
+
+  var NBSP = '\u00a0';
+  var HL = {};
+  HL.PACK_VERSION = 1;
+  HL.FMTS = { people: 1, km2: 1, m: 1, km: 1, year: 1 };
+
+  /* ---------------------------------------------------------------- numbers */
+  function group(n) {                       /* 17098246 -> "17 098 246" (NBSP between groups) */
+    var s = String(Math.round(Math.abs(n)));
+    var out = '';
+    while (s.length > 3) {
+      out = NBSP + s.slice(-3) + out;
+      s = s.slice(0, -3);
+    }
+    return (n < 0 ? '−' : '') + s + out;
+  }
+  HL.group = group;
+
+  function fixed(x, d) {                    /* 146.2 -> "146,2" */
+    return x.toFixed(d).replace('.', ',');
+  }
+
+  function decimalsFor(m, max) {            /* how many decimals the final value really needs */
+    var d = max;
+    while (d > 0 && Math.abs(m * Math.pow(10, d - 1) - Math.round(m * Math.pow(10, d - 1))) < 1e-6) { d--; }
+    return d;
+  }
+
+  /* HL.formatter(finalValue, fmt) -> { unit: 'млн человек', at: function (x) -> '146,2' }
+     `at` formats any intermediate value on the same scale (for the count-up). */
+  HL.formatter = function (v, fmt) {
+    var d;
+    if (fmt === 'people') {
+      if (v >= 1e9) {
+        return { unit: 'млрд человек', at: function (x) { return fixed(x / 1e9, 2); } };
+      }
+      if (v >= 1e6) {
+        d = v >= 1e8 ? 0 : decimalsFor(v / 1e6, v >= 1e7 ? 1 : 2);
+        return { unit: 'млн человек', at: function (x) { return fixed(x / 1e6, d); } };
+      }
+      if (v >= 1e4) {
+        return { unit: 'тыс. человек', at: function (x) { return fixed(x / 1e3, 0); } };
+      }
+      return { unit: 'человек', at: function (x) { return group(x); } };
+    }
+    if (fmt === 'km2') {
+      if (v >= 1e6) {
+        d = v >= 1e7 ? 1 : 2;
+        return { unit: 'млн км²', at: function (x) { return fixed(x / 1e6, d); } };
+      }
+      return { unit: 'км²', at: function (x) { return group(x); } };
+    }
+    if (fmt === 'm') { return { unit: 'м', at: function (x) { return group(x); } }; }
+    if (fmt === 'km') { return { unit: 'км', at: function (x) { return group(x); } }; }
+    if (fmt === 'year') {
+      if (v < 0) { return { unit: 'до н. э.', at: function (x) { return String(Math.round(Math.abs(x))); } }; }
+      return { unit: 'год', at: function (x) { return String(Math.round(x)); } };
+    }
+    return { unit: '', at: function (x) { return group(x); } };
+  };
+
+  /* plain text: "146,2 млн человек", "8 849 м", "1968 год" */
+  HL.text = function (v, fmt) {
+    var f = HL.formatter(v, fmt);
+    return f.at(v) + (f.unit ? NBSP + f.unit : '');
+  };
+
+  /* ------------------------------------------------------------------- gaps */
+  HL.gap = function (cat, a, b) {
+    if (cat.gap.mode === 'abs') { return Math.abs(a.v - b.v); }
+    var lo = Math.min(a.v, b.v), hi = Math.max(a.v, b.v);
+    return lo > 0 ? hi / lo : Infinity;
+  };
+
+  HL.fair = function (cat, a, b) {
+    var g = HL.gap(cat, a, b);
+    return a.id !== b.id && a.name !== b.name && g >= cat.gap.min && g <= cat.gap.max;
+  };
+
+  /* 0..1 position of a gap between the category's min (hardest) and max (easiest), on a log scale */
+  function gapT(cat, g) {
+    var lo = cat.gap.min, hi = cat.gap.max;
+    if (!(hi > lo) || lo <= 0) { return 0.5; }
+    return Math.log(g / lo) / Math.log(hi / lo);
+  }
+  var BANDS = [[0.42, 1.001], [0.16, 0.6], [0, 0.26]];     /* easy, medium, hard */
+
+  HL.levelFor = function (streak, rng) {
+    if (streak < 3) { return 0; }
+    if (streak < 7) { return 1; }
+    return rng() < 0.3 ? 1 : 2;
+  };
+
+  /* ------------------------------------------------------------------ a run */
+  /* HL.run(categories, rng, {mix, seg}) -> { next(level) -> {cat, a, b, fresh} | null, left() }
+     Never repeats an item. In a single category the chain goes on until no fair pair is left. */
+  HL.run = function (cats, rng, opts) {
+    opts = opts || {};
+    var seg = opts.seg || 3;
+    var used = {};
+    var dead = {};
+    var cur = null, known = null, segLeft = 0, lastCat = null;
+
+    function isUsed(cat, it) { return !!(used[cat.id] && used[cat.id][it.id]); }
+    function mark(cat, it) { (used[cat.id] = used[cat.id] || {})[it.id] = true; }
+
+    function pickNext(cat, a, level) {
+      var all = [], band = [], i, it, g, t;
+      var bd = BANDS[level] || BANDS[1];
+      for (i = 0; i < cat.items.length; i++) {
+        it = cat.items[i];
+        if (isUsed(cat, it) || !HL.fair(cat, a, it)) { continue; }
+        all.push(it);
+        g = HL.gap(cat, a, it);
+        t = gapT(cat, g);
+        if (t >= bd[0] && t <= bd[1]) { band.push(it); }
+      }
+      var pool = band.length ? band : all;
+      if (!pool.length) { return null; }
+      /* balance the answer: choose the direction first, then an item */
+      var up = [], down = [];
+      for (i = 0; i < pool.length; i++) { (pool[i].v > a.v ? up : down).push(pool[i]); }
+      var side = !up.length ? down : (!down.length ? up : (rng() < 0.5 ? up : down));
+      return side[Math.floor(rng() * side.length)];
+    }
+
+    function pickPair(cat, level) {
+      var free = [], i;
+      for (i = 0; i < cat.items.length; i++) { if (!isUsed(cat, cat.items[i])) { free.push(cat.items[i]); } }
+      /* Fisher-Yates with our rng, then the first item that has a fair partner */
+      for (i = free.length - 1; i > 0; i--) {
+        var j = Math.floor(rng() * (i + 1)), tmp = free[i]; free[i] = free[j]; free[j] = tmp;
+      }
+      for (i = 0; i < free.length; i++) {
+        mark(cat, free[i]);
+        var b = pickNext(cat, free[i], level);
+        if (b) { return [free[i], b]; }
+        used[cat.id][free[i].id] = false;
+      }
+      return null;
+    }
+
+    function chooseCat() {
+      var alive = [], i, total = 0;
+      for (i = 0; i < cats.length; i++) {
+        if (!dead[cats[i].id] && !(opts.mix && cats.length > 1 && cats[i] === lastCat)) { alive.push(cats[i]); }
+      }
+      if (!alive.length) {
+        for (i = 0; i < cats.length; i++) { if (!dead[cats[i].id]) { alive.push(cats[i]); } }
+      }
+      if (!alive.length) { return null; }
+      /* weight by sqrt of size so big categories do not drown the small ones */
+      for (i = 0; i < alive.length; i++) { total += Math.sqrt(alive[i].items.length); }
+      var r = rng() * total;
+      for (i = 0; i < alive.length; i++) {
+        r -= Math.sqrt(alive[i].items.length);
+        if (r <= 0) { return alive[i]; }
+      }
+      return alive[alive.length - 1];
+    }
+
+    function next(level) {
+      var guard = 0;
+      while (guard++ < 200) {
+        var fresh = false, b = null;
+        if (!cur || (opts.mix && segLeft <= 0)) {
+          cur = chooseCat();
+          if (!cur) { return null; }
+          known = null;
+          segLeft = seg;
+        }
+        if (known) { b = pickNext(cur, known, level); }
+        if (!b) {
+          var pair = pickPair(cur, level);
+          if (!pair) {
+            dead[cur.id] = true;
+            cur = null;
+            if (!opts.mix && cats.length === 1) { return null; }
+            continue;
+          }
+          known = pair[0];
+          b = pair[1];
+          fresh = true;
+        }
+        mark(cur, b);
+        var round = { cat: cur, a: known, b: b, fresh: fresh };
+        known = b;
+        lastCat = cur;
+        segLeft--;
+        return round;
+      }
+      return null;
+    }
+
+    return { next: next };
+  };
+
+  /* A fixed set of n rounds with a difficulty ramp (daily game, party game). */
+  HL.plan = function (cats, rng, n) {
+    var run = HL.run(cats, rng, { mix: cats.length > 1, seg: 2 });
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var level = i < Math.ceil(n * 0.3) ? 0 : (i < Math.ceil(n * 0.7) ? 1 : 2);
+      var r = run.next(level);
+      if (!r) { break; }
+      out.push(r);
+    }
+    return out;
+  };
+
+  /* ------------------------------------------------------------------- data */
+  var CYR = /[А-Яа-яЁё]/;
+
+  /* Is this category usable by the game? Returns '' or the reason. */
+  HL.checkCategory = function (c) {
+    if (!c || typeof c !== 'object') { return 'not an object'; }
+    var need = ['id', 'title', 'q', 'measure', 'hi', 'lo', 'fmt'];
+    for (var i = 0; i < need.length; i++) {
+      if (typeof c[need[i]] !== 'string' || !c[need[i]]) { return 'no ' + need[i]; }
+    }
+    if (!HL.FMTS[c.fmt]) { return 'unknown fmt ' + c.fmt; }
+    if (!c.gap || (c.gap.mode !== 'ratio' && c.gap.mode !== 'abs') || !(c.gap.min > 0) || !(c.gap.max > c.gap.min)) { return 'bad gap'; }
+    if (!c.items || !(c.items.length >= 12)) { return 'too few items'; }
+    return '';
+  };
+
+  /* Clean one category from the hub: drop broken items and duplicates. */
+  HL.cleanCategory = function (c) {
+    var items = [], ids = {}, names = {};
+    for (var i = 0; i < c.items.length; i++) {
+      var it = c.items[i];
+      if (!it || typeof it.id !== 'string' || typeof it.name !== 'string' || typeof it.v !== 'number' || !isFinite(it.v)) { continue; }
+      if (!CYR.test(it.name) && !/\d/.test(it.name)) { continue; }
+      if (c.gap.mode === 'ratio' && !(it.v > 0)) { continue; }
+      if (ids[it.id] || names[it.name]) { continue; }
+      ids[it.id] = names[it.name] = true;
+      items.push(it);
+    }
+    var out = {};
+    for (var k in c) { if (Object.prototype.hasOwnProperty.call(c, k)) { out[k] = c[k]; } }
+    out.items = items;
+    return out;
+  };
+
+  /* Hub categories replace bundled ones with the same id; new ids are appended;
+     bundled categories the hub does not have stay. Broken hub categories are ignored. */
+  HL.merge = function (bundled, pack) {
+    var out = { version: bundled.version, built: bundled.built, source: 'bundled', categories: bundled.categories.slice(), fromHub: 0, rejected: [] };
+    if (!pack || pack === bundled || pack.version !== HL.PACK_VERSION || !pack.categories || !pack.categories.length) { return out; }
+    out.built = pack.built || bundled.built;
+    for (var i = 0; i < pack.categories.length; i++) {
+      var c = pack.categories[i];
+      var why = HL.checkCategory(c);
+      if (!why) {
+        c = HL.cleanCategory(c);
+        why = HL.checkCategory(c);
+      }
+      if (why) { out.rejected.push((c && c.id) + ': ' + why); continue; }
+      var at = -1;
+      for (var j = 0; j < out.categories.length; j++) { if (out.categories[j].id === c.id) { at = j; } }
+      if (at >= 0) { out.categories[at] = c; } else { out.categories.push(c); }
+      out.fromHub++;
+    }
+    return out;
+  };
+
+  return HL;
+})();

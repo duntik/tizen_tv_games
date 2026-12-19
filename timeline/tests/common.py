@@ -1,0 +1,146 @@
+"""Shared helpers for the Timeline tests (keyboard-only Playwright)."""
+import os
+import sys
+from pathlib import Path
+
+GAME = Path(__file__).resolve().parent.parent
+KIT = GAME.parent / "kit"
+PARTY = GAME.parent / "party"
+SHOTS = GAME / "shots"
+ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
+
+passed = []
+
+
+def check(cond, name, extra=""):
+    if not cond:
+        raise AssertionError("FAIL: %s %s" % (name, extra))
+    passed.append(name)
+    print("  ok  " + name, flush=True)
+
+
+def url(hub):
+    return (GAME / "src" / "index.html").as_uri() + "?hub=" + hub
+
+
+JS_TAG = """() => {
+  const list = TV.focusables();
+  list.forEach((el, i) => { if (!el.hasAttribute('data-tid')) el.setAttribute('data-tid', 't' + (window.__tid = (window.__tid || 0) + 1)); });
+  return list.map(el => el.getAttribute('data-tid'));
+}"""
+JS_CUR = "() => { const f = TV.focused(); return f ? f.getAttribute('data-tid') : null; }"
+
+
+def cur(page):
+    return page.evaluate(JS_CUR)
+
+
+def screen(page):
+    return page.evaluate("() => TV.current().name")
+
+
+def focus_text(page):
+    return page.evaluate("() => TV.focused() ? TV.focused().textContent : null")
+
+
+def explore(page, label):
+    """Walk the focus graph with real arrow presses until every (node, direction) is known.
+    (copied from kit/tests/test_demo.py)"""
+    ids = page.evaluate(JS_TAG)
+    known = {}
+    drifts = 0
+    node = cur(page)
+    check(node in ids, "%s: something is focused initially" % label)
+    start = node
+    while True:
+        queue, seen, target = [(node, [])], {node}, None
+        while queue:
+            n, path = queue.pop(0)
+            missing = [d for d in ARROWS if d not in known.get(n, {})]
+            if missing:
+                target = (n, path, missing[0])
+                break
+            for d, m in known[n].items():
+                if m not in seen:
+                    seen.add(m)
+                    queue.append((m, path + [d]))
+        if target is None:
+            break
+        n, path, d = target
+        drift = False
+        at = node
+        for step in path:
+            page.keyboard.press(ARROWS[step])
+            now = cur(page)
+            if now != known[at][step]:
+                known[at][step] = now
+                drift = True
+                at = now
+                break
+            at = now
+        if drift:
+            drifts += 1
+            assert drifts < 200, "%s: navigation graph never settles" % label
+            node = at
+            continue
+        page.keyboard.press(ARROWS[d])
+        after = cur(page)
+        assert after in ids, "%s: focus left the scope (%s)" % (label, after)
+        known.setdefault(n, {})[d] = after
+        node = after
+    visited = set(known.keys())
+    check(visited == set(ids), "%s: arrows reach all %d focusables (reached %d)" % (label, len(ids), len(visited)))
+    check(page.evaluate("() => document.querySelectorAll('.is-focus').length") == 1, "%s: exactly one .is-focus" % label)
+    queue, seen = [(node, [])], {node}
+    while queue:
+        n, path = queue.pop(0)
+        if n == start:
+            for step in path:
+                page.keyboard.press(ARROWS[step])
+            break
+        for d, m in known[n].items():
+            if m not in seen:
+                seen.add(m)
+                queue.append((m, path + [d]))
+    check(cur(page) == start, "%s: can walk back to the initial element" % label)
+    return known
+
+
+JS_SMALL = """() => {
+  const bad = [];
+  const root = TV.dialogOpen() ? document.querySelector('.tv-dialog-layer') : TV.current().root;
+  root.querySelectorAll('*').forEach(el => {
+    const own = Array.prototype.some.call(el.childNodes, n => n.nodeType === 3 && n.textContent.trim());
+    if (own && el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 27.9) bad.push(el.className + ':' + getComputedStyle(el).fontSize + ':' + el.textContent.slice(0, 20));
+  });
+  return bad;
+}"""
+# every visible text box must stay inside the stage's safe area horizontally and inside the stage vertically
+JS_CLIP = """() => {
+  const bad = [];
+  const root = TV.current().root;
+  root.querySelectorAll('.tv-header, .tv-hints, .tv-btn, .tv-tile, .tv-chip, .tl-cur, .tl-ask, .tl-map-year, .tl-map-cap, .res-main, .res-side, .how-step, .pt-join, .pt-main, .pt-head, .pt-board, .pt-line, .pt-final, .set').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (!r.width || getComputedStyle(el).visibility === 'hidden') return;
+    if (r.left < 60 || r.right > 1860 || r.top < 30 || r.bottom > 1050) bad.push(el.className + ' ' + [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)].join(','));
+  });
+  // the body must not be overflown by its content (something pushed out of the screen)
+  const body = root.querySelector('.tv-body'), hints = root.querySelector('.tv-hints');
+  if (body && hints) {
+    const h = hints.getBoundingClientRect();
+    Array.prototype.forEach.call(body.children, c => { const r = c.getBoundingClientRect(); if (r.height && r.bottom > h.top + 1 && getComputedStyle(c).position !== 'absolute') bad.push('overflows into hints: ' + c.className + ' ' + Math.round(r.bottom) + '>' + Math.round(h.top)); });
+  }
+  return bad;
+}"""
+
+
+def look(page, name, label=None):
+    """Screenshot + the automatic layout checks for the current screen."""
+    page.wait_for_timeout(450)
+    page.screenshot(path=str(SHOTS / (name + ".png")))
+    label = label or name
+    small = page.evaluate(JS_SMALL)
+    check(small == [], "%s: no text below 28px" % label, small)
+    clip = page.evaluate(JS_CLIP)
+    check(clip == [], "%s: nothing outside the safe area / overflowing" % label, clip)
+    check(page.evaluate("() => { const h = (TV.current().root).querySelector('.tv-hints'); return !!h && h.children.length > 0; }"), "%s: key-hints footer is shown" % label)

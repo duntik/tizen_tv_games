@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>harness</title></head>
+<body style="background:#111;color:#eee;font:24px sans-serif">
+<div id="code"></div><div id="qr"></div><pre id="log"></pre>
+<script>
+  var m = /[?&]hub=([^&#]+)/.exec(location.search);
+  if (m) window.PARTY_URL = decodeURIComponent(m[1]);
+  var norec = /[?&]norecreate=1/.test(location.search);
+</script>
+<script src="../party.js"></script>
+<script>
+  var H = { events: [], joins: [], leaves: [], rejoins: [], statuses: [], errors: [], ready: [], lists: [] };
+  H.room = Party.host({ game: 'harness', title: 'Проверка', recreate: !norec }, {
+    onReady: function (i) { H.ready.push(i); document.getElementById('code').textContent = i.code;
+      var q = document.getElementById('qr'); q.innerHTML = ''; q.appendChild(Party.qr(i.joinUrl, 300)); },
+    onJoin: function (p) { H.joins.push(p.name); },
+    onLeave: function (p) { H.leaves.push(p.name); },
+    onRejoin: function (p) { H.rejoins.push(p.name); },
+    onPlayers: function (l) { H.lists.push(l.map(function (p) { return p.name + (p.online ? '' : '(off)'); })); },
+    onEvent: function (p, e) { H.events.push({ name: p.name, id: p.id, view_id: e.view_id, type: e.type, value: e.value, at: e.at, ms: e.ms }); },
+    onStatus: function (s) { H.statuses.push(s); },
+    onError: function (e) { H.errors.push(e.code); }
+  });
+  function byName(n) { var l = H.room.players(); for (var i = 0; i < l.length; i++) if (l[i].name === n) return l[i].id; return null; }
+</script>
+</body></html>

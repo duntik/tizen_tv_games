@@ -1,0 +1,774 @@
+/* «Гео» — screens for one TV: home, setup, the round, result, how to play, statistics, settings.
+ * The phone mode lives in party-mode.js. ES5 only. */
+var GeoUI = (function () {
+  'use strict';
+
+  var G = GeoCore;
+  var ROUND = 10;
+  var DAILY_SECONDS = 15;
+  var NBSP = '\u00a0';
+
+  TV.init({ id: 'geo', title: 'Гео' });
+
+  /* screen definitions are kept by name: party-mode.js adds one, tests read their state */
+  var screens = {};
+  function reg(name, def) { screens[name] = def; TV.screen(name, def); }
+
+  /* ---------------------------------------------------------------- small helpers */
+  function fmt(n) {
+    var s = String(Math.round(n)), out = '';
+    while (s.length > 3) { out = NBSP + s.slice(-3) + out; s = s.slice(0, -3); }
+    return s + out;
+  }
+  function plural(n, one, few, many) {
+    var a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) { return many; }
+    if (b === 1) { return one; }
+    if (b >= 2 && b <= 4) { return few; }
+    return many;
+  }
+  function pts(n) { return fmt(n) + ' ' + plural(n, 'очко', 'очка', 'очков'); }
+  function flagSrc(iso) { return 'flags/' + iso.toLowerCase() + '.svg'; }
+  function flagImg(iso, cls) {
+    var im = document.createElement('img');
+    if (cls) { im.className = cls; }
+    im.alt = '';
+    im.src = flagSrc(iso);
+    return im;
+  }
+  function fromHtml(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstChild; }
+  function focusable(el, id) { el.setAttribute('data-focus', ''); if (id) { el.setAttribute('data-id', id); } return el; }
+
+  var settings = TV.store.get('settings', null) || {};
+  if ([0, 10, 15, 20].indexOf(settings.timer) < 0) { settings.timer = 15; }
+  if (G.TYPES.indexOf(settings.type) < 0) { settings.type = 'mix'; }
+  if (G.REGIONS.indexOf(settings.region) < 0) { settings.region = 'world'; }
+  if (G.DIFFS.indexOf(settings.diff) < 0) { settings.diff = 'medium'; }
+  function saveSettings() { TV.store.set('settings', settings); }
+
+  /* ---------------------------------------------------------------- statistics */
+  function stats() {
+    var s = TV.store.get('stats', null) || {};
+    s.games = s.games || 0; s.answers = s.answers || 0; s.correct = s.correct || 0; s.bestStreak = s.bestStreak || 0;
+    s.kinds = s.kinds || {};
+    return s;
+  }
+  function records() { return TV.store.get('records', null) || {}; }
+  function weak() { return TV.store.get('weak', null) || {}; }
+  function daily() { return TV.store.get('daily', null) || { day: -1, streak: 0, best: 0 }; }
+
+  /* Called once when a round ends. Returns what the result screen needs. */
+  function commitRound(p) {
+    var s = stats(), r = records(), w = weak(), d = daily(), i, res, k, key = p.mode === 'daily' ? 'daily' : p.type, out = {};
+    s.games++;
+    for (i = 0; i < p.results.length; i++) {
+      res = p.results[i];
+      s.answers++; if (res.ok) { s.correct++; }
+      k = res.kind === 'capr' ? 'cap' : res.kind;
+      if (!s.kinds[k]) { s.kinds[k] = { a: 0, c: 0 }; }
+      s.kinds[k].a++; if (res.ok) { s.kinds[k].c++; }
+      if (res.ok) { if (w[res.iso]) { w[res.iso]--; if (w[res.iso] <= 0) { delete w[res.iso]; } } }
+      else { w[res.iso] = Math.min((w[res.iso] || 0) + 1, 5); }
+    }
+    if (p.bestStreak > s.bestStreak) { s.bestStreak = p.bestStreak; }
+    out.prevRecord = r[key] || 0;
+    out.counted = true;
+    if (p.mode === 'daily') {
+      var today = TV.dayNumber();
+      if (d.day === today) {
+        out.counted = false;                 /* the daily result is the first attempt of the day */
+      } else {
+        d.streak = d.day === today - 1 ? (d.streak || 0) + 1 : 1;
+        d.day = today; d.score = p.score; d.right = p.right; d.total = p.results.length;
+        if (p.score > (d.best || 0)) { d.best = p.score; }
+        TV.store.set('daily', d);
+      }
+    }
+    out.isRecord = out.counted && p.score > out.prevRecord && p.score > 0;
+    if (out.isRecord) { r[key] = p.score; TV.store.set('records', r); }
+    out.record = Math.max(out.prevRecord, out.counted ? p.score : 0);
+    out.dailyStreak = d.streak || 0;
+    TV.store.set('stats', s);
+    TV.store.set('weak', w);
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- hub state */
+  var Hub = {
+    state: 'unknown', at: 0, waiting: [],
+    check: function (cb, force) {
+      var self = this;
+      if (!force && self.state !== 'unknown' && Date.now() - self.at < 30000) { if (cb) { cb(self.state === 'ok'); } return; }
+      if (cb) { self.waiting.push(cb); }
+      if (self.busy) { return; }
+      self.busy = true;
+      Party.available(function (ok) {
+        var list = self.waiting, i;
+        self.busy = false; self.waiting = [];
+        self.state = ok ? 'ok' : 'off'; self.at = Date.now();
+        for (i = 0; i < list.length; i++) { list[i](ok); }
+      });
+    }
+  };
+
+  /* content pack: applied only between rounds, so a round never changes under the player */
+  var pendingPack = null;
+  function loadPack() {
+    Party.pack('countries', GEO_COUNTRIES, function (data, source) {
+      pendingPack = { data: data, source: source };
+      var cur = TV.current();
+      if (!cur || cur.name === 'home') { applyPending(); }
+    }, { version: G.PACK_VERSION });
+  }
+  function applyPending() {
+    if (!pendingPack) { return; }
+    G.applyPack(pendingPack.data, pendingPack.source);
+    pendingPack = null;
+  }
+  function sourceText() {
+    var s = G.source();
+    if (s === 'hub') { return 'с хаба, свежие (' + G.packCount() + ')'; }
+    if (s === 'cache') { return 'с хаба, сохранённая копия (' + G.packCount() + ')'; }
+    return 'встроенные в игру (193)';
+  }
+
+  /* ---------------------------------------------------------------- pictures */
+  var ICONS = {
+    mix: '<svg viewBox="0 0 48 48"><rect x="6" y="6" width="15" height="15" rx="3"/><circle cx="34.5" cy="13.5" r="7.5"/><path d="M6 42l7.5-14 7.5 14z"/><rect class="f" x="27" y="27" width="15" height="15" rx="3"/></svg>',
+    flag: '<svg viewBox="0 0 48 48"><path d="M10 44V6"/><path class="f" d="M10 8h28l-6 9 6 9H10z"/></svg>',
+    shape: '<svg viewBox="0 0 48 48"><path class="f" d="M14 6l14 3 4 8 10 4-3 12-11 3-5 8-10-4-2-12-6-8 7-4z"/></svg>',
+    capital: '<svg viewBox="0 0 48 48"><path class="f" d="M24 4c-8.300 0-15 6.500-15 14.600C9 29 24 44 24 44s15-15 15-25.400C39 10.500 32.300 4 24 4z"/><circle cx="24" cy="18.500" r="5.500" style="fill:var(--surface-2);stroke:none"/></svg>',
+    daily: '<svg viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="33" rx="5"/><path d="M6 19h36M16 4v9M32 4v9"/><circle class="f" cx="24" cy="30" r="5"/></svg>',
+    free: '<svg viewBox="0 0 48 48"><path class="f" d="M14 7l26 17-26 17z"/></svg>',
+    phone: '<svg viewBox="0 0 48 48"><rect x="13" y="4" width="22" height="40" rx="5"/><path d="M21 37h6"/></svg>',
+    map: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M5 24h38M8 14h32M8 34h32"/></svg>'
+  };
+  var PIN = '<svg class="clue-pin" viewBox="0 0 48 48"><path d="M24 3C15.200 3 8 9.900 8 18.500 8 29.500 24 45 24 45s16-15.500 16-26.500C40 9.900 32.800 3 24 3z"/><circle cx="24" cy="18.500" r="6"/></svg>';
+  var SHAPE_DEFS = '<defs><linearGradient id="geoShapeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcbff"/><stop offset="1" stop-color="#3f8fe6"/></linearGradient></defs>';
+
+  function shapeSvg(iso, cls) {
+    var s = GEO.shapes[iso];
+    return fromHtml('<svg class="' + (cls || 'clue-shape') + '" xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 ' + (s[0] + 24) + ' ' + (s[1] + 24) +
+      '" preserveAspectRatio="xMidYMid meet">' + SHAPE_DEFS + '<path d="' + s[2] + '"/></svg>');
+  }
+
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  /* One map element per screen: built once (a couple of hundred paths), then only the
+   * viewBox and the highlighted country change. */
+  function MapView() {
+    var html = '<svg class="clue-map" xmlns="' + SVGNS + '" preserveAspectRatio="xMidYMid meet"><g class="m-land">', i, list, c;
+    for (i = 0; i < GEO.land.length; i++) {
+      html += '<path' + (GEO.land[i][0] ? ' data-c="' + GEO.land[i][0] + '"' : '') + ' d="' + GEO.land[i][1] + '"/>';
+    }
+    html += '</g><g class="m-mark"></g></svg>';
+    this.svg = fromHtml(html);
+    this.land = this.svg.firstChild;
+    this.mark = this.svg.lastChild;
+    this.paths = {};
+    list = this.land.childNodes;
+    for (i = 0; i < list.length; i++) { c = list[i].getAttribute('data-c'); if (c) { this.paths[c] = list[i]; } }
+    this.target = null;
+  }
+  MapView.prototype.show = function (iso, pw, ph) {
+    var v = G.mapView(iso, pw, ph), b = v.box, p = this.paths[iso], g = GEO.info[iso], ring;
+    this.svg.setAttribute('viewBox', b[0] + ' ' + b[1] + ' ' + (b[2] - b[0]) + ' ' + (b[3] - b[1]));
+    if (this.target) { this.target.removeAttribute('class'); }
+    this.target = p || null;
+    if (p) { p.setAttribute('class', 'is-target'); this.land.appendChild(p); }   /* on top, so its outline is whole */
+    while (this.mark.firstChild) { this.mark.removeChild(this.mark.firstChild); }
+    if (v.marker) {
+      ring = document.createElementNS(SVGNS, 'circle');
+      ring.setAttribute('class', 'm-ring'); ring.setAttribute('cx', g.c[0]); ring.setAttribute('cy', g.c[1]); ring.setAttribute('r', v.r);
+      this.mark.appendChild(ring);
+      ring = document.createElementNS(SVGNS, 'circle');
+      ring.setAttribute('class', 'm-ring2'); ring.setAttribute('cx', g.c[0]); ring.setAttribute('cy', g.c[1]); ring.setAttribute('r', v.r * 1.5);
+      this.mark.appendChild(ring);
+    }
+    return v;
+  };
+
+  function insetSvg(box) {
+    return fromHtml('<svg xmlns="' + SVGNS + '" viewBox="0 0 ' + GEO.w + ' ' + GEO.h + '" preserveAspectRatio="none"><path d="' + GEO.world + '"/>' +
+      '<rect x="' + box[0] + '" y="' + box[1] + '" width="' + (box[2] - box[0]) + '" height="' + (box[3] - box[1]) + '"/></svg>');
+  }
+
+  function wordClass(text) {
+    var n = text.length;
+    return 'clue-word' + (n <= 9 ? '' : (n <= 14 ? ' s2' : (n <= 22 ? ' s3' : ' s4')));
+  }
+
+  /* The big picture on the left. show(q, no, total) draws a question, reveal(ok) names the country. */
+  function Clue(parent, party) {
+    this.el = TV.el('div', 'clue' + (party ? ' clue--party' : ''), null, parent);
+    this.tag = TV.el('div', 'clue-tag', '', this.el);
+    this.no = TV.el('div', 'clue-no', '', this.el);
+    this.body = TV.el('div', 'clue-body', null, this.el);
+    this.answer = TV.el('div', 'clue-answer', null, this.el);
+    this.map = null;
+    this.q = null;
+  }
+  Clue.prototype.show = function (q, no, total) {
+    var c = G.country(q.iso), b = this.body, v, word;
+    this.q = q;
+    TV.clear(b);
+    this.answer.className = 'clue-answer';
+    TV.clear(this.answer);
+    this.el.classList[q.kind === 'flag' || q.kind === 'shape' ? 'add' : 'remove']('clue--pad');   /* keep the picture clear of the answer bar */
+    this.tag.textContent = G.KIND_LABEL[q.kind];
+    this.no.textContent = no ? ('№ ' + (no < 10 ? '0' : '') + no + ' / ' + total) : '';
+    if (q.kind === 'flag') {
+      b.appendChild(flagImg(q.iso, 'clue-flag tv-anim-pop'));
+    } else if (q.kind === 'shape') {
+      b.appendChild(shapeSvg(q.iso));
+    } else if (q.kind === 'map') {
+      if (!this.map) { this.map = new MapView(); }
+      b.appendChild(this.map.svg);
+      v = this.map.show(q.iso, this.el.clientWidth, this.el.clientHeight);
+      TV.el('div', 'clue-region', G.WINDOW_LABEL[v.key], b);
+      if (v.key !== 'world') { TV.el('div', 'clue-inset', insetSvg(v.box), b); }
+    } else if (q.kind === 'cap') {
+      TV.el('div', 'clue-word-eyebrow', 'Страна', b);
+      TV.el('div', wordClass(c.name) + ' tv-anim-rise', c.name, b);
+      b.appendChild(flagImg(q.iso, 'clue-word-flag'));
+    } else {
+      word = c.capital;
+      TV.el('div', 'clue-word-eyebrow', 'Город', b);
+      TV.el('div', wordClass(word) + ' tv-anim-rise', word, b);
+      b.appendChild(fromHtml(PIN));
+    }
+  };
+  Clue.prototype.reveal = function (ok) {
+    var q = this.q, c = G.country(q.iso), a = this.answer, box, sub, inset;
+    TV.clear(a);
+    a.appendChild(flagImg(q.iso));
+    box = TV.el('div', '', null, a);
+    TV.el('div', 'clue-answer-name', c.name, box);
+    sub = c.capital && !c.unclear ? 'Столица — ' + c.capital : G.REGION_NAME[c.region];
+    TV.el('div', 'clue-answer-sub', sub + ' · ' + G.REGION_NAME[c.region], box);
+    if (!c.capital || c.unclear) { box.lastChild.textContent = G.REGION_NAME[c.region]; }
+    a.className = 'clue-answer is-on' + (ok === null ? '' : (ok ? ' is-right' : ' is-wrong'));
+    inset = this.body.querySelector('.clue-inset');
+    if (inset) { inset.className = 'clue-inset is-off'; }
+    inset = this.body.querySelector('.clue-region');
+    if (inset) { inset.className = 'clue-region is-hidden'; }
+  };
+
+  function promptFor(q) { return G.KIND_PROMPT[q.kind]; }
+
+  /* ================================================================ home */
+  reg('home', {
+    render: function (root) {
+      var self = this, d = daily(), today = TV.dayNumber(), played = d.day === today;
+      applyPending();
+      var ui = TV.layout(root, { hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть'], ['Назад', 'выход']] });
+      var home = TV.el('div', 'home', null, ui.body);
+      TV.el('div', 'home-map', heroMap(), home);
+      TV.el('div', 'home-fade', null, home);
+
+      var intro = TV.el('div', 'home-intro', null, home);
+      TV.el('div', 'tv-eyebrow', 'Атлас мира · 193 страны', intro);
+      var h = TV.el('h1', 'tv-hero tv-mt-1', null, intro);
+      h.appendChild(document.createTextNode('Гео'));
+      TV.el('i', '', '.', h);
+      TV.el('p', 'tv-lead tv-mt-2', 'Флаги, силуэты, столицы и карта мира. Узнай страну раньше, чем закончится время.', intro);
+
+      var menu = TV.el('div', 'home-menu', null, home);
+      var tiles = TV.el('div', 'home-tiles tv-stagger', null, menu);
+      self.dailyTile = tile('daily', 'Игра дня', '', 'daily', !played);
+      tiles.appendChild(self.dailyTile);
+      self.paintDaily();
+      tiles.appendChild(tile('free', 'Свободная игра', 'Выбери тему, регион и сложность', 'free', played));
+      self.partyTile = tile('phone', 'С телефонами', 'Ищем хаб…', 'party');
+      tiles.appendChild(self.partyTile);
+
+      var side = TV.el('div', 'home-side', null, menu);
+      side.appendChild(TV.button('Статистика', function () { TV.go('stats'); }, 'tv-btn--left', { id: 'stats' }));
+      side.appendChild(TV.button('Как играть', function () { TV.go('howto'); }, 'tv-btn--left', { id: 'howto' }));
+      side.appendChild(TV.button('Настройки', function () { TV.go('settings'); }, 'tv-btn--left', { id: 'settings' }));
+
+      self.paintHub();
+      Hub.check(function () { if (TV.current() && TV.current().name === 'home') { self.paintHub(); } });
+    },
+    paintDaily: function () {
+      var d = daily(), today = TV.dayNumber();
+      this.dailyTile.querySelector('.tv-tile-sub').textContent = d.day === today ?
+        'Сегодня: ' + pts(d.score) + ', ' + d.right + ' из ' + d.total : 'Выпуск ' + (today + 1) + ' · десять вопросов, одинаковых у всех';
+    },
+    onShow: function () {
+      var self = this;
+      /* coming back from a round: the screen is not rendered again, so refresh what may have changed */
+      applyPending();
+      if (self.dailyTile) { self.paintDaily(); }
+      Hub.check(function () { if (self.partyTile && self.partyTile.parentNode) { self.paintHub(); } });
+    },
+    paintHub: function () {
+      var t = this.partyTile, sub, saved = TV.store.get('party', null);
+      if (!t) { return; }
+      sub = t.querySelector('.tv-tile-sub');
+      if (Hub.state === 'ok') {
+        t.classList.remove('is-off');
+        sub.textContent = saved && saved.code && saved.phase && saved.phase !== 'lobby' && saved.phase !== 'final' ?
+          'Есть незаконченная игра — можно продолжить' : 'Каждый отвечает со своего телефона';
+      } else if (Hub.state === 'off') {
+        t.classList.add('is-off');
+        sub.textContent = 'Недоступно: хаб в домашней сети не отвечает';
+      } else {
+        sub.textContent = 'Ищем хаб…';
+      }
+    },
+    actions: {
+      daily: function () { TV.go('game', { mode: 'daily', type: 'mix', region: 'world', diff: 'medium' }); },
+      free: function () { TV.go('setup'); },
+      party: function () {
+        var self = this;
+        if (Hub.state === 'ok') { TV.go('party'); return; }
+        TV.toast('Проверяем хаб…', 1200);
+        Hub.check(function (ok) {
+          if (!TV.current() || TV.current().name !== 'home') { return; }
+          self.paintHub();
+          if (ok) { TV.go('party'); return; }
+          TV.dialog({
+            title: 'Хаб не отвечает',
+            text: 'Игре с телефонами нужен хаб — небольшой сервер в домашней сети. Сейчас по адресу ' + Party.url().replace(/^https?:\/\//, '') +
+              ' никто не отвечает. Всё остальное работает и без него.',
+            buttons: [{ label: 'Понятно', primary: true }, { label: 'Проверить ещё раз', onPick: function () { Hub.state = 'unknown'; self.actions.party.call(self); } }]
+          });
+        }, true);
+      }
+    }
+  });
+
+  function tile(mark, title, sub, action, autofocus) {
+    var t = TV.el('div', 'tv-tile tv-anim-rise', [
+      TV.el('div', 'type-ico', fromHtml(ICONS[mark])), TV.el('div', 'tv-tile-title', title), TV.el('div', 'tv-tile-sub', sub)
+    ]);
+    focusable(t, action);
+    t.setAttribute('data-action', action);
+    if (autofocus) { t.setAttribute('data-autofocus', ''); }
+    return t;
+  }
+
+  /* the world behind the title: one light path, a graticule and a few gold pins */
+  function heroMap() {
+    var h = '<svg xmlns="' + SVGNS + '" viewBox="0 0 ' + GEO.w + ' ' + GEO.h + '" preserveAspectRatio="xMidYMid slice"><path class="hm-grid" d="', x, y, i, pins, c;
+    for (x = 0; x <= GEO.w; x += 125) { h += 'M' + x + ',0V' + GEO.h; }
+    for (y = 60; y <= GEO.h; y += 125) { h += 'M0,' + y + 'H' + GEO.w; }
+    h += '"/><path class="hm-land" d="' + GEO.world + '"/>';
+    pins = ['FR', 'BR', 'JP', 'KE', 'AU', 'CA', 'IN', 'KZ', 'EG', 'MX'];
+    for (i = 0; i < pins.length; i++) {
+      c = GEO.info[pins[i]].c;
+      h += '<circle class="hm-halo" cx="' + c[0] + '" cy="' + c[1] + '" r="17"/><circle class="hm-pin" cx="' + c[0] + '" cy="' + c[1] + '" r="6.500"/>';
+    }
+    return fromHtml(h + '</svg>');
+  }
+
+  /* ================================================================ setup (free play) */
+  var TYPE_SUB = { mix: 'Всё понемногу', flag: 'Страна по флагу', shape: 'Страна по очертаниям', capital: 'Столицы в обе стороны', map: 'Страна по месту на карте' };
+  var DIFF_TEXT = {
+    easy: 'Легко: самые известные страны, неверные ответы совсем не похожи. Очки ×1.',
+    medium: 'Средне: больше стран, неверные ответы из той же части света. Очки ×1,5.',
+    hard: 'Сложно: все 193 страны, в ответах соседи и похожие флаги. Очки ×2.'
+  };
+  reg('setup', {
+    render: function (root) {
+      var self = this, r = records(), i, t, type;
+      var ui = TV.layout(root, { sub: 'Свободная игра', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'играть или отметить'], ['Назад', 'меню']] });
+      TV.el('div', 'tv-eyebrow', 'Тема · OK — начать игру', ui.body);
+      var types = TV.el('div', 'setup-types', null, ui.body);
+      types.setAttribute('data-wrap', 'x');
+      self.tiles = {};
+      for (i = 0; i < G.TYPES.length; i++) {
+        type = G.TYPES[i];
+        t = TV.el('div', 'tv-tile', [
+          TV.el('div', 'type-ico', fromHtml(ICONS[type])), TV.el('div', 'tv-tile-title', G.TYPE_NAME[type]), TV.el('div', 'tv-tile-sub', '')
+        ], types);
+        focusable(t, 'type-' + type);
+        t.setAttribute('data-action', 'play'); t.setAttribute('data-value', type);
+        if (type === settings.type) { t.setAttribute('data-autofocus', ''); }
+        self.tiles[type] = t;
+      }
+      self.rec = r;
+      self.regionRow = chipRow(ui.body, 'Регион', G.REGIONS, G.REGION_NAME, settings.region, 'region', function (v) { settings.region = v; saveSettings(); self.paint(); });
+      self.diffRow = chipRow(ui.body, 'Сложность', G.DIFFS, G.DIFF_NAME, settings.diff, 'diff', function (v) { settings.diff = v; saveSettings(); self.paint(); });
+      var foot = TV.el('div', 'setup-foot', null, ui.body);
+      self.note = TV.el('div', 'tv-lead', '', foot);
+      foot.firstChild.style.marginLeft = '0';
+      self.paint();
+    },
+    paint: function () {
+      var i, type, n, sub;
+      for (i = 0; i < G.TYPES.length; i++) {
+        type = G.TYPES[i];
+        n = G.poolSize(type, settings.region);
+        sub = TYPE_SUB[type];
+        if (n < ROUND) { sub = 'В этом регионе ' + n + ' ' + plural(n, 'страна', 'страны', 'стран') + ' — раунд короче'; }
+        else if (this.rec[type]) { sub = 'Рекорд: ' + fmt(this.rec[type]); }
+        this.tiles[type].querySelector('.tv-tile-sub').textContent = sub;
+      }
+      this.note.textContent = DIFF_TEXT[settings.diff];
+    },
+    actions: {
+      play: function (el, type) {
+        settings.type = type; saveSettings();
+        TV.go('game', { mode: 'free', type: type, region: settings.region, diff: settings.diff });
+      }
+    }
+  });
+
+  /* a labelled row of single-choice chips */
+  function chipRow(parent, label, values, names, current, idPrefix, onPick) {
+    var row = TV.el('div', 'setup-row', null, parent), chips, i, chip;
+    TV.el('div', 'tv-eyebrow', label, row);
+    chips = TV.el('div', 'tv-chips', null, row);
+    chips.setAttribute('data-wrap', 'x');
+    function pick(c) {
+      for (var k = 0; k < chips.children.length; k++) { chips.children[k].classList.remove('is-selected'); }
+      c.classList.add('is-selected');
+      onPick(c.getAttribute('data-value'));
+    }
+    for (i = 0; i < values.length; i++) {
+      chip = TV.el('div', 'tv-chip' + (values[i] === current ? ' is-selected' : ''), names[values[i]], chips);
+      focusable(chip, idPrefix + '-' + values[i]);
+      chip.setAttribute('data-value', values[i]);
+      chip.addEventListener('click', (function (c) { return function () { pick(c); }; })(chip));
+    }
+    return row;
+  }
+
+  /* ================================================================ the round */
+  reg('game', {
+    render: function (root, params) {
+      var self = this, isDaily = params.mode === 'daily', st;
+      applyPending();
+      st = self.st = {
+        p: params, i: 0, score: 0, right: 0, results: [], streak: 0, bestStreak: 0, locked: false, timer: null, nextT: null,
+        seconds: isDaily ? DAILY_SECONDS : settings.timer, lockedAt: 0, done: false
+      };
+      st.qs = G.makeRound({
+        type: params.type, region: params.region, diff: params.diff, count: ROUND, daily: isDaily,
+        rng: isDaily ? TV.rng('geo-daily-' + TV.dayNumber()) : Math.random, weak: isDaily ? null : weak()
+      });
+      var ui = TV.layout(root, {
+        sub: isDaily ? 'Игра дня № ' + (TV.dayNumber() + 1) : G.TYPE_NAME[params.type] + ' · ' + G.REGION_NAME[params.region] + ' · ' + G.DIFF_NAME[params.diff],
+        hints: [['▲ ▼', 'выбор'], ['OK', 'ответить'], ['1–4', 'быстрый ответ'], ['Назад', 'прервать']]
+      });
+      self.steps = TV.el('div', 'tv-steps', null, ui.right);
+      self.scoreChip = TV.el('div', 'tv-chip tv-chip--accent', ['Очки', TV.el('b', '', '0')], ui.right);
+
+      var q = TV.el('div', 'q', null, ui.body);
+      var left = TV.el('div', 'q-left', null, q);
+      self.clue = new Clue(left, false);
+      var right = TV.el('div', 'q-right', null, q);
+      var top = TV.el('div', 'q-top', null, right);
+      self.eyebrow = TV.el('div', 'tv-eyebrow', '', top);
+      self.num = TV.el('div', 'tv-num', '', top);
+      self.prompt = TV.el('div', 'q-prompt', '', right);
+      self.bar = TV.el('div', 'tv-progress q-bar', [TV.el('div', 'tv-progress-bar')], right);
+      self.opts = TV.el('div', 'q-opts', null, right);
+      self.opts.setAttribute('data-wrap', 'y');
+      if (!st.seconds) { self.bar.classList.add('is-hidden'); }
+      if (!st.qs.length) { TV.after(10, function () { TV.back(); }); return; }
+      self.ask();
+    },
+
+    ask: function () {
+      var self = this, st = self.st, q = st.qs[st.i], i, t;
+      st.locked = false;
+      self.eyebrow.textContent = 'Вопрос ' + (st.i + 1) + ' из ' + st.qs.length;
+      self.prompt.textContent = promptFor(q);
+      self.clue.show(q, st.i + 1, st.qs.length);
+      self.drawSteps();
+      TV.clear(self.opts);
+      for (i = 0; i < q.options.length; i++) {
+        t = TV.el('div', 'tv-tile tv-tile--row' + (q.options[i].length > 19 ? ' is-long' : ''), [
+          TV.el('div', 'tv-tile-mark', String(i + 1)), TV.el('div', 'tv-tile-title', q.options[i])
+        ], self.opts);
+        focusable(t, 'opt-' + i);
+        t.setAttribute('data-silent', '');
+        t.setAttribute('data-action', 'answer');
+        t.setAttribute('data-value', String(i));
+      }
+      TV.focus(self.opts.firstChild, true);
+      self.num.classList.remove('is-urgent');
+      self.bar.classList.remove('is-urgent');
+      if (st.timer) { st.timer.stop(); st.timer = null; }
+      if (st.seconds) {
+        /* jump the bar back to full without animating, then let it run */
+        self.bar.classList.add('is-reset');
+        self.bar.style.setProperty('--p', '1');
+        void self.bar.offsetWidth;
+        self.bar.classList.remove('is-reset');
+        st.timer = TV.countdown(st.seconds, function (left) {
+          self.num.textContent = String(left);
+          self.bar.style.setProperty('--p', String(Math.max(0, (left - 1) / st.seconds)));
+          if (left <= 5) {
+            self.num.classList.add('is-urgent'); self.bar.classList.add('is-urgent');
+            if (left > 0) { TV.sfx('tick'); }
+          }
+        }, function () { self.finish(-1); });
+      } else {
+        self.num.textContent = '';
+      }
+    },
+
+    drawSteps: function () {
+      var st = this.st, i, cls;
+      TV.clear(this.steps);
+      for (i = 0; i < st.qs.length; i++) {
+        cls = 'tv-step';
+        if (i < st.results.length) { cls += st.results[i].ok ? ' is-good' : ' is-bad'; }
+        else if (i === st.i) { cls += ' is-now'; }
+        TV.el('div', cls, null, this.steps);
+      }
+    },
+
+    actions: { answer: function (el, value) { this.finish(Number(value)); } },
+
+    onKey: function (key) {
+      var self = this, st = self.st, d = TV.digit(key);
+      if (key === TV.KEY.BACK) { self.askQuit(); return true; }
+      if (st.locked) {
+        /* OK during the reveal = "next" (not the same press that answered) */
+        if (key === TV.KEY.OK && Date.now() - st.lockedAt > 450) { self.next(); }
+        return true;
+      }
+      if (d >= 1 && d <= 4 && self.opts.children[d - 1]) {
+        TV.focus(self.opts.children[d - 1], true);
+        self.finish(d - 1);
+        return true;
+      }
+      return false;
+    },
+
+    askQuit: function () {
+      var self = this, st = self.st, wasReveal = st.locked;
+      if (st.done) { return; }
+      if (st.timer) { st.timer.pause(); }
+      if (st.nextT) { st.nextT.stop(); st.nextT = null; }
+      function resume() {
+        if (wasReveal) { self.next(); }
+        else if (st.timer) { st.timer.resume(); }
+      }
+      TV.dialog({
+        title: 'Прервать игру?',
+        text: st.p.mode === 'daily' ? 'Игру дня можно начать заново: результат записывается, только когда доиграешь до конца.' : 'Набранные очки не сохранятся.',
+        buttons: [{ label: 'Играть дальше', primary: true, onPick: resume }, { label: 'Выйти', onPick: function () { st.done = true; TV.back(); } }],
+        onClose: resume
+      });
+    },
+
+    finish: function (choice) {
+      var self = this, st = self.st, q = st.qs[st.i], ok, frac, gained, tiles, i;
+      if (st.locked || st.done) { return; }
+      st.locked = true; st.lockedAt = Date.now();
+      frac = st.timer ? st.timer.left() / st.seconds : 0.5;
+      if (st.timer) { st.timer.stop(); st.timer = null; }
+      ok = choice === q.correct;
+      gained = G.points(ok, frac, st.p.mode === 'daily' ? 'easy' : st.p.diff);
+      tiles = self.opts.children;
+      for (i = 0; i < tiles.length; i++) {
+        if (i === q.correct) { tiles[i].classList.add('is-good'); }
+        else if (i === choice) { tiles[i].classList.add('is-bad'); tiles[i].classList.add('tv-anim-shake'); }
+        else { tiles[i].classList.add('is-dim'); }
+      }
+      st.results.push({ iso: q.iso, kind: q.kind, ok: ok, pts: gained });
+      if (ok) { st.right++; st.score += gained; st.streak++; if (st.streak > st.bestStreak) { st.bestStreak = st.streak; } }
+      else { st.streak = 0; }
+      self.scoreChip.querySelector('b').textContent = fmt(st.score);
+      self.drawSteps();
+      self.clue.reveal(ok);
+      self.prompt.textContent = ok ? 'Верно! +' + gained : (choice < 0 ? 'Время вышло' : 'Неверно');
+      TV.sfx(ok ? 'good' : 'bad');
+      st.nextT = TV.after(ok ? 1700 : 2900, function () { self.next(); });
+    },
+
+    next: function () {
+      var self = this, st = self.st, out, p;
+      if (st.done || !st.locked) { return; }
+      if (st.nextT) { st.nextT.stop(); st.nextT = null; }
+      st.i++;
+      if (st.i < st.qs.length) { self.ask(); return; }
+      st.done = true;
+      p = { mode: st.p.mode, type: st.p.type, region: st.p.region, diff: st.p.diff, score: st.score, right: st.right,
+        results: st.results, bestStreak: st.bestStreak };
+      out = commitRound(p);
+      p.out = out;
+      TV.replace('result', p);
+    }
+  });
+
+  /* ================================================================ result */
+  function verdict(right, total) {
+    var f = total ? right / total : 0;
+    if (f === 1) { return 'Безупречно. Можно вести уроки географии.'; }
+    if (f >= 0.8) { return 'Отличный результат!'; }
+    if (f >= 0.5) { return 'Неплохо — есть куда расти.'; }
+    if (f > 0) { return 'Атлас ещё пригодится. Попробуем ещё раз?'; }
+    return 'Бывает. Зато дальше — только лучше.';
+  }
+  reg('result', {
+    render: function (root, p) {
+      var out = p.out, total = p.results.length, isDaily = p.mode === 'daily', i, cell, miss = [], line;
+      var ui = TV.layout(root, {
+        sub: isDaily ? 'Игра дня № ' + (TV.dayNumber() + 1) : G.TYPE_NAME[p.type] + ' · ' + G.REGION_NAME[p.region] + ' · ' + G.DIFF_NAME[p.diff],
+        hints: [['◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'меню']]
+      });
+      var res = TV.el('div', 'res tv-result', null, ui.body);
+      TV.el('div', 'tv-eyebrow', out.isRecord ? 'Новый рекорд!' : (isDaily && !out.counted ? 'Тренировка · результат дня уже записан' : 'Раунд окончен'), res);
+      var score = TV.el('div', 'tv-result-score tv-anim-pop', fmt(p.score), res);
+      TV.el('small', '', ' ' + plural(p.score, 'очко', 'очка', 'очков'), score);
+      TV.el('div', 'tv-result-note', verdict(p.right, total), res);
+
+      var strip = TV.el('div', 'res-strip tv-stagger', null, res);
+      for (i = 0; i < p.results.length; i++) {
+        cell = TV.el('div', 'res-cell tv-anim-rise' + (p.results[i].ok ? ' is-ok' : ''), [flagImg(p.results[i].iso), TV.el('b', '', p.results[i].ok ? '✓' : '✕')], strip);
+        if (!p.results[i].ok) { miss.push(G.country(p.results[i].iso).name); }
+      }
+      line = TV.el('div', 'res-miss', null, res);
+      if (miss.length) {
+        line.appendChild(document.createTextNode('Стоит повторить: '));
+        TV.el('b', '', miss.slice(0, 6).join(', ') + (miss.length > 6 ? ' и ещё ' + (miss.length - 6) : ''), line);
+      } else if (total) {
+        line.textContent = 'Ни одной ошибки.';
+      }
+
+      var stats = TV.el('div', 'tv-stats', null, res);
+      stats.appendChild(stat(p.right + ' из ' + total, 'верных ответов'));
+      stats.appendChild(stat(String(p.bestStreak), 'лучшая серия'));
+      stats.appendChild(stat(fmt(out.record), isDaily ? 'рекорд игры дня' : 'рекорд темы'));
+      if (isDaily) { stats.appendChild(stat(String(out.dailyStreak), plural(out.dailyStreak, 'день подряд', 'дня подряд', 'дней подряд'))); }
+
+      var row = TV.el('div', 'tv-row tv-row--center tv-mt-2', null, res);
+      if (isDaily) {
+        row.appendChild(TV.button('Свободная игра', function () { TV.replace('setup'); }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
+      } else {
+        row.appendChild(TV.button('Ещё раз', function () { TV.replace('game', { mode: 'free', type: p.type, region: p.region, diff: p.diff }); }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
+      }
+      row.appendChild(TV.button('В меню', function () { TV.home(); }, '', { id: 'menu' }));
+      TV.sfx(total && p.right / total >= 0.5 ? 'win' : 'bad');
+    }
+  });
+  function stat(value, label) {
+    return TV.el('div', 'tv-stat', [TV.el('div', 'tv-stat-value', value), TV.el('div', 'tv-stat-label', label)]);
+  }
+
+  /* ================================================================ how to play */
+  reg('howto', {
+    render: function (root) {
+      var ui = TV.layout(root, { sub: 'Как играть', hints: [['OK', 'понятно'], ['Назад', 'меню']] });
+      var how = TV.el('div', 'how', null, ui.body), m, pic;
+      function card(picNode, title, text) {
+        var c = TV.el('div', 'how-card tv-anim-rise', null, how);
+        TV.el('div', 'how-pic', picNode, c);
+        TV.el('div', 'how-text', [TV.el('b', '', title), TV.el('span', '', text)], c);
+      }
+      card(flagImg('JP'), 'Флаг', 'Чей флаг на экране?');
+      card(shapeSvg('IT', 'how-shape'), 'Силуэт', 'Узнай страну по очертаниям.');
+      m = new MapView(); m.show('AU', 400, 250); m.svg.setAttribute('class', 'clue-map how-map');
+      pic = TV.el('div', '', m.svg); pic.style.cssText = 'position:relative;width:100%;height:100%';
+      card(pic, 'Карта', 'Какая страна отмечена золотом?');
+      card(TV.el('div', 'clue-word', 'Париж'), 'Столица', 'Чья столица — или какая столица у страны.');
+      var rules = TV.el('div', 'how-rules', null, ui.body);
+      TV.el('div', 'how-rule', { html: '<b>Четыре ответа.</b> Выбери стрелками и нажми <i>OK</i> — или сразу цифру <i>1–4</i> на пульте.' }, rules);
+      TV.el('div', 'how-rule', { html: '<b>Очки за скорость.</b> Верный ответ — 100 очков и до 50 сверху, если ответить быстро. На «Сложно» всё умножается на два.' }, rules);
+      TV.el('div', 'how-rule', { html: '<b>Слабые места.</b> Страны, в которых ты ошибаешься, игра запоминает и в свободной игре спрашивает чаще.' }, rules);
+      var row = TV.el('div', 'tv-row tv-mt-3', null, ui.body);
+      row.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true, id: 'ok' }));
+    }
+  });
+
+  /* ================================================================ statistics */
+  reg('stats', {
+    render: function (root) {
+      var s = stats(), r = records(), w = weak(), d = daily(), list = [], k, i, c, box, row;
+      var ui = TV.layout(root, { sub: 'Статистика', hints: [['OK', 'назад'], ['Назад', 'меню']] });
+      var cols = TV.el('div', 'cols', null, ui.body);
+      var a = TV.el('div', 'col', null, cols), b = TV.el('div', 'col', null, cols);
+      TV.el('div', 'tv-eyebrow', 'Рекорды', a);
+      function rec(label, value, note) {
+        row = TV.el('div', 'rec-row', [TV.el('span', '', label)], a);
+        var v = TV.el('b', '', value, row);
+        if (note) { TV.el('small', '', note, v); }
+      }
+      rec('Игра дня', d.best ? fmt(d.best) : '—', d.streak && d.day >= TV.dayNumber() - 1 ? d.streak + ' ' + plural(d.streak, 'день', 'дня', 'дней') + ' подряд' : '');
+      for (i = 0; i < G.TYPES.length; i++) { rec(G.TYPE_NAME[G.TYPES[i]], r[G.TYPES[i]] ? fmt(r[G.TYPES[i]]) : '—'); }
+      rec('Сыграно раундов', String(s.games));
+      rec('Верных ответов', s.answers ? Math.round(s.correct / s.answers * 100) + '%' : '—', s.answers ? s.correct + ' из ' + s.answers : '');
+      rec('Лучшая серия', String(s.bestStreak));
+
+      TV.el('div', 'tv-eyebrow', 'Слабые места', b);
+      for (k in w) { if (Object.prototype.hasOwnProperty.call(w, k) && G.country(k)) { list.push([k, w[k]]); } }
+      list.sort(function (x, y) { return y[1] - x[1] || (x[0] < y[0] ? -1 : 1); });
+      if (!list.length) {
+        TV.el('p', 'tv-lead tv-mt-2', s.answers ? 'Сейчас слабых мест нет. Так держать!' : 'Здесь появятся страны, в которых ты ошибаешься. В свободной игре они будут попадаться чаще, пока не запомнятся.', b);
+      } else {
+        box = TV.el('div', 'weak-list', null, b);
+        for (i = 0; i < list.length && i < 10; i++) {
+          c = G.country(list[i][0]);
+          TV.el('div', 'weak', [flagImg(list[i][0]), TV.el('div', '', [TV.el('div', 'weak-name', c.name),
+            TV.el('div', 'weak-n', list[i][1] + ' ' + plural(list[i][1], 'ошибка', 'ошибки', 'ошибок'))])], box);
+        }
+        if (list.length > 10) { TV.el('p', 'tv-small tv-dim tv-mt-1', 'И ещё ' + (list.length - 10) + '. Верный ответ убирает одну ошибку.', b); }
+      }
+      var foot = TV.el('div', 'tv-row tv-mt-2', null, ui.body);
+      foot.appendChild(TV.button('Назад', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true, id: 'back' }));
+    }
+  });
+
+  /* ================================================================ settings */
+  var TIMER_NAME = { 0: 'без таймера', 10: '10 секунд', 15: '15 секунд', 20: '20 секунд' };
+  reg('settings', {
+    render: function (root) {
+      var self = this;
+      var ui = TV.layout(root, { sub: 'Настройки', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var cols = TV.el('div', 'cols', null, ui.body);
+      var a = TV.el('div', 'col set-list', null, cols), b = TV.el('div', 'col set-info', null, cols);
+      a.setAttribute('data-wrap', 'y');
+      function row(id, label, note, fn, auto) {
+        var btn = TV.el('div', 'tv-btn tv-btn--wide tv-btn--left', [label, TV.el('span', 'tv-btn-note', note)], a);
+        focusable(btn, id);
+        if (auto) { btn.setAttribute('data-autofocus', ''); }
+        btn.addEventListener('click', function () { fn(btn.querySelector('.tv-btn-note')); });
+        return btn;
+      }
+      row('sound', 'Звук', TV.sound() ? 'включён' : 'выключен', function (n) { n.textContent = TV.sound(!TV.sound()) ? 'включён' : 'выключен'; }, true);
+      row('timer', 'Время на ответ', TIMER_NAME[settings.timer], function (n) {
+        var order = [10, 15, 20, 0];
+        settings.timer = order[(order.indexOf(settings.timer) + 1) % order.length]; saveSettings();
+        n.textContent = TIMER_NAME[settings.timer];
+      });
+      self.hubRow = row('hub', 'Хаб для телефонов', '', function () {
+        Hub.state = 'unknown'; self.paint();
+        Hub.check(function () { if (TV.current() && TV.current().name === 'settings') { self.paint(); } }, true);
+      });
+      row('reset', 'Сбросить статистику', '', function () {
+        TV.dialog({
+          title: 'Сбросить статистику?', text: 'Рекорды, серии и слабые места будут удалены. Вернуть их нельзя.',
+          buttons: [{ label: 'Оставить', primary: true }, { label: 'Сбросить', onPick: function () {
+            TV.store.remove('stats'); TV.store.remove('records'); TV.store.remove('weak'); TV.store.remove('daily');
+            TV.toast('Статистика сброшена');
+          } }]
+        });
+      });
+      self.info = b;
+      self.paint();
+      Hub.check(function () { if (TV.current() && TV.current().name === 'settings') { self.paint(); } });
+    },
+    paint: function () {
+      var b = this.info, hub = { ok: 'на связи', off: 'не отвечает', unknown: 'проверяем…' }[Hub.state];
+      this.hubRow.querySelector('.tv-btn-note').textContent = hub;
+      TV.clear(b);
+      TV.el('div', 'tv-eyebrow', 'Об игре', b);
+      TV.el('p', 'tv-mt-1', { html: '<b>Хаб:</b> ' + Party.url().replace(/^https?:\/\//, '') + ' — ' + hub + '. Нужен только для игры с телефонами и свежих данных.' }, b);
+      TV.el('p', '', { html: '<b>Данные о странах:</b> ' + sourceText() + '. Источник — Wikidata; без хаба игра берёт встроенный набор.' }, b);
+      TV.el('p', '', { html: '<b>Таймер</b> в игре дня всегда 15 секунд, чтобы условия были одинаковые.' }, b);
+      TV.el('p', '', { html: '<b>Карты:</b> Natural Earth. Границы показаны так, как в этом наборе данных; спорные территории не участвуют в вопросах. <b>Флаги:</b> flag-icons.' }, b);
+    }
+  });
+
+  return {
+    G: G, ROUND: ROUND, fmt: fmt, plural: plural, pts: pts, flagImg: flagImg, fromHtml: fromHtml, focusable: focusable,
+    Clue: Clue, promptFor: promptFor, chipRow: chipRow, Hub: Hub, settings: settings, saveSettings: saveSettings,
+    loadPack: loadPack, applyPending: applyPending, stat: stat, reg: reg, screens: screens
+  };
+})();

@@ -1,0 +1,24 @@
+/* Demo-specific styles. The game's identity = its accent colour. */
+:root {
+  --accent: #ffc83d;
+  --accent-ink: #1b1400;
+}
+
+.home { display: flex; align-items: center; flex: 1 1 auto; }
+.home-intro { width: 760px; flex: none; margin-right: 72px; }
+.home-menu { flex: 1 1 0; }
+.home-menu .tv-tile { min-height: 300px; }
+
+.q-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.q-text { flex: 1 1 0; min-width: 0; padding-right: 64px; }
+.q-timer { flex: none; width: 260px; text-align: right; }
+.q-answers { margin-top: 56px; }
+.q-answers .tv-tile { min-height: 210px; }
+
+.gal { display: flex; flex: 1 1 auto; min-height: 0; }
+.gal-main { flex: 1 1 0; min-width: 0; margin-right: 64px; }
+.gal-side { flex: none; width: 520px; display: flex; flex-direction: column; min-height: 0; }
+.gal-section { margin-bottom: 34px; }
+.gal-section > .tv-eyebrow { display: block; margin-bottom: 26px; color: var(--text-faint); }
+.gal-list { flex: 1 1 0; min-height: 0; }
+.gal-list .tv-btn { margin-bottom: 20px; }

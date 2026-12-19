@@ -1,0 +1,21 @@
+{
+  "name": "geo-build-tools",
+  "version": "1.0.0",
+  "description": "Build-time tools for the TV game «Гео»: map data and checks. Nothing here is shipped in the .wgt.",
+  "scripts": {
+    "build": "node build_geo.js",
+    "check": "node check_countries.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "acorn": "^8.19.2",
+    "d3-geo": "^3.1.2",
+    "flag-icons": "^7.9.0",
+    "i18n-iso-countries": "^7.14.0",
+    "topojson-client": "^3.1.0",
+    "topojson-simplify": "^3.0.3",
+    "world-atlas": "^2.0.2",
+    "world-countries": "^5.1.0"
+  },
+  "private": true
+}
