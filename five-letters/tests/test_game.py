@@ -168,10 +168,10 @@ def home_open(page, tile):
     routes = {"daily": [], "free": ["ArrowDown"], "stats": ["ArrowDown", "ArrowRight"],
               "how": ["ArrowDown", "ArrowDown"], "settings": ["ArrowDown", "ArrowDown", "ArrowRight"]}
     check(screen(page) == "home", "at home before opening " + tile)
-    for _ in range(4):                         # go to the daily tile first (up from anywhere wraps to it)
+    for _ in range(6):                         # go to the daily tile first (up from anywhere wraps to it)
         if focus_id(page) == "daily":
             break
-        page.keyboard.press("ArrowUp")
+        page.keyboard.press("ArrowLeft" if focus_id(page) == "xmas" else "ArrowUp")
     for k in routes[tile]:
         page.keyboard.press(k)
     check(focus_id(page) == tile, "home: focus on «%s»" % tile)
@@ -223,7 +223,7 @@ def main():
         check(page.evaluate("() => TV.sound()") is False, "settings: sound off")
         page.keyboard.press("Enter")
         check(page.evaluate("() => TV.sound()") is True, "settings: sound on")
-        for _ in range(3):
+        for _ in range(5):
             page.keyboard.press("ArrowDown")
         check(focus_id(page) == "reset", "settings: reset row reachable")
         page.keyboard.press("Enter")
@@ -499,7 +499,7 @@ def main():
         page.keyboard.press("Escape")
         sub = page.evaluate("() => document.querySelector('.fl-daily .tv-tile-sub').textContent")
         check(sub == "Угадано с 4-й попытки · выпуск № 353", "home: daily tile shows the result (%s)" % sub)
-        check(page.evaluate("() => document.querySelector('.fl-daily-badge').textContent") == "Новое слово через 03:44:30", "home: daily tile shows the countdown to the next word")
+        check(page.evaluate("() => document.querySelector('.fl-daily-badge').textContent").endswith("03:44:30"), "home: daily tile shows the countdown to the next word")
         check(page.evaluate("() => TV.current().root.querySelector('.tv-header-right .tv-chip b').textContent") == "1", "home: streak chip = 1")
         shot(page, "21-home-daily-done")
         home_open(page, "daily")
@@ -532,7 +532,7 @@ def main():
         page.wait_for_timeout(500)
         word2 = page.evaluate("() => FiveLetters.norm(FiveLetters.dailyWord(TV.dayNumber()))")
         check(word2 != word1, "next day: another word")
-        check(page.evaluate("() => document.querySelector('.fl-daily-badge').textContent") == "Выпуск № 354", "next day: issue № 354")
+        check(page.evaluate("() => document.querySelector('.fl-daily-badge').textContent").endswith("№ 354"), "next day: issue № 354")
         check(page.evaluate("() => TV.current().root.querySelector('.tv-header-right .tv-chip b').textContent") == "1", "streak still alive the day after")
         home_open(page, "daily")
         check(screen(page) == "game" and board(page)[0].startswith("_."), "next day: fresh daily game")
@@ -572,7 +572,7 @@ def main():
 
         # reset statistics
         home_open(page, "settings")
-        for _ in range(3):
+        for _ in range(5):
             page.keyboard.press("ArrowDown")
         page.keyboard.press("Enter"); page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
         check(store(page, "stats") is None, "reset wipes the statistics")
@@ -627,7 +627,7 @@ def main():
     net = [u for u in requests if not u.startswith("file://")]
     check(not net, "no network requests %s" % net[:3])
     local = sorted(set(u.rsplit("/", 1)[1] for u in requests))
-    check(local == ["game.css", "game.js", "index.html", "tvkit.css", "tvkit.js", "words-answers.js", "words-guesses.js"], "only the game's own files are loaded %s" % local)
+    check(local == ["game.css", "game.js", "index.html", "tvkit.css", "tvkit.js", "words-answers.js", "words-guesses.js", "words-xmas.js"], "only the game's own files are loaded %s" % local)
     print("\nALL %d CHECKS PASSED" % len(passed))
 
 

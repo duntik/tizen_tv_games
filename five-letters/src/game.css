@@ -206,3 +206,35 @@
 .fl-set-side .fl-how-state { font-size: 32px; }
 
 .fl-dist-empty { margin-top: 24px; font-size: var(--fs-small); color: var(--text-faint); }
+
+/* ------------------------------------------------------- New Year mode */
+.fl-home-menu.is-festive .fl-daily { grid-column: auto; }
+.fl-home-menu.is-festive .fl-daily .tv-tile-title { font-size: 52px; }
+.fl-home-menu.is-festive .fl-daily .tv-tile-sub { font-size: 30px; white-space: nowrap; }
+.fl-xmas-tile {
+  background: linear-gradient(150deg, #5a1420 0%, #2a0c14 62%, #0f2a1c 100%);
+  border-color: #8f2a36;
+}
+.fl-xmas-tile .tv-tile-mark { background: #f4e7c9; color: #b8202f; }
+.fl-xmas-tile .tv-tile-mark svg { display: block; width: 44px; height: 44px; }
+.fl-xmas-badge { color: #ffd76a; }
+.fl-xmas-tile .tv-tile-sub { color: #f1d9d3; }
+.fl-xmas-note {
+  font-size: 34px; line-height: 1.3; color: #ffe2a8; max-width: 760px;
+  padding-left: 22px; border-left: 6px solid #c8283a;
+}
+html.fl-xmas { --accent: #ff5a5f; --accent-ink: #2a0006; }
+html.fl-xmas .tv-stage::before { background: radial-gradient(closest-side, #c8283a, transparent); }
+
+/* snow: behind every screen (first child of the stage), transforms only */
+.fl-snow { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none; }
+.fl-snow i {
+  position: absolute; top: -30px; display: block; border-radius: 50%; background: #ffffff;
+  -webkit-animation: fl-fall 14s linear infinite; animation: fl-fall 14s linear infinite;
+}
+.fl-snow i.fl-snow-b { -webkit-animation-name: fl-fall-b; animation-name: fl-fall-b; }
+@-webkit-keyframes fl-fall { from { -webkit-transform: translate3d(0, 0, 0); } to { -webkit-transform: translate3d(60px, 1140px, 0); } }
+@keyframes fl-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(60px, 1140px, 0); } }
+@-webkit-keyframes fl-fall-b { from { -webkit-transform: translate3d(0, 0, 0); } to { -webkit-transform: translate3d(-70px, 1140px, 0); } }
+@keyframes fl-fall-b { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-70px, 1140px, 0); } }
+html.fl-ingame .fl-snow { opacity: .4; }

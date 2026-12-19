@@ -96,3 +96,11 @@ contrast palette, ё handling, no console errors, no network requests. Screensho
    `data-nav-down` on that tile.
 3. `.is-good` / `.is-bad` are global state classes with backgrounds: do not reuse the names for text states.
 4. `.tv-mt-*` has no effect on `.tv-lead` / `.tv-text` (their `margin: 0` comes later in the file).
+
+## Новогодний режим (0.2.0)
+
+- Плитка «Новогодний» на главном экране с 1 декабря по 15 января (по часам ТВ); в настройках «Новогодний режим: авто / всегда / выкл» и «Снег».
+- 51 новогоднее слово в `src/words-xmas.js` (написаны вручную, к каждому — короткое пояснение на экране результата). Все слова сначала выпадают по одному разу, потом по новой.
+- Своя статистика (вкладка «Новогодний»), «Сдаться» как в свободной игре.
+- Снег — 36 точек за всеми экранами, только transform-анимации; в игре приглушён.
+- Тесты: `tests/test_xmas.py` (49 проверок) + обновлённый `tests/test_game.py` (218).

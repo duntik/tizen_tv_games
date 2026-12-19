@@ -14,11 +14,14 @@
   function norm(w) { return String(w).toLowerCase().replace(/ё/g, 'е'); }
 
   var ANSWERS = FIVE_ANSWERS.words;          /* display spelling, may contain ё */
+  var XMAS = (window.FIVE_XMAS && FIVE_XMAS.words) || [];      /* seasonal New Year words */
+  var XMAS_NOTES = (window.FIVE_XMAS && FIVE_XMAS.notes) || {};
   var VALID = {};
   (function () {
     var p = FIVE_GUESSES.packed, i;
     for (i = 0; i + LEN <= p.length; i += LEN) { VALID[p.substr(i, LEN)] = 1; }
     for (i = 0; i < ANSWERS.length; i++) { VALID[norm(ANSWERS[i])] = 1; }
+    for (i = 0; i < XMAS.length; i++) { VALID[norm(XMAS[i])] = 1; }
   })();
 
   var dailyOrder = null;
@@ -28,9 +31,21 @@
     return dailyOrder[((day % n) + n) % n];
   }
 
-  function isAnswer(word) {
-    for (var i = 0; i < ANSWERS.length; i++) { if (ANSWERS[i] === word) { return true; } }
+  function isAnswer(word, mode) {
+    var list = mode === 'xmas' ? XMAS : ANSWERS;
+    for (var i = 0; i < list.length; i++) { if (list[i] === word) { return true; } }
     return false;
+  }
+
+  /* New Year words: every word once before any repeats, order kept in the store */
+  function xmasWord() {
+    var left = TV.store.get('xmas-left', []);
+    if (!(left instanceof Array)) { left = []; }
+    left = left.filter(function (w) { return XMAS.indexOf(w) >= 0; });
+    if (!left.length) { left = TV.shuffle(XMAS); }
+    var w = left.shift();
+    TV.store.set('xmas-left', left);
+    return w;
   }
 
   function freeWord() {
@@ -63,6 +78,54 @@
   var settings = TV.store.get('settings', null) || {};
   if (typeof settings.hc !== 'boolean') { settings.hc = false; }
   if (typeof settings.auto !== 'boolean') { settings.auto = true; }
+  if (settings.season !== 'auto' && settings.season !== 'on' && settings.season !== 'off') { settings.season = 'auto'; }
+  if (typeof settings.snow !== 'boolean') { settings.snow = true; }
+
+  /* the New Year mode is offered from 1 December to 15 January, or always / never by setting */
+  function seasonNow() {
+    var d = new Date();
+    return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15);
+  }
+  function festive() {
+    if (!XMAS.length || settings.season === 'off') { return false; }
+    return settings.season === 'on' || seasonNow();
+  }
+  function modeOf(m) { return m === 'daily' || m === 'xmas' ? m : 'free'; }
+
+  /* light snowfall behind the content: a fixed set of flakes animated with transforms only */
+  var snowEl = null;
+  function snow(on) {
+    var stage = document.querySelector('.tv-stage');
+    if (on && settings.snow && stage) {
+      if (!snowEl) {
+        snowEl = document.createElement('div');
+        snowEl.className = 'fl-snow';
+        var r = TV.rng('five-letters-snow');
+        for (var i = 0; i < 36; i++) {
+          var f = document.createElement('i');
+          var size = 6 + Math.floor(r() * 10);
+          f.style.left = Math.floor(r() * 1900) + 'px';
+          f.style.width = size + 'px';
+          f.style.height = size + 'px';
+          f.style.opacity = String(0.35 + r() * 0.5);
+          f.style.webkitAnimationDuration = f.style.animationDuration = (9 + r() * 10).toFixed(1) + 's';
+          f.style.webkitAnimationDelay = f.style.animationDelay = (-r() * 19).toFixed(1) + 's';
+          f.className = i % 3 ? '' : 'fl-snow-b';
+          snowEl.appendChild(f);
+        }
+      }
+      if (snowEl.parentNode !== stage) { stage.insertBefore(snowEl, stage.firstChild); }
+      document.documentElement.classList.add('fl-snowy');
+    } else {
+      if (snowEl && snowEl.parentNode) { snowEl.parentNode.removeChild(snowEl); }
+      document.documentElement.classList.remove('fl-snowy');
+    }
+  }
+  function festiveLook(on) {
+    var cl = document.documentElement.classList;
+    if (on) { cl.add('fl-xmas'); } else { cl.remove('fl-xmas'); }
+    snow(on);
+  }
   function applySettings() {
     var cl = document.documentElement.classList;
     if (settings.hc) { cl.add('fl-hc'); } else { cl.remove('fl-hc'); }
@@ -84,7 +147,7 @@
   }
   function loadStats() {
     var s = TV.store.get('stats', null) || {};
-    return { daily: fixStats(s.daily), free: fixStats(s.free) };
+    return { daily: fixStats(s.daily), free: fixStats(s.free), xmas: fixStats(s.xmas) };
   }
   function recordResult(mode, won, attempts, day) {
     var all = loadStats(), st = all[mode];
@@ -110,7 +173,7 @@
   /* ------------------------------------------------------- saved games */
   function validGame(g) {
     if (!g || typeof g !== 'object' || !(g.guesses instanceof Array) || g.guesses.length > ROWS) { return false; }
-    if (typeof g.answer !== 'string' || !isAnswer(g.answer)) { return false; }
+    if (typeof g.answer !== 'string') { return false; }
     if (g.status !== 'playing' && g.status !== 'won' && g.status !== 'lost') { return false; }
     for (var i = 0; i < g.guesses.length; i++) {
       if (typeof g.guesses[i] !== 'string' || g.guesses[i].length !== LEN) { return false; }
@@ -119,7 +182,7 @@
   }
   function loadGame(mode) {
     var g = TV.store.get(mode, null);
-    if (!validGame(g)) { return null; }
+    if (!validGame(g) || !isAnswer(g.answer, mode)) { return null; }
     if (mode === 'daily' && (g.day !== TV.dayNumber() || g.answer !== dailyWord(g.day))) { return null; }
     return g;
   }
@@ -139,6 +202,17 @@
     var g = loadGame('free');
     if (!g || g.status !== 'playing') { newFree(); }
     TV.go('game', { mode: 'free' });
+  }
+  function newXmas() { saveGame('xmas', { answer: xmasWord(), guesses: [], status: 'playing' }); }
+  function openXmas() {
+    var g = loadGame('xmas');
+    if (!g || g.status !== 'playing') { newXmas(); }
+    TV.go('game', { mode: 'xmas' });
+  }
+  function newGame(mode) { if (mode === 'xmas') { newXmas(); } else { newFree(); } }
+  function modeTitle(mode, g) {
+    if (mode === 'daily') { return 'Слово дня ' + dailyNo(g.day); }
+    return mode === 'xmas' ? 'Новогоднее слово' : 'Свободная игра';
   }
 
   /* ------------------------------------------------------------ helpers */
@@ -172,6 +246,7 @@
     return t;
   }
   function attemptsText(n) { return 'с ' + n + '-й попытки'; }
+  var SNOWFLAKE = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M24 24L24.0 4.0M24.0 12.0L19.5 6.6M24.0 12.0L28.5 6.6M24 24L41.3 14.0M34.4 18.0L36.8 11.4M34.4 18.0L41.3 19.2M24 24L41.3 34.0M34.4 30.0L41.3 28.8M34.4 30.0L36.8 36.6M24 24L24.0 44.0M24.0 36.0L28.5 41.4M24.0 36.0L19.5 41.4M24 24L6.7 34.0M13.6 30.0L11.2 36.6M13.6 30.0L6.7 28.8M24 24L6.7 14.0M13.6 18.0L6.7 19.2M13.6 18.0L11.2 11.4"/></svg>';
 
   /* ================================================================ home */
   TV.screen('home', {
@@ -190,7 +265,9 @@
       intro.appendChild(logo);
       TV.el('p', 'tv-lead fl-home-lead', 'Загадано существительное из пяти букв. После каждой попытки буквы подскажут, насколько ты близко.', intro);
 
-      var menu = TV.el('div', 'fl-home-menu tv-stagger', null, home);
+      var fest = festive();
+      this.festiveShown = fest;
+      var menu = TV.el('div', 'fl-home-menu tv-stagger' + (fest ? ' is-festive' : ''), null, home);
       menu.setAttribute('data-wrap', '');
 
       var daily = TV.el('div', 'tv-tile fl-daily tv-anim-rise', null, menu);
@@ -206,6 +283,22 @@
       TV.el('div', 'tv-tile-title', 'Слово дня', daily);
       this.dailySub = TV.el('div', 'tv-tile-sub', '', daily);
 
+      this.xmasSub = null;
+      if (fest) {
+        var xt = TV.el('div', 'tv-tile fl-daily fl-xmas-tile tv-anim-rise', null, menu);
+        xt.setAttribute('data-focus', '');
+        xt.setAttribute('data-action', 'xmas');
+        xt.setAttribute('data-id', 'xmas');
+        xt.setAttribute('data-nav-down', '[data-id="stats"]');
+        xt.setAttribute('data-nav-up', '[data-id="settings"]');
+        var xtop = TV.el('div', 'fl-daily-top', null, xt);
+        var xm = TV.el('div', 'tv-tile-mark fl-xmas-mark', null, xtop);
+        xm.innerHTML = SNOWFLAKE;
+        TV.el('div', 'fl-daily-badge fl-xmas-badge', 'Праздничный', xtop);
+        TV.el('div', 'tv-tile-title', 'Новогодний', xt);
+        this.xmasSub = TV.el('div', 'tv-tile-sub', '', xt);
+      }
+
       this.freeTile = menuTile('▶', 'Свободная игра', '', 'free');
       menu.appendChild(this.freeTile);
       menu.appendChild(menuTile('▦', 'Статистика', 'Победы и серии', 'stats'));
@@ -215,6 +308,8 @@
 
     onShow: function () {
       var self = this;
+      if (self.festiveShown !== festive()) { TV.refresh(); return; }   /* setting or date changed */
+      festiveLook(festive());
       self.update();
       TV.every(1000, function () { self.update(); });
     },
@@ -225,10 +320,12 @@
       var st = loadStats();
       this.chip.querySelector('b').textContent = String(liveStreak('daily', st.daily));
       var done = !!g && g.status !== 'playing';
-      this.dailyBadge.textContent = done ? 'Новое слово через ' + untilMidnight() : 'Выпуск ' + dailyNo(day);
+      this.dailyBadge.textContent = this.festiveShown
+        ? (done ? 'Через ' + untilMidnight() : dailyNo(day))
+        : (done ? 'Новое слово через ' + untilMidnight() : 'Выпуск ' + dailyNo(day));
       var sub;
       if (!g || (g.status === 'playing' && !g.guesses.length)) {
-        sub = 'Одно слово для всех и одна игра в день';
+        sub = this.festiveShown ? 'Одно слово в день' : 'Одно слово для всех и одна игра в день';
       } else if (g.status === 'playing') {
         sub = 'Продолжить: попытка ' + (g.guesses.length + 1) + ' из ' + ROWS;
       } else if (g.status === 'won') {
@@ -242,11 +339,18 @@
         (f && f.status === 'playing' && f.guesses.length)
           ? 'Продолжить: попытка ' + (f.guesses.length + 1) + ' из ' + ROWS
           : 'Слова без ограничений';
+      if (this.xmasSub) {
+        var x = loadGame('xmas');
+        this.xmasSub.textContent = (x && x.status === 'playing' && x.guesses.length)
+          ? 'Продолжить: попытка ' + (x.guesses.length + 1) + ' из ' + ROWS
+          : 'Зима и праздники';
+      }
     },
 
     actions: {
       daily: function () { openDaily(); },
       free: function () { openFree(); },
+      xmas: function () { openXmas(); },
       stats: function () { TV.go('stats'); },
       how: function () { TV.go('how'); },
       settings: function () { TV.go('settings'); }
@@ -259,10 +363,10 @@
   TV.screen('game', {
     render: function (root, params) {
       var self = this;
-      var mode = params.mode === 'daily' ? 'daily' : 'free';
+      var mode = modeOf(params.mode);
       var g = loadGame(mode);
       if (!g || g.status !== 'playing') {          /* defensive: never show a dead board */
-        if (mode === 'free') { newFree(); g = loadGame('free'); }
+        if (mode !== 'daily') { newGame(mode); g = loadGame(mode); }
         else { var d = TV.dayNumber(); g = { day: d, answer: dailyWord(d), guesses: [], status: 'playing' }; saveGame('daily', g); }
       }
       self.mode = mode;
@@ -276,7 +380,7 @@
       self.keyState = {};
 
       var ui = TV.layout(root, {
-        sub: mode === 'daily' ? 'Слово дня ' + dailyNo(g.day) : 'Свободная игра',
+        sub: modeTitle(mode, g),
         hints: [['◀ ▶ ▲ ▼', 'буква'], ['OK', 'ввести'], ['Назад', 'стереть / меню'],
                 ['A', 'стереть', 'red'], ['B', 'проверить', 'green']]
       });
@@ -347,6 +451,12 @@
       self.refreshRow();
       self.idleMsg();
     },
+
+    onShow: function () {
+      festiveLook(this.mode === 'xmas');
+      document.documentElement.classList.add('fl-ingame');      /* quieter snow over the board */
+    },
+    onHide: function () { document.documentElement.classList.remove('fl-ingame'); },
 
     /* ---------------------------------------------------------- drawing */
     paintRow: function (r, guess, marks, instant) {
@@ -551,12 +661,12 @@
       var self = this, g = self.g;
       if (!g.guesses.length) { TV.back(); return; }        /* nothing to lose yet */
       var buttons = [{ label: 'Играть дальше', primary: true }, { label: 'В меню', onPick: function () { TV.back(); } }];
-      if (self.mode === 'free') {
+      if (self.mode !== 'daily') {
         buttons.push({
           label: 'Сдаться', onPick: function () {
             g.status = 'lost'; g.gaveUp = true;
-            saveGame('free', g);
-            recordResult('free', false, g.guesses.length, null);
+            saveGame(self.mode, g);
+            recordResult(self.mode, false, g.guesses.length, null);
             self.over = true;
             self.finish();
           }
@@ -647,6 +757,8 @@
       TV.el('div', 'tv-eyebrow', 'Режим', tabs);
       self.tabs = {};
       var defs = [['daily', 'Слово дня'], ['free', 'Свободная игра']];
+      if (festive() || loadStats().xmas.played) { defs.push(['xmas', 'Новогодний']); }
+      if (self.mode === 'xmas' && defs.length < 3) { self.mode = 'daily'; }
       for (var i = 0; i < defs.length; i++) {
         var b = TV.el('div', 'tv-btn tv-btn--wide tv-btn--left fl-tab', defs[i][1], tabs);
         b.setAttribute('data-focus', '');
@@ -659,6 +771,7 @@
       self.holder = TV.el('div', 'fl-statpanel', null, wrap);
       self.show(self.mode);
     },
+    onShow: function () { festiveLook(festive()); },
     show: function (mode) {
       this.mode = mode;
       for (var m in this.tabs) { if (m === mode) { this.tabs[m].classList.add('is-on'); } else { this.tabs[m].classList.remove('is-on'); } }
@@ -672,7 +785,7 @@
   TV.screen('result', {
     render: function (root, params) {
       var self = this;
-      var mode = params.mode === 'daily' ? 'daily' : 'free';
+      var mode = modeOf(params.mode);
       var g = loadGame(mode);
       if (!g || g.status === 'playing') { TV.el('div', '', '', root); TV.after(0, function () { TV.home(); }); return; }
       var won = g.status === 'won';
@@ -681,7 +794,7 @@
       self.mode = mode;
 
       var ui = TV.layout(root, {
-        sub: mode === 'daily' ? 'Слово дня ' + dailyNo(g.day) : 'Свободная игра',
+        sub: modeTitle(mode, g),
         hints: [['◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'меню']]
       });
       if (mode === 'daily') {
@@ -698,6 +811,9 @@
       word.className += ' tv-mt-2';
       if (!won) { for (var w = 0; w < word.children.length; w++) { word.children[w].className += ' is-filled'; } }
       main.appendChild(word);
+      if (mode === 'xmas' && XMAS_NOTES[g.answer]) {
+        TV.el('div', 'fl-xmas-note tv-mt-2', XMAS_NOTES[g.answer], main);
+      }
 
       var pathRow = TV.el('div', 'fl-result-path', null, main);
       var path = TV.el('div', 'fl-path', null, pathRow);
@@ -719,7 +835,9 @@
       }
 
       var btns = TV.el('div', 'tv-row tv-mt-3', null, main);
-      if (mode === 'free') {
+      if (mode === 'xmas') {
+        btns.appendChild(TV.button('Ещё новогоднее', function () { newXmas(); TV.replace('game', { mode: 'xmas' }); }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
+      } else if (mode === 'free') {
         btns.appendChild(TV.button('Ещё слово', function () { newFree(); TV.replace('game', { mode: 'free' }); }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
       } else {
         btns.appendChild(TV.button('Свободная игра', function () {
@@ -738,12 +856,14 @@
     },
     onShow: function () {
       var self = this;
+      festiveLook(self.mode === 'xmas');
       if (self.clock) { TV.every(1000, function () { self.clock.textContent = untilMidnight(); }); }
     }
   });
 
   /* ========================================================== how to play */
   TV.screen('how', {
+    onShow: function () { festiveLook(festive()); },
     render: function (root) {
       var ui = TV.layout(root, {
         sub: 'Как играть',
@@ -779,6 +899,7 @@
 
   /* ============================================================= settings */
   TV.screen('settings', {
+    onShow: function () { festiveLook(festive()); },
     render: function (root) {
       var self = this;
       var ui = TV.layout(root, {
@@ -804,10 +925,21 @@
         function () { settings.hc = !settings.hc; saveSettings(); });
       item('auto', 'Автопереход к «Проверить»', function () { return settings.auto ? 'Включён' : 'Выключен'; },
         function () { settings.auto = !settings.auto; saveSettings(); });
+      var SEASON = { auto: 'Авто: 1 дек — 15 янв', on: 'Всегда', off: 'Выключен' };
+      item('season', 'Новогодний режим', function () { return SEASON[settings.season]; }, function () {
+        settings.season = { auto: 'on', on: 'off', off: 'auto' }[settings.season];
+        saveSettings();
+        festiveLook(festive());
+      });
+      item('snow', 'Снег', function () { return settings.snow ? 'Идёт' : 'Выключен'; }, function () {
+        settings.snow = !settings.snow;
+        saveSettings();
+        festiveLook(festive());
+      });
       item('reset', 'Сбросить статистику', function () { return ''; }, function () {
         TV.dialog({
           title: 'Сбросить статистику?',
-          text: 'Победы, серии и распределение попыток в обоих режимах обнулятся. Сегодняшнее слово дня останется сыгранным.',
+          text: 'Победы, серии и распределение попыток во всех режимах обнулятся. Сегодняшнее слово дня останется сыгранным.',
           buttons: [
             { label: 'Оставить', primary: true },
             { label: 'Сбросить', onPick: function () { TV.store.remove('stats'); TV.toast('Статистика сброшена'); } }
@@ -838,7 +970,9 @@
     evaluate: evaluate,
     norm: norm,
     isValid: function (w) { return !!VALID[norm(w)]; },
-    answers: ANSWERS
+    answers: ANSWERS,
+    xmas: XMAS,
+    festive: festive
   };
 
   TV.go('home');
