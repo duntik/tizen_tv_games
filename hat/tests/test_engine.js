@@ -24,19 +24,22 @@ function turn(st, results) {   /* play one turn: results is a list of 'ok'|'skip
 function rep(x, k) { var a = []; while (k--) { a.push(x); } return a; }
 
 console.log('data');
-check(DATA.version === 1 && SETS.length === 9, 'version 1, 9 sets');
+check(DATA.version === 1 && SETS.length === 10, 'version 1, 10 sets');
 var ids = SETS.map(function (s) { return s.id; }).join(',');
-check(ids === 'easy,medium,hard,kino,food,animals,jobs,travel,kids', 'set ids: ' + ids);
+check(ids === 'easy,medium,hard,kino,food,animals,jobs,travel,kids,newyear', 'set ids: ' + ids);
 var levels = {}, total = {};
 SETS.forEach(function (s) {
   var seen = {};
   s.words.forEach(function (w) {
-    if (seen[w]) { throw new Error('duplicate in ' + s.id + ': ' + w); }
-    seen[w] = 1; total[w] = 1;
-    if (!/^[а-яё]+([ -][а-яё]+)*$/.test(w)) { throw new Error('bad word in ' + s.id + ': ' + w); }
+    var key = s.kind === 'season' ? w.toLowerCase().replace(/ё/g, 'е') : w;
+    if (seen[key]) { throw new Error('duplicate in ' + s.id + ': ' + w); }
+    seen[key] = 1; total[w] = 1;
+    /* the seasonal set keeps capitals (Дед Мороз, «Ирония судьбы») and may have a comma or «!» */
+    var re = s.kind === 'season' ? /^[А-ЯЁа-яё]+(-[А-ЯЁа-яё]+)?,?( [А-ЯЁа-яё]+(-[А-ЯЁа-яё]+)?,?){0,3}!?$/ : /^[а-яё]+([ -][а-яё]+)*$/;
+    if (!re.test(w) || w.length > 30) { throw new Error('bad word in ' + s.id + ': ' + w); }
     if (s.kind === 'level') { if (levels[w]) { throw new Error(w + ' is in two levels'); } levels[w] = s.id; }
   });
-  check(s.words.length >= (s.kind === 'level' ? 350 : 90), s.id + ': ' + s.words.length + ' words, no duplicates, lower-case Cyrillic');
+  check(s.words.length >= (s.kind === 'level' ? 350 : (s.kind === 'season' ? 250 : 90)), s.id + ': ' + s.words.length + ' words, no duplicates, ' + (s.kind === 'season' ? 'Cyrillic phrases' : 'lower-case Cyrillic'));
 });
 check(Object.keys(total).length >= 1700, Object.keys(total).length + ' distinct words in total');
 
@@ -102,4 +105,17 @@ var j = JSON.parse(JSON.stringify(d1));
 turn(d1, ['ok', 'skip']); turn(j, ['ok', 'skip']);
 check(JSON.stringify(d1) === JSON.stringify(j), 'state survives JSON (save/resume) and continues identically');
 check(Hat.plural(1, 'слово', 'слова', 'слов') === 'слово' && Hat.plural(3, 'слово', 'слова', 'слов') === 'слова' && Hat.plural(11, 'слово', 'слова', 'слов') === 'слов' && Hat.plural(21, 'слово', 'слова', 'слов') === 'слово', 'Russian plurals');
+
+console.log('New Year season');
+function day(y, m, d) { return new Date(y, m - 1, d, 12); }
+check(Hat.inSeason(day(2026, 12, 1)) && Hat.inSeason(day(2026, 12, 31)) && Hat.inSeason(day(2027, 1, 1)) && Hat.inSeason(day(2027, 1, 15)), 'season: 1 Dec .. 15 Jan inclusive');
+check(!Hat.inSeason(day(2026, 11, 30)) && !Hat.inSeason(day(2027, 1, 16)) && !Hat.inSeason(day(2026, 7, 1)), 'not in season: 30 Nov, 16 Jan, July');
+var fn = Hat.festiveNames();
+check(fn.length === 20 && fn.slice(0, 12).join() === Hat.NEWYEAR.names.join() && fn.indexOf('Коты') === 12, 'festive name list: 12 festive names first, then ordinary ones, 20 in all');
+check(fn.filter(function (x, i) { return fn.indexOf(x) === i; }).length === 20, 'festive name list has no duplicates');
+var nyw = Hat.findSet(SETS, 'newyear').words;
+st = Hat.newGame(cfg({ setId: 'newyear', hatSize: 40 }), SETS, [], 7);
+check(st.all.length === 40 && st.all.every(function (w) { return nyw.indexOf(w) >= 0; }), 'a hat from the New Year set holds only New Year words');
+st = Hat.newGame(cfg({ variant: 'alias', setId: 'newyear' }), SETS, [], 7);
+check(st.pool.slice(0, nyw.length).every(function (w) { return nyw.indexOf(w) >= 0; }) && st.pool.length > nyw.length, 'alias: the New Year words come first, level words only after them');
 console.log('\n' + n + ' checks passed');

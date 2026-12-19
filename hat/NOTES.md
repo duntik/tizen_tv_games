@@ -6,20 +6,20 @@ The secret word goes to the explainer's phone through the party hub; without the
 the word is shown on the TV after an explicit «Отвернитесь!» screen and the remote judges (OK / ▶ / ◀).
 
 ```
-game.json  src/  packs/hat_words.py  tools/  tests/  shots/  dist/HatGame.wgt
+game.json  src/  packs/hat_words.py  tools/  tests/  shots/  dist/HatPartyTV.wgt
 src/engine.js   rules, no DOM (global Hat; also loads in Node)
 src/game.js     screens, remote, phones (party hub), storage
 src/words.js    GENERATED word sets — edit tools/wordsrc/*.txt and run tools/build_words.py
 src/party.js    copy of ../party/party.js (unmodified)
 ```
 
-Build: `python3 ../kit/build.py .` → `dist/HatGame.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
+Build: `python3 ../kit/build.py .` → `dist/HatPartyTV.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
 
 ## Data sources and licences
 
 | What | Source | Licence |
 |---|---|---|
-| Word sets, `src/words.js` (1818 distinct words: лёгкие 539, средние 450, сложные 400, кино 104, еда 141, животные 128, профессии 118, путешествия 117, детский 145) | Hand-written lists in `tools/wordsrc/*.txt`; every word looked up in the openrussian.org noun list — `nouns.csv` from github.com/Badestrand/russian-dictionary, branch `master`, downloaded 2026-12-19, sha256 `c388f9e6dde51932832be8d7e9afdbe9f0acee72fcf70677f0fe25ea61293c84` (26 982 rows, ordered by frequency; row number = rank). `tools/ranks.json` keeps the ranks of the words used. | Dictionary: CC BY-SA 4.0 (© openrussian.org and contributors; Wiktionary-derived). `words.js` and `ranks.json` are therefore distributed under **CC BY-SA 4.0** too; attribution is in the header of `words.js`. The CSV itself is not bundled. |
+| Word sets, `src/words.js` (2062 distinct words: лёгкие 539, средние 450, сложные 400, кино 104, еда 141, животные 128, профессии 118, путешествия 117, детский 145, сезонный «Новогодний» 300) | Hand-written lists in `tools/wordsrc/*.txt`; every word looked up in the openrussian.org noun list — `nouns.csv` from github.com/Badestrand/russian-dictionary, branch `master`, downloaded 2026-12-19, sha256 `c388f9e6dde51932832be8d7e9afdbe9f0acee72fcf70677f0fe25ea61293c84` (26 982 rows, ordered by frequency; row number = rank). `tools/ranks.json` keeps the ranks of the words used. | Dictionary: CC BY-SA 4.0 (© openrussian.org and contributors; Wiktionary-derived). `words.js` and `ranks.json` are therefore distributed under **CC BY-SA 4.0** too; attribution is in the header of `words.js`. The CSV itself is not bundled. |
 | QR code generator inside `party.js` | qrcode-generator 2.0.4, © Kazuhiko Arase | MIT (header kept in party.js) |
 | Hub pack `hat_words` (optional extra sets) | Wikidata Query Service | Wikidata data is CC0 |
 | Icons, hat artwork | drawn for this game (inline SVG) | — |
@@ -57,7 +57,7 @@ To serve it, copy `packs/hat_words.py` into the hub's `packs/` folder.
 
 ## What is verified (Chromium via Playwright, 1920x1080, page from file://, keyboard events only for the TV)
 
-- `node tests/test_engine.js` — 44 checks: data sanity; hat rounds; penalties; crocodile laps; alias target, equal turns
+- `node tests/test_engine.js` — 51 checks: data sanity; hat rounds; penalties; crocodile laps; alias target, equal turns
   and overtime on a tie; recent-word avoidance; daily determinism; state survives JSON.
 - `python3 tests/test_offline.py` — 194 checks, hub address pointing at a dead port: every screen walked with the
   focus-graph explorer (all focusables reachable); no text under 28px; nothing outside the stage; hints everywhere;
@@ -116,3 +116,42 @@ To serve it, copy `packs/hat_words.py` into the hub's `packs/` folder.
 8. Pack sets that arrive after the setup screen is already open appear only when it is opened again; if the saved
    word-set choice is a pack set and the pack is not loaded yet, the choice falls back to «Микс».
 9. Result statistic «дольше всего» measures the time the word was on screen, pauses included.
+
+## «Новогодняя шляпа» — the seasonal mode (v0.2.0)
+
+- **When**: by the TV clock, 1 December – 15 January (`Hat.inSeason`). Settings → «Новогодний режим»: «авто» (default),
+  «всегда», «выключен». Settings → «Снег»: «идёт» / «выключен». Both stored in `TV.store` (`nymode`, `snow`).
+  Test hook: `window.HAT_TODAY = 'YYYY-MM-DD'` fakes the date (the older tests pin 1 July, `test_newyear.py` covers the season).
+- **Home**: a fourth tile «Новогодняя шляпа» (red-to-pine card, gold SVG snowflake, 14 tiny flakes clipped to the card);
+  with it the ordinary tiles get one-line descriptions. It opens the normal setup in festive mode: the «Новогодний» set
+  is preselected, team names come from a festive list (Снеговики, Олени, Эльфы, Снегурочки, Мандарины, Пингвины,
+  Снежинки, Варежки, Сосульки, Пряники, Хлопушки, Валенки — then 8 ordinary ones), and the side card picks the game
+  (Шляпа / Крокодил / Алиас → «Новогодняя шляпа / Новогодний крокодил / Новогодний алиас»). The festive mode keeps its
+  own game, names and word set (`variantNY`, `namesNY`, `setIdNY` in the `setup` prefs), so ordinary games are untouched.
+  While the mode is visible, «Новогодний» is also an ordinary chip in every setup; out of season it is hidden
+  (a stored choice falls back to «Микс»). A festive game remembers `cfg.festive`, so it stays festive when resumed.
+- **Look** (setup, names, lobby, play, result of a festive game): `.tv-stage.is-ny` switches the accent to gold; one
+  `.ny-layer` is inserted as the FIRST child of the stage (behind every screen, `pointer-events: none`) with an SVG garland
+  along the top edge and 34 snow dots animated with `transform` only (no canvas, no blur, no JS per frame). Cards have
+  opaque backgrounds, so snow never crosses the word card, buttons or chips (checked with `elementFromPoint`).
+  SVG snowflakes by «Ход команды», the team line of a turn, and «С наступающим!» / «С Новым годом!» on the result.
+- **Phones**: header «❄ «Команда» · Новогодняя шляпа» (team first, because the hub page cuts the line with «…»);
+  the idle phone view says «❄ Шляпа» in season. The TV itself uses no emoji.
+- **Words** (`tools/wordsrc/newyear.txt`, one entry per line, kind `season`): 300 entries written by hand —
+  Russian New Year (Дед Мороз, Снегурочка, бой курантов, оливье, утренник, «Ирония судьбы»…), Christmas (Сочельник,
+  вертеп, колядки, ангел, рождественский венок), Santa (Санта-Клаус, Рудольф, эльф, Тайный Санта, пряничный домик…),
+  winter and cold, winter sports, winter animals, fairy tales, cartoons, films and songs everybody knows. Proper names
+  keep their capitals; 140 entries are short phrases. No alcohol (no шампанское, глинтвейн, тосты), no corporate
+  parties, no fortune-telling. These entries are NOT looked up in the dictionary (`build_words.py` prints the count
+  and fails on duplicates, ignoring case and ё/е, or on entries outside the allowed pattern). Unsure/may want dropping:
+  «Пять минут» (the song from «Карнавальная ночь» — older players only), «Падал прошлогодний снег»,
+  «Кабы не было зимы», «поцелуй под омелой», «Ёлки» (film series, close to «ёлка»).
+- **Tests**: `tests/test_newyear.py` — 145 checks (season boundaries 30 Nov / 1 Dec / 15 Jan / 16 Jan, «авто» /
+  «всегда» / «выключен», home repaint after the settings, tile and setup walked with the focus explorer, preselected set,
+  festive names kept apart, game switch in the side card, a full 3-round offline «Шляпа» with 20 New Year words,
+  the three longest entries fit the word card, nothing painted over the word card / legend / timer / chips,
+  snow toggle, the ordinary tile with the New Year set (not festive), resume line, January greeting, a real hub + an
+  emulated iPhone: festive header, team names, the word on the phone and not on the TV). Engine: +6 checks.
+  Screenshots: `shots/70-…80-*.png`.
+- **Not verified**: the cost of the snow on the real TV (34 composited layers + 14 on the home tile — cheap in Chromium,
+  unmeasured on Tizen); if it stutters, turn «Снег» off (the garland stays).

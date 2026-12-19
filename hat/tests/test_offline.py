@@ -40,7 +40,7 @@ def end_turn(tv):
 
 def new_page(browser, requests=None):
     ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
-    ctx.add_init_script("window.PARTY_URL = '%s';" % HUB)
+    ctx.add_init_script("window.PARTY_URL = '%s'; window.HAT_TODAY = '%s';" % (HUB, OFF_SEASON))
     page = ctx.new_page()
     attach(page, tolerate_hub=True)
     page.on("requestfailed", lambda r: errors.append("requestfailed: %s" % r.url) if not r.url.startswith(HUB) else None)

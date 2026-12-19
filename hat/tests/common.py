@@ -9,6 +9,10 @@ URL = (ROOT / "src" / "index.html").as_uri()
 SHOTS = ROOT / "shots"
 PORT = 8806
 HUB = "http://127.0.0.1:%d" % PORT
+# The New Year mode depends on the TV clock (1 Dec - 15 Jan). The older tests pin a summer day through the game's
+# test hook window.HAT_TODAY so they see the year-round UI whatever the real date; test_newyear.py covers the season.
+OFF_SEASON = "2026-07-01"
+IN_SEASON = "2026-12-20"
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 
 passed = []

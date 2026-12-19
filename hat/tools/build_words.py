@@ -25,8 +25,32 @@ SETS = [  # id, kind, title, note, max frequency rank allowed without a warning
     ("jobs", "theme", "Профессии", "Кем можно работать", 99999),
     ("travel", "theme", "Путешествия", "Дорога, отдых, приключения", 99999),
     ("kids", "theme", "Детский", "Простые слова для игры с детьми", 99999),
+    # seasonal set: shown by the game only around New Year (1 Dec – 15 Jan, or forced in the settings).
+    # Its source file has ONE entry per line; entries keep their capital letters (names, film titles) and may be
+    # short phrases (up to 4 words) with a hyphen, comma or «!». They are not looked up in the dictionary.
+    ("newyear", "season", "Новогодний", "Зима, ёлка, Дед Мороз, Санта-Клаус и праздничные фильмы", 99999),
 ]
 WORD = re.compile(r"^[а-яё]+(-[а-яё]+)?( [а-яё]+(-[а-яё]+)?)?$")
+PHRASE = re.compile(r"^[А-ЯЁа-яё]+(-[А-ЯЁа-яё]+)?,?( [А-ЯЁа-яё]+(-[А-ЯЁа-яё]+)?,?){0,3}!?$")
+
+
+def season_set(sid):
+    """Entries of a seasonal set: one per line, case kept; duplicates (ignoring case) are problems."""
+    words, seen, problems = [], {}, []
+    for n, line in enumerate((SRC / (sid + ".txt")).read_text(encoding="utf-8").splitlines(), 1):
+        w = " ".join(line.split())
+        if not w or w.startswith("#"):
+            continue
+        key = w.lower().replace("ё", "е")
+        if key in seen:
+            problems.append("%s: duplicate %r (lines %d and %d)" % (sid, w, seen[key], n))
+            continue
+        seen[key] = n
+        if not PHRASE.match(w) or len(w) > 30 or w.endswith(","):
+            problems.append("%s: bad entry %r (line %d)" % (sid, w, n))
+            continue
+        words.append(w)
+    return words, problems
 
 
 def load_ranks(path):
@@ -48,6 +72,14 @@ def main():
     used_ranks = {}
     sets, problems, level_seen = [], [], {}
     for sid, kind, title, note, max_rank in SETS:
+        if kind == "season":
+            words, probs = season_set(sid)
+            problems.extend(probs)
+            phrases = sum(1 for w in words if " " in w)
+            print("%-8s %4d entries (%d phrases, %d with a capital letter), not looked up in the dictionary" % (
+                sid, len(words), phrases, sum(1 for w in words if w != w.lower())))
+            sets.append({"id": sid, "kind": kind, "title": title, "note": note, "words": words})
+            continue
         words, seen = [], set()
         for line in (SRC / (sid + ".txt")).read_text(encoding="utf-8").splitlines():
             if line.startswith("#"):

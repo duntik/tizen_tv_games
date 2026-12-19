@@ -6,7 +6,14 @@
 
   var K = TV.KEY;
   var DEFS = {};
-  function screen(name, def) { DEFS[name] = def; TV.screen(name, def); }
+  /* every screen sets the festive look (snow, red-gold accent) for itself when it is drawn or shown again */
+  function screen(name, def) {
+    var render = def.render, onShow = def.onShow;
+    def.render = function (root, params) { look(name); return render.call(this, root, params); };
+    def.onShow = function (root, params) { look(name); if (onShow) { return onShow.call(this, root, params); } };
+    DEFS[name] = def;
+    TV.screen(name, def);
+  }
   function currentDef() { var c = TV.current(); return c ? DEFS[c.name] : null; }
   function el(tag, cls, content, parent) { return TV.el(tag, cls, content, parent); }
 
@@ -26,17 +33,82 @@
   }
 
   /* ----------------------------------------------------------------- store */
+  /* festive: the setup was opened from the New Year tile; it then uses variantNY, namesNY and setIdNY instead of
+     variant, names and setId, so the ordinary games keep their own choices */
   var DEFAULT_PREFS = { variant: 'hat', nTeams: 2, names: ['Коты', 'Ёжики', 'Пельмени', 'Совы'], turnSec: 60,
-    hatSize: 30, laps: 3, target: 30, setId: 'mix', skipPenalty: 0, errPenalty: 1 };
+    hatSize: 30, laps: 3, target: 30, setId: 'mix', skipPenalty: 0, errPenalty: 1,
+    festive: false, namesNY: Hat.NEWYEAR.names.slice(0, 4), setIdNY: Hat.NEWYEAR.setId, variantNY: 'hat' };
 
   function loadPrefs() {
     var p = TV.store.get('setup', null) || {}, out = {}, k;
     for (k in DEFAULT_PREFS) { out[k] = p[k] === undefined ? DEFAULT_PREFS[k] : p[k]; }
     if (!out.names || out.names.length !== 4) { out.names = DEFAULT_PREFS.names.slice(); }
+    if (!out.namesNY || out.namesNY.length !== 4) { out.namesNY = DEFAULT_PREFS.namesNY.slice(); }
     return out;
   }
   var prefs = loadPrefs();
   function savePrefs() { TV.store.set('setup', prefs); }
+
+  /* ---------------------------------------------------------- New Year mode */
+  /* «Новогодний режим»: 'auto' (1 Dec - 15 Jan by the TV clock), 'on' (always), 'off'. Snow: on by default. */
+  var NY_MODES = { auto: 'авто', on: 'всегда', off: 'выключен' };
+  var NY_NEXT = { auto: 'on', on: 'off', off: 'auto' };
+  function nyMode() { var m = TV.store.get('nymode', 'auto'); return NY_MODES[m] ? m : 'auto'; }
+  function today() {
+    /* test hook: window.HAT_TODAY = 'YYYY-MM-DD' pretends the TV clock shows that day */
+    var f = window.HAT_TODAY, m = typeof f === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(f) : null;
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0) : new Date();
+  }
+  function nyVisible() { var m = nyMode(); return m === 'on' || (m === 'auto' && Hat.inSeason(today())); }
+  function snowOn() { return TV.store.get('snow', true) !== false; }
+  /* the setup screens are festive when opened from the New Year tile (and the season is still on) */
+  function setupFestive() { return !!prefs.festive && nyVisible(); }
+  function setKey() { return setupFestive() ? 'setIdNY' : 'setId'; }
+  function varKey() { return setupFestive() ? 'variantNY' : 'variant'; }
+  function teamNames() { return setupFestive() ? prefs.namesNY : prefs.names; }
+  function nameChoices() { return setupFestive() ? Hat.festiveNames() : Hat.TEAM_NAMES; }
+  function gameTitle(cfg) { return cfg.festive ? Hat.NEWYEAR.titles[cfg.variant] : Hat.VARIANTS[cfg.variant].title; }
+  /* the word sets offered in the setup: the seasonal one only while the mode is visible */
+  function visibleSets() {
+    var out = [];
+    for (var i = 0; i < SETS.length; i++) { if (SETS[i].kind !== 'season' || nyVisible()) { out.push(SETS[i]); } }
+    return out;
+  }
+  function validSetId(id) { return id === 'daily' || id === 'mix' || !!Hat.findSet(visibleSets(), id); }
+
+  /* festive look: a class on the stage (accents) + a layer of snow and a garland behind the screens */
+  var lookLayer = null, lookOn = null;
+  function festiveScreen(name) {
+    if (name === 'setup' || name === 'names') { return setupFestive(); }
+    if (name === 'lobby' || name === 'play' || name === 'result') { return !!(S && S.cfg && S.cfg.festive); }
+    return false;
+  }
+  function look(name) {
+    var on = festiveScreen(name), snow = on && snowOn(), key = on + ':' + snow;
+    var stageEl = document.querySelector('.tv-stage');
+    if (!stageEl || key === lookOn) { return; }
+    lookOn = key;
+    stageEl.classList.toggle('is-ny', on);
+    if (lookLayer) { lookLayer.parentNode.removeChild(lookLayer); lookLayer = null; }
+    if (!on) { return; }
+    lookLayer = el('div', 'ny-layer');
+    lookLayer.setAttribute('aria-hidden', 'true');
+    lookLayer.innerHTML = ART_GARLAND + (snow ? snowHtml(34, 'ny-flake') : '');
+    stageEl.insertBefore(lookLayer, stageEl.firstChild);
+  }
+  /* n flakes spread over the width; each falls on its own speed and delay (transform only, never measured) */
+  function snowHtml(n, cls, small) {
+    var out = '', r = { rs: 20251231 };
+    for (var i = 0; i < n; i++) {
+      var size = small ? 4 + Math.floor(Hat.rnd(r) * 3) * 2 : 6 + Math.floor(Hat.rnd(r) * 4) * 3;
+      var left = ((i + Hat.rnd(r)) / n * 100).toFixed(2);
+      var dur = (11 + Hat.rnd(r) * 10).toFixed(1);
+      var delay = (-Hat.rnd(r) * 21).toFixed(1);
+      out += '<i class="' + cls + ' ' + cls + '--' + (i % 3) + '" style="left:' + left + '%;width:' + size + 'px;height:' + size +
+        'px;opacity:' + ((small ? 0.25 : 0.35) + Hat.rnd(r) * (small ? 0.3 : 0.45)).toFixed(2) + ';animation-duration:' + dur + 's;animation-delay:' + delay + 's"></i>';
+    }
+    return out;
+  }
 
   function loadStats() {
     var s = TV.store.get('stats', null) || {};
@@ -70,10 +142,11 @@
 
   function makeCfg() {
     var teams = [];
-    for (var i = 0; i < prefs.nTeams; i++) { teams.push({ name: prefs.names[i], color: Hat.TEAM_COLORS[i].name }); }
-    return { variant: prefs.variant, teams: teams, turnSec: prefs.turnSec, hatSize: prefs.hatSize, laps: prefs.laps,
-      target: prefs.target, setId: Hat.findSet(SETS, prefs.setId) || prefs.setId === 'daily' ? prefs.setId : 'mix',
-      skipPenalty: prefs.skipPenalty, errPenalty: prefs.errPenalty };
+    var names = teamNames(), setId = prefs[setKey()];
+    for (var i = 0; i < prefs.nTeams; i++) { teams.push({ name: names[i], color: Hat.TEAM_COLORS[i].name }); }
+    return { variant: prefs[varKey()], teams: teams, turnSec: prefs.turnSec, hatSize: prefs.hatSize, laps: prefs.laps,
+      target: prefs.target, setId: validSetId(setId) ? setId : 'mix',
+      skipPenalty: prefs.skipPenalty, errPenalty: prefs.errPenalty, festive: setupFestive() };
   }
 
   function startNewGame() {
@@ -224,11 +297,15 @@
   function viewFor(p) {
     var r = rosterGet(p.id) || rosterAdd(p);
     if (!S || stage === 'idle') {
-      return { type: 'lobby', id: 'idle', header: 'Шляпа', text: 'Ждём, пока на телевизоре выберут игру' };
+      return { type: 'lobby', id: 'idle', header: nyVisible() ? '❄ Шляпа' : 'Шляпа', text: 'Ждём, пока на телевизоре выберут игру' };
     }
     var n = S.cfg.teams.length, i;
     var hasTeam = r.team !== null && r.team !== undefined && r.team < n;
-    var head = Hat.VARIANTS[S.cfg.variant].title + (hasTeam ? ' · ' + quoted(r.team) : '');
+    /* phones may show the snowflake character; the TV draws its decorations as SVG. The phone header is one line that
+       ends in «…» when too long, so in the festive mode the team goes first and the long title last. */
+    var head = S.cfg.festive
+      ? '❄ ' + (hasTeam ? quoted(r.team) + ' · ' : '') + gameTitle(S.cfg)
+      : gameTitle(S.cfg) + (hasTeam ? ' · ' + quoted(r.team) : '');
 
     if (stage === 'over') {
       if (!hasTeam) { return { type: 'message', id: 'over', header: head, title: 'Игра окончена', text: scoreLine() }; }
@@ -351,6 +428,33 @@
     '<rect x="14" y="6" width="102" height="178" rx="18" fill="#23212e" stroke="#4a4660" stroke-width="5"/>' +
     '<rect x="26" y="30" width="78" height="92" rx="10" fill="#fff4dc"/><rect x="38" y="68" width="54" height="12" rx="6" fill="#1c1408"/>' +
     '<rect x="26" y="134" width="36" height="28" rx="8" fill="#2fbf71"/><rect x="68" y="134" width="36" height="28" rx="8" fill="#55506e"/></svg>';
+  /* New Year: a snowflake (gold mark) and a garland along the top edge of the stage */
+  var ART_FLAKE = (function () {
+    var arms = '';
+    for (var a = 0; a < 6; a++) {
+      arms += '<g transform="rotate(' + (a * 60) + ' 36 36)"><path d="M36 36 V6 M36 15 L28 8 M36 15 L44 8 M36 25 L29 19 M36 25 L43 19"/></g>';
+    }
+    return '<svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round">' +
+      arms + '<circle cx="36" cy="36" r="5" fill="currentColor" stroke="none"/></svg>';
+  })();
+  var ART_GARLAND = (function () {
+    var colors = ['#ff4f5e', '#ffd36b', '#2fcf7a', '#4c93ff'], wire = 'M0 8', bulbs = '', n = 0;
+    for (var x = 0; x < 1920; x += 240) {
+      wire += ' Q' + (x + 120) + ' 46 ' + (x + 240) + ' 8';
+      for (var k = 1; k <= 3; k++) {
+        var t = k / 4, bx = x + 240 * t, by = 8 * (1 - t) * (1 - t) + 2 * (1 - t) * t * 46 + t * t * 8;
+        var c = colors[n % colors.length];
+        bulbs += '<g class="ny-bulb" transform="translate(' + bx.toFixed(1) + ' ' + by.toFixed(1) + ')">' +
+          '<rect x="-5" y="-2" width="10" height="9" rx="2" fill="#3a3646"/><ellipse cx="0" cy="17" rx="9" ry="12" fill="' + c + '"/></g>';
+        n++;
+      }
+    }
+    return '<svg class="ny-garland" viewBox="0 0 1920 66" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="' + wire + '" fill="none" stroke="#2c5a3a" stroke-width="4"/>' + bulbs + '</svg>';
+  })();
+  function inlineFlake(parent) { var d = el('span', 'ny-inline', null, parent); d.innerHTML = ART_FLAKE; return d; }
+  function flakeMark(parent) { var d = el('div', 'variant-mark variant-mark--ny', null, parent); d.innerHTML = ART_FLAKE; return d; }
+
   var ICONS = {
     hat: '<svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg"><ellipse cx="36" cy="55" rx="32" ry="8" fill="currentColor"/>' +
       '<path d="M17 53 L20 18 Q36 11 52 18 L55 53 Q36 60 17 53Z" fill="currentColor"/><path d="M18 44 L19 36 Q36 43 53 36 L54 44 Q36 51 18 44Z" fill="#15131c" opacity=".55"/></svg>',
@@ -403,15 +507,19 @@
       links.appendChild(TV.button('Как играть', function () { TV.go('how'); }, '', { id: 'how' }));
       links.appendChild(TV.button('Настройки', function () { TV.go('prefs'); }, '', { id: 'prefs' }));
 
-      var saved = savedGame();
-      var col = el('div', 'home-right tv-stagger' + (saved ? ' is-tight' : ''), null, home);
+      var saved = savedGame(), ny = nyVisible();
+      self.nyShown = ny;
+      var col = el('div', 'home-right tv-stagger' + (saved ? ' is-tight' : '') + (ny ? ' has-ny' : ''), null, home);
       if (saved) {
         var res = el('div', 'resume tv-anim-rise', ['Продолжить игру', el('span', '', savedLine(saved))], col);
         focusable(res, 'resume', true);
         res.addEventListener('click', function () { self.resume(); });
       }
+      if (ny) { col.appendChild(newYearTile(!saved && prefs.festive)); }
       var order = ['hat', 'croc', 'alias'];
-      for (var i = 0; i < order.length; i++) { col.appendChild(variantTile(order[i], !saved && order[i] === prefs.variant)); }
+      for (var i = 0; i < order.length; i++) {
+        col.appendChild(variantTile(order[i], !saved && !(ny && prefs.festive) && order[i] === prefs.variant, ny));
+      }
     },
 
     resume: function () {
@@ -422,7 +530,10 @@
       else { TV.go('play'); }
     },
 
-    onShow: function (root) { paintHubChips(root); },
+    onShow: function (root) {
+      if (nyVisible() !== this.nyShown) { TV.refresh(); return; }    /* the New Year mode was switched in the settings */
+      paintHubChips(root);
+    },
     onHub: function () { paintHubChips(this.root); }
   });
 
@@ -436,27 +547,47 @@
   function savedLine(g) {
     var parts = [];
     for (var i = 0; i < g.cfg.teams.length; i++) { parts.push(g.cfg.teams[i].name + ' ' + g.scores[i]); }
-    return Hat.VARIANTS[g.cfg.variant].title + ' · ' + parts.join(', ');
+    return gameTitle(g.cfg) + ' · ' + parts.join(', ');
   }
 
-  function variantTile(id, autofocus) {
+  /* one-line descriptions for the home screen when the New Year tile takes a fourth of the column */
+  var SHORT_SUB = { hat: 'Словами, жестами, одним словом', croc: 'Только жесты и мимика', alias: 'Словами — кто первым наберёт счёт' };
+
+  function startSetup(variant, festive) {
+    var go = function () {
+      if (variant) { prefs.variant = variant; }
+      prefs.festive = festive;
+      if (festive) { prefs.setIdNY = Hat.NEWYEAR.setId; }       /* the festive tile always starts with the New Year words */
+      savePrefs();
+      S = null; stage = 'idle'; TV.store.remove('game'); syncPhones();
+      TV.go('setup');
+    };
+    if (savedGame()) {
+      TV.dialog({ title: 'Начать новую игру?', text: 'Незаконченная игра будет удалена.',
+        buttons: [{ label: 'Отмена', primary: true }, { label: 'Новая игра', onPick: go }] });
+    } else { go(); }
+  }
+
+  function variantTile(id, autofocus, short) {
     var v = Hat.VARIANTS[id];
     var t = el('div', 'variant tv-anim-rise', [
       variantMark(id),
-      el('div', '', [el('div', 'variant-title', v.title), el('div', 'variant-sub', v.sub)])
+      el('div', '', [el('div', 'variant-title', v.title), el('div', 'variant-sub', short ? SHORT_SUB[id] : v.sub)])
     ]);
     focusable(t, 'v-' + id, autofocus);
-    t.addEventListener('click', function () {
-      var go = function () {
-        prefs.variant = id; savePrefs();
-        S = null; stage = 'idle'; TV.store.remove('game'); syncPhones();
-        TV.go('setup');
-      };
-      if (savedGame()) {
-        TV.dialog({ title: 'Начать новую игру?', text: 'Незаконченная игра будет удалена.',
-          buttons: [{ label: 'Отмена', primary: true }, { label: 'Новая игра', onPick: go }] });
-      } else { go(); }
-    });
+    t.addEventListener('click', function () { startSetup(id, false); });
+    return t;
+  }
+
+  /* the seasonal tile: red-and-gold card with its own little snowfall (clipped to the card) */
+  function newYearTile(autofocus) {
+    var t = el('div', 'variant variant--ny tv-anim-rise');
+    var snow = el('div', 'ny-tile-snow', null, t);
+    snow.innerHTML = snowHtml(14, 'ny-tflake', true);
+    flakeMark(t);
+    el('div', '', [el('div', 'variant-title', 'Новогодняя шляпа'), el('div', 'variant-sub', 'Ёлка, мороз, Дед Мороз — праздничные слова')], t);
+    focusable(t, 'v-newyear', autofocus);
+    t.addEventListener('click', function () { startSetup(null, true); });
     return t;
   }
 
@@ -486,8 +617,8 @@
   }
 
   function setOptions() {
-    var out = [{ value: 'mix', label: 'Микс' }, { value: 'daily', label: 'Слова дня' }];
-    for (var i = 0; i < SETS.length; i++) { out.push({ value: SETS[i].id, label: SETS[i].title }); }
+    var out = [{ value: 'mix', label: 'Микс' }, { value: 'daily', label: 'Слова дня' }], list = visibleSets();
+    for (var i = 0; i < list.length; i++) { out.push({ value: list[i].id, label: list[i].title }); }
     return out;
   }
   function setNote(id) {
@@ -500,9 +631,9 @@
   screen('setup', {
     render: function (root) {
       var self = this;
-      var v = Hat.VARIANTS[prefs.variant];
-      if (!Hat.findSet(SETS, prefs.setId) && prefs.setId !== 'daily') { prefs.setId = 'mix'; }
-      var ui = TV.layout(root, { sub: 'Новая игра', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var vk = varKey(), v = Hat.VARIANTS[prefs[vk]], festive = setupFestive(), sk = setKey();
+      if (!validSetId(prefs[sk])) { prefs[sk] = 'mix'; }
+      var ui = TV.layout(root, { sub: festive ? 'Новогодняя игра' : 'Новая игра', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
       var wrap = el('div', 'setup', null, ui.body);
       var main = el('div', 'setup-main', null, wrap);
       var side = el('div', 'setup-side', null, wrap);
@@ -523,10 +654,10 @@
       chipRow(main, v.lengthLabel, '', 'len', v.lengths.map(function (n) { return { value: n, label: n + v.lengthUnit }; }),
         prefs[v.lengthKey], function (n) { prefs[v.lengthKey] = n; savePrefs(); });
 
-      var wr = chipRow(main, 'Слова', '', 'set', setOptions(), prefs.setId, function (id) {
-        prefs.setId = id; savePrefs(); note.textContent = setNote(id);
+      var wr = chipRow(main, 'Слова', '', 'set', setOptions(), prefs[sk], function (id) {
+        prefs[sk] = id; savePrefs(); note.textContent = setNote(id);
       });
-      var note = el('div', 'set-note', setNote(prefs.setId), wr.box);
+      var note = el('div', 'set-note', setNote(prefs[sk]), wr.box);
 
       var pr = el('div', 'set-row', null, main);
       el('div', 'set-label', 'Штрафы', pr);
@@ -538,11 +669,28 @@
       var c2 = el('div', 'tv-chips', null, g2);
       fillChips(c2, 'err', [{ value: 0, label: 'нет' }, { value: 1, label: '−1 очко' }], prefs.errPenalty, function (n) { prefs.errPenalty = n; savePrefs(); });
 
-      /* side card */
-      var card = el('div', 'side-card', null, side);
-      variantMark(prefs.variant, card);
-      el('div', 'side-title', v.title, card);
-      el('div', 'side-text', v.sub + '.', card);
+      /* side card; in the New Year mode it also picks the game (the festive tile does not) */
+      var card = el('div', 'side-card' + (festive ? ' side-card--ny' : ''), null, side);
+      if (festive) {
+        flakeMark(card);
+        el('div', 'side-title', Hat.NEWYEAR.titles[prefs[vk]], card);
+        var vc = el('div', 'side-variants', null, card);
+        var vlist = ['hat', 'croc', 'alias'];
+        for (var vi = 0; vi < vlist.length; vi++) {
+          (function (id) {
+            var c = el('div', 'tv-chip' + (id === prefs[vk] ? ' is-selected' : ''), [variantMark(id), Hat.VARIANTS[id].title], vc);
+            focusable(c, 'var-' + id);
+            c.addEventListener('click', function () {
+              if (prefs[vk] === id) { return; }
+              prefs[vk] = id; savePrefs(); TV.refresh();
+            });
+          })(vlist[vi]);
+        }
+      } else {
+        variantMark(prefs[vk], card);
+        el('div', 'side-title', v.title, card);
+        el('div', 'side-text', v.sub + '.', card);
+      }
       card.appendChild(TV.button('Дальше  ▶', function () {
         startNewGame();
         stage = 'lobby';
@@ -553,8 +701,9 @@
     paintNames: function () {
       var box = this.nameChips;
       TV.clear(box);
+      var names = teamNames();
       function make(i) {
-        var b = el('div', 'team-btn', [el('span', 'swatch'), prefs.names[i]], box);
+        var b = el('div', 'team-btn', [el('span', 'swatch'), names[i]], box);
         b.style.setProperty('--c', teamColor(i).hex);
         focusable(b, 'team-' + i);
         b.addEventListener('click', function () { TV.go('names', { team: i }); });
@@ -565,30 +714,31 @@
     onShow: function () {
       /* coming back from the name picker: repaint the labels in place */
       var kids = this.nameChips ? this.nameChips.children : [];
-      for (var i = 0; i < kids.length; i++) { kids[i].lastChild.textContent = prefs.names[i]; }
+      var names = teamNames();
+      for (var i = 0; i < kids.length; i++) { kids[i].lastChild.textContent = names[i]; }
     }
   });
 
   screen('names', {
     render: function (root, params) {
-      var t = params.team, c = teamColor(t);
+      var t = params.team, c = teamColor(t), names = teamNames(), choices = nameChoices();
       var ui = TV.layout(root, { sub: 'Название команды ' + (t + 1), hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'взять'], ['Назад', 'оставить как есть']] });
       var grid = el('div', 'names', null, ui.body);
       grid.setAttribute('data-wrap', '');
       function make(name) {
         var taken = false;
-        for (var k = 0; k < prefs.nTeams; k++) { if (k !== t && prefs.names[k] === name) { taken = true; } }
-        var cur = prefs.names[t] === name;
+        for (var k = 0; k < prefs.nTeams; k++) { if (k !== t && names[k] === name) { taken = true; } }
+        var cur = names[t] === name;
         var b = TV.button(name, function () {
           /* keep all four stored names distinct, including the unused ones */
-          for (var k = 0; k < 4; k++) { if (k !== t && prefs.names[k] === name) { prefs.names[k] = prefs.names[t]; } }
-          prefs.names[t] = name; savePrefs(); TV.back();
+          for (var k = 0; k < 4; k++) { if (k !== t && names[k] === name) { names[k] = names[t]; } }
+          names[t] = name; savePrefs(); TV.back();
         }, cur ? 'is-current' : (taken ? 'is-disabled' : ''), { autofocus: cur });
         b.style.setProperty('--c', c.hex);
         if (taken) { b.setAttribute('data-disabled', ''); }
         grid.appendChild(b);
       }
-      for (var i = 0; i < Hat.TEAM_NAMES.length; i++) { make(Hat.TEAM_NAMES[i]); }
+      for (var i = 0; i < choices.length; i++) { make(choices[i]); }
     }
   });
 
@@ -598,7 +748,7 @@
       var self = this;
       self.root = root;
       stage = 'lobby';
-      var ui = TV.layout(root, { sub: (S.cfg.variant === 'hat' ? '' : Hat.VARIANTS[S.cfg.variant].title + ' · ') + 'Сбор команд',
+      var ui = TV.layout(root, { sub: (S.cfg.festive ? gameTitle(S.cfg) + ' · ' : (S.cfg.variant === 'hat' ? '' : Hat.VARIANTS[S.cfg.variant].title + ' · ')) + 'Сбор команд',
         hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'нажать'], ['Назад', 'к настройкам']] });
       var wrap = el('div', 'lobby', null, ui.body);
       self.join = el('div', 'join', null, wrap);
@@ -773,7 +923,9 @@
       var box = el('div', 'ready tv-anim-rise', null, self.wrap);
       var left = el('div', 'ready-left', null, box);
       var name = S.cfg.teams[t].name;
-      el('div', 'ready-kicker', 'Ход команды', left);
+      var kick = el('div', 'ready-kicker', null, left);
+      if (S.cfg.festive) { inlineFlake(kick); }
+      kick.appendChild(document.createTextNode('Ход команды'));
       el('div', 'ready-team' + (name.length > 9 ? ' is-long' : ''), name, left);
       var who = el('div', 'ready-who', null, left);
       if (live.mode === 'phone') {
@@ -851,6 +1003,7 @@
       if (tv) {
         var top = el('div', 'tvturn-top', null, main);
         var tt = el('div', 'turn-team', null, top);
+        if (S.cfg.festive) { inlineFlake(tt); }
         el('b', '', S.cfg.teams[t].name, tt);
         tt.appendChild(document.createTextNode(' · ' + info.hint.toLowerCase()));
         var cnt = el('div', 'tvturn-count', null, top);
@@ -867,6 +1020,7 @@
         self.trail = null;
       } else {
         var tm = el('div', 'turn-team', null, main);
+        if (S.cfg.festive) { inlineFlake(tm); }
         tm.appendChild(document.createTextNode('Объясняет '));
         el('b', '', turn.explainer ? turn.explainer.name : S.cfg.teams[t].name, tm);
         tm.appendChild(document.createTextNode(' · ' + S.cfg.teams[t].name));
@@ -1144,6 +1298,11 @@
       var box = el('div', 'final' + (rows.length > 3 ? ' is-many' : ''), null, ui.body);
       var topRow = el('div', 'final-top', null, box);
       var left = el('div', 'final-left tv-anim-rise', null, topRow);
+      if (S.cfg.festive) {
+        var greet = el('div', 'final-ny', null, left);
+        inlineFlake(greet);
+        greet.appendChild(document.createTextNode(today().getMonth() === 0 ? 'С Новым годом!' : 'С наступающим!'));
+      }
       var names = [];
       for (i = 0; i < win.length; i++) { names.push(win[i].name); }
       var title = win.length === 1 ? names[0] : 'Ничья!';
@@ -1156,7 +1315,8 @@
 
       var actions = el('div', 'final-actions', null, left);
       actions.appendChild(TV.button('Ещё раз', function () {
-        prefs.variant = S.cfg.variant;
+        prefs.festive = !!S.cfg.festive;
+        prefs[varKey()] = S.cfg.variant;
         startNewGame();
         stage = 'play';
         TV.replace('play');
@@ -1266,6 +1426,17 @@
       self.hubBtn = rowBtn('Телефоны', self.hubNote(), 'hub', function () {
         hubCheck(function (ok) { TV.toast(ok ? 'Хаб на связи' : 'Хаб не отвечает'); });
       });
+      rowBtn('Новогодний режим', NY_MODES[nyMode()], 'nymode', function (b) {
+        var m = NY_NEXT[nyMode()];
+        TV.store.set('nymode', m);
+        b.querySelector('.tv-btn-note').textContent = NY_MODES[m];
+        TV.toast(m === 'auto' ? 'Сама появится с 1 декабря по 15 января' : (m === 'on' ? 'Новогодняя шляпа — на главном экране' : 'Новогодняя шляпа спрятана'));
+      });
+      rowBtn('Снег', snowOn() ? 'идёт' : 'выключен', 'snow', function (b) {
+        var on = !snowOn();
+        TV.store.set('snow', on);
+        b.querySelector('.tv-btn-note').textContent = on ? 'идёт' : 'выключен';
+      });
       rowBtn('Недавние слова', recent ? 'забыть ' + recent : 'пусто', 'recent', function (b) {
         TV.store.remove('recent');
         b.querySelector('.tv-btn-note').textContent = 'пусто';
@@ -1285,10 +1456,10 @@
       stat(String(stats.games), Hat.plural(stats.games, 'игра сыграна', 'игры сыграно', 'игр сыграно'));
       stat(String(stats.guessed), Hat.plural(stats.guessed, 'слово угадано', 'слова угадано', 'слов угадано'));
       stat(stats.best ? String(stats.best.ok) : '—', 'рекорд хода' + (stats.best ? ' · ' + stats.best.team : ''));
-      var total = 0, seen = {};
-      for (var i = 0; i < SETS.length; i++) { for (var k = 0; k < SETS[i].words.length; k++) { if (!seen['$' + SETS[i].words[k]]) { seen['$' + SETS[i].words[k]] = 1; total++; } } }
+      var total = 0, seen = {}, vis = visibleSets();
+      for (var i = 0; i < vis.length; i++) { for (var k = 0; k < vis[i].words.length; k++) { if (!seen['$' + vis[i].words[k]]) { seen['$' + vis[i].words[k]] = 1; total++; } } }
       self.hubLine = el('div', 'prefs-hub', '', side);
-      self.words = 'В игре ' + words(total) + ' в ' + SETS.length + ' наборах' + (packSource !== 'bundled' ? ' (часть — с хаба)' : '') + '.';
+      self.words = 'В игре ' + words(total) + ' в ' + vis.length + ' наборах' + (packSource !== 'bundled' ? ' (часть — с хаба)' : '') + '.';
       self.paint();
     },
     hubNote: function () { return hub.state === 'checking' ? 'проверяем…' : (phonesUsable() ? 'хаб на связи · проверить' : 'хаб не отвечает · проверить'); },
@@ -1296,6 +1467,7 @@
       this.hubBtn.querySelector('.tv-btn-note').textContent = this.hubNote();
       TV.clear(this.hubLine);
       el('div', '', this.words, this.hubLine);
+      el('div', '', 'Новогодний режим «авто»: с 1 декабря по 15 января.', this.hubLine);
       el('div', 'nowrap', 'Хаб: ' + (window.Party ? Party.url().replace(/^https?:\/\//, '') : '—') + (hub.code ? ' · комната ' + hub.code : ''), this.hubLine);
     },
     onHub: function () { this.paint(); }
@@ -1310,6 +1482,7 @@
     hub: function () { return { state: hub.state, code: hub.code, joinUrl: hub.joinUrl, link: hub.link, usable: phonesUsable() }; },
     roster: function () { return roster; },
     sets: function () { return SETS; },
+    newYear: function () { return { mode: nyMode(), visible: nyVisible(), snow: snowOn(), festive: setupFestive(), today: today().toDateString() }; },
     packSource: function () { return packSource; }
   };
 

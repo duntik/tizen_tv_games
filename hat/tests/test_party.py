@@ -75,7 +75,7 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch()
             tv_ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
-            tv_ctx.add_init_script("window.PARTY_URL = '%s';" % HUB)
+            tv_ctx.add_init_script("window.PARTY_URL = '%s'; window.HAT_TODAY = '%s';" % (HUB, OFF_SEASON))
             tv = tv_ctx.new_page()
             attach(tv, tolerate_hub=True)
             requests = []

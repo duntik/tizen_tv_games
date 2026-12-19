@@ -30,6 +30,27 @@ var Hat = (function () {
     'Диванные эксперты', 'Умники', 'Вареники', 'Капибары'
   ];
 
+  /* ---- the New Year season: 1 December - 15 January by the TV clock ---- */
+  var NEWYEAR = {
+    setId: 'newyear',
+    titles: { hat: 'Новогодняя шляпа', croc: 'Новогодний крокодил', alias: 'Новогодний алиас' },
+    names: ['Снеговики', 'Олени', 'Эльфы', 'Снегурочки', 'Мандарины', 'Пингвины', 'Снежинки', 'Варежки',
+      'Сосульки', 'Пряники', 'Хлопушки', 'Валенки']
+  };
+  function inSeason(d) {
+    var m = d.getMonth(), day = d.getDate();
+    return m === 11 || (m === 0 && day <= 15);
+  }
+  /* the name picker of the festive mode: festive names first, then ordinary ones, 20 in all */
+  function festiveNames() {
+    var out = NEWYEAR.names.slice(), have = {}, i;
+    for (i = 0; i < out.length; i++) { have['$' + out[i]] = 1; }
+    for (i = 0; i < TEAM_NAMES.length && out.length < TEAM_NAMES.length; i++) {
+      if (!have['$' + TEAM_NAMES[i]]) { out.push(TEAM_NAMES[i]); }
+    }
+    return out;
+  }
+
   /* names of the phone palette (party hub) + the same hex for the TV */
   var TEAM_COLORS = [
     { name: 'blue', hex: '#4c93ff', ink: '#04142e' },
@@ -317,6 +338,7 @@ var Hat = (function () {
 
   return {
     ROUNDS: ROUNDS, VARIANTS: VARIANTS, TURN_SECONDS: TURN_SECONDS, TEAM_NAMES: TEAM_NAMES, TEAM_COLORS: TEAM_COLORS,
+    NEWYEAR: NEWYEAR, inSeason: inSeason, festiveNames: festiveNames,
     newGame: newGame, beginTurn: beginTurn, draw: draw, mark: mark, tally: tally, commit: commit,
     standings: standings, winners: winners, summary: summary, progress: progress, roundInfo: roundInfo,
     wordsOf: wordsOf, findSet: findSet, capital: capital, plural: plural, signed: signed,
