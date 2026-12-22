@@ -100,6 +100,15 @@ def tv_turn(tv, needle, bet=None, label="", shots=None):
     return app(tv, "G.last")
 
 
+FLAG_JS = """() => { const f = document.querySelector('.tv-screen:not([hidden]) .dial-flag.is-on'); if (!f) return 'no flag';
+  const r = f.getBoundingClientRect(), bad = [];
+  document.querySelectorAll('.tv-screen:not([hidden]) .spec, .tv-screen:not([hidden]) .dial-knob, .tv-screen:not([hidden]) .tv-hints').forEach(e => {
+    const q = e.getBoundingClientRect(); if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) bad.push(e.className); });
+  if (f.scrollWidth > f.clientWidth + 1) bad.push('text wider than its box');
+  if (r.left < 96 || r.right > 1824 || r.top < 54 || r.bottom > 1026) bad.push('outside safe area');
+  return bad.length ? bad.join(',') : 'ok'; }"""
+
+
 def main():
     reqs = []
     with sync_playwright() as pw:
@@ -170,8 +179,20 @@ def main():
         right = "left" if tgt < n1 else "right"
         last = tv_turn(tv, n1, right, "turn 1", shots="1")
         check(last["pts"] == 3 and last["betOk"] and app(tv, "G.teams[0].score") == 3 and app(tv, "G.teams[1].score") == 1, "turn 1: 3 points, correct bet +1")
+        fl = tv.evaluate(FLAG_JS)
+        check(fl == "ok", "reveal: the bet line under the dial is fully visible, not covered by the end labels (%s)" % fl)
+        nums = tv.evaluate("""() => { const n = document.querySelector('.tv-screen:not([hidden]) .dial-nums'), nd = document.querySelector('.tv-screen:not([hidden]) .dial-needle');
+          return {count: n.querySelectorAll('text').length, above: !!(nd.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING), op: getComputedStyle(n).opacity}; }""")
+        check(nums["count"] >= 3 and nums["above"] and nums["op"] == "1", "band numbers are drawn above the needle (%s)" % nums)
         explore(tv, "reveal")
         clean(tv, "reveal")
+        longest = tv.evaluate("""() => { let best = null; VOLNA_CARDS.sets.forEach(s => s.cards.forEach((c, i) => { const p = c.split('|');
+          const n = Math.max(p[0].length, p[1].length); if (!best || n > best.n) best = {n: n, key: s.id + ':' + i}; })); return best.key; }""")
+        tv.evaluate("(k) => { const G = VolnaApp.state(); G.card = Volna.cardOf(VOLNA_CARDS.sets, k); TV.current() && VolnaApp.state() && TV.refresh(); }", longest)
+        tv.wait_for_timeout(400)
+        fl = tv.evaluate(FLAG_JS)
+        check(fl == "ok", "reveal with the longest card (%s): bet line still fully visible (%s)" % (longest, fl))
+        shot(tv, "1-reveal-longest")
         txt = tv.evaluate("() => document.querySelector('.panel').innerText")
         check("+3" in txt and "угадала" in txt, "reveal panel shows +3 and the bet")
         ok(tv, "next")

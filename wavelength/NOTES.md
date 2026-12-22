@@ -36,6 +36,7 @@ Tests: `sh tests/run_all.sh` (run `npm install` in `tests/` once to get acorn, j
 - **Without phones**, or with a team that has no phones, or a psychic whose phone dropped («Цель на телевизоре»): the TV shows
   «Экстрасенс — к экрану! Остальные — отвернитесь», then «Показать цель». The target is shown for 5 s. Pressing OK hides it early.
   Hiding removes it from the DOM. «Показать ещё раз» repeats the whole sequence. Back/pause hides a shown target before opening the menu.
+- At the reveal, the band numbers (2/3/4 in small ivory badges) are drawn above the needle so it never hides them. They fade in when the shutter has opened. The bet line («Ставка: ◀ левее») sits below the end labels; a test checks it does not overlap the labels, the knob or the footer, also for the longest card and in festive mode.
 - During the reveal animation (1.5 s) the TV score and the phones' score pills keep the old numbers, so nothing spoils the reveal.
 - The test hooks `window.VolnaApp.state()` and the saved game in `localStorage` do hold the target. That is not shown and is the same pattern as the other games.
 
@@ -85,7 +86,7 @@ The psychic's phone gets the target again. If the hub lost the room, the old pla
   target range 2..98 over 2000 draws, full teams flow (swap limit, clamp, bet ±, bullseye voids the bet, psychic rotation), catch-up,
   tie at the goal → overtime → winner, skip, psychic leaving, offline psychic skipped, co-op with bonus cards and ratings, JSON round trip, recent cards.
 - `node tests/test_es5.js` — engine/game/cards/party/tvkit parse as ES5 (acorn).
-- `python3 tests/test_offline.py` — 278 checks, hub unreachable: focus walk on every screen (home, how, prefs, lobby, prep, guess, bet,
+- `python3 tests/test_offline.py` — 281 checks, hub unreachable: focus walk on every screen (home, how, prefs, lobby, prep, guess, bet,
   reveal, pause, result), text ≥ 28 px, nothing outside the stage, no button under the hints footer, hints everywhere. A full two-team game to 10 with
   the no-phone flow (target absent from the DOM before showing and after hiding, 5 s auto-hide, Back hides it, digits, ◀ ▶ step by step to the end of the scale,
   confirm/cancel, correct and wrong bets, the shaded bet side, catch-up). Also: pause → «Другая цель», swap limit, «В меню» + reload + resume with an identical
@@ -98,7 +99,7 @@ The psychic's phone gets the target again. If the hub lost the room, the old pla
   mid-turn (controls and the psychic's target come back), a late joiner (added to a team, can bet), TV reload → same room and
   identical state, the psychic's phone gets the target again, a game to 10 with «Победа!» on the winners' phones, co-op with phones
   (everyone else has the controls, no bet, psychics rotate), and the hub killed mid-game → «не на связи» → «Цель на телевизоре» works.
-- `python3 tests/test_newyear.py` — 51 checks: tile on 6 dates, auto/on/off, the setting cycle, festive lobby (layer behind, pointer-events none,
+- `python3 tests/test_newyear.py` — 52 checks: tile on 6 dates, auto/on/off, the setting cycle, festive lobby (layer behind, pointer-events none,
   10–40 flakes, garland), New Year set default and offered in season, the tile text has no examples, a festive game with 2 phones (❄ header,
   New Year cards), snow off.
 - Screenshots in `shots/` (TV 01–74, phones p01–p70) were all looked at.

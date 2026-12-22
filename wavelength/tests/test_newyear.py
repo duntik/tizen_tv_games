@@ -54,6 +54,15 @@ def clean(tv, label):
     check(o == [], "%s: nothing sticks out of the stage %s" % (label, o[:3]))
 
 
+FLAG_JS = """() => { const f = document.querySelector('.tv-screen:not([hidden]) .dial-flag.is-on'); if (!f) return 'no flag';
+  const r = f.getBoundingClientRect(), bad = [];
+  document.querySelectorAll('.tv-screen:not([hidden]) .spec, .tv-screen:not([hidden]) .dial-knob, .tv-screen:not([hidden]) .tv-hints').forEach(e => {
+    const q = e.getBoundingClientRect(); if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) bad.push(e.className); });
+  if (f.scrollWidth > f.clientWidth + 1) bad.push('text wider than its box');
+  if (r.left < 96 || r.right > 1824 || r.top < 54 || r.bottom > 1026) bad.push('outside safe area');
+  return bad.length ? bad.join(',') : 'ok'; }"""
+
+
 def main():
     hub = start_hub()
     try:
@@ -145,6 +154,9 @@ def main():
             wait(lambda: app(tv, "G.phase") == "bet")
             ok(tv, "bet-right")
             check(wait(lambda: app(tv, "L.revealed"), 5), "festive reveal")
+            tv.wait_for_timeout(300)
+            fl = tv.evaluate(FLAG_JS)
+            check(fl == "ok", "festive reveal: the bet line is fully visible, not covered by the end labels (%s)" % fl)
             shot(tv, "74-reveal-newyear")
             clean(tv, "reveal NY")
             # snow off

@@ -217,6 +217,7 @@
     var shade = el('div', 'dial-shade', null, win);
     var needleWrap = el('div', 'dial-needle', null, box);
     el('i', 'dial-needle-bar', null, needleWrap);
+    var nums = el('div', 'dial-nums', null, box);       /* band numbers sit above the needle so it never hides them */
     var knob = el('div', 'dial-knob', null, box);
     var read = el('div', 'dial-read', '50', knob);
     var flag = el('div', 'dial-flag', null, box);
@@ -235,7 +236,7 @@
       },
       /* put the target bands under the cover (only when it may be seen) */
       showTarget: function (t) {
-        var h = '<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">', bands = Volna.BANDS, col = { 2: '#3cc8b4', 3: '#f4b63f', 4: '#e4572e' };
+        var n = '', h = '<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">', bands = Volna.BANDS, col = { 2: '#3cc8b4', 3: '#f4b63f', 4: '#e4572e' };
         for (var i = bands.length - 1; i >= 0; i--) {
           var a = Math.max(0, t - bands[i].half - 0.5), b = Math.min(100, t + bands[i].half + 0.5);
           h += '<path d="' + sector(400, 400, 0, 400, a, b) + '" fill="' + col[bands[i].pts] + '" stroke="#f4e6c6" stroke-width="2"/>';
@@ -246,13 +247,16 @@
           for (var k = 0; k < sides.length; k++) {
             if (sides[k] < 1 || sides[k] > 99) { continue; }
             var p = polar(400, 400, 350, sides[k]);
-            h += '<text x="' + f1(p[0]) + '" y="' + f1(p[1] + 13) + '" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="38" fill="#2a170c">' + bands[i].pts + '</text>';
+            n += '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="25" fill="#f4e6c6" stroke="' + col[bands[i].pts] + '" stroke-width="4"/>' +
+              '<text x="' + f1(p[0]) + '" y="' + f1(p[1] + 13) + '" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="36" fill="#2a170c">' + bands[i].pts + '</text>';
           }
         }
         tgt.innerHTML = h + '</svg>';
+        nums.innerHTML = '<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">' + n + '</svg>';
+        nums.classList.remove('is-on'); void nums.offsetWidth; nums.classList.add('is-on');
         tgt.setAttribute('data-target', '');
       },
-      hideTarget: function () { tgt.innerHTML = ''; tgt.removeAttribute('data-target'); },
+      hideTarget: function () { tgt.innerHTML = ''; nums.innerHTML = ''; nums.classList.remove('is-on'); tgt.removeAttribute('data-target'); },
       open: function (on, instant) {
         if (instant) { box.classList.add('is-instant'); }
         box.classList.toggle('is-open', !!on);

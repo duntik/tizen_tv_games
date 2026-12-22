@@ -67,11 +67,15 @@
 .dial-needle { position: absolute; left: 494px; top: 34px; width: 12px; height: 466px; transform-origin: 50% 100%;
   transition: transform calc(140ms * var(--motion, 1)) ease-out; }
 .dial-needle-bar { display: block; width: 12px; height: 100%; border-radius: 6px 6px 2px 2px; background: #d8402c; box-shadow: 0 0 0 3px rgba(40, 10, 4, .45); }
+.dial-nums { position: absolute; left: 100px; top: 100px; width: 800px; height: 400px; pointer-events: none; opacity: 0; }
+.dial-nums.is-on { opacity: 1; animation: dial-nums-in calc(300ms * var(--motion, 1)) ease-out calc(1000ms * var(--motion, 1)) both; }
+.dial-nums svg { display: block; width: 800px; height: 400px; }
+@keyframes dial-nums-in { from { opacity: 0; } to { opacity: 1; } }
 .dial-knob { position: absolute; left: 418px; top: 418px; width: 164px; height: 164px; border-radius: 50%;
   background: radial-gradient(circle at 40% 32%, #fff0c4 0%, #e7c27a 35%, #9b6a2b 100%); box-shadow: 0 8px 0 rgba(0, 0, 0, .35), inset 0 0 0 6px rgba(80, 45, 15, .35);
   display: flex; align-items: center; justify-content: center; }
 .dial-read { font-size: 64px; font-weight: 900; color: #2a170c; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.dial-flag { position: absolute; left: 300px; top: 600px; width: 400px; text-align: center; font-size: 32px; font-weight: 800; color: var(--text); opacity: 0; }
+.dial-flag { position: absolute; left: 250px; top: 716px; width: 500px; white-space: nowrap; text-align: center; font-size: 32px; font-weight: 800; color: var(--text); opacity: 0; }
 .dial-flag.is-on { opacity: 1; }
 
 /* the two ends of the card */
