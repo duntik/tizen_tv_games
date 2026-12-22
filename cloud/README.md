@@ -75,10 +75,16 @@
 
 ## Шаг 7. Игры с облачным хабом
 
-Пока это предложение (патч `cloud/patches/kit-build-hub.patch`, ещё не применён). После него:
+Поддержка `--hub` уже встроена в `kit/build.py` (патчи в `cloud/patches/` применены и оставлены для истории). Все игры разом:
 
 ```
-python3 kit/build.py --hub https://party-hub.ВАШЕ-ИМЯ.workers.dev quiz
+python3 tools/build_all.py --target webos --hub https://party-hub.ВАШЕ-ИМЯ.workers.dev
+```
+
+Одна игра:
+
+```
+python3 kit/build.py --target webos --hub https://party-hub.ВАШЕ-ИМЯ.workers.dev quiz
 ```
 
 Собранная игра по умолчанию ходит в облачный хаб (через WebSocket — так экономнее для

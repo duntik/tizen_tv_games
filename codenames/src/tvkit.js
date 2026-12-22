@@ -10,7 +10,20 @@
   var STAGE_H = 1080;
 
   var TV = {};
-  TV.version = '1.0.0';
+  TV.version = '1.1.0';
+
+  /* ------------------------------------------------------------------------
+     Platform: 'tizen' (Samsung), 'webos' (LG) or 'browser' (desktop testing)
+     ------------------------------------------------------------------------ */
+  function detectPlatform() {
+    var ua = '';
+    try { ua = String(window.navigator.userAgent || ''); } catch (e) { ua = ''; }
+    if (window.tizen || /Tizen/i.test(ua)) { return 'tizen'; }
+    if (window.webOSSystem || window.PalmSystem || /Web0S|webOS/i.test(ua)) { return 'webos'; }
+    return 'browser';
+  }
+  var PLATFORM = detectPlatform();
+  TV.platform = PLATFORM;
 
   /* ------------------------------------------------------------------------
      Keys
@@ -21,10 +34,15 @@
     BACK: 10009,
     EXIT: 10182,
     PLAY: 415, PAUSE: 19, PLAYPAUSE: 10252,
+    STOP: 413, REWIND: 412, FASTFWD: 417,
     RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406,
     D0: 48, D1: 49, D2: 50, D3: 51, D4: 52, D5: 53, D6: 54, D7: 55, D8: 56, D9: 57
   };
   TV.KEY = KEY;
+
+  /* webOS TV 1.x reports the Magic Remote cursor appearing/disappearing as keys */
+  var WEBOS_CURSOR_SHOW = 1536;
+  var WEBOS_CURSOR_HIDE = 1537;
 
   var TIZEN_KEYS = [
     'MediaPlayPause', 'MediaPlay', 'MediaPause',
@@ -51,7 +69,7 @@
     var c = ev.keyCode || ev.which || 0;
     if (c >= 96 && c <= 105) { return c - 48; }                    /* numpad digits */
     if ((c === 27 || c === 8) && !isTextField(document.activeElement)) { return KEY.BACK; }
-    if (c === 461) { return KEY.BACK; }                             /* "back" on some other TV platforms */
+    if (c === 461) { return KEY.BACK; }                             /* LG webOS "back" */
     return c;
   }
 
@@ -129,7 +147,7 @@
   /* ------------------------------------------------------------------------
      State
      ------------------------------------------------------------------------ */
-  var cfg = { id: 'tvgame', title: '', autoSfx: true, exitConfirm: true };
+  var cfg = { id: 'tvgame', title: '', autoSfx: true, exitConfirm: true, pointer: null };
   var inited = false;
   var stage = null;
   var scale = 1;
@@ -182,7 +200,11 @@
     document.addEventListener('keyup', onKeyUp, false);
     window.addEventListener('blur', function () { held = {}; });
     document.addEventListener('visibilitychange', function () { held = {}; });
+    stage.addEventListener('click', onStageClickCapture, true);
     stage.addEventListener('click', onStageClick, false);
+    /* Magic Remote pointer (LG): on by default on webOS; TV.init({pointer: true}) forces it elsewhere */
+    pointer.enabled = cfg.pointer === true || (cfg.pointer !== false && PLATFORM === 'webos');
+    if (pointer.enabled) { initPointer(); }
     return TV;
   };
 
@@ -529,7 +551,10 @@
   }
 
   /* TV.focus(el) — move focus. Fires bubbling 'tv:blur' / 'tv:focus' events. */
-  TV.focus = function (el, silent) {
+  TV.focus = function (el, silent) { return focusEl(el, silent, false); };
+
+  /* noScroll: focus that follows the pointer must not scroll the content under it */
+  function focusEl(el, silent, noScroll) {
     if (typeof el === 'string') {
       var root = scopeRoot();
       el = root ? root.querySelector(el) : null;
@@ -543,13 +568,13 @@
     }
     focused = el;
     el.classList.add('is-focus');
-    scrollIntoView(el);
+    if (!noScroll) { scrollIntoView(el); }
     var t = top();
     if (t && !topDialog() && contains(t.root, el)) { t.lastFocus = el; }
     fire(el, 'tv:focus');
     if (!silent && cfg.autoSfx) { TV.sfx('move'); }
     return true;
-  };
+  }
 
   TV.focused = function () { return focused; };
 
@@ -672,11 +697,14 @@
   };
 
   /* OK on the focused element: fires its click handlers and data-action. */
+  var synthClick = 0;      /* > 0 while TV.activate dispatches its own click */
+
   TV.activate = function (el) {
     el = el || focused;
     if (!el || !isFocusable(el)) { return false; }
     if (cfg.autoSfx && !el.hasAttribute('data-silent')) { TV.sfx('ok'); }
-    el.click();
+    synthClick++;
+    try { el.click(); } finally { synthClick--; }
     return true;
   };
 
@@ -691,14 +719,133 @@
     }
   }
 
-  /* One path for remote OK (el.click()) and a real mouse click on the desktop. */
+  /* One path for remote OK (el.click()), a Magic Remote pointer click and a mouse click on the desktop.
+     Capture phase: a clicked element gets the focus BEFORE its own click handlers run, so a handler
+     that moves the focus elsewhere (or reads TV.focused()) is not overridden afterwards. */
+  function onStageClickCapture(ev) {
+    var el = closest(ev.target, hasAttr('data-focus'));
+    if (!el || !isFocusable(el)) { return; }
+    if (!contains(scopeRoot(), el)) { return; }
+    if (focused !== el) { focusEl(el, true, pointer.enabled && !synthClick); }
+    if (pointer.enabled && !synthClick && cfg.autoSfx && !el.hasAttribute('data-silent')) { TV.sfx('ok'); }
+  }
+
+  /* Bubble phase, after the element's own click handlers: data-action. */
   function onStageClick(ev) {
     var el = closest(ev.target, hasAttr('data-focus'));
     if (!el || !isFocusable(el)) { return; }
     var scope = scopeRoot();
     if (!contains(scope, el)) { return; }
-    if (focused !== el) { TV.focus(el, true); }
     runAction(el);
+  }
+
+  /* ------------------------------------------------------------------------
+     Magic Remote pointer (LG webOS). The remote has two modes:
+     - 5-way: arrows + OK, no cursor — handled exactly like the Samsung remote;
+     - pointer: a cursor like a mouse. Hovering a focusable focuses it (no scrolling, no blip);
+       OK clicks what is under the cursor. webOS may deliver BOTH a keydown 13 and a click for one
+       press, so in pointer mode the keydown activates the hovered element and the click that
+       follows is swallowed — one press, one activation, whichever of the two arrives.
+     Focus stays on the last hovered element when the cursor leaves it, so switching back to the
+     arrows continues from there. A DOM change under a still cursor never steals the focus.
+     ------------------------------------------------------------------------ */
+  var pointer = { enabled: false, on: false, x: null, y: null, over: null, swallow: 0, swallowUntil: 0 };
+
+  function setPointer(on) {
+    on = !!on;
+    if (!on) { pointer.over = null; }
+    if (pointer.on === on) { return; }
+    pointer.on = on;
+    if (stage) {
+      if (on) { stage.classList.add('tv-pointer'); } else { stage.classList.remove('tv-pointer'); }
+    }
+  }
+
+  /* TV.pointer() -> is the Magic Remote cursor in use right now */
+  TV.pointer = function () { return pointer.on; };
+
+  function onCursorState(ev) {
+    var d = ev && ev.detail;
+    setPointer(!!(d && d.visibility));
+  }
+
+  function onPointerMove(ev) {
+    var x = ev.clientX, y = ev.clientY;
+    /* the engine sends mousemove/mouseover when the DOM changes under a still cursor: ignore */
+    if (x === pointer.x && y === pointer.y) { return; }
+    var first = pointer.x === null;
+    pointer.x = x;
+    pointer.y = y;
+    /* the very first event only gives the position: engines send one at load without any movement */
+    if (first) { return; }
+    setPointer(true);
+    var el = closest(ev.target, hasAttr('data-focus'));
+    var scope = scopeRoot();
+    if (!el || !contains(scope, el) || !isFocusable(el)) { pointer.over = null; return; }
+    pointer.over = el;
+    if (focused !== el) { focusEl(el, true, true); }
+  }
+
+  function onPointerLeave() { pointer.over = null; }
+
+  /* A user click (not TV.activate) that belongs to an OK press already handled as a key: drop it. */
+  function onClickSwallow(ev) {
+    if (synthClick) { return; }
+    if (pointer.swallow > 0 && Date.now() <= pointer.swallowUntil) {
+      pointer.swallow--;
+      if (ev.stopPropagation) { ev.stopPropagation(); }
+      if (ev.preventDefault) { ev.preventDefault(); }
+      return;
+    }
+    pointer.swallow = 0;
+  }
+
+  /* The wheel scrolls the .tv-scroll / [data-scroll] box under the cursor. */
+  function onWheel(ev) {
+    var box = closest(ev.target, function (n) {
+      return n.classList && (n.classList.contains('tv-scroll') || n.hasAttribute('data-scroll'));
+    });
+    if (!box || !contains(scopeRoot(), box)) { return; }
+    var dy = ev.deltaY;
+    if (typeof dy !== 'number') { dy = -(ev.wheelDelta || 0); }
+    if (ev.deltaMode === 1) { dy *= 40; }
+    box.scrollTop += dy / (scale || 1);
+    if (ev.preventDefault) { ev.preventDefault(); }
+  }
+
+  function initPointer() {
+    document.addEventListener('cursorStateChange', onCursorState, false);
+    document.addEventListener('mousemove', onPointerMove, true);
+    document.addEventListener('mouseleave', onPointerLeave, false);
+    document.addEventListener('click', onClickSwallow, true);
+    stage.addEventListener('wheel', onWheel, false);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { setPointer(false); } });
+  }
+
+  /* Pointer mode: what the remote's keys mean. Returns true when the key is fully handled here. */
+  function pointerKey(key, ev) {
+    if (key === WEBOS_CURSOR_SHOW) { setPointer(true); return true; }
+    if (key === WEBOS_CURSOR_HIDE) { setPointer(false); return true; }
+    if (!pointer.on) { return false; }
+    if (isArrow(key)) { setPointer(false); return false; }   /* the TV hides the cursor: back to 5-way */
+    if (key !== KEY.OK) { return false; }
+    /* OK while the cursor is shown: one click is coming (or not) — swallow it */
+    pointer.swallow = 1;
+    pointer.swallowUntil = Date.now() + 1500;
+    var over = pointer.over;
+    if (over && (!contains(scopeRoot(), over) || !isFocusable(over))) { over = null; }
+    if (!over) {
+      /* cursor over nothing: the screen may still use OK ("OK — дальше"), the kit activates nothing */
+      if (!topDialog()) {
+        var t = top();
+        if (t && t.def.onKey) {
+          try { t.def.onKey.call(t.def, key, ev); } catch (e) { report(e); }
+        }
+      }
+      return true;
+    }
+    if (focused !== over) { focusEl(over, true, true); }
+    return false;                    /* normal OK handling on the hovered (= focused) element */
   }
 
   /* ------------------------------------------------------------------------
@@ -864,6 +1011,17 @@
       }
     } catch (e) { /* fall through */ }
     try { window.close(); } catch (e2) { /* ignore */ }
+    if (PLATFORM === 'webos') {
+      /* LG: an app with its own exit dialog closes with window.close(). If the page is still
+         alive a moment later, hand Back to the system (exit popup / Home launcher). */
+      window.setTimeout(function () {
+        try {
+          if (window.webOS && typeof window.webOS.platformBack === 'function') { window.webOS.platformBack(); return; }
+          var sys = window.webOSSystem || window.PalmSystem;
+          if (sys && typeof sys.platformBack === 'function') { sys.platformBack(); }
+        } catch (e3) { /* ignore */ }
+      }, 400);
+    }
   };
 
   /* ------------------------------------------------------------------------
@@ -1011,11 +1169,14 @@
     }
   }
 
-  function handleKey(key, ev, repeat) {
+  function handleKey(key, ev, repeat, programmatic) {
     if (key === KEY.EXIT) { TV.exit(); return true; }
 
     /* never auto-repeat OK / BACK */
     if (repeat && (key === KEY.OK || key === KEY.BACK)) { return true; }
+
+    /* LG Magic Remote in pointer mode */
+    if (pointer.enabled && !programmatic && pointerKey(key, ev)) { return true; }
 
     /* typing into a real text field (desktop debugging only): keep out of the way */
     if (isTextField(document.activeElement) && key !== KEY.BACK) { return false; }
@@ -1054,7 +1215,7 @@
 
   /* TV.press(TV.KEY.OK) — feed a key programmatically (tests, phone remotes) */
   TV.press = function (key) {
-    return handleKey(key, { keyCode: key, repeat: false, preventDefault: function () {} }, false);
+    return handleKey(key, { keyCode: key, repeat: false, preventDefault: function () {} }, false, true);
   };
 
   window.TV = TV;

@@ -135,6 +135,10 @@ html, body {
   animation: tv-screen-in var(--t-med) var(--ease) backwards;
 }
 .tv-screen[hidden] { display: none; }
+/* the HTML `hidden` attribute always wins over component display rules (.tv-btn, .tv-chip, .tv-row …) */
+.tv-stage [hidden] { display: none !important; }
+/* LG Magic Remote: hand cursor over focusables while the pointer is in use */
+.tv-stage.tv-pointer [data-focus] { cursor: pointer; }
 
 @keyframes tv-screen-in {
   from { opacity: 0; transform: translateY(18px); }

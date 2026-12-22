@@ -8,6 +8,7 @@
  *   Party.host({game, title}, cbs)    create (or resume) a room
  *   Party.qr(text, sizePx)            <svg> QR code, generated locally
  *   Party.pack(name, fallback, cb)    content pack: hub -> cache -> bundled
+ *   Party.ink                         helpers for drawings from the "draw" view
  *
  * Full documentation: README.md
  *
@@ -2348,8 +2349,10 @@ var qrcode = function() {
     return String(u || '').replace(/^\s+|\s+$/g, '').replace(/\/+$/, '');
   }
 
+  /* Order: Party.configure > window.PARTY_URL > localStorage.PARTY_URL >
+     window.PARTY_DEFAULT_HUB (baked in by `kit/build.py --hub URL`) > the LAN default. */
   function baseUrl() {
-    return trimUrl(cfg.url || window.PARTY_URL || lsGet('PARTY_URL') || DEFAULT_URL);
+    return trimUrl(cfg.url || window.PARTY_URL || lsGet('PARTY_URL') || window.PARTY_DEFAULT_HUB || DEFAULT_URL);
   }
 
   /* One XHR. cb(status, json). status 0 = the hub could not be reached. */
@@ -2430,7 +2433,19 @@ var qrcode = function() {
       },
       /* Stop talking to the hub but leave the room alive (the page is going away
          and will resume it later with the stored code + token). */
-      detach: function () { shutdown(); }
+      detach: function () { shutdown(); },
+      /* The drawing the hub keeps for a player's draw view (since 1.2.0).
+         cb(err, {sketch: {view_id, strokes, rev, points} | null, view_id, done}).
+         Not queued: answers straight away, or with {code:'network'}. */
+      sketch: function (id, done) {
+        if (!room.code || closed) { if (done) done({ code: 'closed', message: 'Комната закрыта' }); return; }
+        request('GET', base + '/api/rooms/' + room.code + '/sketch?token=' + encodeURIComponent(token) +
+          '&player=' + encodeURIComponent(id), null, 6000, function (st, json) {
+          if (!done) return;
+          if (st === 200 && json && json.ok) done(null, json);
+          else done({ code: (json && json.error) || (st ? 'http_' + st : 'network'), message: (json && json.message) || 'Нет связи с хабом' });
+        });
+      }
     };
 
     function call(name, a, b) {
@@ -2673,6 +2688,10 @@ var qrcode = function() {
         seq = msg.seq;
         p = players[msg.event.player];
         if (p) call('onEvent', p, msg.event);
+      } else if (msg.t === 'draw') {
+        // live strokes from a draw view: not numbered, not replayed (see room.sketch)
+        p = players[msg.event.player];
+        if (p) call(typeof cb.onDraw === 'function' ? 'onDraw' : 'onEvent', p, msg.event);
       } else if (msg.t === 'replaced') {
         // the same room was opened by another host page; this one steps aside
         shutdown();
@@ -2687,6 +2706,91 @@ var qrcode = function() {
     begin();
     return room;
   }
+
+  /* --------------------------------------------------------------- ink */
+
+  /* Drawings made with the phone's "draw" view. A drawing is a list of strokes
+     {id, c, w, p}: c = '#rrggbb' or 'E' (eraser: paint with the paper colour),
+     w = width and p = points, both in units of 1/1000 of the canvas width;
+     each coordinate is two base64url digits (0..1023). */
+  var INK_ABC = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+  var INK_VAL = {};
+  (function () { for (var i = 0; i < INK_ABC.length; i++) INK_VAL[INK_ABC.charAt(i)] = i; })();
+
+  var ink = {
+    /* 'AbCd…' -> [x0, y0, x1, y1, …] */
+    decode: function (p) {
+      var out = [], i, s = String(p || '');
+      for (i = 0; i + 1 < s.length; i += 2) out.push((INK_VAL[s.charAt(i)] || 0) * 64 + (INK_VAL[s.charAt(i + 1)] || 0));
+      if (out.length % 2) out.pop();
+      return out;
+    },
+    /* [x0, y0, …] -> 'AbCd…' (values clamped to 0..1023) */
+    encode: function (nums) {
+      var out = '', i, v;
+      for (i = 0; i < nums.length; i++) {
+        v = Math.max(0, Math.min(1023, Math.round(nums[i]) || 0));
+        out += INK_ABC.charAt(v >> 6) + INK_ABC.charAt(v & 63);
+      }
+      return out;
+    },
+    /* Apply the ops of one draw event to a stroke list (in place). Returns the
+       list of stroke ids touched, so a renderer can update only those. */
+    apply: function (strokes, ops) {
+      var touched = [], i, j, op;
+      for (i = 0; i < (ops || []).length; i++) {
+        op = ops[i];
+        if (!isArray(op)) continue;
+        if (op[0] === 'n') { strokes.push({ id: op[1], c: op[2], w: op[3], p: op[4] || '' }); touched.push(op[1]); }
+        else if (op[0] === 'a') {
+          for (j = strokes.length - 1; j >= 0; j--) if (strokes[j].id === op[1]) { strokes[j].p += op[2] || ''; break; }
+          touched.push(op[1]);
+        } else if (op[0] === 'u') {
+          for (j = strokes.length - 1; j >= 0; j--) if (strokes[j].id === op[1]) strokes.splice(j, 1);
+          touched.push(op[1]);
+        } else if (op[0] === 'x') { strokes.length = 0; touched.push('*'); }
+      }
+      return touched;
+    },
+    /* SVG path data of one stroke ('M x y L x y …'); a single point becomes a dot
+       (draw it with stroke-linecap="round"). */
+    path: function (p) {
+      var n = ink.decode(p), d = '', i;
+      if (n.length < 2) return '';
+      d = 'M' + n[0] + ' ' + n[1];
+      if (n.length === 2) return d + 'l0 0.01';
+      for (i = 2; i + 1 < n.length; i += 2) d += 'L' + n[i] + ' ' + n[i + 1];
+      return d;
+    },
+    /* A whole drawing as an <svg> element (viewBox 1000 wide). opts: paper
+       (eraser colour, also the background unless background === false), aspect
+       (width / height, default 1). */
+    svg: function (strokes, opts) {
+      opts = opts || {};
+      var NS = 'http://www.w3.org/2000/svg', aspect = Math.max(1, Math.min(2, +opts.aspect || 1));
+      var paper = opts.paper || '#ffffff', h = Math.round(1000 / aspect), i, el, st;
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 1000 ' + h);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      if (opts.background !== false) {
+        el = document.createElementNS(NS, 'rect');
+        el.setAttribute('width', '1000'); el.setAttribute('height', String(h)); el.setAttribute('fill', paper);
+        svg.appendChild(el);
+      }
+      for (i = 0; i < (strokes || []).length; i++) {
+        st = strokes[i];
+        el = document.createElementNS(NS, 'path');
+        el.setAttribute('d', ink.path(st.p));
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', st.c === 'E' ? paper : st.c);
+        el.setAttribute('stroke-width', String(st.w));
+        el.setAttribute('stroke-linecap', 'round');
+        el.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(el);
+      }
+      return svg;
+    }
+  };
 
   /* ---------------------------------------------------------------- qr */
 
@@ -2804,7 +2908,7 @@ var qrcode = function() {
   }
 
   window.Party = {
-    version: '1.1.0',
+    version: '1.2.0',
     /* Colours of choice buttons on the phone, so the TV can paint the same ones. */
     colors: {
       red: '#e5484d', blue: '#3b82f6', green: '#1fa85c', yellow: '#f6b90b',
@@ -2816,12 +2920,20 @@ var qrcode = function() {
         cfg.url = trimUrl(o.url);
         if (o.remember) lsSet('PARTY_URL', cfg.url);
       }
+      /* 'ws' | 'sse' | 'auto': read by cloud/client/party-ws.js when it is included */
+      if (o.transport) window.PARTY_TRANSPORT = String(o.transport);
       return window.Party;
     },
     url: baseUrl,
+    /* 'ws' when the cloud WebSocket shim carries the room, else 'sse' (for a hub-status line) */
+    transport: function () {
+      var w = window.__partyWs;
+      return w && w.sockets() > 0 ? 'ws' : 'sse';
+    },
     host: host,
     qr: qr,
     available: available,
-    pack: pack
+    pack: pack,
+    ink: ink
   };
 })();

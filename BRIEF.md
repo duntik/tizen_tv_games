@@ -4,14 +4,14 @@ You are building ONE game of a family of games for a Samsung Smart TV (Tizen 10,
 
 Two foundations already exist. Read both READMEs fully before writing any code, and look at their screenshots:
 
-- **TV kit** — `/home/claude/tvgames/kit/` (`README.md`, `tvkit.css`, `tvkit.js`, `build.py`, `icon.py`, `demo/`, `shots/`, `tests/test_demo.py`). It gives you the 1920x1080 stage, the design system, remote-control spatial navigation, screens, dialogs, storage, daily seed/RNG, sounds, timers, and the `.wgt` build. Use it; do not re-implement it.
-- **Party hub** — `/home/claude/tvgames/party/` (`README.md`, `party.js`, `server.py`, `phone/`, `example-host.html`, `packs/example_countries.py`, `shots/`). One server on the owner's home LAN does two jobs for all games: (1) phones as controllers via rooms and declarative "views" (`Party.host`, `room.send`, QR code), and (2) "content packs": data built server-side from Wikidata/Wikipedia and served to games (`Party.pack(name, fallback, cb)` → hub, else localStorage cache, else data bundled with the game).
+- **TV kit** — `/home/claude/tizen_tv_games/kit/` (`README.md`, `tvkit.css`, `tvkit.js`, `build.py`, `icon.py`, `demo/`, `shots/`, `tests/test_demo.py`). It gives you the 1920x1080 stage, the design system, remote-control spatial navigation, screens, dialogs, storage, daily seed/RNG, sounds, timers, and the `.wgt` build. Use it; do not re-implement it.
+- **Party hub** — `/home/claude/tizen_tv_games/party/` (`README.md`, `party.js`, `server.py`, `phone/`, `example-host.html`, `packs/example_countries.py`, `shots/`). One server on the owner's home LAN does two jobs for all games: (1) phones as controllers via rooms and declarative "views" (`Party.host`, `room.send`, QR code), and (2) "content packs": data built server-side from Wikidata/Wikipedia and served to games (`Party.pack(name, fallback, cb)` → hub, else localStorage cache, else data bundled with the game).
 
 **Do not modify anything in `kit/` or `party/`.** Other engineers are building other games on them right now. If you hit a bug or a missing feature there, work around it inside your own game folder and describe it precisely in your report.
 
 ## Your folder
 
-Everything you create goes in `/home/claude/tvgames/<your-slug>/` and nowhere else:
+Everything you create goes in `/home/claude/tizen_tv_games/<your-slug>/` and nowhere else:
 
 ```
 <slug>/
@@ -40,7 +40,7 @@ Everything you create goes in `/home/claude/tvgames/<your-slug>/` and nowhere el
 
 ## Network reality of this machine
 
-The sandbox blocks most hosts. Try ONE request to `https://query.wikidata.org/sparql?query=ASK%7B%7D&format=json` with a descriptive User-Agent at the start: if it answers, run your real pack with `python3 /home/claude/tvgames/party/server.py --build-pack <name>` (see the hub README for how to point it at your `packs/` folder, or copy server.py's CLI usage) and fix the query until the output is good. If it is blocked (403 from the proxy), do not keep probing other hosts: write the query carefully from your knowledge of the Wikidata model, test the builder and `validate()` against canned SPARQL JSON, and state clearly in NOTES.md and in your report that the real query has not been executed.
+The sandbox blocks most hosts. Try ONE request to `https://query.wikidata.org/sparql?query=ASK%7B%7D&format=json` with a descriptive User-Agent at the start: if it answers, run your real pack with `python3 /home/claude/tizen_tv_games/party/server.py --build-pack <name>` (see the hub README for how to point it at your `packs/` folder, or copy server.py's CLI usage) and fix the query until the output is good. If it is blocked (403 from the proxy), do not keep probing other hosts: write the query carefully from your knowledge of the Wikidata model, test the builder and `validate()` against canned SPARQL JSON, and state clearly in NOTES.md and in your report that the real query has not been executed.
 
 If you run a local hub for testing, use the port assigned to you in your task and bind only to localhost; stop it when you finish.
 
@@ -50,7 +50,7 @@ If you run a local hub for testing, use the port assigned to you in your task an
 - Play complete games end to end in tests: win, lose, daily mode determinism, records persisting across reload, Back/abandon flows, no console errors, no network requests when the hub is absent.
 - For phone modes: run the hub locally on your assigned port and test with a TV page plus at least three emulated phones (iPhone-sized viewport with touch) through full rounds, including a phone reload mid-round, a late joiner, and the hub being unreachable at start.
 - Take screenshots of every screen and state into `shots/` and LOOK at them (read the PNGs). Judge them as a designer would from 3 metres away: is the focused element obvious instantly, is the text big, is the hierarchy clear, does the screen have character, is anything cramped, clipped, overlapping or misaligned, does long Russian text fit? Iterate until it genuinely looks good. This visual pass is not optional.
-- Build the package with `python3 /home/claude/tvgames/kit/build.py /home/claude/tvgames/<slug>` and confirm `dist/<id>.wgt` contains `config.xml`, `index.html`, `icon.png`, the kit files and your files.
+- Build the package with `python3 /home/claude/tizen_tv_games/kit/build.py /home/claude/tizen_tv_games/<slug>` and confirm `dist/<id>.wgt` contains `config.xml`, `index.html`, `icon.png`, the kit files and your files.
 
 Nobody can run this on the real TV for you. Do not claim anything works on the TV; say what you verified in the browser.
 

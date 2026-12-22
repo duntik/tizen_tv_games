@@ -1,7 +1,8 @@
 # tvkit — shared foundation for the TV games
 
 Small web games for a Samsung Smart TV (Tizen 10, 65" OLED, Chromium-based runtime), controlled **only with
-the remote**. Every game is a folder of static files + this kit (`tvkit.css`, `tvkit.js`), packed into a `.wgt`.
+the remote**. Every game is a folder of static files + this kit (`tvkit.css`, `tvkit.js`), packed into a `.wgt`
+(Samsung) and/or an `.ipk` (LG webOS, Developer Mode — see `LG.md` and the owner's guide `LG-INSTALL.md`).
 All user-visible text is Russian.
 
 ```
@@ -9,10 +10,13 @@ kit/
   tvkit.css            design system (tokens + components + focus state)
   tvkit.js             the TV global: keys, screens, focus, dialog/toast, store, rng, sfx, timers
   config.template.xml  Tizen manifest template ({{APP_ID}} {{NAME}} {{VERSION}})
-  build.py             build a .wgt / copy the kit into src/ for development
+  build.py             build a .wgt (Samsung) / .ipk (LG) / copy the kit into src/ for development
+  LG.md                LG webOS: packaging, keys, Magic Remote, Developer Mode facts with sources
+  LG-INSTALL.md        owner's guide (Russian): install all games on an LG TV
   icon.py              SVG -> 512x512 PNG
   demo/                a complete small game that uses every component — copy patterns from here
   tests/test_demo.py   keyboard-only Playwright test of the kit (106 checks) + screenshots into shots/
+  tests/test_webos.py  the LG layer: webOS shim, 461/colour keys, Magic Remote pointer, exit; 4 real games
   shots/               reference screenshots of the demo
 ```
 
@@ -58,9 +62,12 @@ mygame/
 Commands:
 
 ```
-python3 /home/claude/tvgames/kit/build.py --dev mygame   # copy tvkit.css/js into mygame/src -> open src/index.html from disk
-python3 /home/claude/tvgames/kit/build.py mygame         # -> mygame/dist/<id>.wgt (always packs the kit's current files)
-python3 /home/claude/tvgames/kit/icon.py mygame/src/icon.svg mygame/src/icon.png
+python3 /home/claude/tizen_tv_games/kit/build.py --dev mygame   # copy tvkit.css/js into mygame/src -> open src/index.html from disk
+python3 /home/claude/tizen_tv_games/kit/build.py mygame         # -> mygame/dist/<id>.wgt (always packs the kit's current files)
+python3 /home/claude/tizen_tv_games/kit/build.py --target webos mygame   # -> mygame/dist/com.duntik.mygame.ipk (LG)
+python3 /home/claude/tizen_tv_games/kit/build.py --target all --hub https://party-hub.NAME.workers.dev mygame
+python3 /home/claude/tizen_tv_games/tools/build_all.py --target all [--hub URL]   # every game, fresh party.js + kit
+python3 /home/claude/tizen_tv_games/kit/icon.py mygame/src/icon.svg mygame/src/icon.png
 ```
 
 Re-run `--dev` after the kit changes. Do not edit the kit from a game; if something is missing, add it in
@@ -114,7 +121,9 @@ your `game.css` / `game.js`.
 | | |
 |---|---|
 | `TV.init({id, title, accent, accentInk, autoSfx, exitConfirm})` | Once, first. `TV.init({id:'wordle-ru', title:'5 букв'})`. `id` prefixes storage. `autoSfx:false` turns off the automatic move/ok/back blips. Creates `.tv-stage` if the page has none. |
-| `TV.KEY` | `LEFT 37, UP 38, RIGHT 39, DOWN 40, OK 13, BACK 10009, EXIT 10182, PLAY 415, PAUSE 19, PLAYPAUSE 10252, RED 403, GREEN 404, YELLOW 405, BLUE 406, D0…D9 48–57`. Numpad digits arrive as 48–57. Escape and Backspace arrive as `BACK` (desktop testing). |
+| `TV.KEY` | `LEFT 37, UP 38, RIGHT 39, DOWN 40, OK 13, BACK 10009, EXIT 10182, PLAY 415, PAUSE 19, PLAYPAUSE 10252, STOP 413, REWIND 412, FASTFWD 417, RED 403, GREEN 404, YELLOW 405, BLUE 406, D0…D9 48–57`. Numpad digits arrive as 48–57. Escape and Backspace arrive as `BACK` (desktop testing); LG's Back (461) arrives as `BACK` too. Colour, digit and media codes are the same on both TVs; `EXIT` and `PLAYPAUSE` exist only on Samsung. |
+| `TV.platform` | `'tizen'` (Samsung), `'webos'` (LG) or `'browser'`. Games normally need not look at it. |
+| `TV.pointer()` | `true` while the LG Magic Remote cursor is in use (pointer mode); the stage then has class `tv-pointer`. |
 | `TV.digit(key)` | `var d = TV.digit(key); if (d >= 1 && d <= 4) …` — 0..9 or -1. |
 
 ### Screens
@@ -127,7 +136,7 @@ your `game.css` / `game.js`.
 | `TV.home()` | Pop everything down to the first screen. |
 | `TV.refresh(params?)` | Re-run `render` of the current screen into an emptied root; focus is kept by `data-id`. |
 | `TV.current()` | `{name, root, params, depth}` |
-| `TV.exit()` | Close the app (`tizen.application.getCurrentApplication().exit()`, else `window.close()`). |
+| `TV.exit()` | Close the app (`tizen.application.getCurrentApplication().exit()`, else `window.close()`; on LG, if the page is still alive 0.4 s later, `webOS.platformBack()` / `PalmSystem.platformBack()`). |
 
 Lifecycle: `go` → `render(root, params)` → focus → `onShow`. Going deeper: `onHide`, timers stopped, DOM kept
 (hidden). Coming back: shown again with its **last focused element restored**, `onShow` again (restart your
@@ -151,6 +160,15 @@ handled**) → kit default (arrows move focus, OK activates, BACK = `TV.back()`)
 - **`data-silent`** — no automatic "ok" blip on activation (play your own).
 - OK → the element's `click` listeners fire, then **`data-action="name"`** calls
   `screen.actions.name(el, el.getAttribute('data-value'))`. Use either style.
+  The activated element is focused *before* its handlers run (also for a mouse/pointer click), and the kit
+  never moves the focus back afterwards — a handler may freely `TV.focus()` something else (kit 1.1).
+- **LG Magic Remote** (on by default when `TV.platform === 'webos'`; `TV.init({pointer: true|false})` forces it):
+  in pointer mode hovering a focusable focuses it (silently, without scrolling), OK/click activates it once,
+  the focus stays on the last hovered element when the cursor leaves, an arrow key returns to normal 5-way
+  navigation from there, the wheel scrolls the `.tv-scroll` under the cursor. Nothing to do in a game — but if
+  your screen keeps its own "cursor" state for arrow navigation, re-sync it from `TV.focused()` (or listen to
+  `tv:focus`), because the pointer moves the focus without arrow keys. Arrow-only interactions (sliders,
+  moving a card with ◀ ▶) work: the Magic Remote has arrows too.
 - The kit owns the `transform` of focusable elements (scale + lift). Do not position a `[data-focus]` element
   with your own `transform`; wrap it and transform the wrapper (transforms on ancestors are fine).
 - Inside **`.tv-scroll`** (or `[data-scroll]`) the kit scrolls the container to keep the focus visible.
@@ -240,6 +258,7 @@ Tokens (`:root`): `--accent --accent-ink` · `--bg --black --surface --surface-2
 | `.is-selected` | chosen option: off-white fill, dark text |
 | `.is-good` / `.is-bad` | green / red fill (right / wrong answer); keep the ring if also focused |
 | `.is-dim` / `.is-disabled` / `.is-hidden` | 38% / 32% opacity / invisible but keeps its place |
+| `[hidden]` | Always `display: none` inside the stage (kit 1.1: beats `.tv-btn`, `.tv-chip`, `.tv-row` …). |
 | **Motion** `.tv-anim-rise -pop -fade -shake -pulse`, `.tv-stagger` | One-shot entrance / feedback animations (≤ 250ms). `.tv-stagger` on a parent delays its children 40ms each. To replay, remove the class, read `el.offsetWidth`, add it again. |
 
 Big focusable elements should grow less so the ring stays near the safe area: set `--focus-scale: 1.02` on
@@ -257,7 +276,7 @@ look at them. Copy `kit/tests/test_demo.py` — its `explore()` walks the focus 
 and asserts that every focusable is reachable.
 
 ```
-python3 /home/claude/tvgames/kit/tests/test_demo.py
+python3 /home/claude/tizen_tv_games/kit/tests/test_demo.py
 ```
 
 Checklist before you call a game done: every focusable reachable on every screen · focus obvious in every
@@ -273,3 +292,15 @@ no text under 28px · no console errors · no network requests · `build.py` pro
   OK and Back need no registration. Because Exit is registered, the kit handles it (exits at once).
 - localStorage belongs to the installed app; expect it to be wiped when the app is uninstalled.
 - Nothing here has been run on a real TV yet — see the kit author's report.
+
+## 8. LG webOS notes
+
+- `build.py --target webos` writes `dist/<webos-id>.ipk` (`com.duntik.<folder>`, or `"webos_id"` in game.json),
+  the same structure as `ares-package` (checked member by member). `appinfo.json` gets
+  `disableBackHistoryAPI: true` — the kit handles Back (461) and shows its own «Выйти из игры?» dialog, then
+  `window.close()`. Icons 80×80 / 130×130 are made from `src/icon.png`.
+- `--hub URL` (or `"hub"` in game.json, or `TVGAMES_HUB`) adds `party-cloud.js` before `party.js`: the default
+  hub of the build + the cloud WebSocket shim. A hub saved in the game's own settings still wins.
+- Web engine: Chromium 38 (webOS 3, 2016) … 120+ (webOS 25); the kit's ES5 rule covers all of them.
+- Everything about Developer Mode (session 1000 h, renewal, expiry wipes the apps) is in `LG.md`.
+- Tested in desktop Chromium with a webOS shim (`tests/test_webos.py`), not on a real LG TV.

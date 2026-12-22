@@ -2349,8 +2349,10 @@ var qrcode = function() {
     return String(u || '').replace(/^\s+|\s+$/g, '').replace(/\/+$/, '');
   }
 
+  /* Order: Party.configure > window.PARTY_URL > localStorage.PARTY_URL >
+     window.PARTY_DEFAULT_HUB (baked in by `kit/build.py --hub URL`) > the LAN default. */
   function baseUrl() {
-    return trimUrl(cfg.url || window.PARTY_URL || lsGet('PARTY_URL') || DEFAULT_URL);
+    return trimUrl(cfg.url || window.PARTY_URL || lsGet('PARTY_URL') || window.PARTY_DEFAULT_HUB || DEFAULT_URL);
   }
 
   /* One XHR. cb(status, json). status 0 = the hub could not be reached. */
@@ -2918,9 +2920,16 @@ var qrcode = function() {
         cfg.url = trimUrl(o.url);
         if (o.remember) lsSet('PARTY_URL', cfg.url);
       }
+      /* 'ws' | 'sse' | 'auto': read by cloud/client/party-ws.js when it is included */
+      if (o.transport) window.PARTY_TRANSPORT = String(o.transport);
       return window.Party;
     },
     url: baseUrl,
+    /* 'ws' when the cloud WebSocket shim carries the room, else 'sse' (for a hub-status line) */
+    transport: function () {
+      var w = window.__partyWs;
+      return w && w.sockets() > 0 ? 'ws' : 'sse';
+    },
     host: host,
     qr: qr,
     available: available,

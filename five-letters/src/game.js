@@ -689,6 +689,15 @@
         if (key === K.OK || key === K.BACK) { this.finish(); }
         return true;
       }
+      /* the focus may have moved without the arrows (LG Magic Remote pointer hover): follow it */
+      var fe = TV.focused();
+      if (fe && this.pos && fe !== this.pos.el) {
+        for (var sr = 0; sr < this.keys.length; sr++) {
+          for (var sc = 0; sc < this.keys[sr].length; sc++) {
+            if (this.keys[sr][sc].el === fe) { this.pos = this.keys[sr][sc]; this.stickyX = this.pos.x; this.jumpFrom = null; }
+          }
+        }
+      }
       if (key === K.LEFT) { this.nav('left'); return true; }
       if (key === K.RIGHT) { this.nav('right'); return true; }
       if (key === K.UP) { this.nav('up'); return true; }

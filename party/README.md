@@ -7,6 +7,8 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Addendum to 1.2.0** (late December 2026, `Party.version` stays `1.2.0`): `party.js` also reads `window.PARTY_DEFAULT_HUB` as the default hub address (below `localStorage.PARTY_URL`), so a build can point at the cloud hub; nothing else changed.
+
 **Version 1.2.0** (December 2026) added drawing, fully backward compatible: the `draw` view (finger drawing on the phone, strokes relayed live to the TV), a `drawing` field to show a finished drawing in `message` / `text` / `choice`, `clear: true` for multi-answer `text` views, and on the TV `onDraw`, `room.sketch()` and `Party.ink`. Nothing that worked with 1.1.0 changed: older `party.js` copies keep working against this hub (checked with the quiz's phone suite, 286/286 checks, with both the old and the new `party.js`).
 
 ```
@@ -94,7 +96,7 @@ Copy `party.js` into the game (it is also served at `http://<hub>/party.js`, but
 ```
 
 ### `Party.configure({url, remember})`
-Sets the hub base URL. Without it the URL is taken from `window.PARTY_URL`, then `localStorage.PARTY_URL`, then `http://192.168.55.78:8787`. `remember: true` also stores it in `localStorage.PARTY_URL`. Call it before `Party.host`. `Party.url()` returns the URL in use.
+Sets the hub base URL. Without it the URL is taken from `window.PARTY_URL`, then `localStorage.PARTY_URL`, then `window.PARTY_DEFAULT_HUB` (late 1.2.0 addition: baked into a build by `kit/build.py --hub URL`, e.g. the cloud hub for an LG TV at a friend's house), then `http://192.168.55.78:8787`. `remember: true` also stores it in `localStorage.PARTY_URL`. Call it before `Party.host`. `Party.url()` returns the URL in use.
 
 The join URL shown on the TV is built from this base URL (`<url>/?r=CODE`), so it must be the address phones can reach on Wi-Fi — never `localhost`.
 
