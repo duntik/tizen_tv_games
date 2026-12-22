@@ -1,0 +1,125 @@
+# Deploys the cloud Party Hub (cloud/worker) to Cloudflare Workers (free plan).
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   token with the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  the account id from the Cloudflare dashboard
+# Without them the workflow still assembles and checks everything, then skips the
+# deploy with a notice — it does not fail. See cloud/README.md.
+#
+# Content packs: taken from the cloud-packs run that called this workflow, else from the
+# latest successful cloud-packs run, else from the live hub (repository variable
+# CLOUD_HUB_URL), else the hub is deployed without packs (games use their bundled data).
+name: cloud-deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloud/**"
+      - "party/phone/**"
+      - "party/party.js"
+      - ".github/workflows/cloud-deploy.yml"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      packs_artifact:
+        description: "Name of an artifact of the calling run with the built packs"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cloud-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Packs from the calling cloud-packs run
+        if: inputs.packs_artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.packs_artifact }}
+          path: packs
+
+      - name: Packs from the latest successful cloud-packs run, or from the live hub
+        if: inputs.packs_artifact == ''
+        env:
+          CLOUD_HUB_URL: ${{ vars.CLOUD_HUB_URL }}
+        run: |
+          mkdir -p packs
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow cloud-packs.yml --status success \
+                   --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$run_id" ] && gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n party-packs -D packs; then
+            echo "packs: artifact of cloud-packs run $run_id"
+          elif [ -n "$CLOUD_HUB_URL" ] && curl -fsS "$CLOUD_HUB_URL/packs/index.json" -o packs/index.json; then
+            for name in $(python3 -c "import json;print(' '.join(p['name'] for p in json.load(open('packs/index.json'))['packs'] if p.get('available')))"); do
+              curl -fsS "$CLOUD_HUB_URL/packs/$name.json" -o "packs/$name.json" || echo "::warning::could not fetch pack $name"
+            done
+            echo "packs: copied from the live hub $CLOUD_HUB_URL"
+          else
+            echo "::warning title=No content packs::Deploying without packs - run the cloud-packs workflow (games fall back to their bundled data)."
+          fi
+
+      - name: Assemble static assets (phone page + shim + packs)
+        run: python3 cloud/build.py --packs packs
+
+      - name: Install wrangler (version pinned in cloud/worker/package-lock.json)
+        working-directory: cloud/worker
+        run: npm ci --no-audit --no-fund
+
+      - name: Check the Worker bundles
+        working-directory: cloud/worker
+        run: npx wrangler deploy --dry-run --outdir /tmp/worker-dist
+
+      - name: Skip deploy (no Cloudflare secrets)
+        if: env.HAS_CLOUDFLARE != 'true'
+        run: |
+          echo "::notice title=Cloud deploy skipped::Add the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see cloud/README.md) and run this workflow again."
+          echo "Deploy skipped: secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy to Cloudflare
+        if: env.HAS_CLOUDFLARE == 'true'
+        working-directory: cloud/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx wrangler deploy 2>&1 | tee /tmp/deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
+          echo "HUB_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Check /health of the deployed hub
+        if: env.HAS_CLOUDFLARE == 'true' && env.HUB_URL != ''
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if body=$(curl -fsS "$HUB_URL/health"); then break; fi
+            sleep 5
+          done
+          echo "$body"
+          echo "$body" | grep -q '"name":"party-hub"'
+          {
+            echo "### Party Hub deployed"
+            echo ""
+            echo "Hub address for the TV games: **$HUB_URL**"
+            echo ""
+            echo '```'
+            echo "$body"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

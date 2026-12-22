@@ -1,0 +1,93 @@
+# Builds the content packs of all games (the same packs/*.py the home hub runs) on a
+# GitHub runner — Wikidata, Wikipedia, TMDB are reachable from there — and deploys
+# them with the cloud hub as static assets (free, unlimited reads).
+#
+# Nightly at 03:17 UTC, on demand (Actions → cloud-packs → Run workflow), and when a
+# pack file changes. A pack younger than its TTL_HOURS is reused from the previous
+# run; a failed build keeps the previous good copy. Never fails because of a missing
+# secret: packs that need one (kadr_films → TMDB_API_KEY) are simply left out or kept.
+name: cloud-packs
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild all packs, ignoring their TTL"
+        type: boolean
+        default: false
+      only:
+        description: "Rebuild only these packs (comma-separated names); the others are reused"
+        type: string
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - "*/packs/**"
+      - "cloud/tools/build_packs.py"
+      - "cloud/packs.json"
+      - ".github/workflows/cloud-packs.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cloud-packs
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Previous packs (latest successful run, else the live hub)
+        env:
+          CLOUD_HUB_URL: ${{ vars.CLOUD_HUB_URL }}
+        run: |
+          mkdir -p packs-prev
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow cloud-packs.yml --status success \
+                   --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$run_id" ] && gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n party-packs -D packs-prev; then
+            echo "previous packs: run $run_id"
+          elif [ -n "$CLOUD_HUB_URL" ] && curl -fsS "$CLOUD_HUB_URL/packs/index.json" -o packs-prev/index.json; then
+            for name in $(python3 -c "import json;print(' '.join(p['name'] for p in json.load(open('packs-prev/index.json'))['packs'] if p.get('available')))"); do
+              curl -fsS "$CLOUD_HUB_URL/packs/$name.json" -o "packs-prev/$name.json" || true
+            done
+            echo "previous packs: live hub"
+          else
+            echo "no previous packs: everything is built from scratch"
+          fi
+
+      - name: Build packs
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          PACKS_USER_AGENT: ${{ vars.PACKS_USER_AGENT }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 cloud/tools/build_packs.py --out packs-out --previous packs-prev $FORCE ${ONLY:+--only "$ONLY"}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: party-packs
+          path: packs-out
+          retention-days: 90
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    uses: ./.github/workflows/cloud-deploy.yml
+    with:
+      packs_artifact: party-packs
+    secrets: inherit

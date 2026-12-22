@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>shim test</title></head>
+<body>
+<script>
+  // ?hub=URL&t=ws|sse|auto
+  var m = /[?&]hub=([^&#]+)/.exec(location.search);
+  window.PARTY_URL = m ? decodeURIComponent(m[1]) : '';
+  var t = /[?&]t=([a-z]+)/.exec(location.search);
+  if (t) window.PARTY_TRANSPORT = t[1];
+</script>
+<script src="../client/party-ws.js"></script>
+<script src="../../party/party.js"></script>
+<script>
+  var H = { status: [], ready: [], events: [], joins: [], errors: [] };
+  function start() {
+    H.room = Party.host({ game: 'shimtest', title: 'Шим', resume: false }, {
+      onReady: function (i) { H.ready.push(i); },
+      onStatus: function (s) { H.status.push(s); },
+      onJoin: function (p) { H.joins.push(p.id); },
+      onEvent: function (p, e) { H.events.push(e); },
+      onError: function (e) { H.errors.push(e.code); }
+    });
+  }
+  // a raw XHR, as other code on a page might use it: resolves {status, text, readyState, events}
+  function xhr(method, url, body, timeout) {
+    return new Promise(function (res) {
+      var x = new XMLHttpRequest(), seen = [];
+      x.open(method, url, true);
+      if (timeout) x.timeout = timeout;
+      if (body) x.setRequestHeader('Content-Type', 'text/plain;charset=UTF-8');
+      x.onreadystatechange = function () { if (x.readyState === 4) seen.push('rsc4'); };
+      x.addEventListener('load', function () { seen.push('load'); });
+      x.addEventListener('loadend', function () {
+        seen.push('loadend');
+        res({ status: x.status, text: x.responseText, readyState: x.readyState, events: seen, isXhr: x instanceof XMLHttpRequest });
+      });
+      x.onerror = function () { seen.push('error'); };
+      x.ontimeout = function () { seen.push('timeout'); };
+      x.send(body ? JSON.stringify(body) : null);
+    });
+  }
+</script>
+</body></html>

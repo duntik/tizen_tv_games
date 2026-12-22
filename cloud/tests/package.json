@@ -1,0 +1,9 @@
+{
+  "name": "party-hub-cloud-tests",
+  "private": true,
+  "description": "dev-only: acorn (ES5 check of the shim), js-yaml (workflow syntax check)",
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "js-yaml": "4.1.0"
+  }
+}

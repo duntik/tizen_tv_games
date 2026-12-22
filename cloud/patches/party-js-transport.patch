@@ -1,0 +1,19 @@
+--- a/party/party.js
++++ b/party/party.js
+@@ -2918,9 +2918,16 @@
+         cfg.url = trimUrl(o.url);
+         if (o.remember) lsSet('PARTY_URL', cfg.url);
+       }
++      /* 'ws' | 'sse' | 'auto': read by cloud/client/party-ws.js when it is included */
++      if (o.transport) window.PARTY_TRANSPORT = String(o.transport);
+       return window.Party;
+     },
+     url: baseUrl,
++    /* 'ws' when the cloud WebSocket shim carries the room, else 'sse' (for a hub-status line) */
++    transport: function () {
++      var w = window.__partyWs;
++      return w && w.sockets() > 0 ? 'ws' : 'sse';
++    },
+     host: host,
+     qr: qr,
+     available: available,

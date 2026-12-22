@@ -1,0 +1,13 @@
+{
+  "name": "party-hub-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Party Hub on Cloudflare Workers + Durable Objects (free plan)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "_comment": "Packs never built in the cloud. svoya_siq reads the owner's own SIGame files from the home server's disk; svoya_chgk: db.chgk.info allows only local/training use, so it is not published on a public URL. Both stay home-server only.",
+  "skip": [
+    "svoya_siq",
+    "svoya_chgk"
+  ]
+}
