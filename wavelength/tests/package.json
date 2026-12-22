@@ -1,0 +1,1 @@
+{"name":"volna-tests","private":true,"description":"dev-only: ES5 check and QR decoding","dependencies":{"acorn":"^8.19.2","jsqr":"^1.4.0","pngjs":"^7.0.0"}}
