@@ -55,7 +55,7 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 # ----------------------------------------------------------------------------
 # Limits (overridable from the command line where it matters)
@@ -75,7 +75,8 @@ CYR_FOLD = {
 MAX_ROOMS = 200            # rooms in total
 MAX_PLAYERS = 30           # players per room
 ROOM_TTL = 2 * 60 * 60     # seconds of inactivity before a room is dropped
-MAX_BODY = 64 * 1024       # bytes, any POST body
+MAX_BODY = 64 * 1024       # bytes, any POST body ...
+MAX_SEND_BODY = 160 * 1024 # ... except POST .../send, where a view may carry a drawing
 MAX_VIEW = 16 * 1024       # bytes, one serialized view
 MAX_VALUE = 2 * 1024       # bytes, one serialized event value
 MAX_NAME = 16              # characters in a player name
@@ -84,7 +85,21 @@ EVENT_LOG = 500            # events kept per room for host replay after a reconn
 PING_EVERY = 10.0          # seconds between keep-alives on an SSE stream
 SEND_TIMEOUT = 20.0        # seconds a stalled SSE write may block before we drop it
 TIMER_GRACE_MS = 1000      # an answer may arrive this late after view.timer ran out
-EVENT_TYPES = ("answer", "press", "submit", "action")
+EVENT_TYPES = ("answer", "press", "submit", "action", "draw")
+
+# Drawing (view type "draw", since 1.2.0). Phones send batches of stroke ops;
+# the hub keeps the drawing of each player's current draw view (so a reloaded
+# phone or TV gets it back) and relays every batch to the host at once.
+MAX_DRAW_VALUE = 16 * 1024    # bytes, one batch of drawing ops
+MAX_SKETCH_POINTS = 12000     # points in one drawing (a view may set a lower max_points)
+DEFAULT_SKETCH_POINTS = 6000
+MAX_SKETCH_STROKES = 2000
+MAX_DRAWING = 96 * 1024       # bytes, a finished drawing attached to a view ("drawing" field)
+DRAW_GRACE_MS = 3000          # draw ops / the final submit may arrive this late after the timer
+SKETCH_SAVE_EVERY = 5         # seconds: drawing-only changes are written to the state file this often
+_COORD = r"[0-9A-F][0-9A-Za-z_-]"           # one coordinate, 0..1023, two base64url digits
+PTS_RE = re.compile(r"^(?:%s%s)*$" % (_COORD, _COORD))
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 MAX_PACK_BYTES = 20 * 1024 * 1024   # one built pack, serialized
 PACK_BUILD_BUDGET = 15 * 60         # seconds one build may spend on the network
@@ -166,6 +181,7 @@ class Player(object):
         self.seen = False       # has ever opened a stream (i.e. the host knows them)
         self.conn = None        # current Conn or None
         self.cids = deque(maxlen=30)   # recent client event ids (retry de-dup)
+        self.sketch = None      # drawing of the last draw view: {view_id, strokes, rev, points}
 
     @property
     def online(self):
@@ -214,6 +230,7 @@ class Hub(object):
         self.rooms = {}
         self.state_path = state_path
         self.dirty = False
+        self.sketch_dirty = False   # only drawings changed: saved every SKETCH_SAVE_EVERY s
         self.stopping = False
         if state_path:
             self._load()
@@ -232,9 +249,11 @@ class Hub(object):
                     "players": [{
                         "id": p.id, "key": p.key, "name": p.name,
                         "view": p.view, "done": p.done, "seen": p.seen,
+                        "sketch": p.sketch,
                     } for p in r.players.values()],
                 })
             self.dirty = False
+            self.sketch_dirty = False
             return {"version": 1, "saved": time.time(), "rooms": rooms}
 
     def save(self):
@@ -265,6 +284,8 @@ class Hub(object):
                     p.view = pd.get("view")
                     p.done = pd.get("done")
                     p.seen = bool(pd.get("seen"))
+                    sk = pd.get("sketch")
+                    p.sketch = sk if isinstance(sk, dict) and isinstance(sk.get("strokes"), list) else None
                     r.players[p.id] = p
                 self.rooms[r.code] = r
         except (KeyError, TypeError, AttributeError):
@@ -315,8 +336,105 @@ class Hub(object):
             tick += 1
             if tick % 30 == 0:
                 self.expire()
-            if self.dirty:
+            if self.dirty or (self.sketch_dirty and tick % SKETCH_SAVE_EVERY == 0):
                 self.save()
+
+
+# -- drawings -----------------------------------------------------------------
+# A drawing is a list of strokes {"id", "c", "w", "p"}: id = phone-chosen int,
+# c = "#rrggbb" or "E" (eraser = paper colour), w = width in units of 1/1000 of
+# the canvas width, p = points, each x and y as two base64url digits (0..1023,
+# the canvas is 1000 units wide). Ops in one "draw" event, applied in order:
+#   ["n", id, c, w, p]  new stroke      ["a", id, p]  more points of a stroke
+#   ["u", id]           remove a stroke (undo)        ["x"]  clear everything
+
+
+def sketch_of(p, view_id):
+    """The player's drawing for this draw view (a new empty one for a new view)."""
+    sk = p.sketch
+    if not isinstance(sk, dict) or sk.get("view_id") != view_id:
+        sk = p.sketch = {"view_id": view_id, "strokes": [], "rev": 0, "points": 0}
+    return sk
+
+
+def sketch_limit(view):
+    try:
+        n = int(view.get("max_points") or DEFAULT_SKETCH_POINTS)
+    except (TypeError, ValueError):
+        n = DEFAULT_SKETCH_POINTS
+    return max(100, min(MAX_SKETCH_POINTS, n))
+
+
+def apply_draw(sk, value, limit):
+    """Validate a batch of ops completely, then apply it (all or nothing)."""
+    ops = value.get("ops") if isinstance(value, dict) else None
+    if not isinstance(ops, list) or not ops or len(ops) > 400:
+        raise ApiError(400, "bad_draw", "Неверные данные рисунка")
+    ids = dict((st["id"], len(st["p"]) // 4) for st in sk["strokes"])
+    points, strokes = sk["points"], len(sk["strokes"])
+
+    def good_id(v):
+        return isinstance(v, int) and not isinstance(v, bool) and 0 <= v < 10 ** 7
+
+    def good_pts(v):
+        return isinstance(v, str) and len(v) % 4 == 0 and PTS_RE.match(v) is not None
+
+    for op in ops:
+        kind = op[0] if isinstance(op, list) and op else None
+        if kind == "n" and len(op) == 5:
+            _, sid, c, w, pts = op
+            if not good_id(sid) or sid in ids or not good_pts(pts) or \
+                    not (c == "E" or (isinstance(c, str) and COLOR_RE.match(c))) or \
+                    not isinstance(w, int) or isinstance(w, bool) or not 1 <= w <= 250:
+                raise ApiError(400, "bad_draw", "Неверные данные рисунка")
+            ids[sid] = len(pts) // 4
+            points += len(pts) // 4
+            strokes += 1
+        elif kind == "a" and len(op) == 3:
+            if not good_id(op[1]) or op[1] not in ids or not good_pts(op[2]):
+                raise ApiError(400, "bad_draw", "Неверные данные рисунка")
+            points += len(op[2]) // 4
+        elif kind == "u" and len(op) == 2:
+            if not good_id(op[1]):
+                raise ApiError(400, "bad_draw", "Неверные данные рисунка")
+            if op[1] in ids:
+                points -= ids.pop(op[1])
+                strokes -= 1
+        elif kind == "x" and len(op) == 1:
+            ids, points, strokes = {}, 0, 0
+        else:
+            raise ApiError(400, "bad_draw", "Неверные данные рисунка")
+        if points > limit or strokes > MAX_SKETCH_STROKES:
+            raise ApiError(413, "too_large", "Холст заполнен")
+    # everything is valid: apply
+    lst = sk["strokes"]
+    for op in ops:
+        kind = op[0]
+        if kind == "n":
+            lst.append({"id": op[1], "c": op[2], "w": op[3], "p": op[4]})
+        elif kind == "a":
+            for st in reversed(lst):
+                if st["id"] == op[1]:
+                    st["p"] += op[2]
+                    break
+        elif kind == "u":
+            lst[:] = [st for st in lst if st["id"] != op[1]]
+        else:
+            del lst[:]
+    sk["points"] = points
+    sk["rev"] += 1
+    return sk["rev"]
+
+
+def drawing_size_ok(payload):
+    """A view may carry a finished drawing in "drawing"; it has its own size cap."""
+    rest = dict((k, v) for k, v in payload.items() if k != "drawing")
+    if len(json.dumps(rest, ensure_ascii=False).encode("utf-8")) > MAX_VIEW:
+        return False
+    d = payload.get("drawing")
+    if d is not None and len(json.dumps(d, ensure_ascii=False).encode("utf-8")) > MAX_DRAWING:
+        return False
+    return True
 
 
 # ============================================================================
@@ -972,14 +1090,14 @@ class Handler(BaseHTTPRequestHandler):
     def fail(self, status, code, message):
         self.reply(status, {"ok": False, "error": code, "message": message})
 
-    def body(self):
+    def body(self, limit=MAX_BODY):
         """POST bodies are JSON whatever the Content-Type says. Clients send
         text/plain on purpose: that is a CORS "simple request", so no preflight."""
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
-        if length > MAX_BODY:
+        if length > limit:
             self.close_connection = True
             raise ApiError(413, "too_large", "Слишком большое сообщение")
         raw = self.rfile.read(length) if length > 0 else b""
@@ -1045,8 +1163,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.host_stream(parts[2], q)
                 if len(parts) == 4 and parts[1] == "rooms" and parts[3] == "stream":
                     return self.player_stream(parts[2], q)
+                if len(parts) == 4 and parts[1] == "rooms" and parts[3] == "sketch":
+                    return self.sketch_get(parts[2], q)
             else:
-                data = self.body()      # always drain the body: keep-alive stays in sync
+                # always drain the body: keep-alive stays in sync
+                data = self.body(MAX_SEND_BODY if parts[-1:] == ["send"] else MAX_BODY)
                 if parts == ["api", "rooms"]:
                     return self.create_room(data)
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"]:
@@ -1190,6 +1311,19 @@ class Handler(BaseHTTPRequestHandler):
                    "boot": BOOT, "now": now_ms()}
         self.reply(200, out)
 
+    def sketch_get(self, code, q):
+        """Host: the stored drawing of one player (after a reload or a missed batch)."""
+        with HUB.lock:
+            r = self.room(code)
+            self.need_host(r, q.get("token"))
+            r.touch()
+            p = r.players.get(q.get("player") or "")
+            if p is None:
+                raise ApiError(410, "gone", "Игрока нет в комнате")
+            out = {"ok": True, "player": p.id, "sketch": p.sketch,
+                   "view_id": p.view.get("id") if p.view else None, "done": p.done}
+        self.reply(200, out)
+
     def join(self, code, data):
         with HUB.lock:
             r = self.room(code)
@@ -1242,7 +1376,8 @@ class Handler(BaseHTTPRequestHandler):
         if etype not in EVENT_TYPES:
             raise ApiError(400, "bad_type", "Неизвестный тип события")
         value = data.get("value")
-        if len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > MAX_VALUE:
+        cap = MAX_DRAW_VALUE if etype == "draw" else MAX_VALUE
+        if len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > cap:
             raise ApiError(413, "too_large", "Слишком длинный ответ")
         view_id = data.get("view_id")
         cid = data.get("cid")
@@ -1254,10 +1389,15 @@ class Handler(BaseHTTPRequestHandler):
             v = p.view or {}
             if not view_id or v.get("id") != view_id:
                 raise ApiError(409, "stale", "Этот экран уже сменился")
+            drawing = v.get("type") == "draw"
+            if etype == "draw" and not drawing:
+                raise ApiError(400, "bad_type", "Этот экран не для рисования")
             if isinstance(cid, str) and cid in p.cids:
                 # a retry of something we already accepted
                 return self.reply(200, {"ok": True, "at": at, "duplicate": True, "done": p.done})
             repeat = bool(v.get("repeat"))
+            if p.done is not None and etype == "draw":
+                raise ApiError(409, "locked", "Рисунок уже сдан")
             if p.done is not None and not repeat:
                 return self.reply(200, {"ok": True, "at": p.done.get("at"),
                                         "duplicate": True, "done": p.done})
@@ -1266,12 +1406,32 @@ class Handler(BaseHTTPRequestHandler):
             sent = v.get("sent") or at
             timer = v.get("timer")
             if isinstance(timer, dict) and isinstance(timer.get("seconds"), (int, float)):
-                if at > sent + timer["seconds"] * 1000 + TIMER_GRACE_MS:
+                grace = DRAW_GRACE_MS if drawing else TIMER_GRACE_MS
+                if at > sent + timer["seconds"] * 1000 + grace:
                     raise ApiError(409, "late", "Время вышло")
+            if etype == "draw":
+                # live strokes: applied to the stored drawing and relayed at once;
+                # not logged for replay (a host that missed some asks GET .../sketch)
+                sk = sketch_of(p, view_id)
+                rev = apply_draw(sk, value, sketch_limit(v))
+                if isinstance(cid, str):
+                    p.cids.append(cid[:40])
+                r.to_host({"t": "draw", "event": {
+                    "player": p.id, "view_id": view_id, "type": "draw",
+                    "value": {"ops": value["ops"], "rev": rev}, "at": at, "ms": max(0, at - sent)}})
+                HUB.sketch_dirty = True
+                return self.reply(200, {"ok": True, "at": at, "rev": rev, "done": None})
+            done_value = value
+            if drawing and etype == "submit":
+                # the finished drawing: the host gets all of it, the phone a summary
+                sk = sketch_of(p, view_id)
+                done_value = {"strokes": len(sk["strokes"]), "points": sk["points"]}
+                value = {"strokes": [dict(st) for st in sk["strokes"]], "points": sk["points"],
+                         "rev": sk["rev"], "aspect": v.get("aspect", 1)}
             ev = {"player": p.id, "view_id": view_id, "type": etype, "value": value,
                   "at": at, "ms": max(0, at - sent)}
             if not repeat:
-                p.done = {"view_id": view_id, "type": etype, "value": value, "at": at}
+                p.done = {"view_id": view_id, "type": etype, "value": done_value, "at": at}
             if isinstance(cid, str):
                 p.cids.append(cid[:40])
             r.seq += 1
@@ -1289,7 +1449,7 @@ class Handler(BaseHTTPRequestHandler):
         payload = view if view is not None else patch
         if not isinstance(payload, dict):
             raise ApiError(400, "bad_view", "view должен быть объектом")
-        if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > MAX_VIEW:
+        if not drawing_size_ok(payload):
             raise ApiError(413, "too_large", "Слишком большой экран")
         if view is not None and not isinstance(view.get("type"), str):
             raise ApiError(400, "bad_view", "У view должно быть поле type")
@@ -1404,9 +1564,13 @@ class Handler(BaseHTTPRequestHandler):
             if was_online:
                 p.conn.close({"t": "replaced"})       # newest tab wins
             p.conn = conn
-            conn.put({"t": "hello", "player": {"id": p.id, "name": p.name},
-                      "room": r.info(), "view": p.view, "done": p.done,
-                      "host_online": r.host is not None, "boot": BOOT, "now": now_ms()})
+            hello = {"t": "hello", "player": {"id": p.id, "name": p.name},
+                     "room": r.info(), "view": p.view, "done": p.done,
+                     "host_online": r.host is not None, "boot": BOOT, "now": now_ms()}
+            if p.view and p.view.get("type") == "draw" and p.sketch and \
+                    p.sketch.get("view_id") == p.view.get("id"):
+                hello["sketch"] = p.sketch        # a reloaded phone gets its drawing back
+            conn.put(hello)
             if not p.seen:
                 p.seen = True
                 HUB.dirty = True

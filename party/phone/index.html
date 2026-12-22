@@ -338,6 +338,45 @@ input { -webkit-user-select: text; user-select: text; }
 .pad .btn.del { color: var(--dim); font-size: 25px; }
 .pad .btn.go { font-size: 22px; }
 
+/* a finished drawing shown in a message / text / choice view ("drawing" field) */
+.inkshow { flex: none; align-self: center; width: 100%; max-width: 46vh; margin: 2px auto 12px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 0 0 1.5px rgba(0, 0, 0, .06); }
+.inkshow svg { display: block; width: 100%; height: auto; }
+.center .inkshow { max-width: 40vh; margin-bottom: 18px; }
+.sent { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.sent span { padding: 6px 11px; border-radius: 999px; background: var(--surface); color: var(--dim); font-weight: 750; font-size: 15px; box-shadow: inset 0 0 0 1.5px var(--line); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sent span.new { color: var(--text); animation: pop .25s ease; }
+
+/* draw */
+.dhead { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 9px 14px 10px; margin-bottom: 10px; border-radius: 16px; background: rgba(255, 204, 51, .12); box-shadow: inset 0 0 0 1.5px rgba(255, 204, 51, .22); }
+.dhead .kick { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 12.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+.dhead .kick .eye { flex: none; width: 18px; height: 18px; position: relative; transform: scale(.8); }
+.dhead .kick .eye:before { content: ""; position: absolute; left: 1px; right: 1px; top: 4px; bottom: 4px; border: 2.5px solid currentColor; border-radius: 80% 15%; transform: rotate(45deg) scale(.82); }
+.dhead .dword { font-size: 25px; font-weight: 900; line-height: 1.12; overflow-wrap: break-word; }
+.dhead .dword.mid { font-size: 21px; }
+.dhead .dword.long { font-size: 18px; }
+.dhead .dtext { color: var(--dim); font-size: 15px; font-weight: 650; }
+.dhead.plain { background: none; box-shadow: none; padding: 2px 4px 8px; }
+.dstage { flex: 1; min-height: 120px; display: flex; align-items: center; justify-content: center; position: relative; }
+.dpaper { position: relative; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 34px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.dpaper canvas { display: block; width: 100%; height: 100%; touch-action: none; -ms-touch-action: none; }
+.dpaper.off canvas { opacity: .55; }
+.dpaper .dfull { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(20, 22, 40, .85); color: #fff; font-weight: 800; font-size: 14.5px; text-align: center; pointer-events: none; }
+.dpal { flex: none; display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; padding: 0 5px; }
+.dpal button { flex: 1; max-width: 46px; height: 40px; border-radius: 13px; position: relative; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25), inset 0 0 0 1.5px rgba(255, 255, 255, .12); }
+.dpal button.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px #fff; }
+.dtools { flex: none; display: flex; gap: 7px; margin-top: 10px; }
+.dtools button { flex: 1; height: 50px; border-radius: 15px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; color: var(--text); font-weight: 800; font-size: 22px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .28); }
+.dtools button:active:not(:disabled) { transform: translateY(2px); }
+.dtools button.on { background: #fff; color: #111; }
+.dtools button:disabled { opacity: .3; }
+.dtools button i { display: block; border-radius: 50%; background: currentColor; }
+.dtools .er i { width: 22px; height: 13px; border-radius: 3px; background: #f39ab8; transform: rotate(-30deg); box-shadow: inset 7px 0 0 #fff; }
+.dtools .on.er i { box-shadow: inset 7px 0 0 #ddd; }
+.dtools .cl.arm { background: var(--bad); color: #fff; font-size: 15px; }
+.dgo { flex: none; margin-top: 10px; min-height: 58px; }
+.dgo.is-off { opacity: .4; }
+.dview .status { margin-top: 10px; }
+
 /* sheet */
 #sheet { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 50; background: rgba(5, 6, 12, .66); display: flex; align-items: flex-end; }
 #sheet .box { width: 100%; background: var(--surface); border-radius: 26px 26px 0 0; padding: 22px 18px calc(var(--safe-b) + 18px); animation: up .22s ease; }
@@ -631,6 +670,7 @@ input { -webkit-user-select: text; user-select: text; }
     switch (msg.t) {
       case 'hello':
         S.room = msg.room || S.room;
+        S.sketch = msg.sketch || null;               // the drawing of a draw view, after a reload
         if (msg.player) S.me.name = msg.player.name;
         S.hostOnline = msg.host_online !== false;
         setView(msg.view, msg.done);
@@ -898,7 +938,8 @@ input { -webkit-user-select: text; user-select: text; }
     var st = v.state === 'good' || v.state === 'bad' ? v.state : 'neutral';
     var c = el('div', 'center msg ' + st);
     var icon = v.icon ? str(v.icon) : (st === 'good' ? '✓' : st === 'bad' ? '✕' : '');
-    if (icon) add(c, el('div', 'badge', icon));
+    var pic = drawingBlock(v);
+    if (pic) add(c, pic); else if (icon) add(c, el('div', 'badge', icon));
     if (v.title) add(c, el('h1', 'title', v.title));
     if (v.text) add(c, el('p', 'text', v.text));
     if (v._local === 'replaced') {
@@ -923,7 +964,7 @@ input { -webkit-user-select: text; user-select: text; }
     }
     add(root, resultBlock(v, done, v.reveal && v.reveal.correct !== undefined && done ?
       inList(v.reveal.correct, done.value) : (v.reveal && v.reveal.correct !== undefined ? false : null)));
-    add(root, promptBlock(v));
+    add(root, promptBlock(v), drawingBlock(v));
     var two = norm.length > 4 && longest <= 14;
     var grid = el('div', 'opts n' + norm.length + (two ? ' two' : '') + (norm.length > 5 && !two ? ' dense' : ''));
     for (i = 0; i < norm.length; i++) (function (o, idx) {
@@ -970,10 +1011,53 @@ input { -webkit-user-select: text; user-select: text; }
     if (!done && (l.timeUp || expired(v))) add(root, el('div', 'status warn', 'Время вышло'));
   };
 
+  /* text view with repeat + clear: every answer is sent at once, the field empties
+     and stays ready for the next one (guessing games); sent answers show as chips */
+  function sendMany(viewId, value) {
+    var l = loc(viewId);
+    (l.outq || (l.outq = [])).push({ value: value, cid: rid(), tries: 0 });
+    pumpMany(viewId);
+  }
+  function pumpMany(viewId) {
+    var l = loc(viewId);
+    if (l.busy || !l.outq || !l.outq.length || !S.inGame) return;
+    var it = l.outq[0];
+    l.busy = true;
+    http('POST', '/api/rooms/' + S.code + '/event',
+      { id: S.me.id, key: S.me.key, view_id: viewId, type: 'submit', value: it.value, cid: it.cid },
+      function (st, j) {
+        l.busy = false;
+        if (st === 0 || st >= 500) {
+          if (!S.view || S.view.id !== viewId) { l.outq = []; return; }
+          it.tries++;
+          setTimeout(function () { pumpMany(viewId); }, Math.min(3000, 350 * it.tries));
+          return;
+        }
+        l.outq.shift();
+        if (st === 410 || st === 403) return leaveLocally('Тебя нет в этой игре. Войди заново.');
+        if (st === 404) return leaveLocally('Игра завершена. Спасибо за игру!');
+        if (st === 200 && j && j.ok) {
+          (l.sent || (l.sent = [])).push(it.value);
+          if (l.chips) paintSent(l, l.chips);
+        } else if (S.view && S.view.id === viewId) {
+          l.outq = [];
+          toast(j && j.error === 'late' ? 'Время вышло' : j && j.error === 'locked' ? 'Сейчас отвечать нельзя' :
+                j && j.error === 'stale' ? 'Этот вопрос уже закрыт' : ((j && j.message) || 'Ответ не засчитан'));
+        }
+        pumpMany(viewId);
+      }, 6000);
+  }
+  function paintSent(l, box) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var list = l.sent || [], from = Math.max(0, list.length - 8);
+    for (var i = list.length - 1; i >= from; i--) add(box, el('span', i === list.length - 1 ? 'new' : null, list[i]));
+  }
+
   VIEWS.text = function (v, root) {
-    var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id);
+    var many = !!(v.repeat && v.clear);
+    var done = many ? null : effectiveDone(v), act = canAct(v, done), l = loc(v.id);
     var max = Math.max(1, Math.min(500, parseInt(v.max, 10) || 60));
-    add(root, resultBlock(v, done, null), promptBlock(v));
+    add(root, resultBlock(v, done, null), promptBlock(v), drawingBlock(v));
     if (done) {
       add(root, el('div', 'quote', str(done.value)), statusBlock(v, done), el('div', 'grow'));
       return;
@@ -998,10 +1082,18 @@ input { -webkit-user-select: text; user-select: text; }
       e.preventDefault();
       var val = inp.value.replace(/\s+/g, ' ').replace(/^ | $/g, '');
       if (!val || !act) return;
+      if (many) {
+        sendMany(v.id, val.slice(0, max));
+        inp.value = ''; upd(); buzzPhone(12);
+        try { inp.focus(); } catch (x) {}
+        return;
+      }
       inp.blur(); l.focus = false;
       emit('submit', val.slice(0, max));
     };
-    add(box, inp, cnt); add(form, box, btn); add(root, form, statusBlock(v, done), el('div', 'grow'));
+    add(box, inp, cnt); add(form, box, btn); add(root, form, statusBlock(v, done));
+    if (many) { l.chips = el('div', 'sent'); paintSent(l, l.chips); add(root, l.chips); }
+    add(root, el('div', 'grow'));
     if (l.focus && act) { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
   };
 
@@ -1154,12 +1246,421 @@ input { -webkit-user-select: text; user-select: text; }
     paint();
   };
 
+  /* ------------------------------------------------------------------ ink */
+  /* Drawings: strokes {id, c, w, p}; c = '#rrggbb' or 'E' (eraser = paper colour),
+     w and the points in units of 1/1000 of the canvas width; each coordinate is
+     two base64url digits. Same format as Party.ink on the TV and the hub. */
+
+  var INK = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+  function inkEnc(x, y) {
+    x = Math.max(0, Math.min(1023, Math.round(x))); y = Math.max(0, Math.min(1023, Math.round(y)));
+    return INK.charAt(x >> 6) + INK.charAt(x & 63) + INK.charAt(y >> 6) + INK.charAt(y & 63);
+  }
+  function inkDec(p) {
+    var out = [], s = str(p), i;
+    for (i = 0; i + 3 < s.length; i += 4) {
+      out.push(INK.indexOf(s.charAt(i)) * 64 + INK.indexOf(s.charAt(i + 1)), INK.indexOf(s.charAt(i + 2)) * 64 + INK.indexOf(s.charAt(i + 3)));
+    }
+    return out;
+  }
+  function aspectOf(v) { var a = +v.aspect || 1; return Math.max(1, Math.min(2, a)); }
+
+  /* a finished drawing as an <svg>, for the "drawing" field of any view */
+  function inkSvg(d) {
+    var NS = 'http://www.w3.org/2000/svg', a = aspectOf(d), h = Math.round(1000 / a), paper = d.paper || '#ffffff';
+    var svg = document.createElementNS(NS, 'svg'), list = d.strokes instanceof Array ? d.strokes : [], i, j, n, path, dd;
+    svg.setAttribute('viewBox', '0 0 1000 ' + h);
+    var bg = document.createElementNS(NS, 'rect');
+    bg.setAttribute('width', '1000'); bg.setAttribute('height', String(h)); bg.setAttribute('fill', paper);
+    svg.appendChild(bg);
+    for (i = 0; i < list.length; i++) {
+      if (!list[i]) continue;
+      n = inkDec(list[i].p);
+      if (n.length < 2) continue;
+      dd = 'M' + n[0] + ' ' + n[1];
+      if (n.length === 2) dd += 'l0 0.01';
+      for (j = 2; j + 1 < n.length; j += 2) dd += 'L' + n[j] + ' ' + n[j + 1];
+      path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', dd); path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', list[i].c === 'E' ? paper : str(list[i].c));
+      path.setAttribute('stroke-width', String(+list[i].w || 8));
+      path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(path);
+    }
+    return svg;
+  }
+  function drawingBlock(v) {
+    if (!v.drawing || typeof v.drawing !== 'object') return null;
+    var box = el('div', 'inkshow');
+    box.style.background = v.drawing.paper || '#ffffff';
+    box.appendChild(inkSvg(v.drawing));
+    return box;
+  }
+
+  /* ----------------------------------------------------------- draw view */
+  /* The canvas must survive re-renders (a view update arriving mid-stroke), so
+     the view keeps one controller per view id and, while mounted, only its
+     head and footer are refreshed. Strokes go to the hub as small batches of
+     ops (one request in flight, ~150 ms apart); «Готово» flushes and submits. */
+
+  var DPAL = ['#1d1d1f', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#795548'];
+  var DSIZES = [6, 14, 32];
+  var DR = null;
+
+  function drawCtl(v) {
+    var D = {
+      id: v.id, strokes: [], next: 1, points: 0, color: 0, size: 1, eraser: false,
+      queue: [], open: null, inflight: null, timer: null, tries: 0, dead: false,
+      want: false, sub: null, pid: null, cur: null, full: false, root: null, box: null
+    };
+    D.update = function (nv) { dUpdate(D, nv); };
+    if (S.sketch && S.sketch.view_id === v.id && S.sketch.strokes instanceof Array) {
+      // a reloaded page: take the drawing back from the hub
+      for (var i = 0; i < S.sketch.strokes.length; i++) {
+        var st = S.sketch.strokes[i];
+        D.strokes.push({ id: st.id, c: st.c, w: st.w, n: inkDec(st.p) });
+        D.points += Math.floor(str(st.p).length / 4);
+        if (st.id >= D.next) D.next = st.id + 1;
+      }
+    }
+    return D;
+  }
+
+  function dLimit(v) { return Math.max(100, Math.min(12000, parseInt(v.max_points, 10) || 6000)); }
+  function dDone(v) {
+    var l = loc(v.id);
+    if (l.done) return l.done;
+    if (S.done && S.done.view_id === v.id) return S.done;
+    return null;
+  }
+  function dCanDraw(v) {
+    var D = DR;
+    if (!D || D.id !== v.id || !S.inGame || v.locked || v.reveal || D.dead || D.want || D.sub) return false;
+    if (dDone(v)) return false;
+    return !(loc(v.id).timeUp || expired(v));
+  }
+
+  function dQueue(op) { DR.queue.push(op); dSchedule(); }
+  function dSchedule(now) {
+    var D = DR;
+    if (!D || D.inflight || !D.queue.length || D.dead) { dMaybeSubmit(); return; }
+    if (now) { clearTimeout(D.timer); D.timer = null; dFlush(); return; }
+    if (!D.timer) D.timer = setTimeout(function () { D.timer = null; dFlush(); }, 150);
+  }
+  function dFlush() {
+    var D = DR;
+    if (!D || D.inflight || !D.queue.length || D.dead || !S.inGame) return;
+    var ops = [], size = 0;
+    while (D.queue.length && ops.length < 300) {
+      var op = D.queue[0], sz = 24 + (typeof op[op.length - 1] === 'string' ? op[op.length - 1].length : 0);
+      if (ops.length && size + sz > 12000) break;
+      ops.push(D.queue.shift()); size += sz;
+    }
+    D.open = null;                       // later points start a new "a" op
+    D.inflight = { ops: ops, cid: rid() };
+    dSend(D);
+  }
+  function dSend(D) {
+    var b = D.inflight;
+    http('POST', '/api/rooms/' + S.code + '/event',
+      { id: S.me.id, key: S.me.key, view_id: D.id, type: 'draw', value: { ops: b.ops }, cid: b.cid },
+      function (st, j) {
+        if (DR !== D || D.inflight !== b) return;
+        if (st === 0 || st >= 500) {           // network trouble: same batch again
+          D.tries++;
+          setTimeout(function () { if (DR === D && D.inflight === b) dSend(D); }, Math.min(3000, 300 * D.tries));
+          return;
+        }
+        D.tries = 0; D.inflight = null;
+        if (st === 410 || st === 403) return leaveLocally('Тебя нет в этой игре. Войди заново.');
+        if (st === 404) return leaveLocally('Игра завершена. Спасибо за игру!');
+        if (st === 409) { D.dead = true; D.queue = []; if (S.view && S.view.id === D.id) render(); return; }
+        if (st === 413) toast('Холст заполнен');
+        dSchedule(D.want);
+      }, 8000);
+  }
+  function dMaybeSubmit() {
+    var D = DR;
+    if (!D || !D.want || D.sub || D.inflight || D.queue.length || D.timer) return;
+    if (D.dead) { D.want = false; return; }
+    D.sub = { cid: rid(), tries: 0 };
+    dSubmit(D);
+  }
+  function dSubmit(D) {
+    var s = D.sub;
+    http('POST', '/api/rooms/' + S.code + '/event',
+      { id: S.me.id, key: S.me.key, view_id: D.id, type: 'submit', value: { n: D.strokes.length }, cid: s.cid },
+      function (st, j) {
+        if (DR !== D || D.sub !== s) return;
+        if (st === 0 || st >= 500) {
+          s.tries++;
+          setTimeout(function () { if (DR === D && D.sub === s) dSubmit(D); }, Math.min(3000, 350 * s.tries));
+          if (s.tries === 2 && S.view && S.view.id === D.id) render();
+          return;
+        }
+        D.sub = null; D.want = false;
+        var l = loc(D.id);
+        if (st === 200 && j && j.ok) {
+          if (j.done) { l.done = j.done; if (S.view && S.view.id === D.id) S.done = j.done; }
+        } else if (st === 410 || st === 403) { return leaveLocally('Тебя нет в этой игре. Войди заново.'); }
+        else if (st === 404) { return leaveLocally('Игра завершена. Спасибо за игру!'); }
+        else { D.dead = true; l.rejected = (j && j.error) || 'error'; toast(l.rejected === 'late' ? 'Время вышло' : ((j && j.message) || 'Рисунок не принят')); }
+        if (S.view && S.view.id === D.id) render();
+      }, 8000);
+  }
+  function dFinish(v) {
+    var D = DR;
+    if (!D || D.want || D.sub || dDone(v) || D.dead) return;
+    dEnd();
+    D.want = true;
+    buzzPhone(18);
+    dSchedule(true);
+    dMaybeSubmit();
+  }
+
+  /* ---- canvas ---- */
+  function dPaint(D, from) {
+    var cv = D.canvas;
+    if (!cv) return;
+    var ctx = cv.getContext('2d'), k = cv.width / 1000, i;
+    if (!from) { ctx.fillStyle = D.paper; ctx.fillRect(0, 0, cv.width, cv.height); }
+    for (i = from || 0; i < D.strokes.length; i++) dStroke(ctx, D, D.strokes[i], k, 0);
+  }
+  function dStroke(ctx, D, st, k, start) {
+    var n = st.n, j;
+    if (n.length < 2) return;
+    ctx.strokeStyle = ctx.fillStyle = st.c === 'E' ? D.paper : st.c;
+    ctx.lineWidth = st.w * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (n.length === 2) {
+      ctx.beginPath(); ctx.arc(n[0] * k, n[1] * k, st.w * k / 2, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    var s = Math.max(0, start - 2);
+    ctx.moveTo(n[s] * k, n[s + 1] * k);
+    for (j = s + 2; j + 1 < n.length; j += 2) ctx.lineTo(n[j] * k, n[j + 1] * k);
+    ctx.stroke();
+  }
+  function dPoint(D, e) {
+    var r = D.rect, k = 1000 / r.width;
+    return [Math.max(0, Math.min(1000, (e.clientX - r.left) * k)), Math.max(0, Math.min(D.h, (e.clientY - r.top) * k))];
+  }
+  function dStart(e) {
+    var D = DR, v = S.view;
+    if (!D || D.pid !== null || !v || v.id !== D.id || !dCanDraw(v)) return;
+    if (e.preventDefault) e.preventDefault();
+    if (D.points >= D.limit) { toast('Холст заполнен'); return; }
+    D.pid = e.pointerId;
+    try { D.canvas.setPointerCapture(e.pointerId); } catch (x) {}
+    D.rect = D.canvas.getBoundingClientRect();
+    var p = dPoint(D, e), w = D.eraser ? Math.max(24, D.sizes[D.size] * 2) : D.sizes[D.size];
+    var st = { id: D.next++, c: D.eraser ? 'E' : D.pal[D.color], w: w, n: [Math.round(p[0]), Math.round(p[1])] };
+    D.strokes.push(st); D.cur = st; D.points++;
+    D.open = ['n', st.id, st.c, st.w, inkEnc(p[0], p[1])];
+    dQueue(D.open);
+    dStroke(D.canvas.getContext('2d'), D, st, D.canvas.width / 1000, 0);
+    dTools(D);
+  }
+  function dMove(e) {
+    var D = DR;
+    if (!D || D.pid === null || e.pointerId !== D.pid || !D.cur) return;
+    if (e.preventDefault) e.preventDefault();
+    var list = e.getCoalescedEvents ? e.getCoalescedEvents() : null, i, added = false, st = D.cur;
+    if (!list || !list.length) list = [e];
+    var from = st.n.length;
+    for (i = 0; i < list.length; i++) {
+      var p = dPoint(D, list[i]), lx = st.n[st.n.length - 2], ly = st.n[st.n.length - 1];
+      var dx = p[0] - lx, dy = p[1] - ly;
+      if (dx * dx + dy * dy < 9) continue;            // closer than 3 units: skip
+      if (D.points >= D.limit) { if (!D.full) { D.full = true; toast('Холст заполнен'); dEnd(); } return; }
+      st.n.push(Math.round(p[0]), Math.round(p[1])); D.points++; added = true;
+      var enc = inkEnc(p[0], p[1]);
+      if (D.open && D.open[1] === st.id) D.open[D.open.length - 1] += enc;
+      else { D.open = ['a', st.id, enc]; D.queue.push(D.open); }
+    }
+    if (added) {
+      var ctx = D.canvas.getContext('2d'), k = D.canvas.width / 1000;
+      ctx.strokeStyle = st.c === 'E' ? D.paper : st.c; ctx.lineWidth = st.w * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(st.n[from - 2] * k, st.n[from - 1] * k);
+      for (i = from; i + 1 < st.n.length; i += 2) ctx.lineTo(st.n[i] * k, st.n[i + 1] * k);
+      ctx.stroke();
+      dSchedule();
+    }
+  }
+  function dEnd(e) {
+    var D = DR;
+    if (!D || D.pid === null || (e && e.pointerId !== D.pid)) return;
+    try { D.canvas.releasePointerCapture(D.pid); } catch (x) {}
+    D.pid = null; D.cur = null; D.open = null;
+    dSchedule();
+  }
+  function dUndo() {
+    var D = DR;
+    if (!D || D.pid !== null || !D.strokes.length || !dCanDraw(S.view)) return;
+    var st = D.strokes.pop();
+    D.points -= st.n.length / 2; D.full = false;
+    dQueue(['u', st.id]);
+    dPaint(D); dTools(D); buzzPhone(8);
+  }
+  function dClear(btn) {
+    var D = DR;
+    if (!D || D.pid !== null || !D.strokes.length || !dCanDraw(S.view)) return;
+    if (!D.armed) {
+      D.armed = true; btn.className = 'cl arm'; btn.textContent = 'Точно?';
+      clearTimeout(D.armTimer);
+      D.armTimer = setTimeout(function () { D.armed = false; dTools(D); }, 2500);
+      return;
+    }
+    D.armed = false; clearTimeout(D.armTimer);
+    D.strokes = []; D.points = 0; D.full = false;
+    dQueue(['x']);
+    dPaint(D); dTools(D); buzzPhone(30);
+  }
+  function dTools(D) {
+    if (!D.toolsEl) return;
+    var can = dCanDraw(S.view), b = D.toolsEl.children, i;
+    for (i = 0; i < D.palEls.length; i++) {
+      D.palEls[i].className = !D.eraser && D.color === i ? 'on' : '';
+      D.palEls[i].disabled = !can;
+    }
+    for (i = 0; i < D.sizeEls.length; i++) { D.sizeEls[i].className = D.size === i ? 'on' : ''; D.sizeEls[i].disabled = !can; }
+    D.erEl.className = 'er' + (D.eraser ? ' on' : ''); D.erEl.disabled = !can;
+    D.undoEl.disabled = !can || !D.strokes.length;
+    if (!D.armed) { D.clEl.className = 'cl'; D.clEl.textContent = '✕'; }
+    D.clEl.disabled = !can || !D.strokes.length;
+    if (D.goEl) D.goEl.className = 'btn primary dgo' + (D.strokes.length ? '' : ' is-off');
+  }
+  function dFit(D) {
+    if (!D.stage || !D.paperEl) return;
+    var W = D.stage.clientWidth, H = D.stage.clientHeight, a = D.aspect;
+    if (!W || !H) return;
+    var w = Math.min(W, H * a), h = w / a;
+    D.paperEl.style.width = Math.floor(w) + 'px'; D.paperEl.style.height = Math.floor(h) + 'px';
+    var dpr = Math.min(3, window.devicePixelRatio || 1), cw = Math.round(Math.floor(w) * dpr), ch = Math.round(Math.floor(h) * dpr);
+    if (D.canvas.width !== cw || D.canvas.height !== ch) { D.canvas.width = cw; D.canvas.height = ch; }
+    dPaint(D);
+  }
+
+  /* head (word / reveal) and foot (button / status) are rebuilt on every render */
+  function dHead(D, v) {
+    var h = D.headEl;
+    while (h.firstChild) h.removeChild(h.firstChild);
+    var done = dDone(v);
+    var res = resultBlock(v, done, null);
+    if (res) add(h, res);
+    var hasWord = v.word !== undefined && v.word !== null && v.word !== '';
+    if (hasWord || v.title || v.text) {
+      var box = el('div', 'dhead' + (hasWord ? '' : ' plain'));
+      var kick = el('div', 'kick');
+      if (hasWord) add(kick, el('span', 'eye'));
+      add(kick, el('span', null, v.title || (hasWord ? 'Нарисуй' : '')));
+      if (v.title || hasWord) add(box, kick);
+      if (hasWord) { var w = str(v.word); add(box, el('div', 'dword' + (w.length > 40 ? ' long' : w.length > 18 ? ' mid' : ''), w)); }
+      if (v.text) add(box, el('div', hasWord ? 'dtext' : 'q', v.text));
+      add(h, box);
+    }
+  }
+  function dFoot(D, v) {
+    var f = D.footEl, done = dDone(v), l = loc(v.id);
+    while (f.firstChild) f.removeChild(f.firstChild);
+    D.goEl = null;
+    D.paperEl.className = 'dpaper' + (dCanDraw(v) ? '' : ' off');
+    if (D.sub || D.want) {
+      var s = el('div', 'status warn'); add(s, el('span', 'spin'), el('span', null, 'Отправляем рисунок…')); add(f, s);
+    } else if (done) {
+      if (!v.reveal) { var ok = el('div', 'status ok'); add(ok, el('span', 'ic'), el('span', null, v.done_text || 'Рисунок отправлен')); add(f, ok); }
+    } else if (l.timeUp || expired(v) || (D.dead && l.rejected === 'late')) {
+      add(f, el('div', 'status warn', 'Время вышло'));
+    } else if (v.locked) {
+      add(f, el('div', 'status', v.lock_text || 'Подожди…'));
+    } else if (D.dead || v.reveal) {
+      if (!v.reveal) add(f, el('div', 'status', 'Рисунок закрыт'));
+    } else if (v.button !== false) {
+      var b = el('button', 'btn primary dgo' + (D.strokes.length ? '' : ' is-off'), v.button || 'Готово');
+      b.type = 'button';
+      b.onclick = function () { if (!D.strokes.length) { toast('Сначала нарисуй что-нибудь'); return; } dFinish(S.view); };
+      D.goEl = b;
+      add(f, b);
+    }
+  }
+
+  VIEWS.draw = function (v, root) {
+    if (!DR || DR.id !== v.id) {
+      if (DR) { clearTimeout(DR.timer); DR.dead = true; }
+      DR = drawCtl(v);
+    }
+    var D = DR, i;
+    D.root = root; D.aspect = aspectOf(v); D.h = Math.round(1000 / D.aspect);
+    D.paper = v.paper || '#ffffff'; D.limit = dLimit(v);
+    D.pal = v.palette instanceof Array && v.palette.length ? v.palette.slice(0, 8) : DPAL;
+    D.sizes = v.sizes instanceof Array && v.sizes.length ? v.sizes.slice(0, 3) : DSIZES;
+    if (D.color >= D.pal.length) D.color = 0;
+    if (D.size >= D.sizes.length) D.size = Math.min(1, D.sizes.length - 1);
+    var box = el('div', 'dview'); box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.flex = '1'; box.style.minHeight = '0';
+    D.box = box;
+    D.headEl = el('div'); D.headEl.style.flex = 'none';
+    D.stage = el('div', 'dstage');
+    D.paperEl = el('div', 'dpaper'); D.paperEl.style.background = D.paper;
+    D.canvas = el('canvas');
+    add(D.paperEl, D.canvas); add(D.stage, D.paperEl);
+    var pal = el('div', 'dpal'); D.palEls = [];
+    for (i = 0; i < D.pal.length; i++) (function (idx) {
+      var b = el('button'); b.type = 'button'; b.style.background = D.pal[idx];
+      b.setAttribute('aria-label', 'Цвет ' + (idx + 1));
+      b.onclick = function () { D.color = idx; D.eraser = false; dTools(D); buzzPhone(6); };
+      D.palEls.push(b); add(pal, b);
+    })(i);
+    var tools = el('div', 'dtools'); D.sizeEls = [];
+    for (i = 0; i < D.sizes.length; i++) (function (idx) {
+      var b = el('button'), dot = el('i'), px = [8, 14, 22][idx] || 14;
+      b.type = 'button'; dot.style.width = dot.style.height = px + 'px';
+      b.setAttribute('aria-label', 'Толщина ' + (idx + 1));
+      add(b, dot);
+      b.onclick = function () { D.size = idx; dTools(D); buzzPhone(6); };
+      D.sizeEls.push(b); add(tools, b);
+    })(i);
+    D.erEl = el('button', 'er'); D.erEl.type = 'button'; D.erEl.setAttribute('aria-label', 'Ластик'); add(D.erEl, el('i'));
+    D.erEl.onclick = function () { D.eraser = !D.eraser; dTools(D); buzzPhone(6); };
+    D.undoEl = el('button', 'un', '↶'); D.undoEl.type = 'button'; D.undoEl.setAttribute('aria-label', 'Отменить');
+    D.undoEl.onclick = dUndo;
+    D.clEl = el('button', 'cl', '✕'); D.clEl.type = 'button'; D.clEl.setAttribute('aria-label', 'Стереть всё');
+    D.clEl.onclick = function () { dClear(D.clEl); };
+    add(tools, D.erEl, D.undoEl, D.clEl);
+    D.toolsEl = tools;
+    D.footEl = el('div'); D.footEl.style.flex = 'none';
+    add(box, D.headEl, D.stage, pal, tools, D.footEl);
+    add(root, box);
+    if (window.PointerEvent) {
+      D.canvas.addEventListener('pointerdown', dStart);
+      D.canvas.addEventListener('pointermove', dMove);
+      D.canvas.addEventListener('pointerup', dEnd);
+      D.canvas.addEventListener('pointercancel', dEnd);
+    }
+    D.canvas.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    D.update(v);
+    dFit(D);
+  };
+  /* attached here so render() can refresh a mounted draw view without touching the canvas */
+  function dUpdate(D, v) {
+    if (!dCanDraw(v)) { dEnd(); }
+    dHead(D, v); dFoot(D, v); dTools(D);
+    var l = loc(v.id);
+    // the time ran out while drawing: hand in what is there
+    if ((l.timeUp || expired(v)) && !dDone(v) && !D.want && !D.sub && !D.dead && !v.locked && !v.reveal && S.inGame) {
+      D.want = true; dSchedule(true); dMaybeSubmit(); dFoot(D, v);
+    }
+  }
+
   function render() {
     var root = $('view');
     if ($('game').hidden) return;
     var v = S.view || { type: 'lobby', id: '_lobby' };
     if (!v.id) v.id = '_noid';
     paintChrome();
+    if (v.type === 'draw' && DR && DR.id === v.id && DR.root === root && DR.box && DR.box.parentNode === root) {
+      DR.update(v); tick();                          // keep the canvas (and a stroke in progress)
+      return;
+    }
     while (root.firstChild) root.removeChild(root.firstChild);
     root.className = '';
     var fn = VIEWS[v.type];
@@ -1202,7 +1703,10 @@ input { -webkit-user-select: text; user-select: text; }
   window.addEventListener('beforeunload', function () { closeStream(); });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('dblclick', function (e) { e.preventDefault(); });
-  window.addEventListener('resize', function () { if (S.view && S.view.type === 'card' && !$('game').hidden) render(); });
+  window.addEventListener('resize', function () {
+    if (S.view && S.view.type === 'card' && !$('game').hidden) render();
+    if (S.view && S.view.type === 'draw' && DR && DR.id === S.view.id && !$('game').hidden) dFit(DR);
+  });
 
   /* ------------------------------------------------------------------ boot */
 

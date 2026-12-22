@@ -1,0 +1,6 @@
+{
+  "name": "risovalka-tests",
+  "private": true,
+  "description": "dev-only: acorn for the ES5 check",
+  "devDependencies": { "acorn": "^8.12.0" }
+}

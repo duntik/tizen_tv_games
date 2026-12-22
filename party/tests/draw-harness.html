@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>draw harness</title></head>
+<body style="background:#111;color:#eee;font:24px sans-serif;margin:0">
+<div id="code"></div><div id="pic" style="width:600px;height:600px"></div>
+<script>
+  var m = /[?&]hub=([^&#]+)/.exec(location.search);
+  if (m) window.PARTY_URL = decodeURIComponent(m[1]);
+</script>
+<script src="../party.js"></script>
+<script>
+  /* A minimal drawing host: keeps every player's strokes from live "draw" events,
+     notices gaps by `rev` and then asks the hub for the whole drawing. */
+  var H = { events: [], draws: 0, ready: [], strokes: {}, rev: {}, resyncs: 0, submits: [] };
+  function resync(pid) {
+    H.resyncs++;
+    H.room.sketch(pid, function (err, res) {
+      if (err || !res.sketch) return;
+      H.strokes[pid] = res.sketch.strokes; H.rev[pid] = res.sketch.rev; paint(pid);
+    });
+  }
+  function paint(pid) {
+    var box = document.getElementById('pic');
+    box.innerHTML = '';
+    var svg = Party.ink.svg(H.strokes[pid] || [], { paper: '#fffaf0' });
+    svg.setAttribute('width', '600'); svg.setAttribute('height', '600');
+    box.appendChild(svg);
+  }
+  H.room = Party.host({ game: 'drawharness', title: 'Рисунки' }, {
+    onReady: function (i) { H.ready.push(i); document.getElementById('code').textContent = i.code; },
+    onDraw: function (p, e) {
+      H.draws++;
+      var have = H.rev[p.id];
+      if (have === undefined ? e.value.rev !== 1 : e.value.rev !== have + 1) { resync(p.id); return; }
+      if (!H.strokes[p.id]) H.strokes[p.id] = [];
+      Party.ink.apply(H.strokes[p.id], e.value.ops);
+      H.rev[p.id] = e.value.rev;
+      paint(p.id);
+    },
+    onEvent: function (p, e) {
+      H.events.push({ name: p.name, id: p.id, view_id: e.view_id, type: e.type, value: e.value });
+      if (e.type === 'submit' && e.value && e.value.strokes) H.submits.push({ id: p.id, view_id: e.view_id, strokes: e.value.strokes, points: e.value.points });
+    }
+  });
+  function byName(n) { var l = H.room.players(); for (var i = 0; i < l.length; i++) if (l[i].name === n) return l[i].id; return null; }
+  function newView(pid, vid) { H.strokes[pid] = []; delete H.rev[pid]; }
+</script>
+</body></html>

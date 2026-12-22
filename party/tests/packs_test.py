@@ -8,7 +8,12 @@ from urllib.parse import parse_qs, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PORT, FAKE_PORT = 8792, 8793
+PORT = int(os.environ.get("PARTY_TEST_PORT") or 8792)
+FAKE_PORT = os.environ.get("PARTY_TEST_FAKE_PORT") or "8793"   # "auto" = any free local port
+if FAKE_PORT == "auto":
+    import socket as _s
+    _k = _s.socket(); _k.bind(("127.0.0.1", 0)); FAKE_PORT = _k.getsockname()[1]; _k.close()
+FAKE_PORT = int(FAKE_PORT)
 HUB = "http://127.0.0.1:%d" % PORT
 FAKE = "http://127.0.0.1:%d" % FAKE_PORT
 TMP = tempfile.mkdtemp(prefix="party-packs-")

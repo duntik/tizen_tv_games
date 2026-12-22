@@ -7,6 +7,8 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.2.0** (December 2026) added drawing, fully backward compatible: the `draw` view (finger drawing on the phone, strokes relayed live to the TV), a `drawing` field to show a finished drawing in `message` / `text` / `choice`, `clear: true` for multi-answer `text` views, and on the TV `onDraw`, `room.sketch()` and `Party.ink`. Nothing that worked with 1.1.0 changed: older `party.js` copies keep working against this hub (checked with the quiz's phone suite, 286/286 checks, with both the old and the new `party.js`).
+
 ```
 server.py            the hub (Python 3 standard library only)
 phone/index.html     the universal phone page (one file, no dependencies)
@@ -14,7 +16,7 @@ party.js             TV-side library, global `Party` (ES5, includes the QR encod
 example-host.html    complete minimal game: room, QR, players, choice, reveal, score, pack
 packs/               content packs, one .py per pack (example_countries.py)
 vendor/qrcode.js     qrcode-generator 2.0.4 (MIT), the copy embedded in party.js
-tests/               Playwright end-to-end tests and the pack tests
+tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view)
 shots/               screenshots of every phone view and the example host
 ```
 
@@ -64,7 +66,7 @@ Options: `python3 server.py --help`. The useful ones:
 - **Event** — what a player did on the current view. The hub stamps it with its own clock (`at`), so the host can rank fairly by who was first regardless of phone clocks.
 - **One answer per view.** For a view without `repeat: true` the hub accepts exactly one event per player per view `id`; retries and double taps are answered `duplicate` and not relayed. Events for a view that is no longer the player's current one are rejected (`stale`).
 
-Limits: 30 players per room, 200 rooms, POST body 64 KB, one view 16 KB, one event value 2 KB, name 16 characters, title 40. Rooms are dropped after 2 hours without any request.
+Limits: 30 players per room, 200 rooms, POST body 64 KB (160 KB for `POST …/send`), one view 16 KB (plus up to 96 KB of `drawing`), one event value 2 KB (16 KB for one batch of drawing ops), one drawing 12 000 points / 2 000 strokes, name 16 characters, title 40. Rooms are dropped after 2 hours without any request.
 
 ---
 
@@ -112,6 +114,7 @@ Callbacks (all optional):
 | `onRejoin(player)` | the same player is back |
 | `onPlayers(players)` | the full list, after every (re)connect of the host stream |
 | `onEvent(player, event)` | a player did something |
+| `onDraw(player, event)` | live strokes from a `draw` view (since 1.2.0): `event.type === 'draw'`, `event.value = {ops, rev}`. Without `onDraw` these go to `onEvent`. Not replayed after a reconnect — see `room.sketch`. |
 | `onStatus(s)` | `'connected'`, `'reconnecting'` (stream lost, retrying), `'offline'` (10 s or 4 attempts without the hub; it keeps retrying every 5 s) |
 | `onError({code, message})` | `unreachable`, `room_lost`, `replaced`, `busy`, or a hub error code from a failed `send` without its own callback |
 
@@ -129,6 +132,7 @@ Callbacks (all optional):
 | `room.kick(id [, cb])` | remove a player; their phone returns to the join screen |
 | `room.close([cb])` | delete the room; phones show «Игра завершена» |
 | `room.detach()` | stop talking to the hub but leave the room alive |
+| `room.sketch(id, cb)` | the drawing the hub keeps for that player's latest `draw` view: `cb(err, {sketch: {view_id, strokes, rev, points} \| null, view_id, done})`. Not queued (answers at once or with `{code:'network'}`). Use it after a TV reload or when `rev` shows a gap. |
 | `room.status()` | last status |
 
 Behaviour worth knowing:
@@ -158,6 +162,32 @@ If the hub answers later than the timeout, the answer still refreshes the cache 
 Party.pack('countries', BUNDLED_COUNTRIES, function (data, source) {
   startGame(data.items);        // source: 'hub' | 'cache' | 'bundled'
 }, { version: 1 });
+```
+
+### `Party.ink` — drawings (since 1.2.0)
+A drawing is an array of strokes `{id, c, w, p}`: `c` = `'#rrggbb'` or `'E'` (eraser: paint it in the paper colour), `w` = width and `p` = points, both in units of 1/1000 of the canvas width (x 0..1000, y 0..1000/aspect); every coordinate is two base64url digits (`0-9A-Za-z-_`, values 0..1023), so one point is 4 characters.
+
+| | |
+|---|---|
+| `Party.ink.decode(p)` / `encode(nums)` | `'0A0B…'` ↔ `[x0, y0, x1, y1, …]` |
+| `Party.ink.apply(strokes, ops)` | apply the `ops` of one draw event to a stroke array in place; returns the touched stroke ids |
+| `Party.ink.path(p)` | SVG path data `M x y L …` (a one-point stroke becomes a dot with round caps) |
+| `Party.ink.svg(strokes, {paper, aspect, background})` | a whole drawing as an `<svg viewBox="0 0 1000 H">` |
+
+A live renderer (one `<path>` per stroke, new points appended as `L` segments, no canvas loop) is ~40 lines — see `Sheet` in `risovalka/src/game.js`.
+
+```js
+var strokes = [], rev;                          // one player's drawing on the TV
+room = Party.host({...}, {
+  onDraw: function (p, ev) {
+    if (rev === undefined ? ev.value.rev !== 1 : ev.value.rev !== rev + 1) {   // missed a batch (TV reload…)
+      room.sketch(p.id, function (err, res) { if (!err && res.sketch) { strokes = res.sketch.strokes; rev = res.sketch.rev; redraw(); } });
+      return;
+    }
+    Party.ink.apply(strokes, ev.value.ops); rev = ev.value.rev; redraw();
+  },
+  onEvent: function (p, ev) { if (ev.type === 'submit' && ev.value.strokes) { /* the finished drawing */ } }
+});
 ```
 
 ### `Party.colors`
@@ -221,6 +251,8 @@ Event: `{type: "press", value: null}`; rank by `at`. Reacts on touch-down. `butt
 ```
 Event: `{type: "submit", value: "<string>"}` (trimmed, at most `max` characters; default 60, cap 500). `button` (default «Отправить»).
 
+`repeat: true` + `clear: true` (since 1.2.0) — for guessing games: every answer is sent at once, the field empties and keeps the keyboard, answers already sent are listed under it as chips (newest first). Without `clear` a `repeat` text view behaves as before.
+
 ### `card` — a secret word for one player
 ```json
 {"type": "card", "id": "w12", "header": "Шляпа · команда «Коты»", "score": "4 слова",
@@ -244,6 +276,26 @@ Up to 10 items, moved with up/down arrows. Shuffle them yourself — they are sh
 {"type": "number", "id": "n1", "text": "В каком году вышел фильм «Бриллиантовая рука»?", "min": 1900, "max": 2025, "unit": "г."}
 ```
 Non-negative integers. Event: `{type: "submit", value: 1968}`. `min`/`max` are checked on the phone (the display shakes), `max_digits` (default: digits of `max`, else 6), `placeholder`, `unit`, `button` (default «ОК»). Reveal: `{reveal: {correct: 1968}}` shows «Правильный ответ: 1968»; for "closest wins" pass `reveal.result` per player.
+
+### `draw` — finger drawing (since 1.2.0)
+```json
+{"type": "draw", "id": "d4", "header": "Ход 3 из 8", "title": "Нарисуй", "word": "Снеговик",
+ "text": "Без букв и цифр — только рисунок", "timer": {"seconds": 80}, "paper": "#fffaf0"}
+```
+A square canvas as wide as the phone, 8 colours, 3 brush sizes, eraser, undo, clear (asks for a second tap) and «Готово». `word` is shown above the canvas with an eye mark (only this phone sees it); `title` is its kicker (default «Нарисуй»), `text` a small line under it. Options: `palette` (up to 8 `#rrggbb`, default black, red, orange, yellow, green, blue, purple, brown), `sizes` (up to 3 widths in 1/1000 of the width, default `[6, 14, 32]`; the eraser is twice the size, at least 24), `paper` (default `#ffffff`), `aspect` (width/height, 1..2, default 1), `max_points` (default 6000, cap 12000 — the phone stops at it with «Холст заполнен»), `button` (label, or `false` to hide «Готово» — e.g. when the TV ends the round), `done_text` (default «Рисунок отправлен»), `locked`, `lock_text`, `reveal` as usual.
+
+Events:
+- `draw` — live, about every 150 ms while drawing, one request in flight per phone: `value = {ops: […], rev}`. Ops in order: `["n", id, colour, width, points]` new stroke, `["a", id, points]` more points, `["u", id]` undo, `["x"]` clear. The hub validates and applies each batch to the drawing it keeps for the view (all or nothing: 400 `bad_draw`, 413 `too_large`), numbers it (`rev` 1, 2, 3… per view) and relays it to the host as a `draw` message (`onDraw`). Draw ops are always accepted repeatedly (no `repeat` needed) until the player submits.
+- `submit` — «Готово», or automatically when the `timer` runs out (with something drawn or not). The host gets the **whole** drawing: `value = {strokes: [{id, c, w, p}…], points, rev, aspect}`; the hub keeps `{strokes: <count>, points}` as the player's answer. After it, draw ops are refused (409 `locked`).
+- For draw views the `timer` grace is 3 s instead of 1 s, so the last batch and the automatic submit still count.
+
+The canvas survives view updates (`room.update` mid-stroke keeps the stroke). A reloaded phone gets its drawing back from the hub (the player `hello` carries `sketch`); a reloaded TV asks `room.sketch(id)`. Drawings are saved in the state file (at most every 5 s), so a hub restart keeps them.
+
+### `drawing` — show a finished drawing (since 1.2.0)
+`message`, `text` and `choice` views accept `drawing: {strokes, paper, aspect}` (strokes as above, e.g. straight from a `submit` event) and show it as a picture — above the input in `text` / `choice`, instead of the badge in `message`. It has its own size cap (96 KB) on top of the 16 KB of the rest of the view.
+```json
+{"type": "text", "id": "s2", "title": "Что здесь нарисовано?", "max": 60, "drawing": {"strokes": [...], "paper": "#fffaf0"}}
+```
 
 ### Events as the host receives them
 ```json
@@ -271,7 +323,8 @@ Only needed to write a client other than `party.js` / the phone page. All respon
 | `POST /api/rooms/CODE/close` | host | `{token}` → `{ok}` |
 | `POST /api/rooms/CODE/join` | – / player | `{name}` → `{ok, id, key, name, rejoined: false, room, now}`. With `{id, key}` of an existing player → same player back (`rejoined: true`). With `{id, key, rejoin: true}` and no such player → 410 `gone` instead of creating one. Errors: 400 `bad_name`, 409 `full`. A taken name gets a suffix («Аня 2»). |
 | `GET /api/rooms/CODE/stream?id=P&key=K` | player | SSE stream for the phone |
-| `POST /api/rooms/CODE/event` | player | `{id, key, view_id, type, value, cid}` → `{ok, at, done}`. `type`: `answer|press|submit|action`. `cid`: optional client-generated id; a retry with the same `cid` is not relayed twice. Errors: 409 `stale` / `locked` / `late`, 413 `too_large`, 410 `gone`, 403. A second event on a non-`repeat` view → `{ok, duplicate: true, done}` and nothing is relayed. |
+| `GET /api/rooms/CODE/sketch?token=T&player=P` | host | → `{ok, player, sketch: {view_id, strokes, rev, points} \| null, view_id, done}` — the drawing of the player's latest draw view (1.2.0) |
+| `POST /api/rooms/CODE/event` | player | `{id, key, view_id, type, value, cid}` → `{ok, at, done}` (`draw`: `{ok, at, rev, done: null}`). `type`: `answer|press|submit|action`, and `draw` on a draw view only (else 400 `bad_type`). `cid`: optional client-generated id; a retry with the same `cid` is not relayed twice. Errors: 409 `stale` / `locked` / `late`, 413 `too_large`, 410 `gone`, 403. A second event on a non-`repeat` view → `{ok, duplicate: true, done}` and nothing is relayed. |
 | `POST /api/rooms/CODE/leave` | player | `{id, key}` → `{ok}`; the player is removed |
 
 Host actions require the host token; player actions require that player's own key. Ids alone authorise nothing. Tokens are compared in constant time.
@@ -285,6 +338,7 @@ Host stream messages:
 {"t":"join","player":{…}}        {"t":"rejoin","player":{…}}
 {"t":"leave","player":{…}}       (+ "gone": true when the player left for good)
 {"t":"event","seq":13,"event":{"player","view_id","type","value","at","ms"}}     (also carries an SSE `id:` line)
+{"t":"draw","event":{"player","view_id","type":"draw","value":{"ops","rev"},"at","ms"}}   live strokes (1.2.0): no seq, not replayed
 {"t":"replaced"}                 another host connection took over this room
 {"t":"closed","reason":"closed"|"expired"}
 ```
@@ -294,6 +348,7 @@ Player stream messages:
 
 ```
 {"t":"hello","player":{"id","name"},"room":{…},"view":{…}|null,"done":{…}|null,"host_online":true,"boot":…,"now":…}
+                                 (+ "sketch":{view_id,strokes,rev,points} when the current view is a draw view with something drawn)
 {"t":"view","view":{…},"done":{…}|null,"now":…}
 {"t":"host","online":false}      the TV went away / came back
 {"t":"kicked"}  {"t":"closed","reason":…}  {"t":"replaced"}   (opened in another tab)
@@ -382,7 +437,7 @@ written to /tmp/countries.json
 
 | Situation | Phones | TV host | Lost |
 |---|---|---|---|
-| Phone reloads / closes and reopens the page | rejoins as the same player with the current view and its answer state; no form | `onLeave` + `onRejoin` (nothing at all if back within ~1 s) | text typed but not submitted, the arrangement of an unsubmitted `order` |
+| Phone reloads / closes and reopens the page | rejoins as the same player with the current view and its answer state; no form | `onLeave` + `onRejoin` (nothing at all if back within ~1 s) | text typed but not submitted, the arrangement of an unsubmitted `order`, the last ≤ 150 ms of a drawing (the rest comes back from the hub) |
 | Phone loses Wi-Fi or the screen locks | banner «Нет связи — переподключаемся…», retries every 0.3–3 s and when the page becomes visible; a tap made meanwhile is sent when the link returns | `onLeave`, later `onRejoin`; views sent meanwhile are delivered on return | nothing, unless the view changed before the tap could be sent (then the tap is dropped as stale) |
 | TV page reloads | banner «Телевизор не на связи — ждём…» | resumes the same room (`resumed: true`), gets the player list | the game's in-memory state unless the game stores it; events that arrived while no host page existed |
 | Hub restarts (crash, reboot), state file present | reconnecting banner, then back in the same room with the same view | `reconnecting` → `offline` after ~10 s → `connected`; same code, same players; queued sends are delivered; answers accepted after the restart are replayed | changes made in the last ~1 s before a hard kill (state is written at most once a second); the list of already-relayed events (a host that was mid-reconnect at that moment may miss them) |
@@ -398,8 +453,9 @@ cd tests && npm install          # dev-only: jsqr + pngjs, to decode the QR scre
 python3 tests/e2e.py             # relay: TV page from file:// + 3 emulated phones + 20 simulated players
 python3 tests/packs_test.py      # content packs against a local fake SPARQL/MediaWiki endpoint
 python3 tests/pack_client_test.py  # Party.pack / Party.available in a browser
+python3 tests/draw_test.py       # the draw view: touch strokes, batching, limits, reloads, drawing field (61 checks)
 ```
-They need Python `playwright` with Chromium. Each starts its own hub on ports 8791–8794 with temporary state.
+They need Python `playwright` with Chromium. Each starts its own hub on ports 8791–8795 with temporary state; `PARTY_TEST_PORT=…` moves the hub of any of them (and `PARTY_TEST_FAKE_PORT=auto` the fake Wikidata of `packs_test.py`) so they can run beside other hubs.
 
 ## 9. Licences
 

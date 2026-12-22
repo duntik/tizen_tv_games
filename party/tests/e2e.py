@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SHOTS = os.path.join(ROOT, "shots")
-PORT = 8791
+PORT = int(os.environ.get("PARTY_TEST_PORT") or 8791)   # override to run beside other hubs
 HUB = "http://127.0.0.1:%d" % PORT
 TMP = tempfile.mkdtemp(prefix="party-e2e-")
 STATE = os.path.join(TMP, "state.json")

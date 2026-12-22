@@ -3,7 +3,7 @@
 import json, os, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-PORT = 8794; HUB = "http://127.0.0.1:%d" % PORT
+PORT = int(os.environ.get("PARTY_TEST_PORT") or 8794); HUB = "http://127.0.0.1:%d" % PORT
 TMP = tempfile.mkdtemp(prefix="party-packc-")
 results = []
 def check(c, label, extra=""):
