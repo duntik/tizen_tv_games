@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b1222"/>
+  <g transform="translate(64 64)">
+    <rect x="0" y="0" width="112" height="112" rx="16" fill="#e5484d"/>
+    <rect x="136" y="0" width="112" height="112" rx="16" fill="#f1e8d2"/>
+    <rect x="272" y="0" width="112" height="112" rx="16" fill="#3b82f6"/>
+    <rect x="0" y="136" width="112" height="112" rx="16" fill="#f1e8d2"/>
+    <rect x="136" y="136" width="112" height="112" rx="16" fill="#050505" stroke="#ff4d4d" stroke-width="8"/>
+    <rect x="272" y="136" width="112" height="112" rx="16" fill="#f1e8d2"/>
+    <rect x="0" y="272" width="112" height="112" rx="16" fill="#3b82f6"/>
+    <rect x="136" y="272" width="112" height="112" rx="16" fill="#b9a57c"/>
+    <rect x="272" y="272" width="112" height="112" rx="16" fill="#e5484d"/>
+    <rect x="136" y="96" width="112" height="16" rx="0" fill="#e4d6b5"/>
+    <rect x="0" y="232" width="112" height="16" fill="#e4d6b5"/>
+    <rect x="272" y="232" width="112" height="16" fill="#e4d6b5"/>
+    <text x="56" y="215" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="66" fill="#1d1a14">К</text>
+    <text x="328" y="215" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="66" fill="#1d1a14">И</text>
+    <text x="192" y="79" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="66" fill="#1d1a14">?</text>
+  </g>
+</svg>
