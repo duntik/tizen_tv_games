@@ -117,7 +117,7 @@
       el('div', 'qz-fest-mark', '\u2744', fhead);
       var ftext = el('div', 'qz-fest-text', null, fhead);
       el('div', 'qz-fest-title', 'Новогодний квиз', ftext);
-      el('div', 'qz-fest-sub', 'Вопросы попроще: Дед Мороз, ёлка, зима и любимые фильмы', ftext);
+      el('div', 'qz-fest-sub', 'Праздничные вопросы попроще — сюрприз', ftext);
       var frow = el('div', 'qz-fest-row', null, fest);
       this.fPhones = TV.button('С телефонами', function () { self.festGo(true); }, 'qz-fest-btn', { id: 'fest-phones' });
       this.fHot = TV.button('С одним пультом', function () { self.festGo(false); }, 'qz-fest-btn', { id: 'fest-hot' });
@@ -287,7 +287,7 @@
       }
       var row = el('div', 'tv-row tv-row--center qz-howto-ok', null, ui.body);
       if (Q.festVisible()) {
-        el('p', 'qz-howto-fest', '\u2744 ' + (Q.inSeason() ? 'До 15 января' : 'Сейчас') + ' есть «Новогодний квиз»: вопросы попроще про праздники и зиму.', row);
+        el('p', 'qz-howto-fest', '\u2744 ' + (Q.inSeason() ? 'До 15 января' : 'Сейчас') + ' есть «Новогодний квиз» с праздничными вопросами попроще.', row);
       }
       row.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
     },

@@ -398,7 +398,7 @@
       if (nyOn()) {
         home.classList.add('is-ny');
         addSnow(root);
-        var nt = tile('', 'Новогодняя игра', NY.categories.length + ' зимних ' + plural(NY.categories.length, 'тема', 'темы', 'тем') + ' · ' + (recOf(NY_KEY) ? 'рекорд ' + recOf(NY_KEY) : 'кино, мороз, звери, песни'), 'newyear');
+        var nt = tile('', 'Новогодняя игра', NY.categories.length + ' зимних ' + plural(NY.categories.length, 'тема', 'темы', 'тем') + ' · ' + (recOf(NY_KEY) ? 'рекорд ' + recOf(NY_KEY) : 'какие — сюрприз'), 'newyear');
         nt.classList.add('hl-menu-tile--ny');
         var mk = nt.querySelector('.tv-tile-mark');
         mk.appendChild(flake('hl-mark-flake', 52, 'currentColor', 8));

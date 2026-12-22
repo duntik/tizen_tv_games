@@ -918,7 +918,7 @@
     snow.innerHTML = snowHtml(14, 'ny-tflake', true);
     var mark = el('div', 'mode-mark mode-mark--ny', null, t);
     mark.innerHTML = ART.flake;
-    el('div', 'mode-text', [el('div', 'mode-title', 'Новогодний «Кто я?»'), el('div', 'mode-sub', 'Дед Мороз, Гринч, Ипполит и мандарин')], t);
+    el('div', 'mode-text', [el('div', 'mode-title', 'Новогодний «Кто я?»'), el('div', 'mode-sub', 'Праздничные персонажи — сюрприз')], t);
     focusable(t, 'mode-ny', autofocus);
     t.addEventListener('click', function () { openLobby(null, true); });
     return t;

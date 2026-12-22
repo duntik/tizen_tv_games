@@ -116,7 +116,7 @@
       var menu = el('div', 'sp-home-menu tv-stagger', null, home);
       this.tPlay = tile('▶', 'Играть', '', 'play', 'sp-tile--main tv-anim-rise');
       menu.appendChild(this.tPlay);
-      this.tFest = tile('\u2744', 'Новогодний шпион', 'Ёлочный базар, каток, кухня 31 декабря и ещё 13 праздничных мест', 'fest', 'sp-tile--fest tv-anim-rise');
+      this.tFest = tile('\u2744', 'Новогодний шпион', '16 праздничных мест — сюрприз', 'fest', 'sp-tile--fest tv-anim-rise');
       menu.appendChild(this.tFest);
       var row = el('div', 'sp-home-row', null, menu);
       row.appendChild(tile('?', 'Как играть', 'Правила за минуту', 'howto', 'tv-tile--row sp-tile--small tv-anim-rise'));
@@ -140,7 +140,7 @@
       if (!fest && TV.focused() === this.tFest) { TV.focus(this.tPlay, true); }
       var n = 0, i;
       for (i = 0; i < S.data.locations.length; i++) { if (S.data.locations[i].set === S.FEST_SET) { n++; } }
-      this.tFest.sub.textContent = 'Ёлочный базар, каток, кухня 31 декабря и ещё ' + (n - 3) + ' праздничных мест';
+      this.tFest.sub.textContent = n + ' праздничных мест — сюрприз';
       var now = S.today();
       this.eyebrow.textContent = fest ? (S.inSeason(now) ? (now.getMonth() === 11 ? 'Дело № 3112 · с наступающим!' : 'Дело № 0101 · с Новым годом!') : 'Дело № 3112 · новогоднее')
                                       : 'Дело № 2612 · совершенно секретно';

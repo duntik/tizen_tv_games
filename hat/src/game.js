@@ -585,7 +585,7 @@
     var snow = el('div', 'ny-tile-snow', null, t);
     snow.innerHTML = snowHtml(14, 'ny-tflake', true);
     flakeMark(t);
-    el('div', '', [el('div', 'variant-title', 'Новогодняя шляпа'), el('div', 'variant-sub', 'Ёлка, мороз, Дед Мороз — праздничные слова')], t);
+    el('div', '', [el('div', 'variant-title', 'Новогодняя шляпа'), el('div', 'variant-sub', 'Праздничные слова — сюрприз')], t);
     focusable(t, 'v-newyear', autofocus);
     t.addEventListener('click', function () { startSetup(null, true); });
     return t;

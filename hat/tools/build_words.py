@@ -28,7 +28,7 @@ SETS = [  # id, kind, title, note, max frequency rank allowed without a warning
     # seasonal set: shown by the game only around New Year (1 Dec – 15 Jan, or forced in the settings).
     # Its source file has ONE entry per line; entries keep their capital letters (names, film titles) and may be
     # short phrases (up to 4 words) with a hyphen, comma or «!». They are not looked up in the dictionary.
-    ("newyear", "season", "Новогодний", "Зима, ёлка, Дед Мороз, Санта-Клаус и праздничные фильмы", 99999),
+    ("newyear", "season", "Новогодний", "Праздничные слова — сюрприз", 99999),
 ]
 WORD = re.compile(r"^[а-яё]+(-[а-яё]+)?( [а-яё]+(-[а-яё]+)?)?$")
 PHRASE = re.compile(r"^[А-ЯЁа-яё]+(-[А-ЯЁа-яё]+)?,?( [А-ЯЁа-яё]+(-[А-ЯЁа-яё]+)?,?){0,3}!?$")
