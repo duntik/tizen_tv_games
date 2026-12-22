@@ -1,0 +1,1 @@
+{"name":"svoya-tests","private":true,"description":"dev-only: decode the QR screenshot","dependencies":{"acorn":"^8.19.2","jsqr":"^1.4.0","pngjs":"^7.0.0"}}
