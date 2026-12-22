@@ -67,6 +67,8 @@ def run(pw):
         shot(tv, name, pause)
         o, t = overflow(tv), small_text(tv)
         check(not o and not t, "layout %s: nothing outside the stage, no text under 28px" % name, (o[:3], t[:3]))
+        sb = scene_bad(tv)
+        check(not sb, "layout %s: the skyline stays behind and never shows through" % name, sb[:4])
 
     def press_id(i):
         check(goto_id(tv, i), "TV: focus reaches [%s]" % i, fid(tv))

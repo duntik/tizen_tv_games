@@ -240,3 +240,42 @@ def overflow(page):
       });
       return bad;
     }""")
+
+
+def scene_bad(page):
+    """The scene (sky, skyline, snow) must stay BEHIND the content and never show THROUGH it.
+    1. at the centre of every visible text / focusable element of the current screen the topmost element is not part
+       of the scene;  2. every element with a background that overlaps the skyline is opaque: background alpha 1 and
+       no ancestor (up to the screen) with opacity < 1."""
+    return page.evaluate(r"""() => {
+      const root = TV.current().root, bad = [], city = document.querySelector('.mf-city');
+      if (!city) return bad;
+      const C = city.getBoundingClientRect(), scene = document.querySelector('.mf-scene');
+      scene.style.pointerEvents = 'auto';      /* elementFromPoint ignores pointer-events:none layers */
+      const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+        return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && el.offsetParent !== null; };
+      const clipped = el => { const sc = el.parentElement && el.parentElement.closest('.tv-scroll'); if (!sc) return false;
+        const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); return a.top < b.top || a.bottom > b.bottom; };
+      const name = el => (el.className && el.className.baseVal === undefined ? el.className : el.tagName) + ' "' + (el.textContent || '').trim().slice(0, 16) + '"';
+      root.querySelectorAll('*').forEach(el => {
+        if (!vis(el) || clipped(el) || el.closest('.mf-paused:not(.is-on)')) return;
+        const r = el.getBoundingClientRect();
+        const hasText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
+        if (hasText || el.hasAttribute('data-focus')) {
+          const x = Math.min(1919, Math.max(0, (r.left + r.right) / 2)), y = Math.min(1079, Math.max(0, (r.top + r.bottom) / 2));
+          const top = document.elementFromPoint(x, y);
+          if (top && top.closest('.mf-scene')) bad.push('under the scene: ' + name(el));
+        }
+        if (r.bottom <= C.top || r.top >= C.bottom) return;
+        const cs = getComputedStyle(el), bg = cs.backgroundColor, m = /rgba?\(([^)]*)\)/.exec(bg);
+        const alpha = m ? (m[1].split(',').length === 4 ? parseFloat(m[1].split(',')[3]) : 1) : 1;
+        const hasBg = (m && alpha > 0) || cs.backgroundImage !== 'none';
+        if (!hasBg) return;
+        if (alpha < 1 && cs.backgroundImage === 'none') { bad.push('see-through background ' + bg + ': ' + name(el)); return; }
+        let op = 1, a = el;
+        while (a && a !== root) { op *= parseFloat(getComputedStyle(a).opacity); a = a.parentElement; }
+        if (op < 0.99) bad.push('opacity ' + op.toFixed(2) + ': ' + name(el));
+      });
+      scene.style.pointerEvents = '';
+      return bad;
+    }""")

@@ -152,6 +152,8 @@ def run(pw):
         if layout:
             o, t = overflow(tv), small_text(tv)
             check(not o and not t, "layout %s: nothing outside the stage, no text under 28px" % name, (o[:3], t[:3]))
+            sb = scene_bad(tv)
+            check(not sb, "layout %s: the skyline stays behind and never shows through" % name, sb[:4])
             clip = tv.evaluate("""() => { const root = TV.current().root, bad = [];
               const limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
               root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || (el.parentElement && el.parentElement.closest('.tv-scroll'))) return; const r = el.getBoundingClientRect();
