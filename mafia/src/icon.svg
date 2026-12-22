@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#03050c"/><stop offset=".6" stop-color="#0f1a40"/><stop offset="1" stop-color="#22336a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+  <path d="M300 70a118 118 0 1 0 75 193A96 96 0 0 1 300 70z" fill="#f4b545"/>
+  <path d="M0 512V360h46v-60h54v40h40V250h62v96h30v-70h66v40h42V300h56v-36h50v74h66v174z" fill="#02030a"/>
+  <g fill="#ffcd6a">
+    <rect x="58" y="320" width="12" height="16"/><rect x="160" y="270" width="12" height="16"/><rect x="182" y="300" width="12" height="16"/>
+    <rect x="252" y="296" width="12" height="16"/><rect x="290" y="330" width="12" height="16"/><rect x="390" y="320" width="12" height="16"/>
+    <rect x="160" y="330" width="12" height="16"/><rect x="430" y="290" width="12" height="16"/>
+  </g>
+  <text x="256" y="468" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="78" letter-spacing="6" fill="#f6ecd8">МАФИЯ</text>
+</svg>
