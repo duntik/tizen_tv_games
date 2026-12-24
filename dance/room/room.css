@@ -1,0 +1,107 @@
+/* «Танцуем» layer over the site. Every class starts with jdtv- so nothing of the site's is touched.
+   Sizes are for the TV's 1920x1080 viewport; the layer sits on <html>, above everything (z-index near max). */
+.jdtv, .jdtv * { box-sizing: border-box; }
+.jdtv-splash, .jdtv-layer, .jdtv-hint, .jdtv-toast, .jdtv-ring, .jdtv-ptr {
+  font-family: "SamsungOne", "Samsung Sharp Sans", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; letter-spacing: 0; text-transform: none; line-height: 1.25; text-align: left;
+}
+/* ---------- splash ---------- */
+.jdtv-splash {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483600;
+  background: #0d0a14; color: #fff; display: flex; align-items: center; justify-content: center;
+  opacity: 1; transition: opacity .28s ease;
+}
+.jdtv-splash.is-out { opacity: 0; }
+.jdtv-splash-in { display: flex; flex-direction: column; align-items: center; }
+.jdtv-splash-title { font-size: 140px; font-weight: 900; letter-spacing: -4px; color: #fff; margin-top: 28px; }
+.jdtv-splash-msg { font-size: 40px; color: #c9bfd9; margin-top: 12px; }
+.jdtv-splash-note { font-size: 28px; color: #7d728f; margin-top: 56px; }
+.jdtv-eq { display: flex; align-items: flex-end; height: 120px; }
+.jdtv-eq i { display: block; width: 26px; height: 120px; margin: 0 9px; border-radius: 13px; background: #ff4fa3;
+  transform-origin: 50% 100%; animation: jdtv-eq 0.9s ease-in-out infinite alternate; }
+.jdtv-eq i:nth-child(2) { background: #ffb340; animation-delay: -.3s; }
+.jdtv-eq i:nth-child(3) { background: #39e0c8; animation-delay: -.6s; }
+.jdtv-eq i:nth-child(4) { background: #8f7bff; animation-delay: -.15s; }
+.jdtv-eq i:nth-child(5) { background: #ff4fa3; animation-delay: -.45s; }
+@keyframes jdtv-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+
+/* ---------- focus ring + cursor ---------- */
+.jdtv-ring {
+  position: fixed; z-index: 2147483500; pointer-events: none; display: none;
+  border: 7px solid #ff4fa3; border-radius: 18px; box-shadow: 0 0 0 4px rgba(0, 0, 0, .8), inset 0 0 0 3px rgba(0, 0, 0, .55);
+  transition: left .1s ease, top .1s ease, width .1s ease, height .1s ease;
+}
+.jdtv-ptr {
+  position: fixed; left: 0; top: 0; z-index: 2147483550; pointer-events: none; display: none;
+  width: 0; height: 0; transition: transform .06s linear;
+}
+.jdtv-ptr:before {
+  content: ""; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
+  border: 6px solid #ff4fa3; box-shadow: 0 0 0 4px rgba(0, 0, 0, .8); background: rgba(255, 79, 163, .25);
+}
+.jdtv-ptr:after { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+
+/* ---------- toast ---------- */
+.jdtv-toast {
+  position: fixed; left: 50%; top: 54px; z-index: 2147483620; pointer-events: none;
+  transform: translate(-50%, -30px); opacity: 0; transition: transform .2s ease, opacity .2s ease;
+  background: #f4eff9; color: #14101b; font-size: 32px; font-weight: 700; padding: 18px 36px; border-radius: 999px;
+  max-width: 1500px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.jdtv-toast.is-on { transform: translate(-50%, 0); opacity: 1; }
+
+/* ---------- hint bar ---------- */
+.jdtv-hint {
+  position: fixed; left: 50%; bottom: 40px; z-index: 2147483400; pointer-events: none;
+  transform: translate(-50%, 40px); opacity: 0; transition: transform .25s ease, opacity .25s ease;
+  background: rgba(13, 10, 20, .92); border: 2px solid rgba(255, 79, 163, .55); border-radius: 28px;
+  padding: 22px 40px 18px; color: #fff; text-align: center; max-width: 1760px;
+}
+.jdtv-hint.is-on { transform: translate(-50%, 0); opacity: 1; }
+.jdtv-hint-text { font-size: 38px; font-weight: 800; white-space: nowrap; text-align: center; }
+.jdtv-hint .jdtv-keys { justify-content: center; margin-top: 14px; }
+
+/* ---------- key caps ---------- */
+.jdtv-keys { display: flex; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+.jdtv-key { display: inline-flex; align-items: center; margin: 6px 30px 6px 0; font-size: 28px; color: #b3a8c4; }
+.jdtv-cap { display: inline-block; min-width: 44px; height: 44px; line-height: 38px; padding: 0 12px; margin-right: 12px;
+  border: 3px solid #6d6380; border-radius: 10px; color: #fff; font-size: 24px; font-weight: 800; text-align: center; }
+.jdtv-cap--red { background: #e5414b; border-color: #e5414b; min-width: 44px; }
+.jdtv-cap--green { background: #2fbf64; border-color: #2fbf64; }
+.jdtv-cap--yellow { background: #f2c230; border-color: #f2c230; }
+.jdtv-cap--blue { background: #3f7cf0; border-color: #3f7cf0; }
+
+/* ---------- panels ---------- */
+.jdtv-layer {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483610;
+  background: rgba(8, 6, 12, .86); display: flex; align-items: center; justify-content: center;
+  animation: jdtv-fade .18s ease;
+}
+.jdtv-layer--light { background: rgba(8, 6, 12, .6); }
+@keyframes jdtv-fade { from { opacity: 0; } to { opacity: 1; } }
+.jdtv-panel {
+  width: 1100px; max-height: 1000px; background: #17121f; border: 2px solid #2d2538; border-radius: 36px;
+  padding: 48px 72px 40px; color: #fff; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+.jdtv-layer--help .jdtv-panel { width: 1320px; }
+.jdtv-eyebrow { font-size: 28px; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; color: #ff4fa3; margin-bottom: 10px; }
+.jdtv-eyebrow--bad { color: #ff6b6b; }
+.jdtv-title { font-size: 72px; font-weight: 900; letter-spacing: -2px; line-height: 1.05; margin-bottom: 18px; }
+.jdtv-text { font-size: 34px; color: #c9bfd9; line-height: 1.35; margin-bottom: 8px; }
+.jdtv-small { font-size: 28px; color: #9b90ad; margin-top: 24px; line-height: 1.35; }
+.jdtv-small .jdtv-keys { margin-top: 10px; }
+.jdtv-steps { margin: 18px 0 0; padding: 0 0 0 54px; font-size: 36px; line-height: 1.35; color: #f1ecf7; }
+.jdtv-steps li { margin: 0 0 14px; padding-left: 8px; }
+.jdtv-buttons { display: flex; flex-direction: column; margin-top: 30px; }
+.jdtv-buttons--row { flex-direction: row; }
+.jdtv-buttons--row .jdtv-btn { flex: 1; margin-right: 32px; }
+.jdtv-buttons--row .jdtv-btn:last-child { margin-right: 0; }
+.jdtv-btn {
+  display: flex; align-items: center; justify-content: space-between; height: 88px; padding: 0 40px; margin-bottom: 20px;
+  background: #241c30; border-radius: 22px; font-size: 40px; font-weight: 800; color: #fff;
+  transition: transform .13s ease, background-color .13s ease;
+}
+.jdtv-btn small { font-size: 28px; font-weight: 600; color: #a89cba; }
+.jdtv-btn.is-focus { background: #ff4fa3; color: #2a0016; transform: scale(1.03);
+  box-shadow: 0 0 0 5px #17121f, 0 0 0 11px #ff4fa3; }
+.jdtv-btn.is-focus small { color: #4d0f2d; }

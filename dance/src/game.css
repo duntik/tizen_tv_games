@@ -1,0 +1,93 @@
+/* «Танцуем» — own identity: night-club dark, hot pink accent, equalizer bars in four neon colours.
+   Festive mode (dn-fest): gold + pine accents and light CSS snow behind the content. */
+:root { --accent: #ff4fa3; --accent-ink: #2a0016; --glow: .16; }
+.dn-fest { --accent: #ff4f6a; --accent-ink: #2a0008; }
+
+/* ---------- start screen ---------- */
+.dn-via { font-size: 28px; color: var(--text-faint); }
+.dn-home { position: relative; }
+.dn-cols { display: flex; justify-content: space-between; flex: 1 1 auto; min-height: 0; }
+.dn-left { width: 820px; display: flex; flex-direction: column; }
+.dn-titlerow { display: flex; align-items: flex-end; }
+.dn-title { margin: 0; font-size: 156px; line-height: .95; font-weight: 900; letter-spacing: -6px; color: #fff; }
+.dn-bar { width: 260px; height: 12px; border-radius: 6px; margin-top: 26px;
+  background: linear-gradient(90deg, #ff4fa3 0 25%, #ffb340 25% 50%, #39e0c8 50% 75%, #8f7bff 75%); }
+.dn-fest .dn-bar { background: linear-gradient(90deg, #ff4f6a 0 33%, #ffd166 33% 66%, #2fbf71 66%); }
+.dn-lead { margin-top: 28px; font-size: 38px; line-height: 1.3; }
+.dn-actions { margin-top: auto; padding-bottom: 8px; }
+.dn-open { width: 100%; --focus-scale: 1.02; }
+.dn-actions-row { margin-top: 36px; }
+.dn-actions-row .tv-btn { flex: 1 1 0; }
+
+.dn-eq { display: flex; align-items: flex-end; height: 120px; margin: 0 0 14px 36px; }
+.dn-eq i { display: block; width: 20px; height: 120px; margin-left: 12px; border-radius: 10px; background: #ff4fa3;
+  transform-origin: 50% 100%; animation: dn-eq 1.1s ease-in-out infinite alternate; }
+.dn-eq i:nth-child(4n+2) { background: #ffb340; animation-delay: -.35s; animation-duration: .9s; }
+.dn-eq i:nth-child(4n+3) { background: #39e0c8; animation-delay: -.7s; animation-duration: 1.3s; }
+.dn-eq i:nth-child(4n) { background: #8f7bff; animation-delay: -.2s; animation-duration: 1s; }
+.dn-eq i:nth-child(3n) { animation-delay: -.55s; }
+.dn-fest .dn-eq i:nth-child(4n+2) { background: #ffd166; }
+.dn-fest .dn-eq i:nth-child(4n+3) { background: #2fbf71; }
+@keyframes dn-eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+
+.dn-steps { width: 860px; display: flex; flex-direction: column; }
+.dn-step { position: relative; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-l);
+  padding: 22px 30px 24px 128px; margin-bottom: 22px; }
+.dn-step:last-child { margin-bottom: 0; }
+.dn-step-n { position: absolute; left: 30px; top: 22px; width: 72px; height: 72px; border-radius: 50%; background: var(--accent);
+  color: var(--accent-ink); font-size: 44px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.dn-step:nth-child(2) .dn-step-n { background: #ffb340; color: #2b1800; }
+.dn-step:nth-child(3) .dn-step-n { background: #39e0c8; color: #00241e; }
+.dn-fest .dn-step:nth-child(2) .dn-step-n { background: #ffd166; }
+.dn-fest .dn-step:nth-child(3) .dn-step-n { background: #2fbf71; color: #00240f; }
+.dn-step-title { font-size: 42px; font-weight: 800; line-height: 1.1; margin-top: 6px; }
+.dn-step-text { font-size: 32px; color: var(--text-dim); margin-top: 10px; line-height: 1.3; }
+.dn-qrs { display: flex; margin-top: 14px; }
+.dn-qr { margin-right: 44px; text-align: center; }
+.dn-qr-img { display: block; width: 148px; height: 148px; border-radius: 12px; image-rendering: pixelated; background: #fff; }
+.dn-qr-label { font-size: 28px; color: var(--text-dim); margin-top: 8px; }
+.dn-legal { flex: none; margin-top: 26px; font-size: 28px; color: var(--text-faint); }
+
+/* ---------- how to play ---------- */
+.dn-how { display: flex; }
+.dn-how-card { flex: 1 1 0; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-l); padding: 28px 30px;
+  margin-right: 32px; }
+.dn-how-card:last-child { margin-right: 0; }
+.dn-how-n { font-size: 80px; font-weight: 900; line-height: 1; color: var(--accent); }
+.dn-how-card:nth-child(2) .dn-how-n { color: #ffb340; }
+.dn-how-card:nth-child(3) .dn-how-n { color: #39e0c8; }
+.dn-how-card:nth-child(4) .dn-how-n { color: #8f7bff; }
+.dn-how-title { font-size: 42px; font-weight: 800; margin-top: 10px; }
+.dn-how-text { font-size: 30px; color: var(--text-dim); margin-top: 10px; line-height: 1.3; }
+.dn-keys { margin-top: 28px; }
+.dn-keys-title { font-size: 40px; font-weight: 800; }
+.dn-keys-list { display: flex; flex-wrap: wrap; margin-top: 12px; }
+.dn-keys-list .tv-hint { margin: 8px 40px 8px 0; font-size: 32px; }
+.dn-how-bottom { margin-top: 28px; align-items: center; }
+.dn-how-note { flex: 1 1 auto; }
+
+/* ---------- settings / log ---------- */
+.dn-settings { flex: 1 1 auto; min-height: 0; padding: 14px 16px 14px 0; }
+.dn-settings .tv-btn { height: 92px; }
+.dn-set-note { margin-top: 20px; min-height: 40px; }
+.dn-log { flex: 1 1 auto; min-height: 0; background: var(--black); border-radius: var(--r-m); padding: 20px 28px; }
+.dn-log-line { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 28px; line-height: 1.3; color: #d6cfe0;
+  white-space: pre-wrap; word-break: break-all; border-bottom: 1px solid #1f1a27; padding: 4px 0; }
+
+/* ---------- room wait / failure ---------- */
+.dn-roomwait, .dn-fail { text-align: center; display: flex; flex-direction: column; align-items: center; max-width: 1500px; }
+.dn-roomwait .dn-eq { height: 140px; margin-bottom: 36px; }
+.dn-roomwait .dn-eq i { height: 140px; }
+.dn-roomwait .tv-lead, .dn-fail .tv-lead { margin-top: 18px; }
+.dn-bad { color: #ff6b6b; }
+
+/* ---------- snow (festive) ---------- */
+.dn-snow { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; pointer-events: none; z-index: 0; }
+.dn-flake { position: absolute; top: -20px; width: 10px; height: 10px; border-radius: 50%; background: #fff; opacity: .5;
+  animation: dn-fall 12s linear infinite; }
+.dn-flake--1 { width: 6px; height: 6px; opacity: .35; }
+.dn-flake--2 { width: 14px; height: 14px; opacity: .25; }
+@keyframes dn-fall { from { transform: translate3d(0, -40px, 0); } to { transform: translate3d(60px, 1120px, 0); } }
+.tv-stage > .tv-screen { z-index: 1; }
+
+.dn-settings .tv-col { padding-top: 6px; }

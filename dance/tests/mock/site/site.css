@@ -1,0 +1,15 @@
+body { margin: 0; background: #20242c; color: #eee; font: 24px sans-serif; }
+#loading { position: absolute; left: 40%; top: 45%; font-size: 30px; color: #999; }
+.top { position: absolute; left: 40px; top: 30px; }
+.room-label { font-size: 22px; color: #aaa; }
+#room-number { font-size: 64px; font-weight: bold; }
+#qr { position: absolute; left: 40px; top: 160px; background: #fff; }
+.btns { position: absolute; left: 700px; top: 300px; }
+.btn, button { display: inline-block; margin: 14px; padding: 16px 28px; background: #3a4150; color: #fff; border: 0; border-radius: 8px; font-size: 24px; text-decoration: none; cursor: pointer; }
+#cookie-banner { position: fixed; left: 0; right: 0; bottom: 0; background: #111; padding: 24px; }
+#nag { position: fixed; left: 20px; top: 20px; width: 520px; height: 110px; background: #2d6cdf; padding: 16px; }
+#pad { position: absolute; right: 60px; top: 560px; background: #11151c; }
+#name { position: absolute; left: 700px; top: 220px; font-size: 24px; }
+#v { position: absolute; right: 60px; top: 60px; width: 320px; height: 180px; background: #000; }
+#ws-status { position: absolute; left: 700px; top: 160px; }
+#unsupported { font-size: 40px; padding: 80px; }

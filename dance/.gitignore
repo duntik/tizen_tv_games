@@ -1,0 +1,4 @@
+src/tvkit.css
+src/tvkit.js
+tests/mock/*.pem
+__pycache__/

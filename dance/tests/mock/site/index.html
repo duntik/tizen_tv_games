@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{{CSP}}
+<title>MOCK party room (test double, not the real site)</title>
+<script nonce="mock1">
+  /* runs first among the site's scripts: what does the site see? */
+  window.__mockSeenUA = navigator.userAgent;
+  window.__mockSeenPlatform = navigator.platform;
+  window.__mockSeenUAD = navigator.userAgentData ? navigator.userAgentData.platform + '/' + navigator.userAgentData.mobile : 'none';
+  window.__mockLayerFirst = !!window.__jdtv;
+  window.__mockRoom = '{{ROOM}}';
+  window.__mockSuspend = {{AUDIO}};
+</script>
+<link rel="stylesheet" href="/static/site.css">
+</head>
+<body>
+<div id="loading">Loading the party room…</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
