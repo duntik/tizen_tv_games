@@ -261,6 +261,7 @@ def main(argv):
             f = packs / (n + ".json")
             if f.is_file():
                 shutil.copy2(f, data / f.name)
+    shipped = [n for n in shipped if (data / (n + ".json")).is_file()]   # only what is really in packs-data
     (data / "README.md").write_text("Content packs shipped inside the .tpk (built by the Party Hub packs in ../packs/): %s\n"
                                     % (", ".join(shipped) or "none"), encoding="utf-8")
 
