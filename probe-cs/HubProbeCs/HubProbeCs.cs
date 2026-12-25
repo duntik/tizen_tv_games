@@ -20,7 +20,7 @@ namespace HubProbeCs
     {
         const int MainPort = 8791;
         const int HttpListenerPort = 8792;
-        const string Version = "1.0.0";
+        const string ProbeVersion = "1.0.0";
 
         static readonly object Gate = new object();
         static readonly List<string> Lines = new List<string>();   // result lines (stay)
@@ -90,7 +90,7 @@ namespace HubProbeCs
             float W = ws.Width > 0 ? ws.Width : 1920, H = ws.Height > 0 ? ws.Height : 1080;
             float k = W / 1920f;
 
-            title = new TextLabel("Проверка сервера C# (.NET) v" + Version)
+            title = new TextLabel("Проверка сервера C# (.NET) v" + ProbeVersion)
             {
                 TextColor = new Color(0.43f, 0.91f, 0.66f, 1f), PixelSize = 44 * k,
                 Position = new Position(40 * k, 24 * k), Size = new Size(1840 * k, 64 * k)
@@ -110,7 +110,7 @@ namespace HubProbeCs
             win.Add(title); win.Add(body); win.Add(side);
             win.KeyEvent += OnKey;
 
-            try { logPath = Path.Combine(DirectoryInfo.Data, "hubprobecs-log.txt"); File.AppendAllText(logPath, "\n=== start " + DateTime.Now + "\n"); }
+            try { logPath = System.IO.Path.Combine(DirectoryInfo.Data, "hubprobecs-log.txt"); File.AppendAllText(logPath, "\n=== start " + DateTime.Now + "\n"); }
             catch (Exception e) { logPath = null; Log("журнал в файл не пишется: " + e.Message); }
 
             Result(null, ".NET " + Environment.Version + ", " + System.Runtime.InteropServices.RuntimeInformation.OSDescription);
@@ -398,7 +398,7 @@ namespace HubProbeCs
         {
             lock (Gate)
             {
-                return "HubProbeCs " + Version + " — отчёт " + DateTime.Now + "\nадрес для телефонов: " + phoneUrl +
+                return "HubProbeCs " + ProbeVersion + " — отчёт " + DateTime.Now + "\nадрес для телефонов: " + phoneUrl +
                        "\nработает " + (int)(DateTime.Now - T0).TotalSeconds + " с, тиков " + ticks + ", самая длинная пауза " + maxGapMs + " мс, заморозок " + gaps +
                        "\n\n== Результаты ==\n" + string.Join("\n", Lines) +
                        "\n\n== Телефоны ==\n" + string.Join("\n", Phones) +
