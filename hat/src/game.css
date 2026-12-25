@@ -355,3 +355,6 @@
 
 /* result: the greeting above the winner */
 .final-ny { margin-bottom: 14px; font-size: 40px; font-weight: 900; color: #ffc94a; }
+
+/* language switch (kit 1.3) in the header, next to the phone status */
+.home-lang { height: 72px; margin-left: 24px; }

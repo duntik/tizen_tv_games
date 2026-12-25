@@ -25,6 +25,20 @@ class Ctx:
 
     def sparql(self, q):
         self.queries.append(q)
+        if 'LANG(?label) = "en"' in q:
+            if "Q3624078" in q:
+                base, n = ["France", "Japan", "Brazil", "Egypt", "Canada", "India"], 160
+            elif "Q202866" in q:
+                base, n = ["The Lion King", "Toy Story", "Frozen", "Shrek"], 50
+            else:
+                base, n = ["Up (2009 film)", "Titanic", "Star Wars", "Jurassic Park", "Home Alone"], 70
+            if self.short:
+                n = 5
+            rows = [{"item": "Q%d" % (i + 1), "label": (base[i] if i < len(base) else "Title %s" % en_words(i)), "links": 300 - i} for i in range(n)]
+            if self.junk:
+                rows += [{"item": "Q910", "label": "Ну, погоди!", "links": 400}, {"item": "Q911", "label": "Kill Bill", "links": 400},
+                         {"item": "Q912", "label": "Q912", "links": 400}, {"item": "Q913", "label": "2001", "links": 400}]
+            return rows
         if "Q3624078" in q:
             base, n = COUNTRIES, 160
         elif "Q202866" in q:
@@ -51,6 +65,13 @@ class Ctx:
 ONES = ["ноль", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять"]
 
 
+EN_ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+
+
+def en_words(i):
+    return " ".join(EN_ONES[int(c)] for c in str(i))
+
+
 def words(i):
     return " ".join(ONES[int(c)] for c in str(i))
 
@@ -67,8 +88,13 @@ def check(cond, name):
 
 ctx = Ctx()
 data = pack.build(ctx)
-check(len(ctx.queries) == 3, "three SPARQL queries")
+check(len(ctx.queries) == 6, "six SPARQL queries (three Russian, three English)")
 check(data["version"] == 1 and [s["id"] for s in data["sets"]] == ["films", "cartoons", "countries"], "shape: version 1, three sets")
+check([s["id"] for s in data["sets_en"]] == ["films", "cartoons", "countries"], "English sets in the same pack (sets_en)")
+en_films = data["sets_en"][0]["words"]
+check(en_films[0] == "Up" and "Titanic" in en_films, "English: disambiguation cut, ordered by sitelinks")
+check(not any(w in en_films for w in ["Ну, погоди!", "Kill Bill", "Q912", "2001"]), "English: Cyrillic, blocked, Q-id and digit rows dropped")
+check(data["sets_en"][0]["title"] == "Films" and len(data["sets_en"][2]["words"]) >= 150, "English titles and enough countries")
 films = data["sets"][0]["words"]
 check("Вий" in films, "disambiguation suffix removed")
 check(films[0] == "Вий" and films[1] == "Бриллиантовая рука", "ordered by sitelinks")
@@ -84,6 +110,10 @@ p = pack.validate(bad)
 check(len(p) == 3, "validate() reports junk, duplicate and empty words (%s)" % p)
 check(pack.validate(pack.build(Ctx(short=True))) != [], "validate() rejects a build that came back nearly empty")
 check(pack.validate({"version": 2, "sets": []}) != [], "validate() rejects a wrong version")
+bad = json.loads(json.dumps(data)); bad["sets_en"][1]["words"].append("Ёжик в тумане")
+check(any(x.startswith("en: ") for x in pack.validate(bad)), "validate() rejects a Russian title among the English ones")
+bad = json.loads(json.dumps(data)); del bad["sets_en"]
+check(pack.validate(bad) != [], "validate() requires sets_en")
 
 # the same through the hub's own CLI, with a fake SPARQL endpoint, if the hub is next door
 server = ROOT.parent / "party" / "server.py"
@@ -121,5 +151,6 @@ if server.exists():
     check(r.returncode == 0, "hub CLI --build-pack hat_words succeeds against a fake endpoint")
     built = json.load(open(out, encoding="utf-8"))
     check(built["version"] == 1 and len(built["sets"]) == 3 and len(built["sets"][2]["words"]) >= 150, "hub CLI output has the pack shape")
+    check(len(built.get("sets_en", [])) == 3, "hub CLI output carries the English sets")
     srv.shutdown()
 print("%d checks passed" % n)

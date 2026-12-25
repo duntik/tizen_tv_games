@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """«Новогодняя шляпа»: the seasonal mode. Season by the TV clock (faked with the game's hook window.HAT_TODAY),
 the «Новогодний режим» and «Снег» settings, the festive setup, a full offline game with the New Year words, the festive
-look not covering anything, and the festive header on a phone (real hub on 127.0.0.1:8806).
+look not covering anything, and the festive header on a phone (real hub on 127.0.0.1:8931).
 
     python3 tests/test_newyear.py
 """

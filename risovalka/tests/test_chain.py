@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Испорченный телефон» with phones: hub on 127.0.0.1:8814, TV (keyboard only), 4 emulated iPhones.
+"""«Испорченный телефон» with phones: hub on 127.0.0.1:8932, TV (keyboard only), 4 emulated iPhones.
 
     python3 tests/test_chain.py
 

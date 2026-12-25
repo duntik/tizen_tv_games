@@ -1,0 +1,5 @@
+# Movies: filming, genres and characters
+director actor actress stunt_double camera_operator script screenplay scene take action cut clapperboard close-up flashback slow_motion special_effects green_screen soundtrack subtitles dubbing trailer premiere sequel remake cameo blockbuster box_office cinema popcorn ticket front_row back_row 3D_glasses Oscar red_carpet film_festival award_speech
+comedy drama horror thriller western musical cartoon documentary science_fiction fantasy romance war_film detective_story superhero disaster_movie animation silent_film
+hero villain sidekick princess dragon wizard pirate cowboy sheriff alien robot zombie vampire werewolf ghost mummy monster detective spy secret_agent knight king queen mermaid giant fairy godmother witch time_traveller treasure_map
+car_chase explosion happy_ending plot_twist cliffhanger credits opening_scene final_battle love_story monologue

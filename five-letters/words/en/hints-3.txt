@@ -1,0 +1,59 @@
+# Objects
+chair|object|sit, legs, armrest
+couch|object|sofa, cushions, potato
+shelf|object|books, wall, bracket
+clock|object|tick, hands, alarm
+phone|object|call, ring, screen
+radio|object|station, tune in, DJ
+piano|object|keys, black and white, pedals
+light|object|switch, bulb, lamp
+knife|object|blade, cut, fork
+spoon|object|soup, stir, cutlery
+plate|object|dinner, dish, crockery
+glass|object|window, drink, clear
+broom|object|sweep, witch, bristles
+brush|object|paint, hair, bristles
+sheet|object|bed, paper, cotton
+quilt|object|patchwork, bed, warm
+stool|object|bar, three legs, piano
+bench|object|park, sit, wooden
+crate|object|wooden box, fruit, packing
+chest|object|treasure, lid, drawers
+purse|object|coins, handbag, wallet
+money|object|cash, coins, bank
+coins|object|pocket change, piggy bank, toss
+paper|object|sheet, write, printer
+chalk|object|blackboard, white dust, teacher
+ruler|object|measure, straight line, king
+stamp|object|letter, post, collect
+album|object|photos, music, stickers
+diary|object|secret, dates, lock
+novel|object|book, chapters, author
+atlas|object|maps, world, book
+globe|object|world, spin, map
+match|object|strike, flame, box
+cable|object|wire, plug, TV
+fence|object|garden, posts, wooden
+chain|object|links, bike, lock
+hinge|object|door, creak, swing
+screw|object|turn, thread, bolt
+drill|object|holes, DIY, bit
+spade|object|dig, garden, card suit
+frame|object|picture, wall, glasses
+easel|object|painting, artist, stand
+board|object|chalk, chess, wooden plank
+cards|object|deck, poker, birthday
+teddy|object|bear, cuddly, toy
+badge|object|pin, sheriff, school
+medal|object|gold, Olympics, ribbon
+crown|object|king, jewels, head
+sword|object|blade, knight, sheath
+arrow|object|bow, target, archer
+spear|object|throw, point, hunt
+motor|object|engine, boat, electric
+stove|object|cooker, hob, kettle
+grill|object|barbecue, sausages, flame
+tongs|object|grab, barbecue, sugar
+sieve|object|flour, holes, sift
+ladle|object|soup, scoop, kitchen
+scale|object|weigh, kitchen, fish skin

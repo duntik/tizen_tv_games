@@ -1,0 +1,143 @@
+# More describing and doing words
+acute|quality|sharp, angle, severe
+adept|quality|skilled, expert, handy
+aloof|quality|distant, cool, standoffish
+ashen|quality|pale, grey face, shocked
+bushy|quality|beard, tail, eyebrows
+eerie|quality|spooky, strange, chill
+gaudy|quality|flashy, tacky, loud colours
+gooey|quality|sticky, melted, marshmallow
+goofy|quality|silly, Disney dog, clumsy
+gummy|quality|sticky, smile, bears
+gusty|quality|windy, blowy, squalls
+hairy|quality|furry, scary moment, legs
+handy|quality|useful, nearby, DIY
+inner|quality|inside, core, child
+irate|quality|angry, furious, fuming
+jazzy|quality|flashy, swing music, bright
+lanky|quality|tall, thin, gangly
+leafy|quality|green, trees, suburb
+leaky|quality|dripping, roof, bucket
+lofty|quality|high, noble, tower
+lucid|quality|clear, bright, dream
+meaty|quality|chunky, filling, substantial
+milky|quality|white, Way, coffee
+minty|quality|fresh, toothpaste, cool
+mossy|quality|green, rolling stone, damp
+muggy|quality|humid, sticky, close
+mushy|quality|soft, peas, soppy
+musty|quality|damp smell, old books, stale
+nifty|quality|handy, clever, neat
+nippy|quality|chilly, quick, cold
+outer|quality|exterior, space, shell
+pesky|quality|annoying, fly, nuisance
+puffy|quality|swollen, eyes, jacket
+pushy|quality|bossy, forceful, salesman
+roomy|quality|spacious, big, plenty of space
+ruddy|quality|red face, rosy, healthy
+runny|quality|nose, egg yolk, watery
+sassy|quality|cheeky, bold, sharp tongue
+saucy|quality|cheeky, bold, pert
+scaly|quality|fish, lizard, flaky skin
+showy|quality|flashy, peacock, attention
+silky|quality|smooth, soft, shiny hair
+spiky|quality|prickly, hedgehog, hair
+sulky|quality|moody, pout, grumpy
+surly|quality|rude, grumpy, unfriendly
+tangy|quality|sharp taste, citrus, zesty
+tardy|quality|late, slow, delayed
+tatty|quality|shabby, worn out, ragged
+tawny|quality|owl, tan, golden brown
+teeny|quality|tiny, wee, little
+tepid|quality|lukewarm, bath, half-hearted
+testy|quality|irritable, grumpy, short temper
+tubby|quality|chunky, round, plump
+wispy|quality|thin, cloud, hair
+woody|quality|timber, forest, Toy Story
+woozy|quality|dizzy, faint, groggy
+wordy|quality|long-winded, verbose, essay
+zippy|quality|fast, lively, peppy
+tidal|quality|sea, wave, moon pull
+amble|doing|stroll, slow walk, wander
+annoy|doing|irritate, bug, pester
+arise|doing|get up, occur, emerge
+blast|doing|explode, rocket, loud
+bleed|doing|cut, plaster, red
+bless|doing|sneeze, pray, sacred
+boost|doing|lift, raise, rocket
+bribe|doing|pay off, sweeten, corrupt
+brood|doing|sulk, hen, chicks
+budge|doing|move, shift, stubborn
+bulge|doing|swell, pocket, lump
+carve|doing|knife, turkey, sculpt
+cater|doing|serve food, party, provide
+cease|doing|stop, end, halt
+churn|doing|butter, stir, stomach
+click|doing|mouse, camera, snap
+crave|doing|long for, chocolate, desire
+crush|doing|squash, grapes, first love
+doubt|doing|unsure, question, suspect
+drool|doing|dribble, baby, mouth watering
+droop|doing|sag, wilt, flowers
+elope|doing|run away, marry, secret
+equip|doing|kit out, supply, gear
+erupt|doing|volcano, lava, burst
+evict|doing|throw out, tenant, landlord
+evoke|doing|remind, bring to mind, summon
+excel|doing|shine, top marks, spreadsheet
+flick|doing|switch, finger, quick
+fling|doing|throw, toss, summer romance
+flush|doing|toilet, red face, royal in poker
+frown|doing|scowl, brow, unhappy
+gloat|doing|smug, boast, crow
+glide|doing|soar, skate, smooth
+graze|doing|cows, meadow, scrape knee
+grasp|doing|grip, understand, hold
+grind|doing|coffee, pepper mill, crush
+heave|doing|lift, pull, sea sick
+hoard|doing|collect, stash, squirrel
+lurch|doing|stagger, jolt, sway
+poach|doing|egg, steal game, simmer
+preen|doing|groom, feathers, vain
+rouse|doing|wake, stir, rally
+scoff|doing|mock, eat greedily, sneer
+scour|doing|scrub, search, pan
+seize|doing|grab, capture, take
+shear|doing|fleece, wool, cut
+shift|doing|move, work hours, key
+shove|doing|push, barge, nudge
+slurp|doing|noodles, soup, noisy sip
+snoop|doing|pry, nose around, spy
+sting|doing|bee, nettle, ouch
+stink|doing|smell, pong, skunk
+stoop|doing|bend, crouch, doorstep
+stray|doing|wander, lost, cat
+swell|doing|grow, bump, wave
+swipe|doing|phone screen, steal, card
+tempt|doing|lure, cake, apple
+twirl|doing|spin, baton, dance
+unzip|doing|open, jacket, file
+utter|doing|say, speak, word
+waken|doing|rouse, morning, alarm
+whine|doing|moan, complain, dog
+widen|doing|broaden, road, eyes
+wield|doing|hold, sword, power
+wring|doing|twist, wet cloth, hands
+agate|material|banded stone, gem, marble
+beryl|material|gem, emerald, green
+shale|material|rock, oil, slate
+stain|object|mark, wine, spot
+smear|object|smudge, streak, paint
+druid|person|Stonehenge, oak, Celtic
+gully|nature|ravine, channel, gutter
+joist|object|beam, floor, timber
+truss|object|frame, roof, support
+strip|object|band, comic, tape
+beams|object|girders, sun rays, timber
+caper|event|adventure, heist, jump
+droid|science|robot, Star Wars, C-3PO
+bloke|person|man, guy, fellow
+amigo|person|friend, Spanish, pal
+hubby|person|husband, spouse, other half
+dummy|object|baby, mannequin, practice
+rower|person|oar, boat race, crew

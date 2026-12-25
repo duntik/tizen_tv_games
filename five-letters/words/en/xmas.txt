@@ -1,0 +1,57 @@
+# Five Letters (English) — festive words. Written by hand.
+# Format: word|festive category|associations|note shown on the result screen
+santa|story|reindeer, beard, chimney|Santa Claus: a sack of presents and a sleigh across the sky
+elves|story|workshop, pointy hats, helpers|Santa's helpers make the toys at the North Pole
+angel|tree|wings, halo, treetop|Often sits right at the top of the Christmas tree
+carol|magic|singing, door to door, hymn|Sung by candlelight, or at your front door
+merry|magic|cheerful, wishes, Christmas|As in "Merry Christmas and a Happy New Year"
+jolly|story|cheerful, ho ho ho, round belly|Santa is famously jolly
+gifts|tree|wrapping, bows, under the tree|Wrapped up and waiting under the tree
+holly|tree|red berries, prickly leaves, wreath|Its red berries brighten the darkest month
+robin|winter|red breast, garden bird, cards|The little bird on so many Christmas cards
+choir|magic|voices, church, carols|Carol concerts would be quiet without one
+bells|magic|jingle, ringing, sleigh|Jingle all the way
+myrrh|story|wise men, gift, perfume|One of the three gifts the wise men brought
+magic|magic|wonder, wishes, sparkle|The feeling that anything can happen tonight
+cheer|magic|good spirits, joy, toast|Festive cheer: the best thing to share
+peace|magic|calm, goodwill, dove|Peace on earth and goodwill to all
+feast|table|banquet, family, plenty|The big festive meal that takes all morning to cook
+roast|table|turkey, oven, potatoes|The centre of the Christmas dinner table
+gravy|table|sauce boat, turkey, pour|Poured over everything on Christmas Day
+mince|table|pies, fruit filling, pastry|Mince pies: a must from December on
+icing|table|cake top, sugar, white|The snowy top of a Christmas cake
+cocoa|home|hot chocolate, marshmallows, mug|The best drink after a snowy walk
+spice|table|cinnamon, cloves, mulled|The smell of Christmas baking
+clove|table|spice, orange pomander, studded|Pushed into oranges for a festive smell
+fudge|table|sweet, butter, homemade|A homemade treat for stockings
+candy|tree|striped stick, peppermint, sweet|Red-and-white canes hang on the tree
+frost|winter|icy, white grass, Jack|Jack Frost paints the windows at night
+snowy|winter|white, flakes, wintry|Everyone hopes for a snowy Christmas
+flake|winter|snow, unique, falling|No two of them are said to be alike
+chill|winter|cold air, shiver, nippy|Time for a scarf and gloves
+sleet|winter|icy rain, slush, grey sky|Not quite snow, not quite rain
+white|winter|snow, Bing Crosby, dream|Dreaming of a white Christmas
+skier|fun|slopes, poles, goggles|Winter holidays on the mountain slopes
+skate|fun|ice rink, blades, glide|Round and round the ice rink
+sleds|fun|hill, snow, slide down|Pulled up the hill, ridden down at speed
+igloo|north|snow house, Inuit, blocks|A house built from blocks of snow
+polar|north|bear, ice cap, Arctic|Polar bears live where it is always winter
+north|north|pole, compass, workshop|Where Santa is said to live
+husky|north|sled dog, blue eyes, team|Dogs that pull sleds across the snow
+moose|north|antlers, Canada, forest|The biggest deer of the snowy forests
+scarf|clothes|knitted, neck, wool|Hand-knitted ones make the best presents
+parka|clothes|hood, fur trim, warm coat|A big warm coat with a hood
+glove|clothes|fingers, wool, pair|Easy to lose one in the snow
+boots|clothes|snow, wellies, warm feet|Perfect for stomping through the snow
+socks|home|stocking, wool, warm feet|Hang one up and see what Santa leaves
+cabin|home|log, fireplace, snowy woods|A cosy hideaway in the snowy woods
+lodge|home|ski, fireplace, mountain|Warm drinks after a day on the slopes
+stove|home|kettle, warmth, crackling|The warmest spot in the house
+panto|fun|oh no it isn't, dame, theatre|A pantomime: Britain's favourite family show at Christmas
+crown|table|paper hat, cracker, gold|Paper crowns come out of Christmas crackers
+jokes|table|crackers, groan, punchline|Cracker jokes: the worse, the better
+teddy|tree|bear, cuddly, toy|A soft present that never gets old
+train|tree|toy, rails, under the tree|A toy train running round the tree
+spark|magic|glitter, fire, flicker|Sparklers at midnight
+party|magic|guests, music, midnight|The New Year's Eve countdown party
+clock|magic|midnight, countdown, chimes|Everyone watches it at midnight on New Year's Eve

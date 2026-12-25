@@ -11,3 +11,12 @@
 
 Attribution: © OpenCorpora contributors (CC BY-SA 3.0); © Anton Sergienko (MIT);
 © Hermit Dave, FrequencyWords (CC BY-SA 4.0), built on the OpenSubtitles corpus (opus.nlpl.eu).
+
+## English (0.4.0)
+
+| Source | What was used | Version | Licence |
+|---|---|---|---|
+| SCOWL (Spell Checker Oriented Word Lists), © 2000-2016 Kevin Atkinson, via the npm package `wordlist-english` 1.2.1 | `english/american/british-words-{10..60}.json`, lowercase five-letter words → `words/en/scowl-5.txt` (valid guesses only) | SCOWL 2016 / npm 1.2.1 | permissive (use, copy, modify, distribute with the notice) — full text in `words/en/SCOWL-Copyright.txt` |
+| hermitdave/FrequencyWords `content/2018/en/en_50k.txt` | used only to rank candidates while writing the answer list (not bundled) | `master`, 2026-12-25 | CC BY-SA 4.0 |
+
+English answers (1561), their hints and the 55 festive words with notes are written by hand (`words/en/hints-*.txt`, `words/en/xmas.txt`).

@@ -1,0 +1,8 @@
+# Animals: beasts, birds, fish and insects
+dog cat horse cow pig sheep goat chicken duck goose turkey rabbit hamster guinea_pig mouse rat donkey pony
+lion tiger leopard cheetah jaguar panther elephant giraffe zebra hippo rhino gorilla chimpanzee monkey lemur kangaroo koala panda bear polar_bear wolf fox deer moose reindeer camel llama bison buffalo hyena meerkat squirrel hedgehog badger otter beaver raccoon skunk bat mole
+eagle owl parrot penguin flamingo swan peacock pigeon crow robin sparrow woodpecker hummingbird ostrich seagull pelican vulture toucan
+shark whale dolphin octopus squid jellyfish crab lobster starfish seahorse seal walrus turtle goldfish salmon eel stingray
+snake crocodile alligator lizard chameleon frog toad tortoise dinosaur
+bee wasp butterfly moth ant spider ladybird beetle grasshopper cricket mosquito fly dragonfly caterpillar snail slug worm scorpion
+sloth armadillo porcupine anteater platypus hamster_wheel

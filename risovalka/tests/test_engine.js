@@ -80,4 +80,20 @@ ok(p6.len === 6 && p6.last === 5, 'chain length can be capped');
 ok(R.kindAt(0) === 'text' && R.kindAt(1) === 'draw' && R.kindAt(2) === 'text', 'text, drawing, text…');
 ok(R.plural(1, 'а', 'б', 'в') === 'а' && R.plural(3, 'а', 'б', 'в') === 'б' && R.plural(11, 'а', 'б', 'в') === 'в' && R.plural(22, 'а', 'б', 'в') === 'б', 'plural');
 ok(R.inSeason(new Date(2026, 11, 1)) && R.inSeason(new Date(2027, 0, 15)) && !R.inSeason(new Date(2027, 0, 16)) && !R.inSeason(new Date(2026, 10, 30)), 'season 1 Dec – 15 Jan');
+
+/* English lists (BRIEF3): words-en.js, kids = easy, base = medium, hard = tricky */
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'words-en.js'), 'utf8'), ctx);
+var E = vm.runInContext('RISO_WORDS_EN', ctx);
+ok(E.base.length >= 400 && uniq(E.base), 'English base: ' + E.base.length + ' unique entries');
+ok(E.kids.length >= 120 && uniq(E.kids) && E.hard.length >= 100 && uniq(E.hard), 'English kids ' + E.kids.length + ', tricky ' + E.hard.length);
+ok(E.ny.length >= 80 && E.phrases.length >= 100 && E.kidsPhrases.length >= 40 && E.nyPhrases.length >= 40, 'English festive words and phrases');
+var eall = [].concat(E.base, E.kids, E.hard, E.ny, E.phrases, E.kidsPhrases, E.nyPhrases);
+ok(eall.every(function (e) { return /^[A-Za-z0-9 ,'\-|]+$/.test(e) && R.shown(e).length <= 40; }), 'English entries: Latin only, fit on a phone line');
+var ebanned = /\b(beer|wine|vodka|drunk|gun|pistol|rifle|knife fight|kill|blood|dead|sex|cigarette|bomb)\b/i;
+ok(!eall.some(function (e) { return ebanned.test(e); }), 'English: nothing about alcohol, weapons, blood or rude words');
+ok(R.pool(E, 'hard').length === E.hard.length && R.pool(E, 'mix').length >= 600, 'tricky pool and the English mix (' + R.pool(E, 'mix').length + ')');
+ok(R.pool(W, 'hard').length === 0, 'the Russian lists have no tricky set (the TV hides it)');
+ok(R.judge('lady bug', 'Ladybird|Ladybug') === 'right' && R.judge('ladybrd', 'Ladybird|Ladybug') === 'right', 'English synonyms and one typo');
+ok(R.judge('cat', 'Bat') === 'wrong' && R.judge('elephan', 'Elephant') === 'right' && R.judge('big snowman', 'Snowman') === 'right', 'English matching');
+ok(R.judge('colour', 'Color') === 'right' || R.judge('colour', 'Color') === 'close', 'British/American spelling is at least close');
 console.log('\n' + n + ' checks passed');

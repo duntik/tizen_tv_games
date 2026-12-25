@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Угадай рисунок» with phones: a real hub on 127.0.0.1:8814 (temporary state), the TV page from file:// driven with
+"""«Угадай рисунок» with phones: a real hub on 127.0.0.1:8932 (temporary state), the TV page from file:// driven with
 keyboard events only, 4 emulated iPhones (+1 late joiner) drawing with real touch events.
 
     python3 tests/test_party.py

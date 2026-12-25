@@ -1,7 +1,10 @@
 """Shared helpers: keyboard-only driving of «5 букв»."""
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-URL = (ROOT / "src" / "index.html").as_uri()
+# The Russian suites (test_game, test_hints, test_xmas) open the page with ?lang=ru;
+# test_en.py opens it without a parameter (English is the default on first launch).
+URL = (ROOT / "src" / "index.html").as_uri() + "?lang=ru"
+URL_EN = (ROOT / "src" / "index.html").as_uri()
 SHOTS = ROOT / "shots"
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 KB = ["йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"]
@@ -18,6 +21,7 @@ def screen(page):
 def goto_key(page, target_id):
     """Move the focus to a keyboard key using arrows only (rows first, then along the row)."""
     has_hint = page.evaluate("() => !!document.querySelector('[data-id=\"k-hint\"]')")
+    KB = page.evaluate("() => FiveLetters.keyboard")         # ЙЦУКЕН or QWERTY, by the page language
     def pos(i):
         if i == "k-del": return (3, 0)
         if i == "k-go": return (3, 1)

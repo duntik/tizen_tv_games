@@ -1,0 +1,76 @@
+# Five Letters (English) — answers with hints. Written by hand.
+# Format: word|category|association, association[, association]
+# An association hints at the word without naming it: not the same root, not the same first three letters.
+tiger|animal|stripes, jungle, roar
+horse|animal|saddle, stable, gallop
+sheep|animal|wool, flock, baa
+mouse|animal|cheese, squeak, trap
+camel|animal|desert, hump, caravan
+zebra|animal|stripes, savanna, crossing
+panda|animal|bamboo, black and white, China
+koala|animal|eucalyptus, Australia, sleepy
+llama|animal|Andes, wool, spit
+otter|animal|river, whiskers, playful
+bison|animal|prairie, herd, horns
+moose|animal|antlers, Canada, forest
+goose|animal|honk, feathers, golden egg
+eagle|animal|talons, soaring, eyrie
+raven|animal|black feathers, Poe, croak
+robin|animal|red breast, garden, Christmas card
+crane|animal|long legs, marsh, origami
+heron|animal|wading, pond, long neck
+stork|animal|babies, chimney, migration
+finch|animal|seeds, songbird, Darwin
+quail|animal|tiny eggs, partridge, covey
+whale|animal|blowhole, ocean, giant
+shark|animal|fin, Jaws, teeth
+squid|animal|tentacles, ink, deep sea
+trout|animal|river, fly fishing, speckled
+perch|animal|lake, angler, scales
+snake|animal|hiss, scales, slither
+viper|animal|venom, fangs, adder
+cobra|animal|hood, charmer, India
+mamba|animal|venom, Africa, green or black
+adder|animal|zigzag, heath, venom
+gecko|animal|wall climber, lizard, sticky feet
+lemur|animal|Madagascar, ringed tail, big eyes
+sloth|animal|lazy, branches, hanging
+skunk|animal|smell, stripe, black and white
+hyena|animal|laugh, scavenger, spots
+rhino|animal|horn, thick skin, savanna
+hippo|animal|river, yawn, heavy
+bunny|animal|carrot, ears, hop
+puppy|animal|paws, wagging, kennel
+kitty|animal|purr, whiskers, milk
+chick|animal|yellow fluff, egg, hen
+prawn|animal|pink, shell, cocktail
+snail|animal|shell, slow, garden
+louse|animal|itch, comb, nits
+hound|animal|hunting, sniffing, bark
+husky|animal|sled, blue eyes, snow
+corgi|animal|short legs, Queen, Wales
+pooch|animal|dog, walkies, tail
+tabby|animal|stripy cat, ginger, purr
+filly|animal|young mare, foal, stable
+stoat|animal|ermine, weasel, winter coat
+shrew|animal|tiny, mole, Shakespeare
+sable|animal|fur, Siberia, marten
+dingo|animal|wild dog, Australia, outback
+tapir|animal|snout, rainforest, striped calf
+okapi|animal|giraffe cousin, Congo, striped legs
+swift|animal|bird, summer sky, never lands
+egret|animal|white bird, wading, plumes
+macaw|animal|parrot, rainbow, Amazon
+owlet|animal|chick, nest, hoot
+drake|animal|male duck, pond, green head
+manta|animal|ray, gliding, ocean
+skate|animal|flat fish, ray, wings
+smelt|animal|small fish, silver, Baltic
+guppy|animal|aquarium, tiny fish, colourful
+midge|animal|bite, Scotland, summer
+aphid|animal|greenfly, roses, ladybird food
+larva|animal|grub, caterpillar, egg
+leech|animal|blood, pond, sucker
+chimp|animal|ape, banana, Jane Goodall
+gator|animal|swamp, Florida, jaws
+bongo|animal|antelope, stripes, forest

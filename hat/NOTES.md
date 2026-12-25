@@ -15,6 +15,28 @@ src/party.js    copy of ../party/party.js (unmodified)
 
 Build: `python3 ../kit/build.py .` → `dist/HatPartyTV.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
 
+## English (BRIEF3, December 2026)
+
+- kit 1.3 `TV.lang`: English on first launch, choice kept in `localStorage['tv.lang']`, `?lang=ru` for tests. Switch:
+  «Language: English» in the home header (next to the phone status, `TV.langButton`) and the last Settings row.
+- English names: «Шляпа» = **Hat Game**, «Крокодил» = **Charades**, «Алиас» = **Alias**; English team names (Cats,
+  Hedgehogs, Couch Experts…), festive ones (Snowmen, Reindeer…). Engine: `Hat.useLang('en')` swaps the round/variant
+  tables and `Hat.plural` (word/words); Node tests stay Russian.
+- English words: `src/words-en.js` (`HAT_WORDS_EN`, same shape and set ids as `HAT_WORDS`), built by
+  `tools/build_words_en.py` from hand-written `tools/wordsrc_en/*.txt` — 2290 entries / ~1930 distinct: easy 691,
+  medium 387, hard 304, movies 94, food 158, animals 126, jobs 111, travel 103, kids 124, Christmas 192 (British
+  flavour: Boxing Day, pantomime, Hogmanay). Written by me, not checked against a dictionary; no second reader.
+- Hub pack `hat_words` (same pack, still version 1): new `sets_en` with English labels — world-famous films
+  (sitelinks ≥ 70), animated films/series (≥ 35), countries. `validate()` checks both halves; `clean_en()` drops Cyrillic,
+  Q-ids, digit-only, blocked stems. The English queries have NOT been run against the real Wikidata either.
+  The English game appends only `sets_en`; an old cached pack without it simply adds nothing.
+- State per language: `setup`, `game`, `recent`, `stats` get `-en` in English (Russian keys unchanged); New Year mode,
+  snow, sound and the phone roster are shared. Phones: the room is opened in the TV language (party 1.3), all view texts
+  the game sends are English.
+- Test hub port is now 8931 (was 8806). `tests/test_english.py`: 153 checks (English default, layout/no Cyrillic/no
+  clipping on every screen, a full Alias and a full three-round Hat Game, Christmas mode, switching and persistence,
+  three phones in English).
+
 ## Data sources and licences
 
 | What | Source | Licence |

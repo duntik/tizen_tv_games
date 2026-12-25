@@ -1,0 +1,130 @@
+# Last batch
+bully|person|mean, playground, picks on
+rival|person|opponent, competitor, enemy
+voter|person|ballot, election, booth
+medic|person|doctor, first aid, army
+ninja|person|Japan, stealth, black clothes
+mogul|person|tycoon, media, rich boss
+knave|person|rogue, jack in cards, scoundrel
+cabby|person|taxi driver, London, fare
+burro|animal|donkey, Mexico, pack animal
+krill|animal|tiny shrimp, whale food, Antarctic
+vixen|animal|female fox, cunning, Santa's reindeer
+whelk|animal|sea snail, shell, seaside
+bream|animal|fish, freshwater, sea
+sprat|animal|small fish, herring, mackerel bait
+larch|plant|tree, conifer, needles fall
+rowan|plant|tree, red berries, mountain ash
+aster|plant|flower, daisy-like, star
+lupin|plant|flower, spikes, garden
+islet|nature|lagoon, small land, rock in sea
+quake|nature|earth tremor, shake, Richter
+jerky|food|dried meat, chewy, beef
+torte|food|cake, Vienna, Sacher
+pitta|food|flatbread, Greek, pocket
+bento|food|lunch box, Japan, rice
+decaf|food|coffee, no caffeine, sleep
+curds|food|cheese lumps, whey, Miss Muffet
+hello|word|greeting, hi, phone
+bravo|word|well done, applause, encore
+haiku|word|Japanese poem, three lines, syllables
+rebus|word|picture puzzle, riddle, symbols
+adage|word|proverb, saying, wisdom
+tally|idea|count, score, marks
+order|idea|command, tidy, restaurant
+grant|society|funding, award, give
+recap|word|summary, review, so far
+reset|science|reboot, button, start again
+elite|society|best, top, exclusive
+mania|feeling|craze, obsession, frenzy
+farce|art|comedy, absurd, slapstick
+dread|feeling|fear, horror, anxiety
+wrath|feeling|fury, rage, anger
+scorn|feeling|contempt, sneer, disdain
+poise|feeling|grace, balance, calm
+gusto|feeling|enthusiasm, zest, energy
+hunch|idea|feeling, guess, intuition
+greed|feeling|wanting more, gold, selfish
+angst|feeling|anxiety, teenage, worry
+spite|feeling|malice, revenge, mean
+whoop|sound|cheer, yell, joy
+sheen|nature|shine, gloss, glow
+tinge|shape|hint of colour, shade, touch
+trash|object|rubbish, bin, garbage
+decay|nature|rot, tooth, crumble
+chirp|sound|bird, cricket, tweet
+clang|sound|metal, bell, crash
+creak|sound|door, floorboard, hinge
+croak|sound|frog, raven, hoarse
+groan|sound|moan, pain, bad joke
+grunt|sound|pig, effort, tennis
+snort|sound|pig, laugh, nose
+thump|sound|bang, heartbeat, drum
+quack|sound|duck, fake doctor, pond
+blare|sound|loud, trumpet, horn
+bleat|sound|sheep, goat, baa
+cluck|sound|hen, tongue click, farmyard
+clink|sound|glasses, toast, coins
+brace|body|teeth, wire, support
+brawl|event|fight, scuffle, bar
+bluff|event|poker, fake, cliff
+chute|object|slide, laundry, parcel drop
+clasp|object|buckle, necklace, grip
+drape|object|curtain, cloth, hang
+flyer|object|leaflet, poster, pilot
+frill|clothes|ruffle, lace, collar
+jaunt|event|trip, outing, stroll
+mimic|person|copycat, parrot, impression
+pivot|science|turn, hinge, basketball
+plush|material|velvet, soft toy, luxury
+rally|event|cars, protest, tennis
+slant|shape|slope, tilt, angle
+slash|shape|stroke, cut, oblique line
+smirk|feeling|smug grin, sneer, cheeky
+snarl|sound|growl, dog, teeth
+sneer|feeling|scorn, curl lip, mock
+spool|object|thread, reel, cotton
+spurt|event|gush, squirt, growth
+squat|sport|crouch, gym, legs
+strum|art|guitar, chords, ukulele
+strut|event|swagger, peacock, catwalk
+stump|plant|tree, cricket, cut off
+surge|event|wave, power, rush
+swarm|animal|bees, crowd, buzz
+swoop|event|dive, eagle, pounce
+taunt|event|tease, mock, jeer
+tweak|event|adjust, pinch, fine-tune
+wedge|shape|door stop, cheese, triangle
+twine|material|string, garden, parcel
+crock|object|pot, earthenware, slow cooker
+inbox|science|email, messages, unread
+lasso|object|rope, cowboy, loop
+piggy|object|bank, coins, oink
+white|shape|colour, snow, paper
+azure|shape|sky blue, colour, coast
+mauve|shape|pale purple, colour, lilac shade
+ebony|shape|black wood, piano keys, dark
+sepia|shape|brown tint, old photo, cuttlefish ink
+ochre|shape|yellow earth, cave paint, brownish
+three|idea|number, little pigs, triangle
+seven|idea|number, dwarfs, days of week
+fifty|idea|number, half century, golden wedding
+sixty|idea|number, minutes, seconds
+tenth|idea|number, decimal, after ninth
+fifth|idea|number, symphony, gear
+sixth|idea|number, sense, form
+today|time|now, this day, calendar
+scrum|sport|rugby, huddle, push
+joust|sport|knights, lances, tournament
+parry|sport|fencing, block, deflect
+bogey|sport|golf, over par, nose
+lotto|sport|draw, numbers, jackpot
+kendo|sport|Japan, bamboo sword, armour
+caddy|object|tea, golf bag, holder
+moped|transport|scooter, small motorbike, pizza delivery
+joule|science|energy unit, physics, watt
+genes|science|DNA, inherit, eye colour
+sonic|science|sound, boom, speed
+debit|society|card, bank, minus
+lease|society|rent, contract, tenant
+holly|plant|red berries, prickly leaves, wreath

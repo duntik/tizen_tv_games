@@ -1,0 +1,175 @@
+# Describing words
+agile|quality|nimble, gymnast, quick feet
+alert|quality|awake, watchful, on guard
+alive|quality|living, breathing, kicking
+alone|quality|solo, by yourself, on your own
+ample|quality|plenty, enough, generous
+angry|quality|cross, furious, red face
+awake|quality|eyes open, morning, not asleep
+aware|quality|knowing, mindful, conscious
+awful|quality|terrible, dreadful, bad
+baggy|quality|loose, oversized, jeans
+balmy|quality|mild, warm evening, gentle
+basic|quality|simple, beginner, plain
+blank|quality|empty page, nothing written, stare
+bland|quality|tasteless, plain, boring
+bleak|quality|grim, cold, hopeless
+blind|quality|cannot see, window, guide dog
+blunt|quality|not sharp, direct, honest
+bossy|quality|orders, in charge, pushy
+brave|quality|bold, hero, fearless
+brisk|quality|quick walk, fresh wind, lively
+broad|quality|wide, shoulders, daylight
+bulky|quality|big, heavy, chunky
+bumpy|quality|rough ride, potholes, uneven
+cheap|quality|bargain, low price, budget
+chewy|quality|toffee, gum, sticky
+civil|quality|polite, war, servant
+clean|quality|washed, tidy, spotless
+clear|quality|transparent, sky, obvious
+close|quality|near, friend, shut
+corny|quality|cheesy joke, groan, old-fashioned
+crazy|quality|mad, wild, bonkers
+cruel|quality|unkind, mean, heartless
+curly|quality|hair, wavy, ringlets
+daily|quality|every day, newspaper, routine
+dense|quality|thick, fog, crowded
+dirty|quality|muddy, unwashed, laundry
+dizzy|quality|spinning, giddy, faint
+dusty|quality|attic, old shelf, sneeze
+eager|quality|keen, excited, willing
+early|quality|morning bird, ahead of time, dawn
+empty|quality|nothing inside, hollow, vacant
+equal|quality|same, fair, balanced
+exact|quality|precise, spot on, correct
+extra|quality|more, bonus, film crowd
+faint|quality|weak, pale, swoon
+false|quality|untrue, fake, teeth
+fancy|quality|posh, dress, decorated
+fiery|quality|flames, hot temper, spicy
+final|quality|last, cup, end
+first|quality|winner, number one, gold
+fishy|quality|suspicious, smell, odd
+fizzy|quality|bubbles, lemonade, pop
+flaky|quality|pastry, crumbly, unreliable
+foamy|quality|bubbly, soap, sea froth
+frail|quality|weak, delicate, elderly
+fresh|quality|new, crisp, bread
+funny|quality|joke, laugh, comedian
+furry|quality|soft, teddy, hairy
+fussy|quality|picky eater, particular, finicky
+fuzzy|quality|blurry, fluffy, peach skin
+giddy|quality|dizzy, excited, silly
+grand|quality|great, piano, thousand
+great|quality|excellent, wall of China, big
+grimy|quality|dirty, sooty, filthy
+gruff|quality|rough voice, surly, Billy Goats
+happy|quality|smile, joy, birthday
+hardy|quality|tough, survives frost, strong
+harsh|quality|severe, rough, strict
+hasty|quality|rushed, quick, careless
+heavy|quality|weight, lifting, metal
+hefty|quality|large, big bill, weighty
+humid|quality|sticky air, tropical, damp
+ideal|quality|perfect, dream, best
+itchy|quality|scratch, mosquito, wool
+jolly|quality|cheerful, merry, Santa
+juicy|quality|ripe, orange, gossip
+jumpy|quality|nervous, startled, twitchy
+large|quality|big, size, extra
+legal|quality|lawful, allowed, court
+loose|quality|baggy, wobbly tooth, untied
+lousy|quality|rotten, poor, awful
+loyal|quality|faithful, dog, true
+lucky|quality|four-leaf clover, fortune, horseshoe
+lumpy|quality|porridge, custard, uneven
+major|quality|important, army rank, key
+merry|quality|Christmas, jolly, cheerful
+messy|quality|untidy, chaos, bedroom
+minor|quality|small, key, under eighteen
+misty|quality|foggy, damp, hazy
+moist|quality|damp, cake, wet
+moody|quality|grumpy, teenager, sulky
+muddy|quality|boots, puddle, dirty
+murky|quality|cloudy water, dark, gloomy
+naive|quality|innocent, trusting, green
+nasty|quality|mean, horrid, unpleasant
+noble|quality|honourable, duke, grand
+noisy|quality|loud, racket, neighbours
+nutty|quality|crazy, almond taste, bonkers
+perky|quality|lively, cheerful, bright
+petty|quality|trivial, small-minded, cash
+picky|quality|fussy, choosy, eater
+plain|quality|simple, ordinary, unflavoured
+plump|quality|chubby, round, cushion
+prime|quality|best, number, minister
+proud|quality|parents, chest out, pleased
+quick|quality|fast, speedy, brown fox
+quiet|quality|silent, hush, library
+rainy|quality|wet day, umbrella, drizzle
+rapid|quality|fast, river, quick
+ready|quality|set, prepared, go
+regal|quality|royal, majestic, queenly
+rigid|quality|stiff, inflexible, firm
+risky|quality|dangerous, gamble, bold
+rocky|quality|stony, Balboa, mountains
+rough|quality|bumpy, sandpaper, coarse
+rowdy|quality|noisy, unruly, rough
+rural|quality|countryside, farms, village
+rusty|quality|old nail, orange, out of practice
+salty|quality|sea, crisps, tears
+sandy|quality|beach, gritty, hair colour
+savvy|quality|clever, street smart, shrewd
+scary|quality|frightening, spooky, horror
+shady|quality|dodgy, under trees, cool spot
+shaky|quality|trembling, wobbly, nervous
+sharp|quality|knife, pointed, clever
+shiny|quality|gleaming, new penny, polished
+short|quality|small, brief, little
+silly|quality|daft, goofy, giggle
+sleek|quality|smooth, glossy, stylish
+slimy|quality|snail, slug trail, gooey
+small|quality|tiny, little, mini
+smart|quality|clever, phone, well dressed
+smoky|quality|bonfire, grey, barbecue
+snowy|quality|white, wintry, owl
+soapy|quality|bubbles, bath, suds
+sober|quality|serious, calm, clear-headed
+soggy|quality|wet, cereal, sodden
+solid|quality|firm, hard, rock
+sorry|quality|apology, regret, oops
+spare|quality|extra, tyre, room
+spicy|quality|hot, chilli, curry
+stale|quality|old bread, dry, not fresh
+stark|quality|bare, harsh, Tony
+steep|quality|hill, cliff, slope
+stern|quality|strict, serious, back of ship
+stiff|quality|rigid, sore, collar
+stony|quality|rocky, cold stare, pebbles
+stout|quality|sturdy, chubby, strong
+sunny|quality|bright, summer, clear sky
+super|quality|great, hero, market
+sweet|quality|sugar, candy, cute
+tasty|quality|delicious, yummy, flavour
+tense|quality|nervous, tight, grammar
+thick|quality|wide, dense, fog
+tight|quality|snug, squeeze, firm
+timid|quality|shy, nervous, mouse
+tired|quality|sleepy, yawn, exhausted
+tough|quality|strong, hard, rugged
+toxic|quality|poisonous, harmful, waste
+upper|quality|higher, deck, lip
+urban|quality|city, town, street
+usual|quality|normal, typical, ordinary
+vague|quality|unclear, fuzzy, hazy
+valid|quality|true, legal, ticket
+vital|quality|essential, key, organs
+vivid|quality|bright, colourful, dream
+vocal|quality|voice, singer, outspoken
+weary|quality|tired, worn out, exhausted
+weird|quality|strange, odd, bizarre
+whole|quality|all, entire, complete
+windy|quality|blowy, gusty, kite weather
+witty|quality|clever, funny, quick
+young|quality|new, kid, junior
+zesty|quality|lemon, tangy, lively

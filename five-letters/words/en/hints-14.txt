@@ -1,0 +1,75 @@
+# Still more
+abyss|nature|bottomless, deep, chasm
+floss|object|teeth, string, dentist
+gloss|material|shine, lip, paint
+cress|food|sandwich, egg, sprouts
+press|object|newspapers, push, iron
+basis|idea|foundation, ground, reason
+ethos|idea|spirit, values, culture
+nexus|idea|link, hub, centre
+pixel|science|screen dot, image, square
+emoji|word|smiley, text, face icon
+modem|science|internet, router, dial-up
+helix|science|spiral, DNA, twist
+magma|nature|lava, volcano, molten rock
+sonar|science|echo, submarine, bat
+probe|science|space, explore, test
+rover|science|Mars, explorer, vehicle
+macro|science|large scale, shortcut, close-up lens
+fjord|nature|Norway, inlet, cliffs
+atoll|nature|coral ring, lagoon, island
+dunes|nature|sand, desert, beach
+taiga|nature|forest, Siberia, conifers
+sleet|nature|icy rain, wet snow, winter
+condo|place|apartment, flat, building
+ranch|place|cattle, cowboy, farm
+dairy|place|milk, cows, cheese
+eyrie|place|eagle, nest, high
+racer|person|speed, car, track
+mommy|person|mother, mum, mama
+daddy|person|father, papa, bedtime story
+mummy|myth|Egypt, bandages, tomb
+satyr|myth|goat legs, Greek, forest
+golem|myth|clay giant, Prague, legend
+hydra|myth|many heads, Hercules, serpent
+cupid|myth|arrow, love, Valentine
+titan|myth|giant, Greek, colossal
+elves|myth|pointy ears, Santa's helpers, magic
+sitar|art|India, strings, Ravi Shankar
+kazoo|art|buzz, toy instrument, hum
+conga|art|drum, dance line, Cuba
+clogs|clothes|wooden shoes, Holland, Dutch
+plait|body|braid, hair, three strands
+braid|body|plait, hair, rope
+skiff|transport|small boat, rowing, light
+coupe|transport|two-door car, sporty, bowl
+buggy|transport|pram, dune, baby
+pilaf|food|rice dish, spiced, Turkey
+gumbo|food|Louisiana stew, okra, spicy
+tapas|food|Spain, small plates, bar snacks
+mochi|food|rice cake, Japan, chewy
+pasty|food|Cornish, crimped, pale
+patty|food|burger, round, meat
+kefir|food|fermented milk, drink, yogurt-like
+swede|food|turnip, mash, root
+herbs|food|parsley, garden, fresh
+melon|food|summer, rind, seeds
+germs|body|bacteria, wash hands, illness
+cramp|body|muscle, pain, swimming
+pulse|body|heartbeat, wrist, beat
+sweat|body|perspire, hot, gym
+sight|body|vision, eyes, see
+navel|body|belly button, orange, tummy
+aorta|body|artery, heart, blood
+cells|science|biology, prison, battery
+atoms|science|tiny, molecules, nucleus
+bingo|sport|numbers, eyes down, full house
+darts|sport|board, bullseye, pub
+liner|transport|cruise ship, ocean, bin bag
+igloo|place|ice house, Inuit, snow
+cabin|place|log, holiday, ship
+attic|place|loft, roof, dusty boxes
+basin|object|sink, wash, bowl
+dryer|object|hair, clothes, hot air
+flask|object|thermos, hot tea, lab
+spray|object|can, mist, perfume

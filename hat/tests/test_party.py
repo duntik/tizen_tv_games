@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Шляпа» with phones: a local party hub on port 8806, the TV page from file:// and three emulated phones.
+"""«Шляпа» with phones: a local party hub on port 8931, the TV page from file:// and three emulated phones.
 
     python3 tests/test_party.py
 

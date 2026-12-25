@@ -1,0 +1,4 @@
+# And more
+chips|food|fish and, crisps, potato
+jeans|clothes|denim, blue, pockets
+pants|clothes|trousers, legs, underwear

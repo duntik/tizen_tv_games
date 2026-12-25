@@ -1,14 +1,16 @@
 """Shared helpers for the «Рисовалка» tests: keyboard-only TV driving (focus-graph walker from kit/tests/test_demo.py),
-a temporary hub on port 8814, emulated iPhones that draw with real touch events (CDP), a pinned page clock."""
+a temporary hub on port 8932, emulated iPhones that draw with real touch events (CDP), a pinned page clock."""
 import json, math, os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PARTY = ROOT.parent / "party"
-URL = (ROOT / "src" / "index.html").as_uri()
+# BRIEF3: the Russian suites open the page with ?lang=ru (a fresh browser is English); test_english.py uses URL_EN.
+URL_EN = (ROOT / "src" / "index.html").as_uri()
+URL = URL_EN + "?lang=ru"
 SHOTS = ROOT / "shots"
 SHOTS.mkdir(exist_ok=True)
-PORT = 8814
+PORT = 8932            # test hubs: 8930-8939 only (BRIEF3 task)
 HUB = "http://127.0.0.1:%d" % PORT
 DEAD_HUB = "http://127.0.0.1:9"          # nothing listens there: «hub unreachable»
 OFF_SEASON = "2026-07-01T12:00:00"

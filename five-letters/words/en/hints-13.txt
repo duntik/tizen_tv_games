@@ -1,0 +1,206 @@
+# More nouns
+abode|place|home, dwelling, humble
+adobe|material|mud brick, Mexico, clay house
+agony|feeling|pain, torment, aunt column
+algae|plant|pond scum, green slime, seaweed
+alibi|idea|excuse, detective, elsewhere
+alpha|word|Greek letter, first, wolf pack
+asset|society|value, property, advantage
+audit|society|accounts, check, tax
+bayou|nature|swamp, Louisiana, alligators
+beige|shape|colour, sand, cream
+blitz|event|attack, London, chess speed
+blurb|word|book cover, summary, advert
+brine|food|salt water, pickles, olives
+brink|place|edge, verge, cliff
+cache|science|stash, browser, hidden store
+cacao|plant|chocolate beans, tree, cocoa
+cacti|plant|desert plants, spines, prickly
+canon|art|church music, rule, round song
+carat|material|gold, diamond, weight
+chasm|nature|abyss, gap, deep crack
+cleft|body|chin, split, palate
+clone|science|copy, sheep Dolly, identical
+crypt|place|vault, church, underground
+debut|event|first time, premiere, new
+ditty|art|little song, tune, rhyme
+epoch|time|era, age, period
+ether|science|air, sky, old anaesthetic
+ethic|idea|morals, values, principles
+facet|shape|diamond side, aspect, gem cut
+fauna|animal|animals, wildlife, flora
+fiber|material|thread, diet, optic
+flair|feeling|talent, style, knack
+flake|nature|snow, cereal, chip
+flank|body|side, army, horse
+flora|plant|plants, fauna, botany
+fluid|material|liquid, flow, water
+fluke|event|lucky shot, chance, whale tail
+foray|event|raid, venture, attempt
+forte|art|loud, strength, music sign
+forty|idea|number, winks, two score
+foyer|place|lobby, entrance hall, theatre
+franc|society|old French money, Swiss, coin
+friar|person|monk, Tuck, brown robe
+frock|clothes|dress, party, summer
+frond|plant|fern, palm leaf, feathery
+froth|food|foam, cappuccino, bubbles
+gamma|science|Greek letter, rays, third
+gamut|idea|range, whole scale, A to Z
+gauze|material|bandage, thin fabric, mesh
+gavel|object|judge, auction, hammer
+genre|art|style, type of book, category
+ghoul|myth|spook, monster, graveyard
+girth|idea|width, waist, saddle strap
+glade|nature|clearing, forest, sunny spot
+glaze|material|pottery, doughnut, shiny coat
+gleam|nature|shine, sparkle, glint of eye
+glint|nature|sparkle, flash, eye
+graft|event|hard work, transplant, tree branch
+grime|material|dirt, soot, filth
+gruel|food|thin porridge, Oliver Twist, bowl
+gulch|nature|ravine, gorge, Wild West
+guilt|feeling|blame, shame, conscience
+guise|idea|appearance, pretence, mask
+havoc|event|chaos, mayhem, destruction
+hiker|person|walker, boots, trail
+horde|person|crowd, swarm, Mongol
+hovel|place|shack, hut, poor house
+idiom|word|saying, phrase, raining cats
+inlay|art|decoration, wood, mosaic
+input|science|data, keyboard, contribution
+jetty|place|pier, harbour, boats
+jiffy|time|moment, instant, quick
+joint|body|knee, elbow, hinge
+juror|person|twelve, court, verdict
+knack|idea|talent, skill, trick
+knoll|nature|small hill, mound, grassy
+lapel|clothes|jacket, collar, badge
+lapse|event|slip, error, gap
+latex|material|rubber, gloves, balloon
+lathe|object|wood turning, spin, workshop
+levee|nature|embankment, river, flood wall
+lingo|word|jargon, slang, language
+liver|body|organ, detox, pâté
+madam|person|lady, ma'am, polite
+maxim|word|saying, motto, rule
+media|society|press, news, TV
+merit|idea|worth, badge, deserve
+metre|science|measure, length, ruler
+midst|place|centre, among, surrounded
+mirth|feeling|laughter, glee, joy
+miser|person|Scrooge, stingy, money
+molar|body|tooth, chew, back of mouth
+motif|art|pattern, theme, design
+mower|object|lawn, grass, cut
+mulch|material|garden, bark chips, compost
+niche|place|nook, alcove, special
+ninth|idea|number, after eighth, symphony
+nomad|person|wanderer, desert, tent
+notch|shape|nick, groove, belt
+nymph|myth|water spirit, forest, Greek
+onset|time|start, beginning, outbreak
+optic|science|eye, fibre, lens
+pansy|plant|flower, face, violet
+peony|plant|flower, pink, big petals
+peril|event|danger, risk, hazard
+phase|time|stage, moon, period
+pixie|myth|fairy, pointy ears, mischief
+plaid|material|tartan, check, kilt
+pleat|clothes|skirt, fold, crease
+polka|art|dance, dots, Bohemia
+prank|event|joke, trick, April Fool
+prong|object|fork, spike, point
+prose|word|writing, not verse, novel
+proxy|person|stand-in, vote, deputy
+pupil|person|student, school, eye
+puree|food|mash, baby food, blended
+quark|science|particle, physics, cheese
+quart|idea|measure, two pints, gallon
+query|word|ask, search, enquiry
+quill|object|feather pen, ink, porcupine
+quirk|feeling|oddity, habit, peculiar
+ratio|science|proportion, maths, two to one
+rayon|material|fabric, silk-like, synthetic
+relic|object|ancient, remains, museum
+revue|art|show, cabaret, sketches
+rivet|object|metal pin, jeans, bridge
+roach|animal|kitchen pest, fish, bug
+rotor|object|helicopter, blades, spin
+rouge|object|blusher, red, makeup
+sabre|object|sword, cavalry, light
+satin|material|silk, smooth, ribbon
+scalp|body|head, hair, skin
+scrap|material|leftover, junk, metal
+sedan|transport|car, saloon, chair
+serum|science|vaccine, truth, skincare
+sewer|place|drain, underground, rats
+shack|place|hut, shed, beach
+shawl|clothes|wrap, shoulders, knitted
+sheaf|plant|bundle, wheat, papers
+shire|place|county, Hobbits, horse
+shoal|animal|fish, group, sandbank
+shred|idea|scrap, tear, paper strip
+siege|event|castle, surround, attack
+sigma|word|Greek letter, sum, S
+sinew|body|tendon, muscle, strength
+skein|material|wool, yarn, coil
+slang|word|street talk, informal, cool
+slush|nature|melted snow, mush, puddles
+smith|person|anvil, forge, horseshoe
+smock|clothes|artist, apron, loose shirt
+snare|object|trap, drum, catch
+snout|body|pig, nose, muzzle
+spasm|body|cramp, twitch, muscle
+spawn|animal|frog eggs, salmon, offspring
+speck|idea|dot, tiny spot, dust
+spire|place|church, steeple, pointed
+spore|plant|fungus, mushroom, seed
+spout|object|teapot, whale, pour
+spree|event|shopping, binge, fun
+sprig|plant|holly, twig, parsley
+staff|person|workers, team, walking stick
+stake|object|vampire, post, bet
+stalk|plant|stem, celery, follow
+stall|place|market, booth, horse box
+stunt|event|daredevil, trick, film
+style|art|fashion, way, design
+suede|material|leather, soft, shoes
+tenor|art|singer, voice, opera
+tepee|place|tent, cone, prairie
+theft|society|stealing, robbery, crime
+theme|idea|topic, tune, park
+theta|word|Greek letter, angle, maths
+tonic|food|water, gin, pick-me-up
+tonne|science|weight, thousand kilos, heavy
+topaz|material|gem, yellow, November stone
+totem|object|pole, spirit animal, carved
+trait|feeling|feature, characteristic, quality
+trawl|event|fishing net, search, sweep
+tread|object|tyre, step, footstep
+trill|sound|bird song, warble, quaver
+troop|person|scouts, soldiers, group
+truce|event|ceasefire, peace, white flag
+tunic|clothes|smock, Roman, long top
+twang|sound|guitar, accent, string
+tweed|material|wool cloth, jacket, Scotland
+tweet|sound|bird, chirp, social media
+udder|body|cow, milk, teats
+usage|word|use, how words used, wear
+valet|person|parking, servant, butler
+valor|feeling|courage, bravery, heroism
+vapor|science|steam, mist, gas
+verge|place|edge, roadside, brink
+vicar|person|church, parish, sermon
+vigil|event|night watch, candles, wait
+visor|clothes|helmet, sun shade, cap
+vista|nature|view, panorama, scenery
+vogue|art|fashion, in style, magazine
+wager|sport|bet, stake, gamble
+wharf|place|dock, pier, harbour
+whiff|feeling|smell, sniff, waft
+width|idea|breadth, measure, across
+winch|object|crank, pull, cable
+wiper|object|windscreen, rain, blade
+wreck|event|ship, crash, ruin
+yokel|person|country bumpkin, rustic, farmer

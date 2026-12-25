@@ -1,0 +1,9 @@
+# Food: dishes, ingredients and the kitchen
+bread butter cheese milk yoghurt cream egg omelette pancake waffle toast porridge cereal muesli jam honey marmalade
+apple banana orange pear grape strawberry raspberry blueberry cherry plum peach apricot lemon lime melon watermelon pineapple mango coconut kiwi
+potato carrot onion garlic tomato cucumber lettuce cabbage broccoli cauliflower pepper mushroom pea bean sweetcorn pumpkin courgette aubergine spinach celery radish beetroot
+pasta spaghetti pizza lasagne risotto rice noodles sushi curry soup stew chilli burger hot_dog sandwich wrap salad chips fish_and_chips roast_chicken sausage bacon ham steak meatball kebab taco burrito
+cake cupcake muffin biscuit cookie brownie doughnut croissant scone pie tart trifle jelly custard ice_cream chocolate sweets lollipop candyfloss popcorn crisps nuts peanut_butter
+tea coffee hot_chocolate juice lemonade milkshake smoothie water fizzy_drink
+salt pepper_pot sugar flour oil vinegar ketchup mustard mayonnaise gravy sauce spice herbs cinnamon vanilla
+oven fridge freezer microwave toaster kettle blender frying_pan saucepan wooden_spoon rolling_pin whisk grater sieve colander chopping_board recipe cookbook apron lunchbox picnic menu waiter tip

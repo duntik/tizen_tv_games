@@ -12,7 +12,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import ROOT, focus_id, screen, shot, type_word  # noqa: E402
+from helpers import ROOT, URL, focus_id, screen, shot, type_word  # noqa: E402
 
 KIT = ROOT.parent / "kit"
 passed = []
@@ -32,7 +32,7 @@ def new_page(browser, when):
     page.clock.set_fixed_time(when)
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto((ROOT / "src" / "index.html").as_uri())
+    page.goto(URL)
     page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
     page.wait_for_timeout(500)
     return ctx, page

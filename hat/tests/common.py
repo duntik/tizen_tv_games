@@ -5,9 +5,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KIT = ROOT.parent / "kit"
 PARTY = ROOT.parent / "party"
-URL = (ROOT / "src" / "index.html").as_uri()
+# BRIEF3: the Russian suites open the page with ?lang=ru (a fresh browser is English); test_english.py uses URL_EN.
+LANG = os.environ.get("HAT_LANG", "ru")
+URL_EN = (ROOT / "src" / "index.html").as_uri()
+URL = URL_EN + ("?lang=ru" if LANG == "ru" else "")
 SHOTS = ROOT / "shots"
-PORT = 8806
+PORT = 8931            # test hubs: 8930-8939 only (BRIEF3 task)
 HUB = "http://127.0.0.1:%d" % PORT
 # The New Year mode depends on the TV clock (1 Dec - 15 Jan). The older tests pin a summer day through the game's
 # test hook window.HAT_TODAY so they see the year-round UI whatever the real date; test_newyear.py covers the season.

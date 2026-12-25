@@ -292,5 +292,10 @@ html.fl-xmas .tv-stage::before { background: radial-gradient(closest-side, #c828
 html.fl-ingame .fl-snow { opacity: .4; }
 
 /* seven settings rows have to fit between the header and the key hints */
-.fl-set-list .tv-btn { height: 92px; }
-.fl-set-list .tv-btn + .tv-btn { margin-top: 18px; }
+.fl-set-list .tv-btn { height: 80px; }
+.fl-set-list .tv-btn + .tv-btn { margin-top: 12px; }
+
+/* ---------------------------------------------------------------- language (0.4.0) */
+.fl-home-lang { margin-top: 40px; }
+/* English: 10 QWERTY keys fill the same 1066 px as 12 Russian ones */
+.fl-kb--en .fl-key { width: 94px; }

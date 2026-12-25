@@ -1,0 +1,77 @@
+# G-L
+gable|place|roof, triangle, Anne of Green
+gamer|person|console, joystick, online
+gauge|object|meter, fuel, needle
+genie|myth|lamp, three wishes, Aladdin
+ghost|myth|boo, haunted, white sheet
+giant|myth|beanstalk, huge, fee-fi-fo
+gland|body|sweat, hormones, neck
+glare|nature|bright, sun, stare
+gloom|feeling|dark, sad, dull
+glory|feeling|fame, triumph, honour
+glove|clothes|hand, boxing, winter
+gnome|myth|garden, beard, red hat
+goals|sport|net, score, football
+gorge|nature|canyon, ravine, deep
+gourd|plant|pumpkin family, dried, bottle
+grace|feeling|elegance, prayer, ballet
+grade|idea|mark, school, level
+graph|science|chart, axes, maths
+grass|plant|lawn, green, mow
+green|shape|colour, grass, go
+grief|feeling|sorrow, loss, tears
+groom|person|wedding, bride, suit
+group|person|team, band, together
+grove|nature|orchard, olive trees, small wood
+guard|person|protect, sentry, palace
+guest|person|visitor, party, hotel
+guide|person|tour, map, show the way
+guild|society|craft union, medieval, members
+habit|idea|routine, nun, every day
+haven|place|safe harbour, shelter, refuge
+hazel|plant|nut, tree, eye colour
+heart|body|beat, love, Valentine
+heath|nature|moor, purple flowers, open land
+hedge|plant|bushes, garden, trimmed
+hobby|idea|pastime, stamps, weekend
+hoist|object|lift, crane, flag
+honor|feeling|respect, duty, medal
+hoops|sport|basketball, rings, hula
+hotel|place|room, lobby, check in
+house|place|home, roof, door
+human|person|person, people, being
+humor|feeling|jokes, laughter, wit
+hutch|place|rabbit, cage, garden
+image|art|picture, photo, mirror
+index|word|book end, list, finger
+inlet|nature|bay, creek, cove
+irony|word|sarcasm, opposite, twist
+ivory|material|tusk, piano keys, white
+jewel|object|gem, crown, sparkle
+joker|person|cards, prankster, Batman
+judge|person|court, gavel, verdict
+jumbo|idea|huge, jet, elephant
+kayak|transport|paddle, canoe, river
+khaki|shape|colour, army, sand
+kiosk|place|newspaper, booth, ticket
+knock|sound|door, tap, who's there
+knots|object|rope, sailor, tie
+label|object|tag, sticker, price
+lance|object|knight, spear, joust
+laser|science|beam, light, pointer
+latch|object|gate, door, bolt
+layer|idea|cake, onion, sheet
+leash|object|dog, collar, walk
+ledge|place|window, shelf, cliff
+level|idea|stage, game, floor
+lever|object|crowbar, pull, handle
+lilac|plant|purple flower, bush, spring
+limbo|sport|dance, bar, bend backwards
+linen|material|sheets, flax, tablecloth
+lobby|place|hotel, entrance, foyer
+lodge|place|cabin, ski, hunting
+logic|idea|reason, puzzle, Spock
+lorry|transport|truck, motorway, cargo
+lotus|plant|water flower, pond, Buddha
+lunar|nature|moon, eclipse, crater
+lyric|art|song words, poem, chorus

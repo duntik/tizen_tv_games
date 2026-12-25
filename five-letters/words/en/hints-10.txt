@@ -1,0 +1,79 @@
+# T-Z
+table|object|dinner, legs, cloth
+talon|body|claw, eagle, sharp
+tango|art|dance, Argentina, two to
+taste|body|tongue, flavour, sweet or sour
+teeth|body|bite, dentist, smile
+tempo|art|speed, beat, music
+thief|person|steal, burglar, mask
+thigh|body|leg, upper, muscle
+thorn|plant|rose, prick, sharp
+thumb|body|finger, hitchhike, up
+tiara|clothes|princess, crown, sparkle
+tiles|material|bathroom, roof, floor
+timer|object|kitchen, countdown, egg
+title|word|book name, champion, heading
+toast|food|butter, breakfast, pop-up
+token|object|coin, arcade, gift
+tooth|body|dentist, fairy, bite
+topic|idea|subject, theme, chat
+torch|object|flashlight, batteries, dark
+torso|body|chest, statue, trunk
+towel|object|bath, dry, beach
+tower|place|tall, castle, Eiffel
+toxin|science|poison, venom, harmful
+track|place|race, rails, footprints
+trade|society|swap, business, exchange
+trail|place|path, hiking, footprints
+train|transport|rails, station, carriage
+treat|food|reward, sweet, dog biscuit
+trees|plant|forest, leaves, trunk
+trend|idea|fashion, popular, viral
+trial|event|court, jury, test
+tribe|person|clan, chief, village
+trick|event|magic, prank, cards
+troll|myth|bridge, ugly, cave
+truck|transport|lorry, wheels, cargo
+trunk|plant|tree, elephant, suitcase
+trust|feeling|faith, rely, friend
+truth|idea|honest, fact, lie detector
+tulip|plant|flower, Holland, spring bulb
+tummy|body|belly, ache, hungry
+tutor|person|lessons, teacher, homework
+twins|person|two, alike, siblings
+uncle|person|aunt, nephew, family
+union|society|together, trade, workers
+unity|idea|together, one, harmony
+usher|person|cinema, seats, torch
+valve|object|tap, pipe, heart
+vault|place|bank, safe, jump
+venom|science|snake, sting, poison
+venue|place|concert, wedding, location
+verse|word|poem, song, lines
+video|art|film, record, YouTube
+villa|place|holiday, Spain, pool
+vinyl|material|record, LP, plastic
+viola|art|strings, bow, string quartet
+virus|body|cold, germ, computer
+visit|event|guests, trip, see someone
+voice|sound|speak, sing, tone
+vowel|word|a e i o u, letter, sound
+wafer|food|thin biscuit, ice cream, chocolate
+wagon|transport|cart, horse, train car
+waist|body|belt, hips, middle
+waltz|art|dance, three beats, Vienna
+watch|object|wrist, strap, time
+water|food|tap, thirst, drink
+waves|nature|sea, surf, hand
+wheat|food|field, flour, harvest
+wheel|object|car, round, spin
+whisk|object|eggs, beat, wire
+widow|person|wife, black, spider
+witch|myth|broom, cauldron, black cat
+woods|nature|forest, trees, walk
+world|nature|earth, globe, everyone
+wrist|body|watch, hand, bracelet
+yacht|transport|sail, regatta, luxury boat
+yeast|food|bread, rise, beer
+yield|idea|give way, harvest, crops
+youth|person|teenager, club, hostel

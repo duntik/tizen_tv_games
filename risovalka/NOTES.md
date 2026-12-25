@@ -3,6 +3,25 @@
 `id` RisovalkaG · version 0.1.0 · needs the party hub **1.2.0** (the `draw` view). Visual identity: a sketchbook on a
 night desk — cream ruled paper with a red margin, spiral rings, doodles in marker strokes, amber highlighter accent.
 
+## English (BRIEF3, December 2026) — version 0.2.0
+
+- kit 1.3 `TV.lang`: English on first launch, choice kept in `localStorage['tv.lang']`, `?lang=ru` for tests. Switch:
+  «Language: English» in the home header (`TV.langButton`) and the last Settings row («Language / Язык»).
+- English name **Doodle Party**; modes **Guess the Drawing** and **Telephone**; festive tile **Christmas Doodles**
+  («Festive words and phrases — a surprise», no examples). Every TV string and every view text sent to phones has an
+  English pair (`TV.L`); the hub room is opened in the TV language, so the phone page's own labels follow.
+- English prompts, written by hand (not translated): `tools/words_src_en.py` → `src/words-en.js` (`RISO_WORDS_EN`) by
+  difficulty — kids (easy) 129, base (everyday) 438, **hard (tricky) 128** (scenes and ideas: «Traffic jam»,
+  «Message in a bottle», «Loch Ness monster»), festive 85, phrases 121 / kids 45 / festive 48. Synonyms and
+  British/American spellings via `A|B` («Ladybird|Ladybug», «Torch|Flashlight»). The tricky set exists only in English
+  (`Riso.SETS.hard`; the lobby cycles everyday → kids → tricky → everything; in Russian it is hidden).
+- State per language: `prefs`, `stats`, `game`, `ink` get `-en` in English; New Year mode and snow are shared.
+- Bug fixed on the way (both languages): a second lobby in the same session showed «Players · 3» without the player
+  chips — the chip signature lived on the screen definition and survived the re-render (`self.sig = null` in render).
+- Test hub port is now 8932 (was 8814). `tests/test_english.py`: 135 checks; `tests/test_engine.js` +11 English checks.
+  Known flake under heavy machine load: «TV reload: Продолжить игру» in test_party/test_chain failed twice and passed
+  on rerun (the hub resume request has a 4 s timeout in party.js).
+
 ## What it is
 - **Угадай рисунок** (2–12 players): the artist picks one of three words on the phone (15 s, else the first one),
   draws it with a finger (60/80/100/120 s); the strokes appear live on the TV in an SVG sheet. Everybody else types

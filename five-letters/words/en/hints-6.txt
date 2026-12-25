@@ -1,0 +1,65 @@
+# D-F
+daisy|plant|flower, chain, white petals
+decoy|object|duck, trap, fake
+delta|nature|river mouth, Nile, Greek letter
+demon|myth|devil, horns, evil spirit
+denim|material|jeans, blue, cotton
+depot|place|bus garage, storage, warehouse
+depth|idea|deep, ocean, metres down
+derby|sport|race, horse, local match
+devil|myth|horns, red, pitchfork
+digit|idea|number, finger, zero to nine
+disco|art|dance, glitter ball, seventies
+ditch|nature|trench, roadside, muddy
+diver|person|ocean, oxygen tank, flippers
+dodge|event|avoid, ball, duck
+dolly|object|toy, camera, sheep
+donor|person|blood, gift, charity
+dozen|idea|twelve, eggs, baker's
+draft|idea|first version, breeze, sketch
+drain|object|plug hole, pipe, sink
+drama|art|theatre, play, tears
+dream|idea|sleep, night, wish
+dress|clothes|frock, gown, party
+drift|nature|snow, float, current
+drone|science|flying camera, bee, buzz
+duvet|object|bed, cover, feathers
+dwarf|myth|Snow White, small, mine
+earth|nature|planet, soil, ground
+eight|idea|number, octopus legs, figure
+elbow|body|arm, joint, funny bone
+elder|plant|tree, berries, wise old
+email|science|inbox, send, at sign
+ember|nature|glowing coal, fire, ashes
+enemy|person|foe, rival, opponent
+entry|place|door, way in, ticket
+envoy|person|diplomat, messenger, ambassador
+error|idea|mistake, wrong, oops
+essay|word|school, words, homework
+event|event|happening, occasion, ticket
+exile|event|banished, island, far from home
+fable|word|story, moral, Aesop
+fairy|myth|wings, wand, tooth
+faith|feeling|belief, trust, hope
+fault|idea|blame, mistake, earthquake
+ferry|transport|boat, crossing, cars on board
+fever|body|temperature, sweat, illness
+field|place|grass, farm, football
+fight|event|punch, argue, battle
+films|art|cinema, popcorn, director
+flame|nature|fire, candle, hot
+flash|event|lightning, camera, quick
+fleet|transport|ships, navy, taxis
+flint|material|stone, spark, Stone Age
+flock|animal|sheep, birds, shepherd
+flood|nature|water, rain, river bank
+floor|place|ground, carpet, storey
+flute|art|wind, silver, blow
+focus|idea|attention, lens, sharp
+foggy|nature|mist, grey, low visibility
+force|science|push, power, gravity
+forks|object|cutlery, prongs, knife
+forum|place|discussion, Rome, online
+frost|nature|cold, ice crystals, winter morning
+fruit|food|apple, orchard, juice
+fungi|plant|mushroom, mould, toadstool

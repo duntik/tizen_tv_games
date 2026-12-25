@@ -1,0 +1,7 @@
+# Jobs: what people do for a living
+doctor nurse dentist vet surgeon paramedic pharmacist teacher headteacher librarian scientist astronaut pilot flight_attendant train_driver bus_driver taxi_driver lorry_driver sailor captain fisherman farmer gardener florist baker butcher chef waiter barista cashier shop_assistant hairdresser barber tailor shoemaker jeweller
+police_officer detective firefighter soldier judge lawyer security_guard lifeguard postman courier
+builder carpenter plumber electrician painter decorator mechanic engineer architect bricklayer window_cleaner cleaner caretaker
+artist sculptor photographer actor singer musician drummer guitarist pianist conductor composer dancer ballerina clown magician juggler acrobat stuntman film_director cameraman journalist newsreader weather_presenter writer poet illustrator cartoonist
+programmer web_designer video_game_designer youtuber influencer accountant banker estate_agent receptionist secretary manager boss
+zookeeper beekeeper shepherd lumberjack miner explorer archaeologist detective_inspector tour_guide translator referee coach personal_trainer

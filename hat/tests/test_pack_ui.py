@@ -15,7 +15,18 @@ FILMS = ["Бриллиантовая рука", "Иван Васильевич �
 ONES = ["ноль", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять"]
 
 
+EN_ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+
+
 def rows(q):
+    if 'LANG(?label) = "en"' in q:
+        if "Q3624078" in q:
+            base, n, stem = ["France", "Japan", "Brazil"], 160, "Country"
+        elif "Q202866" in q:
+            base, n, stem = ["The Lion King", "Toy Story", "Frozen"], 50, "Cartoon"
+        else:
+            base, n, stem = ["Titanic", "Star Wars", "Jurassic Park", "Home Alone", "Paddington"], 70, "Film"
+        return [{"item": "Q%d" % (i + 1), "label": base[i] if i < len(base) else stem + " " + " ".join(EN_ONES[int(c)] for c in str(i)), "links": 300 - i} for i in range(n)]
     if "Q3624078" in q:
         base, n, stem = ["Россия", "Франция", "Япония"], 160, "Страна"
     elif "Q202866" in q:
@@ -109,6 +120,23 @@ def main():
             tv.goto(URL)
             tv.wait_for_timeout(1500)
             check(tv.evaluate("() => HatApp.packSource()") == "bundled" and tv.evaluate("() => HatApp.sets().length") == 10, "a cached pack of another version is ignored: bundled sets only")
+            ctx.close()
+
+            # English TV (fresh browser = English): the same cached pack, its English sets (sets_en)
+            ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+            ctx.add_init_script("window.PARTY_URL = '%s'; window.HAT_TODAY = '%s';" % (HUB, OFF_SEASON))
+            ctx.add_init_script("try { localStorage.setItem('party:pack:hat_words', %s); } catch (e) {}" % json.dumps(json.dumps({"at": 1, "data": built})))
+            tv = ctx.new_page(); attach(tv, tolerate_hub=True)
+            tv.goto(URL_EN)
+            tv.wait_for_function("() => HatApp.sets().length > 10", timeout=6000)
+            en_sets = tv.evaluate("() => HatApp.sets().map(s => s.id + ':' + s.title)")
+            check(tv.evaluate("() => TV.lang") == "en" and en_sets[-3:] == ["films:Films", "cartoons:Cartoons", "countries:Countries"],
+                  "English TV appends the English pack sets %s" % en_sets[-3:])
+            check(tv.evaluate("() => HatApp.sets().filter(s => s.id === 'films')[0].words.indexOf('Titanic') >= 0"), "English films come from sets_en")
+            ok(tv, "v-croc")
+            ok(tv, "set-films")
+            check("Famous films" in tv.inner_text(".set-note"), "English note (%s)" % tv.inner_text(".set-note"))
+            shot(tv, "en-60-setup-with-pack")
             check(errors == [], "no console errors: %s" % errors[:3])
             browser.close()
     finally:

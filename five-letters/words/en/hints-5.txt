@@ -1,0 +1,62 @@
+# C
+cadet|person|trainee, army, young
+cameo|art|brief role, film, brooch
+canal|place|barge, Venice, locks
+canoe|transport|paddle, river, kayak
+cargo|transport|freight, ship, hold
+carol|art|Christmas song, choir, singing
+cedar|plant|tree, Lebanon, fragrant wood
+cello|art|bow, strings, between knees
+champ|person|winner, title, boxer
+chant|sound|football, monks, repeat
+chaos|idea|mess, disorder, mayhem
+charm|feeling|bracelet, lucky, smile
+chart|object|graph, music, map
+chase|event|run after, tag, police car
+cheek|body|face, kiss, rosy
+cheer|sound|crowd, hooray, team
+chess|sport|board, king, pawns
+chief|person|boss, leader, tribe
+child|person|kid, school, toys
+chill|nature|cold, shiver, relax
+chime|sound|bells, clock, doorbell
+china|material|porcelain, cups, plates
+choir|art|singing, church, voices
+chord|art|guitar, notes, harmony
+chore|event|housework, washing up, task
+chunk|idea|piece, lump, block
+civic|society|town hall, citizens, centre
+claim|idea|right, insurance, statement
+clamp|object|grip, workbench, tighten
+clash|event|fight, cymbals, colours
+class|place|school, lesson, pupils
+clerk|person|office, desk, records
+cliff|nature|edge, sea, Dover
+cloak|clothes|cape, hood, wizard
+cloth|material|fabric, wipe, table
+cloud|nature|sky, rain, fluffy
+clown|person|circus, red nose, juggle
+clubs|sport|golf, card suit, night
+clues|idea|detective, crossword, hints
+coach|person|trainer, team, bus
+coast|place|shore, seaside, cliffs
+colon|word|punctuation, two dots, list
+comet|nature|tail, Halley, space
+comic|art|cartoon strip, superhero, funny
+comma|word|pause, punctuation, list
+coral|animal|reef, pink, ocean
+cough|body|cold, throat, medicine
+court|place|tennis, judge, king
+cover|object|book, lid, blanket
+crack|event|split, egg, ice
+craft|art|handmade, skill, boat
+crash|event|accident, bang, computer
+creek|nature|stream, paddle, small river
+crest|object|shield, wave top, family
+crime|society|police, theft, detective
+crook|person|thief, villain, shepherd staff
+crowd|person|people, stadium, many
+crumb|food|bread, cake, tiny bits
+crust|food|bread, pie, earth
+curve|shape|bend, round, line
+cycle|event|bike, repeat, washing

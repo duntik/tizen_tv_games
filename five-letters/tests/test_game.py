@@ -626,8 +626,8 @@ def main():
     check(not real_errors, "no console errors %s" % real_errors[:3])
     net = [u for u in requests if not u.startswith("file://")]
     check(not net, "no network requests %s" % net[:3])
-    local = sorted(set(u.rsplit("/", 1)[1] for u in requests))
-    check(local == ["game.css", "game.js", "index.html", "tvkit.css", "tvkit.js", "words-answers.js", "words-guesses.js", "words-hints.js", "words-xmas.js"], "only the game's own files are loaded %s" % local)
+    local = sorted(set(u.split("?")[0].rsplit("/", 1)[1] for u in requests))
+    check(local == ["game.css", "game.js", "index.html", "tvkit.css", "tvkit.js", "words-answers.js", "words-en.js", "words-guesses.js", "words-hints.js", "words-xmas.js"], "only the game's own files are loaded %s" % local)
     print("\nALL %d CHECKS PASSED" % len(passed))
 
 

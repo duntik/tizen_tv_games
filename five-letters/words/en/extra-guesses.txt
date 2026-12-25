@@ -1,0 +1,13 @@
+# Real words missing from the SCOWL extract (checked by hand)
+donut
+gouda
+ramen
+eyrie
+golem
+mochi
+kefir
+bento
+kendo
+caddy
+droid
+santa

@@ -1,0 +1,71 @@
+# Food and drink
+apple|food|orchard, pie, core
+lemon|food|sour, yellow, squeezed
+mango|food|tropical, orange flesh, stone
+grape|food|vine, bunch, raisin
+peach|food|fuzzy skin, stone, Georgia
+berry|food|bush, jam, picking
+olive|food|oil, Greece, green or black
+onion|food|tears, layers, rings
+bread|food|bakery, loaf, toast
+pizza|food|cheese, slice, Italy
+pasta|food|Italy, boil, sauce
+salad|food|lettuce, dressing, bowl
+sauce|food|ketchup, pour, gravy
+gravy|food|roast, sauce boat, Sunday dinner
+honey|food|bees, sticky, golden
+sugar|food|sweet, cubes, cane
+candy|food|sweet, wrapper, lollipop
+fudge|food|sweet, butter, square
+bacon|food|rasher, breakfast, sizzle
+steak|food|grill, medium rare, beef
+roast|food|Sunday, oven, potatoes
+cream|food|whipped, milk, scones
+juice|food|orange, squeezed, glass
+cocoa|food|chocolate drink, beans, mug
+syrup|food|maple, pancakes, sticky
+jelly|food|wobble, mould, trifle
+scone|food|cream tea, jam, crumbly
+bagel|food|hole, New York, cream cheese
+donut|food|ring, sprinkles, glazed
+crepe|food|thin pancake, France, Nutella
+curry|food|spicy, India, rice
+chili|food|hot, pepper, con carne
+tacos|food|Mexico, shell, salsa
+nacho|food|tortilla chip, cheese, Mexico
+salsa|food|tomato, dip, dance
+pesto|food|basil, pine nuts, Genoa
+gouda|food|cheese, Holland, wheel
+flour|food|baking, sack, dough
+dough|food|kneading, rising, baker
+grain|food|field, harvest, rice
+maize|food|corn, cob, field
+beans|food|baked, tin, toast
+pecan|food|nut, pie, Texas
+spice|food|cinnamon, rack, flavour
+basil|food|herb, pesto, Italy
+thyme|food|herb, garden, Scarborough Fair
+chive|food|herb, onion family, garnish
+cumin|food|spice, curry, seeds
+clove|food|garlic, spice, nail shape
+mince|food|pies, burger, ground beef
+broth|food|soup, chicken, stock
+stock|food|cube, soup base, simmer
+sushi|food|Japan, rice, raw fish
+ramen|food|noodles, Japan, broth
+kebab|food|skewer, grill, doner
+fries|food|chips, salt, ketchup
+crisp|food|packet, crunch, salt and vinegar
+snack|food|between meals, crisps, nibble
+lunch|food|midday, sandwich, box
+feast|food|banquet, plenty, celebration
+diner|food|American, booth, milkshake
+icing|food|cake top, sugar, piping bag
+cider|food|apples, fizzy, orchard
+latte|food|coffee, milk, foam
+mocha|food|coffee, chocolate, Yemen
+lolly|food|ice, stick, sweet
+chard|food|leafy green, Swiss, stems
+guava|food|tropical fruit, pink flesh, juice
+prune|food|dried plum, wrinkly, breakfast
+dates|food|dried fruit, palm, sticky

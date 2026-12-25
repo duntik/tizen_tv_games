@@ -1,0 +1,80 @@
+# Q-S
+queen|person|crown, chess, palace
+quest|event|adventure, journey, knights
+queue|event|line, wait, bus stop
+quota|idea|limit, share, number allowed
+quote|word|saying, inverted commas, famous words
+radar|science|screen, blip, plane tracking
+razor|object|shave, blade, sharp
+realm|place|kingdom, land, fantasy
+rebel|person|revolt, without a cause, rule breaker
+relay|sport|race, baton, team
+resin|material|sap, amber, glue
+rhyme|word|poem, nursery, cat and hat
+ridge|nature|mountain top, edge, crest
+rider|person|horse, bike, saddle
+river|nature|flow, bank, bridge
+robot|science|machine, metal, R2-D2
+rodeo|sport|cowboy, bull, lasso
+rogue|person|scoundrel, villain, wanderer
+roman|person|Caesar, legion, toga
+roots|plant|underground, tree, origins
+round|shape|circle, ball, boxing
+route|place|way, map, path
+royal|person|king, palace, crown
+rugby|sport|scrum, oval ball, try
+rumor|word|gossip, whisper, hearsay
+saint|person|halo, holy, patron
+salon|place|hair, beauty, stylist
+sauna|place|steam, hot, Finland
+scarf|clothes|neck, wool, winter
+scene|art|stage, film, view
+scent|feeling|smell, perfume, trail
+scoop|object|ice cream, spoon, news
+score|sport|points, goals, result
+scout|person|camp, badge, explore
+scrub|event|clean, brush, bushes
+shade|nature|parasol, tree, cool
+shaft|place|mine, lift, arrow
+shame|feeling|embarrassed, guilt, blush
+shape|shape|form, circle, square
+shell|nature|beach, snail, egg
+shirt|clothes|collar, buttons, sleeves
+shock|feeling|surprise, electric, gasp
+shore|nature|beach, coast, sea edge
+shrub|plant|bush, garden, hedge
+siren|sound|ambulance, alarm, mermaid song
+skill|idea|talent, ability, practice
+skirt|clothes|dress, pleated, mini
+skull|body|head, bones, pirate flag
+slate|material|roof tiles, grey stone, clean
+sleep|body|bed, dream, night
+slice|food|cake, bread, piece
+slide|sport|playground, ladder, whee
+slope|nature|hill, ski, incline
+smile|feeling|happy, grin, teeth
+smoke|nature|fire, chimney, grey cloud
+solar|science|sun, panel, energy
+sound|sound|noise, ear, volume
+south|nature|compass, pole, warm
+space|science|stars, rocket, astronaut
+spark|nature|fire, flint, electric
+spike|object|sharp point, nail, hedgehog
+spine|body|back, bones, book
+sport|sport|football, game, team
+squad|person|team, police, group
+stage|place|theatre, actors, curtain
+stair|place|step, banister, climb
+stand|object|music, rest, upright
+steam|nature|kettle, hot, train
+steel|material|iron, strong, man of
+stick|object|wood, branch, walking
+stone|nature|rock, pebble, hard
+store|place|shop, supermarket, keep
+storm|nature|thunder, lightning, rain
+story|word|tale, book, bedtime
+straw|material|hay, drink, scarecrow
+strap|object|belt, buckle, watch
+suite|place|hotel, rooms, sofa set
+swamp|nature|bog, alligator, Shrek
+swing|sport|playground, golf, sway

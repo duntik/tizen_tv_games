@@ -24,6 +24,43 @@ var Hat = (function () {
 
   var TURN_SECONDS = [30, 45, 60, 90];
 
+  /* English tables (BRIEF3): the game calls Hat.useLang('en') once at start; Node tests stay Russian.
+     English players know «Шляпа» as the Hat Game (Fishbowl, Salad Bowl) and «Крокодил» as Charades. */
+  var LANG = 'ru';
+  var EN_TABLES = {
+    rounds: [
+      { title: 'Describe it', hint: 'Describe in words',
+        rule: 'Say anything you like, but no parts of the word, no translations and no “it starts with…”.' },
+      { title: 'Act it out', hint: 'Act it out, no words',
+        rule: 'Not a sound! Only gestures and faces. No pointing at things in the room.' },
+      { title: 'One word', hint: 'Say one word',
+        rule: 'You may say just one word, and no gestures. You know these words already — remember them!' }
+    ],
+    variants: {
+      hat: { title: 'Hat Game', sub: 'Three rounds with the same words: describe, act out, one word', lengthLabel: 'Words in the hat', lengthUnit: '' },
+      croc: { title: 'Charades', sub: 'Only gestures and faces, not a single sound', lengthLabel: 'Laps', lengthUnit: '' },
+      alias: { title: 'Alias', sub: 'Describe in words — first team to the target score wins', lengthLabel: 'Play to', lengthUnit: ' points' }
+    },
+    names: ['Cats', 'Hedgehogs', 'Dumplings', 'Owls', 'Pickles', 'Badgers', 'Brainiacs', 'Bagels',
+      'Penguins', 'Cacti', 'Rockets', 'Teapots', 'Tangerines', 'Raccoons', 'Wellies', 'Champions',
+      'Couch Experts', 'Smarty Pants', 'Pancakes', 'Capybaras'],
+    nyTitles: { hat: 'Christmas Hat Game', croc: 'Christmas Charades', alias: 'Christmas Alias' },
+    nyNames: ['Snowmen', 'Reindeer', 'Elves', 'Snow Angels', 'Tangerines', 'Penguins', 'Snowflakes', 'Mittens',
+      'Icicles', 'Gingerbreads', 'Crackers', 'Wellies']
+  };
+  function useLang(lang) {
+    if (lang !== 'en' || LANG === 'en') { return LANG; }
+    LANG = 'en';
+    var i, k, e = EN_TABLES;
+    for (i = 0; i < ROUNDS.length; i++) { ROUNDS[i].title = e.rounds[i].title; ROUNDS[i].hint = e.rounds[i].hint; ROUNDS[i].rule = e.rounds[i].rule; }
+    for (k in e.variants) { for (var f in e.variants[k]) { VARIANTS[k][f] = e.variants[k][f]; } }
+    TEAM_NAMES.length = 0;
+    for (i = 0; i < e.names.length; i++) { TEAM_NAMES.push(e.names[i]); }
+    NEWYEAR.titles = e.nyTitles;
+    NEWYEAR.names = e.nyNames.slice();
+    return LANG;
+  }
+
   var TEAM_NAMES = [
     'Коты', 'Ёжики', 'Пельмени', 'Совы', 'Огурцы', 'Барсуки', 'Знатоки', 'Бублики',
     'Пингвины', 'Кактусы', 'Ракеты', 'Самовары', 'Мандарины', 'Еноты', 'Валенки', 'Чемпионы',
@@ -310,12 +347,15 @@ var Hat = (function () {
   /* what is left to play, as a short human line */
   function progress(st) {
     var n = st.cfg.teams.length;
+    var en = LANG === 'en';
     if (st.cfg.variant === 'hat') {
-      return 'Раунд ' + (st.round + 1) + ' из 3 · в шляпе ' + st.hat.length + ' ' + plural(st.hat.length, 'слово', 'слова', 'слов');
+      return en ? 'Round ' + (st.round + 1) + ' of 3 · ' + st.hat.length + (st.hat.length === 1 ? ' word' : ' words') + ' in the hat'
+                : 'Раунд ' + (st.round + 1) + ' из 3 · в шляпе ' + st.hat.length + ' ' + plural(st.hat.length, 'слово', 'слова', 'слов');
     }
     if (st.cfg.variant === 'croc') {
-      return 'Круг ' + Math.min(st.cfg.laps, Math.floor(st.turnNo / n) + 1) + ' из ' + st.cfg.laps;
+      return (en ? 'Lap ' : 'Круг ') + Math.min(st.cfg.laps, Math.floor(st.turnNo / n) + 1) + (en ? ' of ' : ' из ') + st.cfg.laps;
     }
+    if (en) { return st.overtime ? 'A draw — one more lap' : 'Playing to ' + st.cfg.target + ' points'; }
     return st.overtime ? 'Ничья — играем ещё круг' : 'До ' + st.cfg.target + ' ' + plural(st.cfg.target, 'очка', 'очков', 'очков');
   }
 
@@ -327,6 +367,7 @@ var Hat = (function () {
   }
 
   function plural(n, one, few, many) {
+    if (LANG === 'en') { return Math.abs(n) === 1 ? one : many; }    /* English: word / words */
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b === 1) { return one; }
@@ -338,7 +379,8 @@ var Hat = (function () {
 
   return {
     ROUNDS: ROUNDS, VARIANTS: VARIANTS, TURN_SECONDS: TURN_SECONDS, TEAM_NAMES: TEAM_NAMES, TEAM_COLORS: TEAM_COLORS,
-    NEWYEAR: NEWYEAR, inSeason: inSeason, festiveNames: festiveNames,
+    NEWYEAR: NEWYEAR, inSeason: inSeason, festiveNames: festiveNames, useLang: useLang,
+    lang: function () { return LANG; },
     newGame: newGame, beginTurn: beginTurn, draw: draw, mark: mark, tally: tally, commit: commit,
     standings: standings, winners: winners, summary: summary, progress: progress, roundInfo: roundInfo,
     wordsOf: wordsOf, findSet: findSet, capital: capital, plural: plural, signed: signed,

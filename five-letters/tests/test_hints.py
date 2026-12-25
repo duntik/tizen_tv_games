@@ -460,11 +460,11 @@ def main():
         check(store(page, "settings")["hints"] is False, "hints off is persisted")
         shot(page, "89-settings-hints-off")
         check(not small_text(page), "settings: no text under 28 px %s" % small_text(page))
-        explore(page, "settings with 7 rows")
+        explore(page, "settings with 8 rows")
         geo = page.evaluate("""() => { const l = TV.current().root.querySelectorAll('.fl-set-list .tv-btn');
             const f = TV.current().root.querySelector('.tv-hints').getBoundingClientRect();
             return [l.length, l[l.length - 1].getBoundingClientRect().bottom, f.top]; }""")
-        check(geo[0] == 7 and geo[1] < geo[2] - 8, "7 settings rows end above the key hints (%s)" % geo)
+        check(geo[0] == 8 and geo[1] < geo[2] - 8, "8 settings rows (with «Язык») end above the key hints (%s)" % geo)
         page.keyboard.press("Escape")
         set_game(page, "free", {"answer": "кошка", "guesses": [], "status": "playing", "hints": [{"t": "cat", "v": "Животное"}]})
         home_open(page, "free")

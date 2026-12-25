@@ -100,7 +100,8 @@
   var SETS = {
     base: { title: 'Обычные', lists: ['base'], phrases: ['phrases'] },
     kids: { title: 'Детские', lists: ['kids'], phrases: ['kidsPhrases'] },
-    mix: { title: 'Всё вместе', lists: ['base', 'kids'], phrases: ['phrases', 'kidsPhrases'] },
+    hard: { title: 'Сложные', lists: ['hard'], phrases: ['phrases'] },       /* English only (RISO_WORDS_EN.hard) */
+    mix: { title: 'Всё вместе', lists: ['base', 'kids', 'hard'], phrases: ['phrases', 'kidsPhrases'] },
     ny: { title: 'Новогодние', lists: ['ny'], phrases: ['nyPhrases'], season: true }
   };
   function pool(words, set, phrases) {
