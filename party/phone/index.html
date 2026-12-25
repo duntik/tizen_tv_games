@@ -401,35 +401,35 @@ input { -webkit-user-select: text; user-select: text; }
   <div id="join" hidden>
     <div class="brand">
       <div class="brand-dot"><i></i></div>
-      <div><b>Пульт игрока</b><span id="jsub">Телефон вместо пульта</span></div>
+      <div><b data-t="brand">Пульт игрока</b><span id="jsub" data-t="brand_sub">Телефон вместо пульта</span></div>
     </div>
     <div id="notice" class="notice" hidden></div>
     <form id="jform" autocomplete="off" novalidate>
       <div class="field">
-        <label for="code">Код с экрана телевизора</label>
+        <label for="code" data-t="code_label">Код с экрана телевизора</label>
         <input id="code" class="input" type="text" inputmode="text" maxlength="4" placeholder="····"
                autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">
         <div id="chint" class="hint"></div>
       </div>
       <div class="field">
-        <label for="name">Твоё имя</label>
-        <input id="name" class="input" type="text" maxlength="16" placeholder="Например, Аня"
+        <label for="name" data-t="name_label">Твоё имя</label>
+        <input id="name" class="input" type="text" maxlength="16" placeholder="Например, Аня" data-tp="name_ph"
                autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
         <div id="nhint" class="hint"></div>
       </div>
-      <button id="go" class="btn primary" type="submit">Войти в игру</button>
+      <button id="go" class="btn primary" type="submit" data-t="join">Войти в игру</button>
     </form>
-    <div class="foot">Телефон и телевизор должны быть в одной сети Wi-Fi</div>
+    <div class="foot" data-t="wifi">Телефон и телевизор должны быть в одной сети Wi-Fi</div>
   </div>
 
   <div id="game" hidden>
     <div id="bar">
-      <button id="who" type="button" aria-label="Игрок">
+      <button id="who" type="button" aria-label="Игрок" data-ta="player">
         <span class="avatar" id="ava"><span id="aval"></span><span class="dot"></span></span>
         <span class="txt"><div id="pname"></div><div id="header"></div></span>
       </button>
       <div id="score" hidden></div>
-      <button id="menu" type="button" aria-label="Меню">&#8942;</button>
+      <button id="menu" type="button" aria-label="Меню" data-ta="menu">&#8942;</button>
     </div>
     <div id="timer" hidden><div class="track"><div class="fill"></div></div><div class="sec"></div></div>
     <div id="view"></div>
@@ -439,10 +439,10 @@ input { -webkit-user-select: text; user-select: text; }
   <div id="toast" role="status"></div>
   <div id="sheet" hidden>
     <div class="box">
-      <h2>Выйти из игры?</h2>
-      <p>Твоё место и очки в этой игре пропадут.</p>
-      <button id="stay" class="btn primary" type="button">Остаться</button>
-      <button id="quit" class="btn danger" type="button">Выйти</button>
+      <h2 data-t="leave_q">Выйти из игры?</h2>
+      <p data-t="leave_text">Твоё место и очки в этой игре пропадут.</p>
+      <button id="stay" class="btn primary" type="button" data-t="stay">Остаться</button>
+      <button id="quit" class="btn danger" type="button" data-t="leave">Выйти</button>
     </div>
   </div>
 </div>
@@ -459,6 +459,83 @@ input { -webkit-user-select: text; user-select: text; }
   var COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'teal', 'gray'];
   var AUTO = ['blue', 'red', 'yellow', 'green', 'purple', 'orange', 'teal', 'pink'];
   var AVA = ['#e5484d', '#3b82f6', '#1fa85c', '#8b5cf6', '#f97316', '#ec4899', '#12a594', '#c98a00'];
+
+  /* The page's own text in the room's language: ?l= in the link from the TV, then room.lang from the hub
+     (1.3); before either, the phone's language. Text inside views is the game's, shown as sent; only
+     the fields a view leaves empty are filled from here. */
+  var TXT = {
+    ru: {
+      brand: 'Пульт игрока', brand_sub: 'Телефон вместо пульта', code_label: 'Код с экрана телевизора',
+      name_label: 'Твоё имя', name_ph: 'Например, Аня', join: 'Войти в игру', joining: 'Входим…',
+      wifi: 'Телефон и телевизор должны быть в одной сети Wi-Fi', player: 'Игрок', menu: 'Меню',
+      leave_q: 'Выйти из игры?', leave_text: 'Твоё место и очки в этой игре пропадут.', stay: 'Остаться', leave: 'Выйти',
+      game_is: 'Игра: ', no_game: 'Такой игры нет. Проверь код', no_link: 'Нет связи с игрой',
+      need_code: 'Введи 4 символа с экрана', need_name: 'Как тебя зовут?',
+      no_link_wifi: 'Нет связи с игрой. Проверь Wi-Fi', join_failed: 'Не получилось войти',
+      bad_name: 'Напиши имя', full: 'В игре уже нет мест',
+      over: 'Игра завершена. Спасибо за игру!', not_in: 'Тебя нет в этой игре. Войди заново.',
+      kicked: 'Ведущий убрал тебя из игры.', expired: 'Игра закрыта: в ней долго ничего не происходило.',
+      other_tab: 'Игра открыта в другой вкладке', other_tab_text: 'Играть можно только в одной.', play_here: 'Играть здесь',
+      lost: 'Нет связи — переподключаемся…', tv_off: 'Телевизор не на связи — ждём…',
+      time_up: 'Время вышло', locked: 'Сейчас отвечать нельзя', stale: 'Этот вопрос уже закрыт', rejected: 'Ответ не засчитан',
+      sending: 'Отправляем…', accepted: 'Ответ принят', wait: 'Подожди…',
+      no_answer: 'Нет ответа', right: 'Верно!', wrong: 'Неверно',
+      in_game: '{name}, ты в игре!', watch_tv: 'Смотри на экран телевизора — скоро начнём',
+      pressed: 'Нажато!', wait_buzz: 'Жди…', press: 'Жми!',
+      your_answer: 'Твой ответ', send: 'Отправить', no_peek: 'Не показывай экран!',
+      up: 'Выше', down: 'Ниже', done: 'Готово', ok: 'ОК',
+      correct_is: 'Правильный ответ: ', range: 'от {min} до {max}', at_most: 'не больше {max}', at_least: 'не меньше {min}',
+      canvas_full: 'Холст заполнен', drawing_rejected: 'Рисунок не принят', sure: 'Точно?', draw: 'Нарисуй',
+      sending_drawing: 'Отправляем рисунок…', drawing_sent: 'Рисунок отправлен', drawing_closed: 'Рисунок закрыт',
+      draw_first: 'Сначала нарисуй что-нибудь', color_n: 'Цвет {n}', size_n: 'Толщина {n}', eraser: 'Ластик',
+      undo: 'Отменить', clear_all: 'Стереть всё', look_tv: 'Смотри на экран', cannot_show: 'Этот экран не удалось показать',
+      connecting: 'Подключаемся…', looking: 'Ищем игру в сети', join_again: 'Войди в игру заново.'
+    },
+    en: {
+      brand: 'Player remote', brand_sub: 'Your phone is the controller', code_label: 'Code from the TV screen',
+      name_label: 'Your name', name_ph: 'e.g. Alex', join: 'Join the game', joining: 'Joining…',
+      wifi: 'Your phone and the TV must be on the same Wi-Fi', player: 'Player', menu: 'Menu',
+      leave_q: 'Leave the game?', leave_text: 'You will lose your place and points in this game.', stay: 'Stay', leave: 'Leave',
+      game_is: 'Game: ', no_game: 'No such game. Check the code', no_link: 'Can\u2019t reach the game',
+      need_code: 'Enter the 4 characters from the TV', need_name: 'What\u2019s your name?',
+      no_link_wifi: 'Can\u2019t reach the game. Check your Wi-Fi', join_failed: 'Couldn\u2019t join',
+      bad_name: 'Type a name', full: 'The game is full',
+      over: 'The game is over. Thanks for playing!', not_in: 'You\u2019re not in this game any more. Join again.',
+      kicked: 'The host removed you from the game.', expired: 'The game was closed: nothing happened in it for a long time.',
+      other_tab: 'The game is open in another tab', other_tab_text: 'You can play in only one of them.', play_here: 'Play here',
+      lost: 'No connection \u2014 reconnecting…', tv_off: 'The TV is offline \u2014 waiting…',
+      time_up: 'Time\u2019s up', locked: 'You can\u2019t answer right now', stale: 'This question is already closed', rejected: 'Answer not accepted',
+      sending: 'Sending…', accepted: 'Answer received', wait: 'Wait…',
+      no_answer: 'No answer', right: 'Correct!', wrong: 'Wrong',
+      in_game: '{name}, you\u2019re in!', watch_tv: 'Watch the TV \u2014 we\u2019ll start soon',
+      pressed: 'Pressed!', wait_buzz: 'Wait…', press: 'Press!',
+      your_answer: 'Your answer', send: 'Send', no_peek: 'Don\u2019t show your screen!',
+      up: 'Move up', down: 'Move down', done: 'Done', ok: 'OK',
+      correct_is: 'Correct answer: ', range: 'from {min} to {max}', at_most: 'at most {max}', at_least: 'at least {min}',
+      canvas_full: 'The canvas is full', drawing_rejected: 'Drawing not accepted', sure: 'Sure?', draw: 'Draw',
+      sending_drawing: 'Sending the drawing…', drawing_sent: 'Drawing sent', drawing_closed: 'Drawing closed',
+      draw_first: 'Draw something first', color_n: 'Colour {n}', size_n: 'Size {n}', eraser: 'Eraser',
+      undo: 'Undo', clear_all: 'Clear all', look_tv: 'Look at the TV', cannot_show: 'This screen could not be shown',
+      connecting: 'Connecting…', looking: 'Looking for the game on the network', join_again: 'Please join the game again.'
+    }
+  };
+  function validLang(l) { l = String(l || '').toLowerCase(); return l === 'en' || l === 'ru' ? l : null; }
+  var LANG = (function () {
+    var m = /[?&]l=([^&#]*)/.exec(location.search), nav = '';
+    if (m && validLang(m[1])) return validLang(m[1]);
+    try { nav = String(navigator.language || (navigator.languages && navigator.languages[0]) || ''); } catch (e) {}
+    return /^ru/i.test(nav) ? 'ru' : 'en';
+  })();
+  /* t('range', {min: 1, max: 9}) */
+  function t(key, args) {
+    var s = TXT[LANG][key];
+    if (s === undefined) s = TXT.ru[key];
+    if (s === undefined) s = key;
+    if (args) s = s.replace(/\{(\w+)\}/g, function (all, k) { return args[k] !== undefined ? String(args[k]) : all; });
+    return s;
+  }
+  /* the hub's own error texts are Russian: show them only in Russian */
+  function hubText(j, key) { return LANG === 'ru' && j && j.message ? j.message : t(key); }
 
   var S = {
     code: '', me: null, room: null,
@@ -488,6 +565,30 @@ input { -webkit-user-select: text; user-select: text; }
     } catch (e) {}
     return null;
   }
+  function paintStatic() {
+    var i, list;
+    document.documentElement.lang = LANG;
+    list = document.querySelectorAll('[data-t]');
+    for (i = 0; i < list.length; i++) list[i].textContent = t(list[i].getAttribute('data-t'));
+    list = document.querySelectorAll('[data-tp]');
+    for (i = 0; i < list.length; i++) list[i].setAttribute('placeholder', t(list[i].getAttribute('data-tp')));
+    list = document.querySelectorAll('[data-ta]');
+    for (i = 0; i < list.length; i++) list[i].setAttribute('aria-label', t(list[i].getAttribute('data-ta')));
+    if (!S.room || !S.room.title) document.title = t('brand');
+  }
+  /* the room says which language it is in (room.lang of hub 1.3; older hubs say nothing) */
+  function roomLang(room) {
+    var l = room && validLang(room.lang);
+    if (!l || l === LANG) return false;
+    LANG = l;
+    paintStatic();
+    if ($('go').disabled) $('go').textContent = t('joining');
+    if (S.inGame && !$('game').hidden) render();
+    return true;
+  }
+  /* ?r=CODE&l=en: keeps the language over a reload of the page */
+  function here() { return location.pathname + '?r=' + S.code + '&l=' + LANG; }
+
   function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   function buzzPhone(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
   function serverNow() { return Date.now() + S.offset; }
@@ -531,7 +632,7 @@ input { -webkit-user-select: text; user-select: text; }
     $('notice').hidden = !notice;
     $('notice').textContent = notice || '';
     $('go').disabled = false;
-    $('go').textContent = 'Войти в игру';
+    $('go').textContent = t('join');
     if (S.code) $('code').value = S.code;
     if (!$('name').value) $('name').value = str(store('party:name') || '');
     checkCode();
@@ -546,11 +647,12 @@ input { -webkit-user-select: text; user-select: text; }
     http('GET', '/api/rooms/' + code, null, function (st, j) {
       if (codeCheck.code !== code) return;
       if (st === 200 && j && j.ok) {
-        codeCheck.ok = true; hint.className = 'hint good'; hint.textContent = 'Игра: ' + j.room.title;
+        roomLang(j.room);
+        codeCheck.ok = true; hint.className = 'hint good'; hint.textContent = t('game_is') + j.room.title;
       } else if (st === 404) {
-        codeCheck.ok = false; hint.className = 'hint bad'; hint.textContent = 'Такой игры нет. Проверь код';
+        codeCheck.ok = false; hint.className = 'hint bad'; hint.textContent = t('no_game');
       } else {
-        codeCheck.ok = null; codeCheck.code = ''; hint.className = 'hint bad'; hint.textContent = 'Нет связи с игрой';
+        codeCheck.ok = null; codeCheck.code = ''; hint.className = 'hint bad'; hint.textContent = t('no_link');
       }
     }, 4000);
   }
@@ -559,19 +661,20 @@ input { -webkit-user-select: text; user-select: text; }
     if (ev) ev.preventDefault();
     var code = foldCode($('code').value), name = $('name').value.replace(/\s+/g, ' ').replace(/^ | $/g, '');
     $('nhint').textContent = ''; $('nhint').className = 'hint';
-    if (code.length < 4) { $('chint').className = 'hint bad'; $('chint').textContent = 'Введи 4 символа с экрана'; $('code').focus(); return; }
-    if (!name) { $('nhint').className = 'hint bad'; $('nhint').textContent = 'Как тебя зовут?'; $('name').focus(); return; }
+    if (code.length < 4) { $('chint').className = 'hint bad'; $('chint').textContent = t('need_code'); $('code').focus(); return; }
+    if (!name) { $('nhint').className = 'hint bad'; $('nhint').textContent = t('need_name'); $('name').focus(); return; }
     if ($('go').disabled) return;
-    $('go').disabled = true; $('go').textContent = 'Входим…';
+    $('go').disabled = true; $('go').textContent = t('joining');
     store('party:name', name);
     var creds = store('party:room:' + code);
     var body = { name: name };
     if (creds && creds.id) { body.id = creds.id; body.key = creds.key; }
     http('POST', '/api/rooms/' + code + '/join', body, function (st, j) {
-      $('go').disabled = false; $('go').textContent = 'Войти в игру';
+      $('go').disabled = false; $('go').textContent = t('join');
       if (st === 200 && j && j.ok) return entered(code, j);
-      var msg = (j && j.message) || (st === 0 ? 'Нет связи с игрой. Проверь Wi-Fi' : 'Не получилось войти');
-      if (st === 404) { $('chint').className = 'hint bad'; $('chint').textContent = 'Такой игры нет. Проверь код'; }
+      var err = j && j.error, msg = st === 0 ? t('no_link_wifi') :
+        hubText(j, err === 'bad_name' ? 'bad_name' : err === 'full' ? 'full' : 'join_failed');
+      if (st === 404) { $('chint').className = 'hint bad'; $('chint').textContent = t('no_game'); }
       else { $('nhint').className = 'hint bad'; $('nhint').textContent = msg; }
     });
   }
@@ -580,11 +683,12 @@ input { -webkit-user-select: text; user-select: text; }
     S.code = code;
     S.me = { id: j.id, key: j.key, name: j.name };
     S.room = j.room;
+    roomLang(j.room);
     S.offset = (j.now || Date.now()) - Date.now();
     store('party:room:' + code, { id: j.id, key: j.key, name: j.name, t: Date.now() });
     store('party:last', code);
     try {
-      history.replaceState({ party: 0 }, '', location.pathname + '?r=' + code);
+      history.replaceState({ party: 0 }, '', here());
       if (!S.trap) { history.pushState({ party: 1 }, '', location.href); S.trap = true; }
     } catch (e) {}
     S.inGame = true;
@@ -642,8 +746,8 @@ input { -webkit-user-select: text; user-select: text; }
     http('POST', '/api/rooms/' + S.code + '/join', { id: S.me.id, key: S.me.key, rejoin: true }, function (st, j) {
       if (!S.inGame) return;
       if (st === 200 && j && j.ok) { S.offset = (j.now || Date.now()) - Date.now(); return openStream(); }
-      if (st === 404) return leaveLocally('Игра завершена. Спасибо за игру!');
-      if (st === 410 || st === 403) return leaveLocally('Тебя нет в этой игре. Войди заново.');
+      if (st === 404) return leaveLocally(t('over'));
+      if (st === 410 || st === 403) return leaveLocally(t('not_in'));
       lost();
     }, 4000);
   }
@@ -670,6 +774,7 @@ input { -webkit-user-select: text; user-select: text; }
     switch (msg.t) {
       case 'hello':
         S.room = msg.room || S.room;
+        roomLang(S.room);
         S.sketch = msg.sketch || null;               // the drawing of a draw view, after a reload
         if (msg.player) S.me.name = msg.player.name;
         S.hostOnline = msg.host_online !== false;
@@ -681,18 +786,19 @@ input { -webkit-user-select: text; user-select: text; }
         break;
       case 'host':
         S.hostOnline = !!msg.online;
+        if (msg.room) { S.room = msg.room; if (!roomLang(msg.room)) paintChrome(); }
         paintConn();
         break;
       case 'kicked':
-        leaveLocally('Ведущий убрал тебя из игры.');
+        leaveLocally(t('kicked'));
         break;
       case 'closed':
-        leaveLocally(msg.reason === 'expired' ? 'Игра закрыта: в ней долго ничего не происходило.' : 'Игра завершена. Спасибо за игру!');
+        leaveLocally(msg.reason === 'expired' ? t('expired') : t('over'));
         break;
       case 'replaced':
         S.inGame = false; closeStream(); stopTimer();
-        S.view = { type: 'message', id: '_replaced', title: 'Игра открыта в другой вкладке',
-                   text: 'Играть можно только в одной.', _local: 'replaced' };
+        S.view = { type: 'message', id: '_replaced', title: t('other_tab'),
+                   text: t('other_tab_text'), _local: 'replaced' };
         S.inGame = false; render();
         break;
     }
@@ -710,10 +816,10 @@ input { -webkit-user-select: text; user-select: text; }
     var game = $('game');
     if (S.conn === 'lost') {
       game.className = 'is-lost';
-      setBanner('Нет связи — переподключаемся…');
+      setBanner(t('lost'));
     } else if (S.conn === 'open' && !S.hostOnline) {
       game.className = '';
-      setBanner('Телевизор не на связи — ждём…', true);
+      setBanner(t('tv_off'), true);
     } else {
       game.className = '';
       setBanner(null);
@@ -782,14 +888,14 @@ input { -webkit-user-select: text; user-select: text; }
           return;
         }
         l.pending = null;                              // the hub said no
-        if (st === 410 || st === 403) return leaveLocally('Тебя нет в этой игре. Войди заново.');
-        if (st === 404) return leaveLocally('Игра завершена. Спасибо за игру!');
+        if (st === 410 || st === 403) return leaveLocally(t('not_in'));
+        if (st === 404) return leaveLocally(t('over'));
         l.rejected = (j && j.error) || 'error';
         if (S.view && S.view.id === viewId) {
           render();
-          toast(l.rejected === 'late' ? 'Время вышло' :
-                l.rejected === 'locked' ? 'Сейчас отвечать нельзя' :
-                l.rejected === 'stale' ? 'Этот вопрос уже закрыт' : ((j && j.message) || 'Ответ не засчитан'));
+          toast(l.rejected === 'late' ? t('time_up') :
+                l.rejected === 'locked' ? t('locked') :
+                l.rejected === 'stale' ? t('stale') : hubText(j, 'rejected'));
         }
       }, 6000);
   }
@@ -861,7 +967,7 @@ input { -webkit-user-select: text; user-select: text; }
     var hasScore = v.score !== undefined && v.score !== null && v.score !== '';
     $('score').hidden = !hasScore;
     $('score').textContent = hasScore ? str(v.score) : '';
-    document.title = ((S.room && S.room.title) || 'Пульт игрока');
+    document.title = ((S.room && S.room.title) || t('brand'));
   }
 
   function promptBlock(v) {
@@ -879,14 +985,14 @@ input { -webkit-user-select: text; user-select: text; }
     if (v.reveal) return null;                         // the result banner says it all
     if (done) {
       if (done.pending && l.pending && l.pending.tries >= 2) {
-        s = el('div', 'status warn'); add(s, el('span', 'spin'), el('span', null, 'Отправляем…'));
+        s = el('div', 'status warn'); add(s, el('span', 'spin'), el('span', null, t('sending')));
         return s;
       }
-      s = el('div', 'status ok'); add(s, el('span', 'ic'), el('span', null, acceptedText || 'Ответ принят'));
+      s = el('div', 'status ok'); add(s, el('span', 'ic'), el('span', null, acceptedText || t('accepted')));
       return s;
     }
-    if (l.timeUp || expired(v)) return el('div', 'status warn', 'Время вышло');
-    if (v.locked) return el('div', 'status', v.lock_text || 'Подожди…');
+    if (l.timeUp || expired(v)) return el('div', 'status warn', t('time_up'));
+    if (v.locked) return el('div', 'status', v.lock_text || t('wait'));
     return null;
   }
 
@@ -904,10 +1010,10 @@ input { -webkit-user-select: text; user-select: text; }
     if (!r) return null;
     var res = r.result === 'good' ? true : r.result === 'bad' ? false : r.result === 'neutral' ? null : auto;
     var title, cls = 'result';
-    if (!done && res !== true) { title = 'Нет ответа'; cls += res === false ? ' bad' : ''; }
-    else if (res === true) { title = 'Верно!'; cls += ' good'; }
-    else if (res === false) { title = 'Неверно'; cls += ' bad'; }
-    else { title = 'Ответ принят'; }
+    if (!done && res !== true) { title = t('no_answer'); cls += res === false ? ' bad' : ''; }
+    else if (res === true) { title = t('right'); cls += ' good'; }
+    else if (res === false) { title = t('wrong'); cls += ' bad'; }
+    else { title = t('accepted'); }
     if (r.title) title = str(r.title);
     var box = el('div', cls), body = el('div');
     add(box, el('div', 'mark', res === true ? '✓' : res === false ? '✕' : '•'), body);
@@ -928,8 +1034,8 @@ input { -webkit-user-select: text; user-select: text; }
   VIEWS.lobby = function (v, root) {
     var c = el('div', 'center lobby'), a = el('div', 'avatar', (S.me.name || '?').charAt(0).toUpperCase());
     a.style.background = $('ava').style.background;
-    add(c, a, el('h1', 'title', v.title || (S.me.name + ', ты в игре!')),
-      el('p', 'text', v.text || 'Смотри на экран телевизора — скоро начнём'));
+    add(c, a, el('h1', 'title', v.title || t('in_game', { name: S.me.name })),
+      el('p', 'text', v.text || t('watch_tv')));
     var d = el('div', 'dots'); add(d, el('i'), el('i'), el('i')); add(c, d);
     add(root, c);
   };
@@ -943,7 +1049,7 @@ input { -webkit-user-select: text; user-select: text; }
     if (v.title) add(c, el('h1', 'title', v.title));
     if (v.text) add(c, el('p', 'text', v.text));
     if (v._local === 'replaced') {
-      var b = el('button', 'btn primary', 'Играть здесь');
+      var b = el('button', 'btn primary', t('play_here'));
       b.type = 'button'; b.style.marginTop = '26px';
       b.onclick = function () { S.inGame = true; S.view = null; render(); reconnectNow(); };
       add(c, b);
@@ -992,7 +1098,7 @@ input { -webkit-user-select: text; user-select: text; }
     var done = effectiveDone(v), act = canAct(v, done);
     add(root, resultBlock(v, done, null), promptBlock(v));
     var wrap = el('div', 'buzz-wrap');
-    var b = el('button', 'buzz', done ? (v.done_text || 'Нажато!') : (!act ? (v.lock_text || 'Жди…') : (v.button || 'Жми!')));
+    var b = el('button', 'buzz', done ? (v.done_text || t('pressed')) : (!act ? (v.lock_text || t('wait_buzz')) : (v.button || t('press'))));
     b.type = 'button';
     if (done) b.className += ' is-done'; else if (!act) b.className += ' is-locked';
     b.disabled = !act;
@@ -1008,7 +1114,7 @@ input { -webkit-user-select: text; user-select: text; }
     b.onclick = fire;
     add(wrap, b); add(root, wrap);
     var l = loc(v.id);
-    if (!done && (l.timeUp || expired(v))) add(root, el('div', 'status warn', 'Время вышло'));
+    if (!done && (l.timeUp || expired(v))) add(root, el('div', 'status warn', t('time_up')));
   };
 
   /* text view with repeat + clear: every answer is sent at once, the field empties
@@ -1034,15 +1140,15 @@ input { -webkit-user-select: text; user-select: text; }
           return;
         }
         l.outq.shift();
-        if (st === 410 || st === 403) return leaveLocally('Тебя нет в этой игре. Войди заново.');
-        if (st === 404) return leaveLocally('Игра завершена. Спасибо за игру!');
+        if (st === 410 || st === 403) return leaveLocally(t('not_in'));
+        if (st === 404) return leaveLocally(t('over'));
         if (st === 200 && j && j.ok) {
           (l.sent || (l.sent = [])).push(it.value);
           if (l.chips) paintSent(l, l.chips);
         } else if (S.view && S.view.id === viewId) {
           l.outq = [];
-          toast(j && j.error === 'late' ? 'Время вышло' : j && j.error === 'locked' ? 'Сейчас отвечать нельзя' :
-                j && j.error === 'stale' ? 'Этот вопрос уже закрыт' : ((j && j.message) || 'Ответ не засчитан'));
+          toast(j && j.error === 'late' ? t('time_up') : j && j.error === 'locked' ? t('locked') :
+                j && j.error === 'stale' ? t('stale') : hubText(j, 'rejected'));
         }
         pumpMany(viewId);
       }, 6000);
@@ -1064,11 +1170,11 @@ input { -webkit-user-select: text; user-select: text; }
     }
     var form = el('form', 'stack'), box = el('div', 'textbox');
     var inp = el('input', 'input'), cnt = el('span', 'count');
-    inp.type = 'text'; inp.maxLength = max; inp.placeholder = v.placeholder || 'Твой ответ';
+    inp.type = 'text'; inp.maxLength = max; inp.placeholder = v.placeholder || t('your_answer');
     inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off');
     inp.setAttribute('autocapitalize', 'sentences'); inp.setAttribute('enterkeyhint', 'send');
     inp.value = l.draft || ''; inp.disabled = !act;
-    var btn = el('button', 'btn primary', v.button || 'Отправить');
+    var btn = el('button', 'btn primary', v.button || t('send'));
     btn.type = 'submit';
     var upd = function () {
       l.draft = inp.value; cnt.textContent = inp.value.length + '/' + max;
@@ -1112,7 +1218,7 @@ input { -webkit-user-select: text; user-select: text; }
     var done = effectiveDone(v), act = canAct(v, done);
     var acts = v.actions instanceof Array ? v.actions.slice(0, 3) : [];
     var warn = el('div', 'secret');
-    add(warn, el('span', 'eye'), el('span', null, v.warn || 'Не показывай экран!'));
+    add(warn, el('span', 'eye'), el('span', null, v.warn || t('no_peek')));
     add(root, warn);
     if (v.title || v.text) add(root, promptBlock(v));
     var card = el('div', 'cardbox' + (done && !v.repeat ? ' is-off' : ''));
@@ -1136,7 +1242,7 @@ input { -webkit-user-select: text; user-select: text; }
       add(root, row);
     }
     var l = loc(v.id);
-    if (!done && (l.timeUp || expired(v))) add(root, el('div', 'status warn', 'Время вышло'));
+    if (!done && (l.timeUp || expired(v))) add(root, el('div', 'status warn', t('time_up')));
     fitWord(word, fit);
   };
 
@@ -1172,7 +1278,7 @@ input { -webkit-user-select: text; user-select: text; }
       } else if (act) {
         var up = el('button', 'mv up'), dn = el('button', 'mv dn');
         up.type = dn.type = 'button';
-        up.setAttribute('aria-label', 'Выше'); dn.setAttribute('aria-label', 'Ниже');
+        up.setAttribute('aria-label', t('up')); dn.setAttribute('aria-label', t('down'));
         add(up, el('i')); add(dn, el('i'));
         up.disabled = pos === 0; dn.disabled = pos === order.length - 1;
         var move = function (d) {
@@ -1187,7 +1293,7 @@ input { -webkit-user-select: text; user-select: text; }
     })(order[i], i);
     add(root, rows, el('div', 'grow'));
     if (act) {
-      var b = el('button', 'btn primary', v.button || 'Готово');
+      var b = el('button', 'btn primary', v.button || t('done'));
       b.type = 'button'; b.style.marginTop = '12px';
       b.onclick = function () { emit('submit', l.order.slice()); };
       add(root, b);
@@ -1205,10 +1311,10 @@ input { -webkit-user-select: text; user-select: text; }
     var show = el('div', 'numshow' + (cur === '' ? ' empty' : ''), cur === '' ? (v.placeholder || '0') : cur + (v.unit ? ' ' + v.unit : ''));
     add(root, show);
     var hintText = '';
-    if (v.reveal && v.reveal.correct !== undefined) hintText = 'Правильный ответ: ' + v.reveal.correct + (v.unit ? ' ' + v.unit : '');
-    else if (hasMin && hasMax) hintText = 'от ' + v.min + ' до ' + v.max;
-    else if (hasMax) hintText = 'не больше ' + v.max;
-    else if (hasMin) hintText = 'не меньше ' + v.min;
+    if (v.reveal && v.reveal.correct !== undefined) hintText = t('correct_is') + v.reveal.correct + (v.unit ? ' ' + v.unit : '');
+    else if (hasMin && hasMax) hintText = t('range', { min: v.min, max: v.max });
+    else if (hasMax) hintText = t('at_most', { max: v.max });
+    else if (hasMin) hintText = t('at_least', { min: v.min });
     var hint = el('div', 'numhint', hintText);
     add(root, hint);
     var st = statusBlock(v, done);
@@ -1222,7 +1328,7 @@ input { -webkit-user-select: text; user-select: text; }
       if (goBtn) { goBtn.disabled = c === ''; goBtn.className = 'btn go primary' + (c === '' ? ' is-off' : ''); }
     };
     for (var i = 0; i < keys.length; i++) (function (k) {
-      var b = el('button', 'btn' + (k === 'del' ? ' del' : k === 'go' ? ' go primary' : ''), k === 'del' ? '⌫' : k === 'go' ? (v.button || 'ОК') : k);
+      var b = el('button', 'btn' + (k === 'del' ? ' del' : k === 'go' ? ' go primary' : ''), k === 'del' ? '⌫' : k === 'go' ? (v.button || t('ok')) : k);
       b.type = 'button';
       if (k === 'go') goBtn = b;
       b.onclick = function () {
@@ -1372,10 +1478,10 @@ input { -webkit-user-select: text; user-select: text; }
           return;
         }
         D.tries = 0; D.inflight = null;
-        if (st === 410 || st === 403) return leaveLocally('Тебя нет в этой игре. Войди заново.');
-        if (st === 404) return leaveLocally('Игра завершена. Спасибо за игру!');
+        if (st === 410 || st === 403) return leaveLocally(t('not_in'));
+        if (st === 404) return leaveLocally(t('over'));
         if (st === 409) { D.dead = true; D.queue = []; if (S.view && S.view.id === D.id) render(); return; }
-        if (st === 413) toast('Холст заполнен');
+        if (st === 413) toast(t('canvas_full'));
         dSchedule(D.want);
       }, 8000);
   }
@@ -1402,9 +1508,9 @@ input { -webkit-user-select: text; user-select: text; }
         var l = loc(D.id);
         if (st === 200 && j && j.ok) {
           if (j.done) { l.done = j.done; if (S.view && S.view.id === D.id) S.done = j.done; }
-        } else if (st === 410 || st === 403) { return leaveLocally('Тебя нет в этой игре. Войди заново.'); }
-        else if (st === 404) { return leaveLocally('Игра завершена. Спасибо за игру!'); }
-        else { D.dead = true; l.rejected = (j && j.error) || 'error'; toast(l.rejected === 'late' ? 'Время вышло' : ((j && j.message) || 'Рисунок не принят')); }
+        } else if (st === 410 || st === 403) { return leaveLocally(t('not_in')); }
+        else if (st === 404) { return leaveLocally(t('over')); }
+        else { D.dead = true; l.rejected = (j && j.error) || 'error'; toast(l.rejected === 'late' ? t('time_up') : hubText(j, 'drawing_rejected')); }
         if (S.view && S.view.id === D.id) render();
       }, 8000);
   }
@@ -1449,7 +1555,7 @@ input { -webkit-user-select: text; user-select: text; }
     var D = DR, v = S.view;
     if (!D || D.pid !== null || !v || v.id !== D.id || !dCanDraw(v)) return;
     if (e.preventDefault) e.preventDefault();
-    if (D.points >= D.limit) { toast('Холст заполнен'); return; }
+    if (D.points >= D.limit) { toast(t('canvas_full')); return; }
     D.pid = e.pointerId;
     try { D.canvas.setPointerCapture(e.pointerId); } catch (x) {}
     D.rect = D.canvas.getBoundingClientRect();
@@ -1472,7 +1578,7 @@ input { -webkit-user-select: text; user-select: text; }
       var p = dPoint(D, list[i]), lx = st.n[st.n.length - 2], ly = st.n[st.n.length - 1];
       var dx = p[0] - lx, dy = p[1] - ly;
       if (dx * dx + dy * dy < 9) continue;            // closer than 3 units: skip
-      if (D.points >= D.limit) { if (!D.full) { D.full = true; toast('Холст заполнен'); dEnd(); } return; }
+      if (D.points >= D.limit) { if (!D.full) { D.full = true; toast(t('canvas_full')); dEnd(); } return; }
       st.n.push(Math.round(p[0]), Math.round(p[1])); D.points++; added = true;
       var enc = inkEnc(p[0], p[1]);
       if (D.open && D.open[1] === st.id) D.open[D.open.length - 1] += enc;
@@ -1506,7 +1612,7 @@ input { -webkit-user-select: text; user-select: text; }
     var D = DR;
     if (!D || D.pid !== null || !D.strokes.length || !dCanDraw(S.view)) return;
     if (!D.armed) {
-      D.armed = true; btn.className = 'cl arm'; btn.textContent = 'Точно?';
+      D.armed = true; btn.className = 'cl arm'; btn.textContent = t('sure');
       clearTimeout(D.armTimer);
       D.armTimer = setTimeout(function () { D.armed = false; dTools(D); }, 2500);
       return;
@@ -1553,7 +1659,7 @@ input { -webkit-user-select: text; user-select: text; }
       var box = el('div', 'dhead' + (hasWord ? '' : ' plain'));
       var kick = el('div', 'kick');
       if (hasWord) add(kick, el('span', 'eye'));
-      add(kick, el('span', null, v.title || (hasWord ? 'Нарисуй' : '')));
+      add(kick, el('span', null, v.title || (hasWord ? t('draw') : '')));
       if (v.title || hasWord) add(box, kick);
       if (hasWord) { var w = str(v.word); add(box, el('div', 'dword' + (w.length > 40 ? ' long' : w.length > 18 ? ' mid' : ''), w)); }
       if (v.text) add(box, el('div', hasWord ? 'dtext' : 'q', v.text));
@@ -1566,19 +1672,19 @@ input { -webkit-user-select: text; user-select: text; }
     D.goEl = null;
     D.paperEl.className = 'dpaper' + (dCanDraw(v) ? '' : ' off');
     if (D.sub || D.want) {
-      var s = el('div', 'status warn'); add(s, el('span', 'spin'), el('span', null, 'Отправляем рисунок…')); add(f, s);
+      var s = el('div', 'status warn'); add(s, el('span', 'spin'), el('span', null, t('sending_drawing'))); add(f, s);
     } else if (done) {
-      if (!v.reveal) { var ok = el('div', 'status ok'); add(ok, el('span', 'ic'), el('span', null, v.done_text || 'Рисунок отправлен')); add(f, ok); }
+      if (!v.reveal) { var ok = el('div', 'status ok'); add(ok, el('span', 'ic'), el('span', null, v.done_text || t('drawing_sent'))); add(f, ok); }
     } else if (l.timeUp || expired(v) || (D.dead && l.rejected === 'late')) {
-      add(f, el('div', 'status warn', 'Время вышло'));
+      add(f, el('div', 'status warn', t('time_up')));
     } else if (v.locked) {
-      add(f, el('div', 'status', v.lock_text || 'Подожди…'));
+      add(f, el('div', 'status', v.lock_text || t('wait')));
     } else if (D.dead || v.reveal) {
-      if (!v.reveal) add(f, el('div', 'status', 'Рисунок закрыт'));
+      if (!v.reveal) add(f, el('div', 'status', t('drawing_closed')));
     } else if (v.button !== false) {
-      var b = el('button', 'btn primary dgo' + (D.strokes.length ? '' : ' is-off'), v.button || 'Готово');
+      var b = el('button', 'btn primary dgo' + (D.strokes.length ? '' : ' is-off'), v.button || t('done'));
       b.type = 'button';
-      b.onclick = function () { if (!D.strokes.length) { toast('Сначала нарисуй что-нибудь'); return; } dFinish(S.view); };
+      b.onclick = function () { if (!D.strokes.length) { toast(t('draw_first')); return; } dFinish(S.view); };
       D.goEl = b;
       add(f, b);
     }
@@ -1606,7 +1712,7 @@ input { -webkit-user-select: text; user-select: text; }
     var pal = el('div', 'dpal'); D.palEls = [];
     for (i = 0; i < D.pal.length; i++) (function (idx) {
       var b = el('button'); b.type = 'button'; b.style.background = D.pal[idx];
-      b.setAttribute('aria-label', 'Цвет ' + (idx + 1));
+      b.setAttribute('aria-label', t('color_n', { n: idx + 1 }));
       b.onclick = function () { D.color = idx; D.eraser = false; dTools(D); buzzPhone(6); };
       D.palEls.push(b); add(pal, b);
     })(i);
@@ -1614,16 +1720,16 @@ input { -webkit-user-select: text; user-select: text; }
     for (i = 0; i < D.sizes.length; i++) (function (idx) {
       var b = el('button'), dot = el('i'), px = [8, 14, 22][idx] || 14;
       b.type = 'button'; dot.style.width = dot.style.height = px + 'px';
-      b.setAttribute('aria-label', 'Толщина ' + (idx + 1));
+      b.setAttribute('aria-label', t('size_n', { n: idx + 1 }));
       add(b, dot);
       b.onclick = function () { D.size = idx; dTools(D); buzzPhone(6); };
       D.sizeEls.push(b); add(tools, b);
     })(i);
-    D.erEl = el('button', 'er'); D.erEl.type = 'button'; D.erEl.setAttribute('aria-label', 'Ластик'); add(D.erEl, el('i'));
+    D.erEl = el('button', 'er'); D.erEl.type = 'button'; D.erEl.setAttribute('aria-label', t('eraser')); add(D.erEl, el('i'));
     D.erEl.onclick = function () { D.eraser = !D.eraser; dTools(D); buzzPhone(6); };
-    D.undoEl = el('button', 'un', '↶'); D.undoEl.type = 'button'; D.undoEl.setAttribute('aria-label', 'Отменить');
+    D.undoEl = el('button', 'un', '↶'); D.undoEl.type = 'button'; D.undoEl.setAttribute('aria-label', t('undo'));
     D.undoEl.onclick = dUndo;
-    D.clEl = el('button', 'cl', '✕'); D.clEl.type = 'button'; D.clEl.setAttribute('aria-label', 'Стереть всё');
+    D.clEl = el('button', 'cl', '✕'); D.clEl.type = 'button'; D.clEl.setAttribute('aria-label', t('clear_all'));
     D.clEl.onclick = function () { dClear(D.clEl); };
     add(tools, D.erEl, D.undoEl, D.clEl);
     D.toolsEl = tools;
@@ -1667,11 +1773,11 @@ input { -webkit-user-select: text; user-select: text; }
     if (!fn) {
       // a view type this page does not know yet: show its text instead of a blank screen
       fn = VIEWS.message;
-      v = { type: 'message', id: v.id, title: v.title || 'Смотри на экран', text: v.text || '', header: v.header, score: v.score };
+      v = { type: 'message', id: v.id, title: v.title || t('look_tv'), text: v.text || '', header: v.header, score: v.score };
     }
     try { fn(v, root); } catch (e) {
       while (root.firstChild) root.removeChild(root.firstChild);
-      add(root, add(el('div', 'center'), el('h1', 'title', 'Смотри на экран'), el('p', 'text', 'Этот экран не удалось показать')));
+      add(root, add(el('div', 'center'), el('h1', 'title', t('look_tv')), el('p', 'text', t('cannot_show'))));
       if (window.console) console.error(e);
     }
     tick();
@@ -1694,9 +1800,8 @@ input { -webkit-user-select: text; user-select: text; }
     // the "back" gesture must not throw the player out of the game by accident
     if (!S.me || $('game').hidden) return;
     try {
-      var here = location.pathname + '?r=' + S.code;
-      history.replaceState({ party: 0 }, '', here);
-      history.pushState({ party: 1 }, '', here);
+      history.replaceState({ party: 0 }, '', here());
+      history.pushState({ party: 1 }, '', here());
     } catch (e) {}
     openSheet();
   });
@@ -1715,6 +1820,8 @@ input { -webkit-user-select: text; user-select: text; }
     checkCode();
     if (foldCode($('code').value).length === 4 && document.activeElement === $('code') && !$('name').value) $('name').focus();
   };
+
+  paintStatic();
 
   (function boot() {
     var m = /[?&]r=([^&#]+)/.exec(location.search), code = '', i;
@@ -1740,14 +1847,14 @@ input { -webkit-user-select: text; user-select: text; }
         if (st === 0) {                               // hub unreachable: keep trying as that player
           S.inGame = true; S.conn = 'idle';
           $('join').hidden = true; $('game').hidden = false;
-          S.view = { type: 'message', id: '_wait', title: 'Подключаемся…', text: 'Ищем игру в сети' };
+          S.view = { type: 'message', id: '_wait', title: t('connecting'), text: t('looking') };
           render(); lost();
           return;
         }
         store('party:room:' + code, null);
         S.me = null;
         if (!m) S.code = '';
-        showJoin(st === 404 ? null : 'Войди в игру заново.');
+        showJoin(st === 404 ? null : t('join_again'));
       }, 4000);
       return;
     }

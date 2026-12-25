@@ -155,7 +155,7 @@ def webos_game(browser, game):
     key(page, 461)
     s = snap(page)
     title = page.evaluate("(document.querySelector('.tv-dialog-title') || {}).textContent || ''")
-    check(s["dlg"] and "Выйти" in title, "%s: 461 at home -> «Выйти из игры?»" % game, (s, title))
+    check(s["dlg"] and ("Выйти" in title or "Exit" in title), "%s: 461 at home -> «Выйти из игры?» / “Exit the game?”" % game, (s, title))
     key(page, 461)
     check(not snap(page)["dlg"] and snap(page)["d"] == 1, "%s: 461 closes the exit dialog, still home" % game)
     check(page.evaluate("window.__calls.close") == 0, "%s: nothing closed yet" % game)
@@ -255,7 +255,7 @@ def webos_game(browser, game):
     key(page, 461)
     check(snap(page)["dlg"], "%s: 461 at home -> exit dialog again" % game)
     page.evaluate("""() => { const b = document.querySelectorAll('.tv-dialog .tv-btn');
-        for (const x of b) if (x.textContent.indexOf('Выйти') >= 0) TV.focus(x, true); }""")
+        for (const x of b) if (x.textContent.indexOf('Выйти') >= 0 || x.textContent === 'Exit') TV.focus(x, true); }""")
     key(page, 13, 800)
     calls = page.evaluate("window.__calls")
     check(calls["close"] == 1, "%s: «Выйти» -> window.close()" % game, calls)

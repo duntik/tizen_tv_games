@@ -49,7 +49,7 @@ namespace TvShell
             Http.Upstream = Hub.Str(cfg["upstream"]);
             Http.ShellJs = ShellJs;
 
-            status = new TextLabel("Запуск…")
+            status = new TextLabel("Starting… / Запуск…")
             {
                 TextColor = Color.White, PixelSize = 34 * W / 1920f, MultiLine = true,
                 Position = new Position(80 * W / 1920f, 80 * H / 1080f), Size = new Size(W * 0.85f, H * 0.8f)
@@ -59,7 +59,8 @@ namespace TvShell
 
             if (!Http.Start(port, 20))
             {
-                status.Text = "Не удалось открыть сервер игры: " + Http.Error + "\n\nЗакройте другие игры и запустите эту ещё раз.";
+                status.Text = "Could not start the game server: " + Http.Error + "\nClose other games and start this one again.\n\n" +
+                              "Не удалось открыть сервер игры. Закройте другие игры и запустите эту ещё раз.";
                 Log("server failed: " + Http.Error);
                 return;
             }
@@ -79,7 +80,7 @@ namespace TvShell
             }
             catch (Exception e)
             {
-                status.Text = "Встроенный браузер не запустился:\n" + e.GetType().Name + ": " + e.Message;
+                status.Text = "The built-in browser did not start / Встроенный браузер не запустился:\n" + e.GetType().Name + ": " + e.Message;
                 Log("webview: " + e);
             }
         }

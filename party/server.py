@@ -55,7 +55,7 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 # ----------------------------------------------------------------------------
 # Limits (overridable from the command line where it matters)
@@ -197,12 +197,22 @@ class Player(object):
         }
 
 
+LANGS = ("en", "ru")
+DEFAULT_LANG = "ru"            # rooms of 1.2 clients (no "lang") are Russian, as before
+
+
+def clean_lang(v, default=None):
+    v = v.strip().lower() if isinstance(v, str) else ""
+    return v if v in LANGS else default
+
+
 class Room(object):
-    def __init__(self, code, token, game, title):
+    def __init__(self, code, token, game, title, lang=DEFAULT_LANG):
         self.code = code
         self.token = token
         self.game = game
         self.title = title
+        self.lang = lang        # 'en' | 'ru': language of the phones' own text (1.3.0)
         self.created = time.time()
         self.active = time.time()
         self.players = {}       # id -> Player, insertion ordered
@@ -214,7 +224,15 @@ class Room(object):
         self.active = time.time()
 
     def info(self):
-        return {"code": self.code, "game": self.game, "title": self.title}
+        return {"code": self.code, "game": self.game, "title": self.title, "lang": self.lang}
+
+    def set_lang(self, v):
+        """The TV switched language and reconnects with ?lang=: follow it. True when it changed."""
+        v = clean_lang(v)
+        if v is None or v == self.lang:
+            return False
+        self.lang = v
+        return True
 
     def to_host(self, msg):
         if self.host is not None:
@@ -245,7 +263,7 @@ class Hub(object):
             for r in self.rooms.values():
                 rooms.append({
                     "code": r.code, "token": r.token, "game": r.game,
-                    "title": r.title, "created": r.created, "active": r.active,
+                    "title": r.title, "lang": r.lang, "created": r.created, "active": r.active,
                     "players": [{
                         "id": p.id, "key": p.key, "name": p.name,
                         "view": p.view, "done": p.done, "seen": p.seen,
@@ -276,7 +294,8 @@ class Hub(object):
             for rd in snap.get("rooms", []):
                 if rd.get("active", 0) < cutoff:
                     continue
-                r = Room(rd["code"], rd["token"], rd.get("game", ""), rd.get("title", ""))
+                r = Room(rd["code"], rd["token"], rd.get("game", ""), rd.get("title", ""),
+                         clean_lang(rd.get("lang"), DEFAULT_LANG))
                 r.created = rd.get("created", time.time())
                 r.active = rd.get("active", time.time())
                 for pd in rd.get("players", []):
@@ -1195,6 +1214,7 @@ class Handler(BaseHTTPRequestHandler):
             "ok": True, "name": "party-hub", "version": VERSION, "boot": BOOT,
             "uptime": int(time.time() - STARTED), "rooms": rooms, "players": players,
             "packs": sorted(PACKS.cache) if PACKS else [],
+            "langs": list(LANGS),
             "now": now_ms(),
         })
 
@@ -1289,14 +1309,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def create_room(self, data):
         game = clean_text(data.get("game"), 32)
-        title = clean_text(data.get("title"), MAX_TITLE) or "Игра"
+        lang = clean_lang(data.get("lang"), DEFAULT_LANG)
+        title = clean_text(data.get("title"), MAX_TITLE) or ("Game" if lang == "en" else "Игра")
         with HUB.lock:
             if len(HUB.rooms) >= MAX_ROOMS and not HUB.make_room_for_one():
                 raise ApiError(503, "busy", "Слишком много комнат")
             code = HUB.new_code()
             if code is None:
                 raise ApiError(503, "busy", "Слишком много комнат")
-            r = Room(code, secrets.token_urlsafe(18), game, title)
+            r = Room(code, secrets.token_urlsafe(18), game, title, lang)
             HUB.rooms[code] = r
             HUB.dirty = True
         self.reply(200, {"ok": True, "code": r.code, "token": r.token,
@@ -1307,6 +1328,8 @@ class Handler(BaseHTTPRequestHandler):
             r = self.room(code)
             self.need_host(r, q.get("token"))
             r.touch()
+            if r.set_lang(q.get("lang")):
+                HUB.dirty = True
             out = {"ok": True, "room": r.info(), "players": r.roster(),
                    "boot": BOOT, "now": now_ms()}
         self.reply(200, out)
@@ -1522,6 +1545,8 @@ class Handler(BaseHTTPRequestHandler):
             r = self.room(code)
             self.need_host(r, q.get("token"))
             r.touch()
+            if r.set_lang(q.get("lang")):
+                HUB.dirty = True
             conn = Conn()
             if r.host is not None:
                 r.host.close({"t": "replaced"})       # newest host connection wins
@@ -1542,8 +1567,8 @@ class Handler(BaseHTTPRequestHandler):
                     if fresh or msg["seq"] > since:
                         conn.put(msg)
             for p in r.players.values():
-                if p.conn is not None:
-                    p.conn.put({"t": "host", "online": True})
+                if p.conn is not None:   # + the room: a TV that came back in another language
+                    p.conn.put({"t": "host", "online": True, "room": r.info()})
         try:
             self.pump(conn)
         finally:

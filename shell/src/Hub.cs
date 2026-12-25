@@ -51,6 +51,7 @@ namespace TvShell
     public class Room
     {
         public string Code, Token, Game, Title;
+        public string Lang = "ru";        // 'en' | 'ru': language of the phones' own text (1.3.0)
         public DateTime Active = DateTime.UtcNow;
         public readonly List<Player> Players = new List<Player>();   // insertion order
         public Conn Host;
@@ -58,14 +59,28 @@ namespace TvShell
         public readonly LinkedList<JsonObject> Log = new LinkedList<JsonObject>();
         public void Touch() => Active = DateTime.UtcNow;
         public Player Find(string id) => id == null ? null : Players.FirstOrDefault(p => p.Id == id);
-        public JsonObject Info() => new JsonObject { ["code"] = Code, ["game"] = Game, ["title"] = Title };
+        public JsonObject Info() => new JsonObject { ["code"] = Code, ["game"] = Game, ["title"] = Title, ["lang"] = Lang };
+        /// <summary>The TV switched language and reconnects with ?lang=: follow it. True when it changed.</summary>
+        public bool SetLang(string v)
+        {
+            v = Hub.CleanLang(v, null);
+            if (v == null || v == Lang) return false;
+            Lang = v;
+            return true;
+        }
         public void ToHost(JsonObject m) { Host?.Put(m); }
         public JsonArray Roster() { var a = new JsonArray(); foreach (var p in Players) if (p.Seen) a.Add(p.Public()); return a; }
     }
 
     public static class Hub
     {
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
+        public const string DefaultLang = "ru";   // rooms of 1.2 clients (no "lang") are Russian, as before
+        public static string CleanLang(string v, string def)
+        {
+            v = (v ?? "").Trim().ToLowerInvariant();
+            return v == "en" || v == "ru" ? v : def;
+        }
         const string CodeAlphabet = "ACEHKMPTX2345679";
         const int CodeLen = 4, MaxRooms = 50, MaxPlayers = 30, MaxName = 16, MaxTitle = 40, EventLog = 500;
         const int MaxView = 16 * 1024, MaxValue = 2 * 1024, MaxDrawValue = 16 * 1024, MaxDrawing = 96 * 1024;
@@ -229,7 +244,7 @@ namespace TvShell
                     foreach (var p in r.Players)
                         players.Add(new JsonObject { ["id"] = p.Id, ["key"] = p.Key, ["name"] = p.Name, ["view"] = Clone(p.View),
                                                      ["done"] = Clone(p.Done), ["seen"] = p.Seen, ["sketch"] = Clone(p.Sketch) });
-                    rooms.Add(new JsonObject { ["code"] = r.Code, ["token"] = r.Token, ["game"] = r.Game, ["title"] = r.Title,
+                    rooms.Add(new JsonObject { ["code"] = r.Code, ["token"] = r.Token, ["game"] = r.Game, ["title"] = r.Title, ["lang"] = r.Lang,
                                                ["active"] = new DateTimeOffset(r.Active).ToUnixTimeSeconds(), ["players"] = players });
                 }
                 text = Json(new JsonObject { ["version"] = 1, ["rooms"] = rooms });
@@ -257,6 +272,7 @@ namespace TvShell
                     {
                         if (!(rn is JsonObject rd) || !TryInt(rd["active"], out var act) || act < cutoff) continue;
                         var r = new Room { Code = Str(rd["code"]), Token = Str(rd["token"]), Game = Str(rd["game"]) ?? "", Title = Str(rd["title"]) ?? "",
+                                           Lang = CleanLang(Str(rd["lang"]), DefaultLang),
                                            Active = DateTimeOffset.FromUnixTimeSeconds(act).UtcDateTime };
                         if (r.Code == null || r.Token == null) continue;
                         foreach (var pn in (rd["players"] as JsonArray) ?? new JsonArray())
@@ -304,7 +320,8 @@ namespace TvShell
         {
             ["ok"] = true, ["name"] = "party-hub", ["version"] = Version, ["boot"] = Boot,
             ["uptime"] = (long)(DateTime.UtcNow - Started).TotalSeconds, ["rooms"] = Rooms.Count,
-            ["players"] = Rooms.Values.Sum(r => r.Players.Count), ["packs"] = new JsonArray(), ["now"] = NowMs(), ["tv"] = true,
+            ["players"] = Rooms.Values.Sum(r => r.Players.Count), ["packs"] = new JsonArray(),
+            ["langs"] = new JsonArray("en", "ru"), ["now"] = NowMs(), ["tv"] = true,
         }; }
 
         public static JsonObject RoomInfo(string code) { lock (Lock)
@@ -316,7 +333,8 @@ namespace TvShell
         public static JsonObject CreateRoom(JsonObject data)
         {
             string game = CleanText(data["game"], 32), title = CleanText(data["title"], MaxTitle);
-            if (title == "") title = "Игра";
+            string lang = CleanLang(Str(data["lang"]), DefaultLang);
+            if (title == "") title = lang == "en" ? "Game" : "Игра";
             lock (Lock)
             {
                 if (Rooms.Count >= MaxRooms)
@@ -326,7 +344,7 @@ namespace TvShell
                     DropRoom(idle, "expired");
                 }
                 var code = NewCode() ?? throw new ApiError(503, "busy", "Слишком много комнат");
-                var r = new Room { Code = code, Token = TokenUrl(18), Game = game, Title = title };
+                var r = new Room { Code = code, Token = TokenUrl(18), Game = game, Title = title, Lang = lang };
                 Rooms[code] = r;
                 Dirty();
                 return new JsonObject { ["ok"] = true, ["code"] = r.Code, ["token"] = r.Token, ["room"] = r.Info(), ["boot"] = Boot, ["now"] = NowMs() };
@@ -336,6 +354,7 @@ namespace TvShell
         public static JsonObject HostCheck(string code, Dictionary<string, string> q) { lock (Lock)
         {
             var r = GetRoom(code); NeedHost(r, Q(q, "token")); r.Touch();
+            if (r.SetLang(Q(q, "lang"))) Dirty();
             return new JsonObject { ["ok"] = true, ["room"] = r.Info(), ["players"] = r.Roster(), ["boot"] = Boot, ["now"] = NowMs() };
         } }
 
@@ -533,6 +552,7 @@ namespace TvShell
             lock (Lock)
             {
                 var r = room = GetRoom(code); NeedHost(r, Q(q, "token")); r.Touch();
+                if (r.SetLang(Q(q, "lang"))) Dirty();
                 var conn = new Conn();
                 r.Host?.Close(new JsonObject { ["t"] = "replaced" });
                 r.Host = conn;
@@ -542,7 +562,8 @@ namespace TvShell
                     bool fresh = Q(q, "boot") != Boot;
                     foreach (var m in r.Log) if (fresh || (TryInt(m["seq"], out var sq) && sq > since)) conn.Put(Clone(m));
                 }
-                foreach (var p in r.Players) p.Conn?.Put(new JsonObject { ["t"] = "host", ["online"] = true });
+                // + the room: a TV that came back in another language
+                foreach (var p in r.Players) p.Conn?.Put(new JsonObject { ["t"] = "host", ["online"] = true, ["room"] = r.Info() });
                 return conn;
             }
         }

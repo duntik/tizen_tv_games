@@ -13,7 +13,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 KIT = Path(__file__).resolve().parent.parent
-URL = (KIT / "demo" / "src" / "index.html").as_uri()
+URL = (KIT / "demo" / "src" / "index.html").as_uri() + "?lang=ru"   # the demo is Russian; English: test_lang.py
 SHOTS = KIT / "shots"
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end test of the relay: 1 TV host page (file://) + 3 emulated phones.
-Run:  python3 tests/e2e.py        (starts its own hub on port 8791)"""
+Run:  python3 tests/e2e.py        (starts its own hub on port 8791)
+[11] covers languages (1.3.0): room.lang, ?l= in the join link, the phone page in English and Russian."""
 import json, os, signal, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from playwright.sync_api import sync_playwright
 
@@ -80,6 +81,203 @@ def shot(page, name):
     page.screenshot(path=os.path.join(SHOTS, name + ".png"))
 
 
+def lang_section(browser, pw, server):
+    """[11] languages (1.3.0): room.lang on the hub, the join link, the phone page in English and Russian,
+    the TV switching language on a resume, tvkit's TV.lang driving party.js. Returns the hub process."""
+    print("\n[11] languages (1.3.0): room.lang, ?l= in the join link, the phone page in English and Russian")
+    iphone = pw.devices["iPhone 13"]
+    PHASE[0] = "kill"                         # [9] left a hub without a state file: start a normal one
+    server.send_signal(signal.SIGKILL); server.wait()
+    server = SERVER[0] = start_server()
+    PHASE[0] = "lang"
+
+    # --- the hub API
+    st, j = api("GET", "/health")
+    check(j.get("version") == "1.3.0", "hub reports 1.3.0", j.get("version"))
+    check(j.get("langs") == ["en", "ru"], "/health lists langs [en, ru]", j.get("langs"))
+    st, en = api("POST", "/api/rooms", {"game": "lang-api", "title": "Quiz", "lang": "en"})
+    check(st == 200 and en["room"].get("lang") == "en", "create_room with lang en -> room.lang en", en)
+    st, i = api("GET", "/api/rooms/" + en["code"])
+    check(i["room"].get("lang") == "en", "GET /api/rooms/CODE -> room.lang en", i)
+    st, ru = api("POST", "/api/rooms", {"game": "lang-api", "title": "Квиз"})
+    check(ru["room"].get("lang") == "ru", "no lang (a 1.2 client) -> ru, as before", ru["room"])
+    st, x = api("POST", "/api/rooms", {"game": "lang-api", "lang": "DE"})
+    check(x["room"].get("lang") == "ru" and x["room"]["title"] == "Игра", "unknown lang -> ru; default title «Игра»", x["room"])
+    st, y = api("POST", "/api/rooms", {"game": "lang-api", "lang": " EN "})
+    check(y["room"].get("lang") == "en" and y["room"]["title"] == "Game", "' EN ' -> en; default title “Game”", y["room"])
+    st, h = api("GET", "/api/rooms/%s/host?token=%s&lang=ru" % (y["code"], y["token"]))
+    check(h["room"]["lang"] == "ru" and api("GET", "/api/rooms/" + y["code"])[1]["room"]["lang"] == "ru",
+          "the host reconnecting with &lang=ru switches the room", h["room"])
+    st, h = api("GET", "/api/rooms/%s/host?token=%s&lang=xx" % (y["code"], y["token"]))
+    check(h["room"]["lang"] == "ru", "a bad &lang= is ignored")
+    st, _ = api("GET", "/api/rooms/%s/host?token=wrong&lang=en" % y["code"])
+    check(st == 403 and api("GET", "/api/rooms/" + y["code"])[1]["room"]["lang"] == "ru", "…and needs the host token")
+    # persisted in the state file
+    time.sleep(1.6)
+    PHASE[0] = "kill"
+    server.send_signal(signal.SIGKILL); server.wait()
+    server = SERVER[0] = start_server()
+    PHASE[0] = "lang"
+    st, i = api("GET", "/api/rooms/" + en["code"])
+    check(st == 200 and i["room"].get("lang") == "en", "room.lang survives a hard hub restart (state file)", (st, i))
+    st, i = api("GET", "/api/rooms/" + y["code"])
+    check(st == 200 and i["room"].get("lang") == "ru", "…and so does a switched language", (st, i))
+    for r in (en, ru, x, y):
+        api("POST", "/api/rooms/%s/close" % r["code"], {"token": r["token"]})
+
+    # --- an English TV (Party.configure({lang:'en'}) in the harness)
+    tvctx = browser.new_context(viewport={"width": 1920, "height": 1080})
+    tv = tvctx.new_page(); watch(tv, "tv-lang")
+    harness = "file://" + os.path.join(HERE, "host-harness.html") + "?hub=" + HUB + "&game=lang"
+    tv.goto(harness + "&lang=en")
+    info = wait(lambda: tv.evaluate("H.ready.length && H.ready[0]"))
+    code = info and info["code"]
+    check(info and info["joinUrl"] == "%s/?r=%s&l=en" % (HUB, code), "joinUrl carries &l=en", info)
+    check(info and info.get("lang") == "en" and tv.evaluate("H.room.lang") == "en", "onReady info.lang / room.lang = en")
+    check(api("GET", "/api/rooms/" + code)[1]["room"].get("lang") == "en", "the hub has the room as en")
+    tv.locator("#qr").screenshot(path=os.path.join(TMP, "qr-en.png"))
+    dec = subprocess.run(["node", os.path.join(HERE, "decode-qr.js"), os.path.join(TMP, "qr-en.png")], capture_output=True, text=True)
+    check(dec.stdout.strip() == info["joinUrl"], "the QR decodes to the link with &l=en", dec.stdout + dec.stderr)
+
+    # a phone set to Russian opens the English link: the link wins
+    pctx = browser.new_context(locale="ru-RU", **iphone)
+    ph = pctx.new_page(); watch(ph, "phone:Alex")
+    ph.goto(info["joinUrl"])
+    check(wait(lambda: ph.inner_text("#chint").startswith("Game: ")), "join screen in English: «Game: Проверка»", ph.inner_text("#chint"))
+    check(ph.evaluate("document.documentElement.lang") == "en", "<html lang=en> on the phone")
+    static = ph.evaluate("""() => ({brand: document.querySelector('.brand b').textContent, sub: document.getElementById('jsub').textContent,
+        code: document.querySelector('label[for=code]').textContent, name: document.querySelector('label[for=name]').textContent,
+        ph: document.getElementById('name').placeholder, go: document.getElementById('go').textContent,
+        foot: document.querySelector('.foot').textContent, title: document.title})""")
+    check(static == {"brand": "Player remote", "sub": "Your phone is the controller", "code": "Code from the TV screen",
+                     "name": "Your name", "ph": "e.g. Alex", "go": "Join the game",
+                     "foot": "Your phone and the TV must be on the same Wi-Fi", "title": "Player remote"},
+          "every text of the join screen is English", static)
+    ph.tap("#go")
+    check(wait(lambda: ph.inner_text("#nhint") == "What\u2019s your name?"), "validation hint in English", ph.inner_text("#nhint"))
+    shot(ph, "50-en-join")
+    ph.fill("#name", "Alex"); ph.tap("#go")
+    check(wait(lambda: ph.locator(".lobby").count() == 1), "joined")
+    lob = ph.inner_text("#view")
+    check("Alex, you\u2019re in!" in lob and "Watch the TV" in lob, "default lobby text in English", lob)
+    check("l=en" in ph.url, "the page address keeps l=en (survives a reload)", ph.url)
+    shot(ph, "51-en-lobby")
+    pid = tv.evaluate("H.room.players()[0].id")
+
+    def send(view):
+        tv.evaluate("(v) => H.room.send('all', v)", view)
+
+    # game texts stay as sent, the page fills only what is empty
+    send({"type": "choice", "id": "e1", "text": "Capital of Peru?", "options": ["Lima", "Quito", "Bogotá", "La Paz"], "colors": "auto", "header": "Quiz · round 1"})
+    wait(lambda: ph.locator(".opts .btn").count() == 4)
+    ph.locator(".opts .btn").nth(0).tap()
+    check(wait(lambda: "Answer received" in ph.inner_text(".status")), "«Answer received»", ph.inner_text("#view"))
+    tv.evaluate("H.room.update('all', {reveal: {correct: 0}})")
+    check(wait(lambda: "Correct!" in ph.inner_text(".result")), "reveal: «Correct!»")
+    shot(ph, "52-en-choice-reveal")
+    send({"type": "number", "id": "e2", "text": "How many legs does a spider have?", "min": 1, "max": 20})
+    check(wait(lambda: ph.inner_text(".numhint") == "from 1 to 20"), "number view: «from 1 to 20»", ph.inner_text("#view"))
+    check(ph.locator(".pad .go").inner_text() == "OK", "keypad OK key")
+    ph.locator(".pad .btn", has_text="8").tap()
+    shot(ph, "53-en-number")
+    ph.locator(".pad .go").tap()
+    tv.evaluate("H.room.update('all', {reveal: {correct: 8}})")
+    check(wait(lambda: "Correct answer: 8" in ph.inner_text(".numhint") and "Correct!" in ph.inner_text(".result")), "«Correct answer: 8»")
+    send({"type": "text", "id": "e3", "text": "Name a city"})
+    check(wait(lambda: ph.locator(".textbox input").get_attribute("placeholder") == "Your answer"
+               and ph.inner_text("#view form .btn") == "Send"), "text view: «Your answer» / «Send»")
+    send({"type": "card", "id": "e4", "word": "Elephant", "hint": "Your word"})
+    check(wait(lambda: "Don\u2019t show your screen!" in ph.text_content(".secret")), "card: «Don’t show your screen!»")
+    shot(ph, "54-en-card")
+    send({"type": "buzzer", "id": "e5", "text": "Buzz if you know"})
+    check(wait(lambda: ph.text_content(".buzz") == "Press!"), "buzzer: «Press!»")
+    ph.locator(".buzz").tap()
+    check(wait(lambda: ph.text_content(".buzz") == "Pressed!"), "…«Pressed!»")
+    send({"type": "order", "id": "e6", "text": "Oldest first", "items": ["Rome", "Paris", "Berlin"]})
+    check(wait(lambda: ph.locator(".rows .mv.up").first.get_attribute("aria-label") == "Move up"
+               and ph.inner_text("#view > .btn") == "Done"), "order: «Move up» / «Done»")
+    send({"type": "choice", "id": "e7", "text": "Quick!", "options": ["Yes", "No"], "timer": {"seconds": 1}})
+    check(wait(lambda: "Time\u2019s up" in ph.inner_text("#view"), 5), "«Time’s up» when the timer ends")
+    shot(ph, "55-en-time-up")
+    send({"type": "draw", "id": "e8", "word": "Cat"})
+    check(wait(lambda: ph.locator(".dhead .kick").count() == 1 and "Draw" in ph.text_content(".dhead .kick")
+               and ph.text_content(".dgo") == "Done"), "draw: «Draw» / «Done»", ph.text_content("#view"))
+    check(ph.locator(".dtools .er").get_attribute("aria-label") == "Eraser", "draw tool labels in English")
+    ph.locator(".dgo").tap()
+    check(wait(lambda: ph.inner_text("#toast") == "Draw something first"), "toast «Draw something first»")
+    shot(ph, "56-en-draw")
+    send({"type": "lobby", "id": "e9"})
+    wait(lambda: ph.locator(".lobby").count() == 1)
+    ph.tap("#menu")
+    sheet = ph.inner_text("#sheet")
+    check("Leave the game?" in sheet and "Stay" in sheet and "Leave" in sheet, "leave sheet in English", sheet)
+    shot(ph, "57-en-leave-sheet")
+    ph.tap("#stay")
+    tv.close()
+    check(wait(lambda: "The TV is offline" in ph.inner_text("#banner"), 8), "banner «The TV is offline — waiting…»")
+    shot(ph, "58-en-tv-offline")
+
+    # the TV switches to Russian (a reload = resume of the same room): the phone follows
+    tv = tvctx.new_page(); watch(tv, "tv-lang-ru")
+    tv.goto(harness + "&lang=ru")
+    info2 = wait(lambda: tv.evaluate("H.ready.length && H.ready[0]"))
+    check(info2 and info2["code"] == code and info2["resumed"], "same room resumed after the reload", info2)
+    check(info2 and info2["joinUrl"] == "%s/?r=%s&l=ru" % (HUB, code) and tv.evaluate("H.room.lang") == "ru", "joinUrl now &l=ru, room.lang ru", info2)
+    check(api("GET", "/api/rooms/" + code)[1]["room"].get("lang") == "ru", "the hub switched the room to ru")
+    check(wait(lambda: "Alex, ты в игре!" in ph.inner_text("#view"), 8), "the phone switched to Russian by itself", ph.inner_text("#view"))
+    check(ph.evaluate("document.documentElement.lang") == "ru" and ph.locator("#banner.show").count() == 0, "html lang ru, banner gone")
+    ph.tap("#menu")
+    check("Выйти из игры?" in ph.inner_text("#sheet"), "leave sheet now in Russian")
+    shot(ph, "59-ru-after-switch")
+    ph.tap("#stay")
+
+    # an English phone without ?l= (typed the address): its own language first, then the room's
+    ectx = browser.new_context(locale="en-US", **iphone)
+    ph2 = ectx.new_page(); watch(ph2, "phone:Боб")
+    ph2.goto(HUB + "/")
+    check(ph2.inner_text("#go") == "Join the game" and ph2.evaluate("document.documentElement.lang") == "en",
+          "no ?l=: an English phone starts in English")
+    shot(ph2, "60-en-join-navigator")
+    ph2.locator("#code").press_sequentially(code.lower())
+    check(wait(lambda: ph2.inner_text("#chint").startswith("Игра: ")), "a Russian room code switches the page to Russian", ph2.inner_text("#chint"))
+    check(ph2.inner_text("#go") == "Войти в игру" and ph2.inner_text(".brand b") == "Пульт игрока", "…all of it")
+    ph2.fill("#name", "Боб")
+    shot(ph2, "61-ru-join")
+    ph2.tap("#go")
+    check(wait(lambda: "Боб, ты в игре!" in ph2.inner_text("#view")), "Russian lobby")
+    shot(ph2, "62-ru-lobby")
+    ectx.close()
+    rctx = browser.new_context(locale="ru-RU", **iphone)
+    ph3 = rctx.new_page()
+    ph3.goto(HUB + "/")
+    check(ph3.inner_text("#go") == "Войти в игру", "no ?l=: a Russian phone starts in Russian")
+    rctx.close()
+    tv.evaluate("H.room.close()")
+    tv.close(); tvctx.close(); pctx.close()
+
+    # --- tvkit 1.3 drives party.js: TV.lang -> the room's language
+    page = "file://" + os.path.join(HERE, "tvkit-host.html") + "?hub=" + HUB
+    for q, want, label in [("", "en", "fresh TV (no tv.lang) -> en"), ("&lang=ru", "ru", "TV.lang ru (?lang=ru) -> ru"),
+                           ("&cfg=ru", "ru", "Party.configure({lang:'ru'}) beats TV.lang en")]:
+        c = browser.new_context(viewport={"width": 1920, "height": 1080})
+        p = c.new_page(); watch(p, "tvkit-host")
+        p.goto(page + q + "&game=k" + want)
+        r = wait(lambda: p.evaluate("H.ready.length && H.ready[0]"))
+        check(r and r["lang"] == want and r["joinUrl"].endswith("&l=" + want) and p.evaluate("Party.lang()") == want
+              and api("GET", "/api/rooms/" + r["code"])[1]["room"].get("lang") == want, label, r)
+        if r:
+            p.evaluate("H.room.close()")
+        c.close()
+    c = browser.new_context()
+    p = c.new_page()
+    p.goto("file://" + os.path.join(HERE, "tvkit-host.html") + "?hub=http://127.0.0.1:9&game=down")
+    err = wait(lambda: p.evaluate("H.errors.length && H.errors[0]"), 8)
+    check(err and err["code"] == "unreachable" and err["message"].startswith("Hub unreachable: "), "party.js error text in English", err)
+    check(p.evaluate("Party.version") == "1.3.0", "party.js reports 1.3.0")
+    c.close()
+    return server
+
+
 def main():
     os.makedirs(SHOTS, exist_ok=True)
     server = start_server()
@@ -104,7 +302,7 @@ def main():
         check(all(ch in "ACEHKMPTX2345679" for ch in code or "?"), "code uses the unambiguous alphabet")
         tv.locator("#qr").screenshot(path=os.path.join(TMP, "qr.png"))
         dec = subprocess.run(["node", os.path.join(HERE, "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True)
-        check(dec.stdout.strip() == "%s/?r=%s" % (HUB, code), "QR on the TV decodes (jsQR) to the join URL", dec.stdout + dec.stderr)
+        check(dec.stdout.strip() == "%s/?r=%s&l=ru" % (HUB, code), "QR on the TV decodes (jsQR) to the join URL (+ &l=ru: no tvkit -> Russian room)", dec.stdout + dec.stderr)
 
         # phone 1 and 2 via the QR URL, phone 3 types the code on a Russian keyboard
         phones[0].goto("%s/?r=%s" % (HUB, code))
@@ -532,6 +730,8 @@ def main():
         check(wait(lambda: not phones[0].locator("#join").is_hidden()), "close: last phone returns to the join screen")
         st, _ = api("GET", "/api/rooms/" + code)
         check(st == 404, "closed room is gone from the hub")
+
+        server = lang_section(browser, pw, server)
         browser.close()
     server.send_signal(signal.SIGTERM); server.wait()
 

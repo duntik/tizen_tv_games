@@ -3,7 +3,7 @@
 Small web games for a Samsung Smart TV (Tizen 10, 65" OLED, Chromium-based runtime), controlled **only with
 the remote**. Every game is a folder of static files + this kit (`tvkit.css`, `tvkit.js`), packed into a `.wgt`
 (Samsung) and/or an `.ipk` (LG webOS, Developer Mode — see `LG.md` and the owner's guide `LG-INSTALL.md`).
-All user-visible text is Russian.
+Every game has two languages, English and Russian (kit 1.3, §4 «Language»); the first start is English.
 
 ```
 kit/
@@ -128,13 +128,30 @@ your `game.css` / `game.js`.
 | `TV.pointer()` | `true` while the LG Magic Remote cursor is in use (pointer mode); the stage then has class `tv-pointer`. |
 | `TV.digit(key)` | `var d = TV.digit(key); if (d >= 1 && d <= 4) …` — 0..9 or -1. |
 
+### Language (kit 1.3)
+One choice for **all** games on the TV, stored in `localStorage['tv.lang']` (`'en'` / `'ru'`, plain string). The first
+start is English. `?lang=ru` / `?lang=en` in the page address overrides it (debugging/tests; not stored).
+
+| | |
+|---|---|
+| `TV.lang` | `'en'` or `'ru'` — known as soon as `tvkit.js` has run, before `TV.init`. `document.documentElement.lang` is set to it. |
+| `TV.L(ru, en)` | the string for the current language: `TV.L('Играть', 'Play')`. Without `en` (`undefined`/`null`) → `ru`. Works for any value, not only strings: `TV.L(WORDS_RU, WORDS_EN)`. |
+| `TV.setLang(lang)` | `TV.setLang('ru')` — store the choice and reload the page, so the game draws everything again in that language. A `?lang=` in the address is rewritten to the new value. Returns `false` for anything but `'en'`/`'ru'`. Same language → no reload. (`TV.setLang(l, true)` stores and switches `TV.lang` without a reload — tests only; already drawn text stays.) |
+| `TV.langButton(extraClass?)` | a ready kit button (`.tv-btn.tv-btn--lang`, `data-id="tv-lang"`): «Language: English» / «Язык: Русский»; OK switches to the other language (`TV.setLang`). Put it on the home screen (and in settings if the game has them): `row.appendChild(TV.langButton('tv-btn--small'))`. |
+
+The kit translates its own text: the exit dialog («Выйти из игры?» / “Exit the game?”, «Остаться»/«Выйти» → Stay/Exit),
+the default hints of `TV.layout` (`OK выбрать · Назад назад` → `OK select · Back back`) and, in English, the key cap
+`'Назад'` in any `TV.hints` list shows as **Back** (`'ОК'` → `OK`), so `['Назад', TV.L('выход', 'exit')]` is enough.
+Everything else — titles, hints text, toasts, data — is the game's: `TV.L('…', '…')` or a table
+`var S = TV.lang === 'en' ? {...} : {...}`. `party.js` 1.3 creates rooms in `TV.lang`, so phones follow the TV.
+
 ### Screens
 | | |
 |---|---|
 | `TV.screen(name, def)` | `TV.screen('game', {render: function (root, params) {}, onKey: function (key, ev) {}, onShow: function (root, params) {}, onHide: function () {}, actions: {}})` |
 | `TV.go(name, params)` | `TV.go('game', {level: 2})` — push. A new root element is created and `render` is called every time. |
 | `TV.replace(name, params)` | `TV.replace('result', {score: 4})` — swap the top screen (Back will not return into the finished round). |
-| `TV.back()` | Pop. At the root: «Выйти из игры?» dialog, then exit. |
+| `TV.back()` | Pop. At the root: «Выйти из игры?» / “Exit the game?” dialog, then exit. |
 | `TV.home()` | Pop everything down to the first screen. |
 | `TV.refresh(params?)` | Re-run `render` of the current screen into an emptied root; focus is kept by `data-id`. |
 | `TV.current()` | `{name, root, params, depth}` |

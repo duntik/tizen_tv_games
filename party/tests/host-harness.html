@@ -10,7 +10,10 @@
 <script src="../party.js"></script>
 <script>
   var H = { events: [], joins: [], leaves: [], rejoins: [], statuses: [], errors: [], ready: [], lists: [] };
-  H.room = Party.host({ game: 'harness', title: 'Проверка', recreate: !norec }, {
+  /* ?lang=en|ru -> Party.configure({lang}); ?game=… -> another resume slot (1.3.0 language tests) */
+  var lm = /[?&]lang=([^&#]+)/.exec(location.search), gm = /[?&]game=([^&#]+)/.exec(location.search);
+  if (lm) Party.configure({ lang: lm[1] });
+  H.room = Party.host({ game: gm ? gm[1] : 'harness', title: 'Проверка', recreate: !norec }, {
     onReady: function (i) { H.ready.push(i); document.getElementById('code').textContent = i.code;
       var q = document.getElementById('qr'); q.innerHTML = ''; q.appendChild(Party.qr(i.joinUrl, 300)); },
     onJoin: function (p) { H.joins.push(p.name); },

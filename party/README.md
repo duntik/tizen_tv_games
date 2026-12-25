@@ -7,6 +7,8 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.3.0** (December 2026) adds languages, backward compatible: rooms have `lang` (`'en'`/`'ru'`, from tvkit's `TV.lang`), the join link carries `&l=`, and the phone page shows its own text in the room's language (see «Languages» in §3). A 1.2 `party.js` creates Russian rooms exactly as before; a 1.3 `party.js` works with a 1.2 hub (the phone then goes by `?l=`).
+
 **Addendum to 1.2.0** (late December 2026, `Party.version` stays `1.2.0`): `party.js` also reads `window.PARTY_DEFAULT_HUB` as the default hub address (below `localStorage.PARTY_URL`), so a build can point at the cloud hub; nothing else changed.
 
 **Version 1.2.0** (December 2026) added drawing, fully backward compatible: the `draw` view (finger drawing on the phone, strokes relayed live to the TV), a `drawing` field to show a finished drawing in `message` / `text` / `choice`, `clear: true` for multi-answer `text` views, and on the TV `onDraw`, `room.sketch()` and `Party.ink`. Nothing that worked with 1.1.0 changed: older `party.js` copies keep working against this hub (checked with the quiz's phone suite, 286/286 checks, with both the old and the new `party.js`).
@@ -80,7 +82,7 @@ Copy `party.js` into the game (it is also served at `http://<hub>/party.js`, but
 <script src="party.js"></script>
 <script>
   var room = Party.host({ game: 'quiz', title: 'Квиз' }, {
-    onReady: function (info) {              // {code, joinUrl, resumed, title}
+    onReady: function (info) {              // {code, joinUrl, resumed, title, lang}
       codeEl.textContent = info.code;
       qrEl.appendChild(Party.qr(info.joinUrl, 320));
     },
@@ -95,8 +97,21 @@ Copy `party.js` into the game (it is also served at `http://<hub>/party.js`, but
 </script>
 ```
 
-### `Party.configure({url, remember})`
-Sets the hub base URL. Without it the URL is taken from `window.PARTY_URL`, then `localStorage.PARTY_URL`, then `window.PARTY_DEFAULT_HUB` (late 1.2.0 addition: baked into a build by `kit/build.py --hub URL`, e.g. the cloud hub for an LG TV at a friend's house), then `http://192.168.55.78:8787`. `remember: true` also stores it in `localStorage.PARTY_URL`. Call it before `Party.host`. `Party.url()` returns the URL in use.
+### Languages (since 1.3.0)
+Every room has a language, `'en'` or `'ru'`: `Party.host({lang})` > `Party.configure({lang})` > `TV.lang` of tvkit 1.3
+(when `tvkit.js` is on the page) > `'ru'`. `Party.lang()` tells which one a new room would get. The hub stores it
+(`room.lang` in every room info, persisted in the state file), the join link gets `&l=en|ru`, and **the phone page
+shows its own text in that language** (join form, banners, «Ответ принят» / “Answer received”, default buttons,
+toasts…). Text inside views is the game's and is shown as sent — the game sends its texts in `TV.lang`; only fields a
+view leaves empty are filled by the phone in the room's language. The phone's order: `?l=` in the link, then
+`room.lang` from `GET /api/rooms/CODE`, the join answer and the stream `hello`; before any of that the phone's own
+language (`navigator.language` `ru*` → Russian, else English). When the TV switches language (`TV.setLang` reloads the
+page → resume), `party.js` reconnects with `&lang=` and a 1.3 hub switches the room; phones follow at once (the `host`
+message carries the room). With a 1.2 hub (or the cloud hub before its update) `lang` is ignored: phones still get
+`?l=` from the link, `room.lang` falls back to the TV's. `onError` messages of `party.js` are in the room language too.
+
+### `Party.configure({url, remember, lang})`
+Sets the hub base URL (and, optionally, the room language — see above). Without it the URL is taken from `window.PARTY_URL`, then `localStorage.PARTY_URL`, then `window.PARTY_DEFAULT_HUB` (late 1.2.0 addition: baked into a build by `kit/build.py --hub URL`, e.g. the cloud hub for an LG TV at a friend's house), then `http://192.168.55.78:8787`. `remember: true` also stores it in `localStorage.PARTY_URL`. Call it before `Party.host`. `Party.url()` returns the URL in use.
 
 The join URL shown on the TV is built from this base URL (`<url>/?r=CODE`), so it must be the address phones can reach on Wi-Fi — never `localhost`.
 
@@ -110,7 +125,7 @@ Callbacks (all optional):
 
 | Callback | When |
 |---|---|
-| `onReady({code, joinUrl, resumed, title})` | the room exists and the stream is open. Fires again with a new code if the room had to be recreated. |
+| `onReady({code, joinUrl, resumed, title, lang})` | the room exists and the stream is open. Fires again with a new code if the room had to be recreated. |
 | `onJoin(player)` | a new player (also once per existing player after a resume) |
 | `onLeave(player)` | the player's connection dropped (`player.online === false`). `player.gone === true` when they pressed «Выйти» or were removed. |
 | `onRejoin(player)` | the same player is back |
@@ -126,7 +141,7 @@ Callbacks (all optional):
 
 | Member | |
 |---|---|
-| `room.code`, `room.joinUrl`, `room.title`, `room.resumed` | |
+| `room.code`, `room.joinUrl`, `room.title`, `room.resumed`, `room.lang` | `joinUrl` = `<hub>/?r=CODE&l=<lang>` (1.3.0) |
 | `room.players()` | array of players in join order |
 | `room.player(id)` | one player or `null` |
 | `room.send(target, view [, cb])` | `target`: a player id, an array of ids, or `'all'`. `cb(err, {at, view_id, delivered})` |
@@ -313,13 +328,13 @@ Only needed to write a client other than `party.js` / the phone page. All respon
 
 | Method & path | Auth | Body → Response |
 |---|---|---|
-| `GET /health` | – | → `{ok, name: "party-hub", version, boot, uptime, rooms, players, packs: [names], now}` |
-| `GET /` | – | the phone page (`/?r=CODE` prefills the code) |
+| `GET /health` | – | → `{ok, name: "party-hub", version, boot, uptime, rooms, players, packs: [names], langs: ["en","ru"], now}` (`langs` since 1.3.0) |
+| `GET /` | – | the phone page (`/?r=CODE` prefills the code, `&l=en\|ru` its language until the room says) |
 | `GET /party.js` | – | the TV library |
-| `POST /api/rooms` | – | `{game, title}` → `{ok, code, token, room: {code, game, title}, boot, now}` |
+| `POST /api/rooms` | – | `{game, title, lang}` → `{ok, code, token, room: {code, game, title, lang}, boot, now}`. `lang`: `"en"`\|`"ru"` (1.3.0; missing/unknown → `"ru"`, as for 1.2 clients); default title «Игра» / “Game”. |
 | `GET /api/rooms/CODE` | – | → `{ok, room, players: <count>, host_online}`; 404 `no_room` |
-| `GET /api/rooms/CODE/host?token=T` | host | → `{ok, room, players: [...], boot, now}`; 403 / 404. Used to resume and to tell "hub down" from "room gone". |
-| `GET /api/rooms/CODE/host/stream?token=T[&since=N&boot=B]` | host | SSE stream for the host |
+| `GET /api/rooms/CODE/host?token=T[&lang=L]` | host | → `{ok, room, players: [...], boot, now}`; 403 / 404. Used to resume and to tell "hub down" from "room gone". A valid `lang` switches the room's language (1.3.0). |
+| `GET /api/rooms/CODE/host/stream?token=T[&since=N&boot=B&lang=L]` | host | SSE stream for the host; `lang` as above |
 | `POST /api/rooms/CODE/send` | host | `{token, to, view}` or `{token, to, patch}` → `{ok, at, view_id, delivered: [ids]}`. `to`: id, array of ids, `"all"`. |
 | `POST /api/rooms/CODE/kick` | host | `{token, player}` → `{ok}` |
 | `POST /api/rooms/CODE/close` | host | `{token}` → `{ok}` |
@@ -352,7 +367,8 @@ Player stream messages:
 {"t":"hello","player":{"id","name"},"room":{…},"view":{…}|null,"done":{…}|null,"host_online":true,"boot":…,"now":…}
                                  (+ "sketch":{view_id,strokes,rev,points} when the current view is a draw view with something drawn)
 {"t":"view","view":{…},"done":{…}|null,"now":…}
-{"t":"host","online":false}      the TV went away / came back
+{"t":"host","online":false}      the TV went away / came back ("online":true also carries "room":{…} since 1.3.0,
+                                 so a TV that came back in another language switches the phone's language)
 {"t":"kicked"}  {"t":"closed","reason":…}  {"t":"replaced"}   (opened in another tab)
 ```
 `view` carries two hub-added fields: `id` and `sent` (hub time the view was first received; timers count from it). `done` is `{view_id, type, value, at}` when this player already answered the current view — the phone uses it to restore the locked state after a reload. `now` lets the phone compute its clock offset.
@@ -452,11 +468,13 @@ written to /tmp/countries.json
 
 ```
 cd tests && npm install          # dev-only: jsqr + pngjs, to decode the QR screenshot
-python3 tests/e2e.py             # relay: TV page from file:// + 3 emulated phones + 20 simulated players
+python3 tests/e2e.py             # relay: TV page from file:// + 3 emulated phones + 20 simulated players; [11] languages (169 checks)
 python3 tests/packs_test.py      # content packs against a local fake SPARQL/MediaWiki endpoint
 python3 tests/pack_client_test.py  # Party.pack / Party.available in a browser
-python3 tests/draw_test.py       # the draw view: touch strokes, batching, limits, reloads, drawing field (61 checks)
+python3 tests/draw_test.py       # the draw view: touch strokes, batching, limits, reloads, drawing field (62 checks)
 ```
+`e2e.py` and `draw_test.py` also run against the C# hub of the TV shell: `cd shell/test && dotnet build -c Release`, then
+`PARTY_SERVER_CMD="dotnet <repo>/shell/test/bin/Release/net8.0/HubTest.dll {port} <repo>/party {state}" python3 tests/e2e.py`.
 They need Python `playwright` with Chromium. Each starts its own hub on ports 8791–8795 with temporary state; `PARTY_TEST_PORT=…` moves the hub of any of them (and `PARTY_TEST_FAKE_PORT=auto` the fake Wikidata of `packs_test.py`) so they can run beside other hubs.
 
 ## 9. Licences

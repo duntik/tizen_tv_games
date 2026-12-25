@@ -3,7 +3,7 @@
  *
  * One file, one global: window.Party. Plain ES5, no build step.
  *
- *   Party.configure({url})            hub address
+ *   Party.configure({url, lang})      hub address, room language (default TV.lang)
  *   Party.available(cb)               is the hub reachable?
  *   Party.host({game, title}, cbs)    create (or resume) a room
  *   Party.qr(text, sizePx)            <svg> QR code, generated locally
@@ -2328,7 +2328,29 @@ var qrcode = function() {
    * ==================================================================== */
 
   var DEFAULT_URL = 'http://192.168.55.78:8787';
-  var cfg = { url: null };
+  var cfg = { url: null, lang: null };
+
+  /* Room language (1.3.0): Party.host({lang}) > Party.configure({lang}) > TV.lang (tvkit 1.3) > 'ru'.
+     The hub stores it on the room (room.lang); phones show their own text in it. */
+  function validLang(l) { l = String(l || '').toLowerCase(); return l === 'en' || l === 'ru' ? l : null; }
+  function curLang(o) {
+    return validLang(o) || cfg.lang || (window.TV && validLang(window.TV.lang)) || 'ru';
+  }
+  /* TV-side texts of the library (onError messages) */
+  var MSG = {
+    ru: { network: 'Нет связи с хабом', closed: 'Комната закрыта', hub: 'Ошибка хаба', busy: 'Хаб перегружен',
+          create: 'Не удалось создать комнату', unreachable: 'Хаб недоступен: ', room_lost: 'Комната пропала на хабе (перезапуск или простой)',
+          replaced: 'Комнату ведёт другой экран', game: 'Игра', qr: 'QR-код' },
+    en: { network: 'No connection to the hub', closed: 'The room is closed', hub: 'Hub error', busy: 'The hub is busy',
+          create: 'Could not create a room', unreachable: 'Hub unreachable: ', room_lost: 'The room is gone from the hub (restart or idle)',
+          replaced: 'Another screen took over the room', game: 'Game', qr: 'QR code' }
+  };
+  function msgFor(lang, key) { return (MSG[lang] || MSG.ru)[key]; }
+  /* a hub error message: the hub's own text is Russian, so in English the library's text wins */
+  function hubMsg(lang, json, key) {
+    if (lang === 'ru' && json && json.message) return json.message;
+    return msgFor(lang, key);
+  }
 
   function noop() {}
 
@@ -2392,6 +2414,8 @@ var qrcode = function() {
     var base = baseUrl();
     var game = String(opts.game || 'game');
     var storeKey = 'party:host:' + game;
+    var lang = curLang(opts.lang);
+    function M(key) { return msgFor(lang, key); }
     var token = null, boot = null, seq = null;
     var es = null, closed = false, status = null;
     var players = {}, order = [];
@@ -2403,7 +2427,8 @@ var qrcode = function() {
       code: null,
       joinUrl: null,
       game: game,
-      title: String(opts.title || 'Игра'),
+      title: String(opts.title || msgFor(lang, 'game')),
+      lang: lang,
       url: base,
       resumed: false,
       status: function () { return status; },
@@ -2428,7 +2453,7 @@ var qrcode = function() {
         lsSet(storeKey, null);
         if (!code) { if (done) done(null); return; }
         request('POST', base + '/api/rooms/' + code + '/close', { token: t }, 4000, function (st) {
-          if (done) done(st === 200 || st === 404 ? null : { code: 'network', message: 'Нет связи с хабом' });
+          if (done) done(st === 200 || st === 404 ? null : { code: 'network', message: M('network') });
         });
       },
       /* Stop talking to the hub but leave the room alive (the page is going away
@@ -2438,12 +2463,12 @@ var qrcode = function() {
          cb(err, {sketch: {view_id, strokes, rev, points} | null, view_id, done}).
          Not queued: answers straight away, or with {code:'network'}. */
       sketch: function (id, done) {
-        if (!room.code || closed) { if (done) done({ code: 'closed', message: 'Комната закрыта' }); return; }
+        if (!room.code || closed) { if (done) done({ code: 'closed', message: M('closed') }); return; }
         request('GET', base + '/api/rooms/' + room.code + '/sketch?token=' + encodeURIComponent(token) +
           '&player=' + encodeURIComponent(id), null, 6000, function (st, json) {
           if (!done) return;
           if (st === 200 && json && json.ok) done(null, json);
-          else done({ code: (json && json.error) || (st ? 'http_' + st : 'network'), message: (json && json.message) || 'Нет связи с хабом' });
+          else done({ code: (json && json.error) || (st ? 'http_' + st : 'network'), message: hubMsg(lang, json, st ? 'hub' : 'network') });
         });
       }
     };
@@ -2483,7 +2508,7 @@ var qrcode = function() {
     /* ---- outgoing: strictly ordered, retried until the hub takes it ---- */
 
     function post(action, body, done) {
-      if (closed) { if (done) done({ code: 'closed', message: 'Комната закрыта' }); return; }
+      if (closed) { if (done) done({ code: 'closed', message: M('closed') }); return; }
       outbox.push({ action: action, body: body, done: done, tries: 0 });
       flush();
     }
@@ -2505,7 +2530,7 @@ var qrcode = function() {
         if (st === 200 && json && json.ok) {
           if (item.done) item.done(null, json);
         } else {
-          var err = { code: (json && json.error) || 'http_' + st, message: (json && json.message) || 'Ошибка хаба' };
+          var err = { code: (json && json.error) || 'http_' + st, message: hubMsg(lang, json, 'hub') };
           if (item.done) item.done(err); else if (st !== 410) fail(err.code, err.message);
           if (st === 404) roomLost();
         }
@@ -2518,7 +2543,7 @@ var qrcode = function() {
     function begin() {
       var saved = opts.resume === false ? null : parse(lsGet(storeKey) || 'null');
       if (saved && saved.code && saved.token && saved.url === base) {
-        request('GET', base + '/api/rooms/' + saved.code + '/host?token=' + encodeURIComponent(saved.token), null, 4000,
+        request('GET', base + '/api/rooms/' + saved.code + '/host?token=' + encodeURIComponent(saved.token) + '&lang=' + lang, null, 4000,
           function (st, json) {
             if (closed) return;
             if (st === 200 && json && json.ok) {
@@ -2537,16 +2562,16 @@ var qrcode = function() {
     }
 
     function create() {
-      request('POST', base + '/api/rooms', { game: game, title: room.title }, 5000, function (st, json) {
+      request('POST', base + '/api/rooms', { game: game, title: room.title, lang: lang }, 5000, function (st, json) {
         if (closed) return;
         if (st === 200 && json && json.ok) {
           room.resumed = false;
           adopt(json.code, json.token, json);
         } else if (st === 0 || st >= 500) {
-          if (st >= 500) fail((json && json.error) || 'busy', (json && json.message) || 'Хаб перегружен');
+          if (st >= 500) fail((json && json.error) || 'busy', hubMsg(lang, json, 'busy'));
           hubDown(create);
         } else {
-          fail((json && json.error) || 'http_' + st, (json && json.message) || 'Не удалось создать комнату');
+          fail((json && json.error) || 'http_' + st, hubMsg(lang, json, 'create'));
         }
       });
     }
@@ -2556,8 +2581,10 @@ var qrcode = function() {
       boot = null; seq = null;
       players = {}; order = [];
       room.code = code;
-      room.joinUrl = base + '/?r=' + code;
+      room.joinUrl = base + '/?r=' + code + '&l=' + lang;
       if (json.room && json.room.title) room.title = json.room.title;
+      /* the hub's word on the room language (a 1.2 hub has none: then it is ours) */
+      room.lang = (json.room && validLang(json.room.lang)) || lang;
       lsSet(storeKey, JSON.stringify({ code: code, token: tok, url: base, at: new Date().getTime() }));
       fails = 0; downSince = 0;
       readyFired = false;
@@ -2569,7 +2596,7 @@ var qrcode = function() {
       if (closed) return;
       fails++;
       if (!downSince) downSince = new Date().getTime();
-      if (fails === 1 && !readyFired && status === null) fail('unreachable', 'Хаб недоступен: ' + base);
+      if (fails === 1 && !readyFired && status === null) fail('unreachable', M('unreachable') + base);
       setStatus(fails >= 4 || new Date().getTime() - downSince > 10000 ? 'offline' : 'reconnecting');
       clearTimeout(retryTimer);
       retryTimer = setTimeout(retry, Math.min(5000, 400 * Math.pow(2, Math.min(fails - 1, 4))));
@@ -2585,7 +2612,7 @@ var qrcode = function() {
       outbox = [];
       for (i = 0; i < list.length; i++) { list[i].online = false; call('onLeave', list[i]); }
       room.code = null; room.joinUrl = null;
-      fail('room_lost', 'Комната пропала на хабе (перезапуск или простой)');
+      fail('room_lost', M('room_lost'));
       if (opts.recreate === false) { setStatus('offline'); return; }
       create();
     }
@@ -2596,7 +2623,7 @@ var qrcode = function() {
       if (closed || !room.code) return;
       stopStream();
       clearTimeout(retryTimer);
-      var url = base + '/api/rooms/' + room.code + '/host/stream?token=' + encodeURIComponent(token);
+      var url = base + '/api/rooms/' + room.code + '/host/stream?token=' + encodeURIComponent(token) + '&lang=' + lang;
       if (seq !== null && boot) url += '&since=' + seq + '&boot=' + encodeURIComponent(boot);
       var mine;
       try { mine = new window.EventSource(url); } catch (e) { hubDown(recheck); return; }
@@ -2647,10 +2674,11 @@ var qrcode = function() {
         // it replays everything it has logged since, so accept from zero
         if (boot === null) seq = msg.seq; else if (boot !== msg.boot) seq = 0;
         boot = msg.boot;
+        if (msg.room && validLang(msg.room.lang)) room.lang = msg.room.lang;
         fails = 0; downSince = 0;
         if (!readyFired) {
           readyFired = true;
-          call('onReady', { code: room.code, joinUrl: room.joinUrl, resumed: room.resumed, title: room.title });
+          call('onReady', { code: room.code, joinUrl: room.joinUrl, resumed: room.resumed, title: room.title, lang: lang });
         }
         list = msg.players || [];
         seen = {};
@@ -2696,7 +2724,7 @@ var qrcode = function() {
         // the same room was opened by another host page; this one steps aside
         shutdown();
         setStatus('offline');
-        fail('replaced', 'Комнату ведёт другой экран');
+        fail('replaced', M('replaced'));
       } else if (msg.t === 'closed') {
         if (msg.reason === 'expired') roomLost();
         else { shutdown(); setStatus('offline'); }
@@ -2818,7 +2846,7 @@ var qrcode = function() {
     svg.setAttribute('height', String(sizePx || 256));
     svg.setAttribute('shape-rendering', 'crispEdges');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'QR-код');
+    svg.setAttribute('aria-label', msgFor(curLang(), 'qr'));
     var bg = document.createElementNS(NS, 'rect');
     bg.setAttribute('width', String(total));
     bg.setAttribute('height', String(total));
@@ -2908,7 +2936,7 @@ var qrcode = function() {
   }
 
   window.Party = {
-    version: '1.2.0',
+    version: '1.3.0',
     /* Colours of choice buttons on the phone, so the TV can paint the same ones. */
     colors: {
       red: '#e5484d', blue: '#3b82f6', green: '#1fa85c', yellow: '#f6b90b',
@@ -2920,11 +2948,15 @@ var qrcode = function() {
         cfg.url = trimUrl(o.url);
         if (o.remember) lsSet('PARTY_URL', cfg.url);
       }
+      /* room language for Party.host: 'en' | 'ru' (default: TV.lang of tvkit 1.3, else 'ru') */
+      if (o.lang !== undefined) cfg.lang = validLang(o.lang);
       /* 'ws' | 'sse' | 'auto': read by cloud/client/party-ws.js when it is included */
       if (o.transport) window.PARTY_TRANSPORT = String(o.transport);
       return window.Party;
     },
     url: baseUrl,
+    /* the language a new room would get now: 'en' | 'ru' */
+    lang: function () { return curLang(); },
     /* 'ws' when the cloud WebSocket shim carries the room, else 'sse' (for a hub-status line) */
     transport: function () {
       var w = window.__partyWs;

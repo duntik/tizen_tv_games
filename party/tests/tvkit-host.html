@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>tvkit + party.js</title></head>
+<body style="background:#111;color:#eee;font:24px sans-serif">
+<!-- party.js 1.3 takes the room language from TV.lang of tvkit 1.3 (no TV.init needed for that).
+     ?hub=URL  ?lang=en|ru (tvkit's debug override)  ?cfg=en|ru (Party.configure({lang}) wins)  ?game=slot -->
+<div class="tv-stage"></div><pre id="log"></pre>
+<script>
+  var m = /[?&]hub=([^&#]+)/.exec(location.search);
+  if (m) window.PARTY_URL = decodeURIComponent(m[1]);
+</script>
+<script src="../../kit/tvkit.js"></script>
+<script src="../party.js"></script>
+<script>
+  var H = { ready: [], errors: [], tvLang: TV.lang };
+  var c = /[?&]cfg=([^&#]+)/.exec(location.search), g = /[?&]game=([^&#]+)/.exec(location.search);
+  if (c) Party.configure({ lang: c[1] });
+  H.partyLang = Party.lang();
+  H.room = Party.host({ game: g ? g[1] : 'tvkit-host', title: TV.L('Проверка', 'Check') }, {
+    onReady: function (i) { H.ready.push(i); },
+    onError: function (e) { H.errors.push(e); }
+  });
+</script>
+</body></html>

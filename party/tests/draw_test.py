@@ -165,6 +165,8 @@ def main():
         check(wait(lambda: a.query_selector(".dpaper canvas")), "draw view shows a canvas")
         a.wait_for_timeout(300)
         check(a.inner_text(".dhead .dword") == "Снеговик", "the word is on the artist's phone")
+        check(a.evaluate("document.documentElement.lang") == "ru" and a.text_content("#view .dgo") == "Готово",
+              "a room without lang (1.2 client) is Russian on the phone (1.3)")
         check(a.eval_on_selector_all(".dpal button", "l => l.length") == 8, "8 colours in the palette by default")
         check(a.eval_on_selector_all(".dtools button", "l => l.length") == 6, "3 sizes + eraser + undo + clear")
         l, t, w, h = canvas_box(a)
@@ -249,7 +251,9 @@ def main():
         check(wait(lambda: len([e for e in tv.evaluate("H.events") if e["view_id"] == "g1"]) == 3),
               "three guesses from one text view (repeat + clear)")
         check(b.input_value("#view input.input") == "", "the field is empty after sending")
-        chips = b.eval_on_selector_all(".sent span", "l => l.map(x => x.textContent)")
+        chips_js = "l => l.map(x => x.textContent)"
+        wait(lambda: len(b.eval_on_selector_all(".sent span", chips_js)) >= 3)   # the chip appears when the hub answers
+        chips = b.eval_on_selector_all(".sent span", chips_js)
         check(chips[:3] == ["морковка", "снеговик", "снег"], "sent guesses are listed, newest first", chips)
         b.screenshot(path=os.path.join(SHOTS, "43-text-many.png"))
 
@@ -336,8 +340,8 @@ def main():
 
         # ---------------------------------------------------------------- compatibility
         st, j = api("GET", "/health")
-        check(j["version"] == "1.2.0", "hub reports 1.2.0", j)
-        check(tv.evaluate("Party.version") == "1.2.0", "party.js reports 1.2.0")
+        check(j["version"] == "1.3.0", "hub reports 1.3.0", j)
+        check(tv.evaluate("Party.version") == "1.3.0", "party.js reports 1.3.0")
 
         real = [e for e in console_errors]
         check(not real, "no unexpected console errors", real[:5])
