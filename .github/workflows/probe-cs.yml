@@ -1,0 +1,38 @@
+# Builds the C# (.NET) server test for Samsung TVs and commits the .tpk to probe-cs/dist/.
+# The package keeps the SDK test signature; the installer re-signs it for the TV.
+name: probe-cs build
+
+on:
+  push:
+    branches: [main]
+    paths: ["probe-cs/HubProbeCs/**", ".github/workflows/probe-cs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tpk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build
+        run: |
+          dotnet build probe-cs/HubProbeCs/HubProbeCs.csproj -c Release 2>&1 | tee probe-cs/build.log
+          TPK=$(find probe-cs/HubProbeCs/bin/Release -name '*.tpk' | head -n1)
+          [ -n "$TPK" ] || { echo "::error::no .tpk"; exit 1; }
+          mkdir -p probe-cs/dist
+          cp "$TPK" probe-cs/dist/HubProbeCs.tpk
+          ls -la probe-cs/dist
+      - name: Commit the package
+        if: always()
+        run: |
+          git config user.name duntik
+          git config user.email duntiknews@yandex.ru
+          git add -f probe-cs/dist/HubProbeCs.tpk probe-cs/build.log 2>/dev/null || git add -f probe-cs/build.log
+          git commit -m "probe-cs: сборка .tpk [skip ci]" || exit 0
+          git pull --rebase -q origin main
+          git push origin HEAD:main

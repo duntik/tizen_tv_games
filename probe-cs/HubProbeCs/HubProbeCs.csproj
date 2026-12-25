@@ -1,0 +1,10 @@
+<Project Sdk="Tizen.NET.Sdk/1.2.1">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>tizen60</TargetFramework>
+    <AssemblyName>HubProbeCs</AssemblyName>
+    <RootNamespace>HubProbeCs</RootNamespace>
+    <TizenNetPackageVersion>6.0.0.14995</TizenNetPackageVersion>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>
