@@ -1,6 +1,6 @@
 ===== HubProbeCs
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj (in 972 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj (in 943 ms).
 /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.cs(36,14): warning CS0414: The field 'App.dirty' is assigned but its value is never used [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj]
   HubProbeCs -> /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/bin/Release/tizen60/HubProbeCs.dll
   TizenTpkFiles : shared/res/hubprobecs.png
@@ -14,18 +14,24 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:06.76
+Time Elapsed 00:00:05.71
 ===== HubProbeWeb
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj (in 1.04 sec).
-/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.cs(71,36): error CS1061: 'WebSettings' does not contain a definition for 'EnableJavaScript' and no accessible extension method 'EnableJavaScript' accepting a first argument of type 'WebSettings' could be found (are you missing a using directive or an assembly reference?) [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj]
-/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.cs(72,36): error CS1061: 'WebSettings' does not contain a definition for 'AllowFileAccessFromExternalUrl' and no accessible extension method 'AllowFileAccessFromExternalUrl' accepting a first argument of type 'WebSettings' could be found (are you missing a using directive or an assembly reference?) [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj]
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj (in 715 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/HubProbeWeb.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj]
+  HubProbeWeb -> /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/bin/Release/tizen10.0/HubProbeWeb.dll
+  TizenTpkFiles : res/web/phone.html
+  TizenTpkFiles : res/web/qrcode.js
+  TizenTpkFiles : res/web/tv.html
+  TizenTpkFiles : shared/res/hubprobeweb.png
+  TizenTpkFiles : tizen-manifest.xml
+  HubProbeWeb is signed with Default Certificates!
+  HubProbeWeb -> /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/bin/Release/tizen10.0/org.duntik.hubprobeweb-1.0.0.tpk
 
-Build FAILED.
+Build succeeded.
 
-/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.cs(71,36): error CS1061: 'WebSettings' does not contain a definition for 'EnableJavaScript' and no accessible extension method 'EnableJavaScript' accepting a first argument of type 'WebSettings' could be found (are you missing a using directive or an assembly reference?) [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj]
-/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.cs(72,36): error CS1061: 'WebSettings' does not contain a definition for 'AllowFileAccessFromExternalUrl' and no accessible extension method 'AllowFileAccessFromExternalUrl' accepting a first argument of type 'WebSettings' could be found (are you missing a using directive or an assembly reference?) [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj]
-    0 Warning(s)
-    2 Error(s)
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/HubProbeWeb.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeWeb/HubProbeWeb.csproj]
+    1 Warning(s)
+    0 Error(s)
 
-Time Elapsed 00:00:01.38
+Time Elapsed 00:00:01.39
