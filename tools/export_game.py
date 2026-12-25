@@ -25,6 +25,19 @@ SKIP_FILES = {".DS_Store", "kadr_config.json"}
 # Packs that must never leave the home server: private or local-use-only content (see cloud/packs.json),
 # and kadr_films (built with the owner's TMDB key).
 HOME_ONLY_PACKS = {"svoya_chgk", "svoya_siq", "kadr_films"}
+# The public repos must not point at the owner's home network: the LAN hub address baked into party.js
+# (and copies of it in games, docs) is replaced, in this order, and any "192.168." left is an error.
+# The .tpk does not need it (the shell sets window.PARTY_URL to the TV itself) and is built without --upstream.
+LAN_REPLACE = [
+    ("- Адрес хаба в играх по умолчанию `http://192.168.55.78:8787`; у сервера должен быть постоянный IP.",
+     "- Адрес хаба задаётся в игре (`Party.configure`, `localStorage.PARTY_URL`) или при сборке `.wgt`: "
+     "`kit/build.py --hub URL`; у сервера должен быть постоянный IP. В `.tpk` хаб встроен в само приложение."),
+    ("http://192.168.55.78:8787/", "http://<IP хаба>:8787/"),       # party/README.md examples (Russian text)
+    ("http://192.168.55.78:8787", "http://127.0.0.1:8787"),         # party.js DEFAULT_URL and its docs
+    ("'192.168.55.78:8787'", "'127.0.0.1:8787'"),                   # quiz: hub address screen default
+    ("192.168.1.10:8787", "10.0.0.10:8787"),                        # example addresses
+]
+TEXT_SUFFIXES = {".js", ".py", ".md", ".html", ".css", ".json", ".txt", ".cs", ".xml", ".yml", ".sh", ".csv"}
 
 KIT_FILES = ["build.py", "tvkit.js", "tvkit.css", "icon.py", "config.template.xml", "README.md", "LG.md", "LG-INSTALL.md"]
 PARTY_FILES = ["party.js", "server.py", "README.md"]
@@ -67,6 +80,16 @@ jobs:
           cp "$(find build/shell/{slug}/bin/Release -name '*.tpk' | head -n1)" dist/{file}.tpk
           cp {slug}/dist/*.wgt dist/{file}.wgt
           ls -la dist
+      - name: Check the packages (no home-only packs, no home network address)
+        run: |
+          for f in dist/*; do
+            echo "== $f"; unzip -l "$f" | tee list.txt | grep -E 'res/packs/|shell.json' || true
+            if grep -Ei 'svoya_chgk|svoya_siq|kadr_films|kadr_config' list.txt; then echo "::error::home-only content in $f"; exit 1; fi
+            rm -rf chk && mkdir chk && unzip -q "$f" -d chk
+            if grep -rIl '192[.]168[.]' chk; then echo "::error::home network address in $f"; exit 1; fi
+            cat chk/res/shell.json 2>/dev/null || true
+          done
+          rm -rf chk list.txt
       - uses: actions/upload-artifact@v4
         with:
           name: {file}
@@ -266,6 +289,21 @@ def main(argv):
         bad = check_links(md, target) if md.is_file() else []
         if bad:
             print("WARN %s: links to missing files: %s" % (md.relative_to(target), ", ".join(bad)))
+    lan = []
+    for f in sorted(target.rglob("*")):
+        if ".git" in f.parts or not f.is_file() or f.suffix not in TEXT_SUFFIXES:
+            continue
+        text = f.read_text(encoding="utf-8", errors="surrogateescape")
+        new = text
+        for a, b in LAN_REPLACE:
+            new = new.replace(a, b)
+        if new != text:
+            f.write_text(new, encoding="utf-8", errors="surrogateescape")
+        if "192.168." in new:
+            lan.append(str(f.relative_to(target)))
+    if lan:
+        sys.stderr.write("ERROR home network address left in: %s\n" % ", ".join(lan))
+        return 1
     leaked = sorted(str(p.relative_to(target)) for p in target.rglob("*")
                     if ".git" not in p.parts and (p.name == "kadr_config.json" or
                                                    (p.suffix == ".json" and p.stem in HOME_ONLY_PACKS)))
