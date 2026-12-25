@@ -11,6 +11,8 @@ from common import *
 
 PORT = 8952
 HUB = "http://127.0.0.1:%d" % PORT
+# player names typed on the phones, in the language under test
+P1, P2, P3, P4 = ("Anna", "Ben", "Vera", "George") if EN else ("Аня", "Борис", "Вера", "Гоша")
 PARTY = ROOT.parent / "party"
 errors = []
 
@@ -103,7 +105,7 @@ def main():
             check(screen(tv) == "party", "start with no players does nothing but explain")
 
             print("== three phones join")
-            names = ["Аня", "Борис", "Вера"]
+            names = [P1, P2, P3]
             pctx = [browser.new_context(**iphone) for _ in names]
             phones = [c.new_page() for c in pctx]
             for p, n in zip(phones, names):
@@ -139,9 +141,9 @@ def main():
             check(wait(lambda: revealed(tv)), "OK on «Показать ответ» reveals early")
             tv.wait_for_timeout(1200)
             b = {x["name"]: x for x in board(tv)}
-            check(100 <= b["Аня"]["score"] <= 150 and b["Аня"]["mark"] == "✓" and b["Аня"]["delta"].startswith("+"), "right answer: 100 + speed bonus (%s)" % b["Аня"]["score"])
-            check(b["Борис"]["score"] == 0 and b["Борис"]["mark"] == "✕" and b["Вера"]["score"] == 0 and b["Вера"]["mark"] == "–", "wrong answer and no answer score 0")
-            check(board(tv)[0]["name"] == "Аня", "scoreboard is sorted")
+            check(100 <= b[P1]["score"] <= 150 and b[P1]["mark"] == "✓" and b[P1]["delta"].startswith("+"), "right answer: 100 + speed bonus (%s)" % b[P1]["score"])
+            check(b[P2]["score"] == 0 and b[P2]["mark"] == "✕" and b[P3]["score"] == 0 and b[P3]["mark"] == "–", "wrong answer and no answer score 0")
+            check(board(tv)[0]["name"] == P1, "scoreboard is sorted")
             check(wait(lambda: T("Верно", "Correct") in phones[0].inner_text("#view") and "+" in phones[0].inner_text("#view")), "phone of the right player: «Верно» and points")
             check(wait(lambda: T("Неверно") in phones[1].inner_text("#view")), "phone of the wrong player: «Неверно»")
             check(wait(lambda: T("Нет ответа") in phones[2].inner_text("#view")), "silent phone: «Нет ответа»")
@@ -169,7 +171,7 @@ def main():
             key(tv, "Enter", 300)
             r = wait_question(tv, phones, 3)
             late_ctx = browser.new_context(**iphone); late = late_ctx.new_page()
-            late.goto("%s/?r=%s" % (HUB, code)); late.fill("#name", "Гоша"); late.tap("#go")
+            late.goto("%s/?r=%s" % (HUB, code)); late.fill("#name", P4); late.tap("#go")
             check(wait(lambda: phone_ready(late)), "late joiner gets the current question at once")
             check(wait(lambda: len(board(tv)) == 4), "TV scoreboard grows to 4")
             for p in phones + [late]:
@@ -177,15 +179,15 @@ def main():
             check(wait(lambda: revealed(tv), 4), "reveal after all four answered")
             tv.wait_for_timeout(1200)
             b = {x["name"]: x for x in board(tv)}
-            check(100 <= b["Гоша"]["score"] <= 150, "the late joiner scores from the round he joined (%s)" % b["Гоша"]["score"])
+            check(100 <= b[P4]["score"] <= 150, "the late joiner scores from the round he joined (%s)" % b[P4]["score"])
             shot(tv, "40-party-four-players")
-            phones.append(late); names.append("Гоша")
+            phones.append(late); names.append(P4)
 
             print("== round 4: a player leaves; the rest are not held up")
             key(tv, "Enter", 300)
             r = wait_question(tv, phones, 4)
             pctx[2].close()
-            check(wait(lambda: any(x["name"] == "Вера" and x["off"] for x in board(tv)), 6), "TV dims the player who went offline")
+            check(wait(lambda: any(x["name"] == P3 and x["off"] for x in board(tv)), 6), "TV dims the player who went offline")
             live = [phones[0], phones[1], phones[3]]
             for p in live:
                 tap(p, 1 - r["right"])
@@ -244,7 +246,7 @@ def main():
             check(screen(tv) == "pfinal", "podium screen")
             pod = tv.evaluate("() => Array.from(TV.current().root.querySelectorAll('.hl-pod')).map(p => [p.className.match(/hl-pod--(\\d)/)[1], p.querySelector('.hl-pod-name').textContent])")
             order = sorted(final, key=lambda n: -final[n])
-            check(dict(pod)["1"] == order[0] == "Аня" and dict(pod)["2"] == order[1] and dict(pod)["3"] == order[2], "podium matches the scores", [pod, final])
+            check(dict(pod)["1"] == order[0] == P1 and dict(pod)["2"] == order[1] and dict(pod)["3"] == order[2], "podium matches the scores", [pod, final])
             check(order[3] in t(tv, ".hl-rest"), "4th place listed under the podium")
             tidy(tv, "podium"); explore(tv, "podium"); shot(tv, "45-party-podium")
             check(wait(lambda: T("Победа") in live[0].inner_text("#view")), "winner's phone says «Победа!»")

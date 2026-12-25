@@ -1,6 +1,6 @@
 # Хронология (timeline) — notes
 
-Slug `timeline`, id `TimelineTV`, version 0.3.0 (0.2.0 added the seasonal New Year mode; 0.3.0 is the content pass described in «0.3.0 — content pass» below: strict «Всемирная история», a livelier «Космос», «Спорт» replaced by «Русские реалити», strict hub pack v2). Built on `kit/` (TV kit) and `party/` (party hub); neither was modified.
+Slug `timeline`, id `TimelineTV`, version 1.0.0 — the first standalone release (repository duntik/tizen_game_timeline; 0.2.0 added the seasonal New Year mode; 0.3.0 is the content pass described in «0.3.0 — content pass» below: strict «Всемирная история», a livelier «Космос», «Спорт» replaced by «Русские реалити», strict hub pack v2). Built on `kit/` (TV kit) and `party/` (party hub); neither was modified.
 
 ```
 game.json
@@ -11,8 +11,13 @@ packs/timeline_events.py             content pack for the hub
 packs/timeline_curation.json         owner-editable allow/deny lists and thresholds for the pack
 tools/build_reality.py               reality_*.json (research) -> src/reality-data.js
 tools/reality_a.json, reality_b.json research files for «Русские реалити» (+ .md notes on what was left out); read-only for this game
+tests/run_all.sh                     every test, both languages
 tests/test_solo.py  test_party.py  test_newyear.py  test_pack.py  common.py  (decode-qr.js, package.json: dev-only QR decoder)
-shots/                                screenshots written by the tests
+tests/screenshots.py                 docs/ screenshots (hub on 127.0.0.1:8958)
+README.md, CHANGELOG.md              for the repository (English, then Russian)
+docs/                                screenshots/ (README) and preview.png (catalog card)
+catalog/                             Apps2Samsung manifest + text of the catalog pull request
+shots/                               screenshots written by the tests (shots/en, shots/ru; not committed)
 dist/TimelineTV.wgt
 ```
 
@@ -187,7 +192,7 @@ Nothing was checked against an online source.
 2. After a TV restart in the middle of a round the round is dealt again (same events, full timer): answers given to the interrupted deal are discarded, because the hub does not replay events that arrived while no host page existed.
 3. A late joiner gets the running round only if at least 20 s remain; otherwise they wait for the next round. A phone that drops off during a round (reload, locked screen) is waited for 10 s before «все ответили» can trigger the reveal; a phone that was already offline when the round started is not waited for.
    Results at hand-over of 0.2.0: solo 205 checks, party 151 checks, newyear 171 checks, pack 50 checks, all passing, no console errors.
-   Results at hand-over of 0.3.0: solo 211, party 152, newyear 171, pack 71 checks, all passing, no console errors. New in 0.3.0: the upgrade path (an old `rec.sport`, `lastCat`/`partyPrefs` = sport, a cached version-1 pack with a pact — all handled), the hall list without «Спорт» and with «Русские реалити», all 612 texts fit the hand/line/party cards, the whole «Космос» deck (72 cards) played through, hub merge skips a same-hall same-year card and a `sport` card; pack: 9 queries, version 2, strict world/Russia/space filters against fake rows (local battle, 4th/5th battle of a century, pacts, a conference, «… мир», numbered «Космос-…» satellites, an obscure moon, an asteroid, chemical-element cap), curation file allow/deny by Q-id, label and word, rule override, broken file ignored; bundled set: ≥ 120 world events with distinct years, ≥ 70 space events/years, no pact/treaty words in the history halls except Versailles and the US Declaration. Extra screenshots: `shots/80-game-world.png`, `81-game-space.png`, `82-game-reality.png`.
+   Results at hand-over of 0.3.0: solo 211, party 152, newyear 171, pack 71 checks, all passing, no console errors. New in 0.3.0: the upgrade path (an old `rec.sport`, `lastCat`/`partyPrefs` = sport, a cached version-1 pack with a pact — all handled), the hall list without «Спорт» and with «Русские реалити», all 612 texts fit the hand/line/party cards, the whole «Космос» deck (72 cards) played through, hub merge skips a same-hall same-year card and a `sport` card; pack: 9 queries, version 2, strict world/Russia/space filters against fake rows (local battle, 4th/5th battle of a century, pacts, a conference, «… мир», numbered «Космос-…» satellites, an obscure moon, an asteroid, chemical-element cap), curation file allow/deny by Q-id, label and word, rule override, broken file ignored; bundled set: ≥ 120 world events with distinct years, ≥ 70 space events/years, no pact/treaty words in the history halls except Versailles and the US Declaration. Extra screenshots: `shots/<lang>/80-game-world.png`, `81-game-space.png`, `82-game-reality.png`.
 4. Hub address cannot be edited on the TV (default from `party.js`, or `localStorage.PARTY_URL`, or `?hub=` on a desktop). Settings only show it and re-check it.
 5. The daily game uses the bundled set only, so it changes only with an app update; with 244 distinct years and 11 cards a day, repeats across days are normal.
 6. In «Всё вместе» with a very long line (30+ cards) map year labels thin out — only those that fit are printed; the two neighbours are always printed.
@@ -223,3 +228,13 @@ Nothing was checked against an online source.
   "Rockefeller Center tree officially lit" 1933, Hamilton on Broadway 2015, Michael Jackson's first TV moonwalk 1983.
 - Tests: `python3 tests/<test>.py [ru]`; hubs on 127.0.0.1:8955 (party) and 8956 (festive), fake SPARQL 8957, "absent
   hub" 8959. Screenshots: `shots/en/`, `shots/ru/`.
+
+## 1.0.0 — standalone repository (BRIEF4, December 2026)
+
+- Version 1.0.0, `description`/`description_en`/`repo` in game.json; README.md (English, then Russian), CHANGELOG.md,
+  `docs/` (`python3 tests/screenshots.py`), `catalog/duntik__tizen_game_timeline.json` (validated against the
+  catalog's `packages.schema.json` of 25 Dec 2026) and `catalog/PULL_REQUEST.md`.
+- Removed: the stale top-level `shots/*.png` (0.1–0.3), `dist/com.duntik.timeline.ipk` (an LG build from before the
+  English version), `__pycache__/`. `tests/node_modules` (jsqr, pngjs) stays local and is not exported;
+  `tests/run_all.sh` runs `npm install` there when it is missing.
+- The party test types English player names on an English TV (Anna, Ben, Vicky, George).

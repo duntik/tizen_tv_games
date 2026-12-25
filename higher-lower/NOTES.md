@@ -1,6 +1,6 @@
 # Больше-меньше — notes
 
-Version 0.2.0 (0.2.0 adds the seasonal «Новогодний режим», see below). Built on `kit/` (TV kit) and `party/` (hub); neither was modified. `src/party.js` is a byte-identical copy of `party/party.js`.
+Version 1.0.0 — the first standalone release (repository duntik/tizen_game_higherlower; 0.2.0 added the seasonal «Новогодний режим», 0.3.0 English, see below). Built on `kit/` (TV kit) and `party/` (hub); neither was modified. `src/party.js` is a byte-identical copy of `party/party.js`.
 
 ## Files
 
@@ -10,8 +10,12 @@ src/engine.js    pure logic: number formatting, fair-pair selection, difficulty 
 src/game.js      screens: home, cats, howto, settings, game, result, party (lobby), pgame, pfinal
 src/game.css     identity: hot orange-red «больше» / cold blue «меньше»
 packs/hl_facts.py  hub content pack (Wikidata)
-tests/           engine_check.js, test_pack.py, test_pack_client.py, test_game.py, test_party.py,
-                 test_newyear.py, test_party_newyear.py (+ common.py, shot.py)
+tests/           run_all.sh (everything, both languages), engine_check.js, test_pack.py, test_pack_client.py,
+                 test_game.py, test_party.py, test_newyear.py, test_party_newyear.py (+ common.py), screenshots.py
+README.md, CHANGELOG.md   for the repository (English, then Russian)
+docs/            screenshots/ (README) and preview.png (catalog card), made by tests/screenshots.py (hub on :8958)
+catalog/         Apps2Samsung manifest + text of the catalog pull request
+shots/           screenshots written by the tests (shots/en, shots/ru; not committed)
 ```
 
 ## Data
@@ -171,3 +175,22 @@ Least sure, all protected by the minimum gap but worth a look:
   Least sure: Liverpool 1207 (royal charter, not founding), Kolkata 1690, Miami 1896 (incorporation), Las Vegas 1905.
 - Tests: `node tests/engine_check.js en|ru`, `python3 tests/<test>.py [ru]`; hubs on 127.0.0.1:8952 (party), 8953
   (festive party), 8954 (pack client); the "absent hub" is 8959. Screenshots: `shots/en/`, `shots/ru/`.
+
+## 1.0.0 — standalone repository (BRIEF4, December 2026)
+
+- Version 1.0.0, `description`/`description_en`/`repo` in game.json; README.md (English, then Russian), CHANGELOG.md,
+  `docs/` (`python3 tests/screenshots.py`), `catalog/duntik__tizen_game_higherlower.json` (validated against the
+  catalog's `packages.schema.json` of 25 Dec 2026) and `catalog/PULL_REQUEST.md`.
+- Removed: the stale top-level `shots/*.png` (0.1/0.2), `tests/shot.py` (an ad-hoc screenshot helper on an old hub
+  port), `dist/com.duntik.higherlower.ipk` (an LG build from before the English version), `__pycache__/`.
+- The party tests type English player names on an English TV (Anna, Ben, Vera, George; Mum, Adam) and Russian
+  names on a Russian one.
+- The release asset is called `HigherorLower.tpk` (tools/export_game.py strips the spaces of `name_en`); the catalog
+  manifest saves it as `HigherOrLower.tpk`.
+- Open: hub photos come from Wikimedia Commons without an attribution line in the game (see "Data" above). Fine at
+  home; for a public release either show author/licence with the photo or leave photos off.
+- Festive home (5 tiles): the tiles are a little shorter now (`.hl-home.is-ny .hl-menu-tile`, padding 24 px,
+  gap 16 px) — the focus ring of «Играть» used to overlap the language button in the header.
+- Known test flake (not a game bug): `test_newyear.py` wants at least 3 festive themes in the 13 pairs of the
+  «Всё новогоднее» run; the mix only forbids the same theme twice in a row, so A-B-A-B-A happens about once in
+  50–100 runs. Rerun if it fails on that line.

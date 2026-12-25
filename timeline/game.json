@@ -1,1 +1,9 @@
-{"id": "TimelineTV", "name": "Хронология", "version": "0.4.0", "name_en": "Timeline"}
+{
+  "id": "TimelineTV",
+  "name": "Хронология",
+  "name_en": "Timeline",
+  "version": "1.0.0",
+  "description_en": "Put history, inventions, space, film and music on one timeline, with the remote or with phones.",
+  "description": "Расставь на одной ленте события истории, открытия, космос, кино и музыку — с пультом или с телефонами.",
+  "repo": "duntik/tizen_game_timeline"
+}

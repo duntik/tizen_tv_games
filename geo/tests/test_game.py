@@ -176,25 +176,62 @@ def wait_open(page, timeout=5000):
     page.wait_for_function("() => GeoUI.screens.game.canAnswer()", timeout=timeout)
 
 
-def answer(page, right=True, how="digit"):
-    """Answer the current question. how: 'digit' or 'arrows'."""
+JS_ARM_SNAP = """(skipMs) => {
+  /* what the screen shows right after the next real key press has been handled: read in the page, at once,
+     so a busy test machine cannot let the 0.65 s flash run out before the test looks (see flash_ok) */
+  window.__snap = null;
+  window.addEventListener('keydown', function f(e) {
+    if (!e.isTrusted) { return; }
+    window.removeEventListener('keydown', f, true);
+    setTimeout(() => {
+      const s = GeoUI.screens.game.st, q = s.qs[s.i];
+      window.__snap = {locked: !!s.locked, i: s.i, correct: q ? q.correct : -1,
+        good: document.querySelectorAll('.q-opts .is-good').length, bad: document.querySelectorAll('.q-opts .is-bad').length,
+        on: document.querySelectorAll('.clue-answer.is-on').length};
+    }, 0);
+    /* skipMs: and press OK that long after the answer (past the bounce guard, before the reveal ends by itself) */
+    window.__skipped = !skipMs;
+    if (skipMs) {
+      setTimeout(() => {
+        ['keydown', 'keyup'].forEach(type => {
+          const ev = new KeyboardEvent(type, {key: 'Enter', code: 'Enter', bubbles: true, cancelable: true});
+          Object.defineProperty(ev, 'keyCode', {get: () => 13}); Object.defineProperty(ev, 'which', {get: () => 13});
+          (document.activeElement || document.body).dispatchEvent(ev);
+        });
+        window.__skipped = true;
+      }, skipMs);
+    }
+  }, true);
+}"""
+
+
+def snap(page):
+    """The screen right after the last answer (JS_ARM_SNAP, armed by answer())."""
+    page.wait_for_function("() => window.__snap !== null", timeout=5000)
+    return page.evaluate("() => window.__snap")
+
+
+def answer(page, right=True, how="digit", skip=False):
+    """Answer the current question. how: 'digit' or 'arrows'. skip: OK 300 ms later (see skip_reveal)."""
     wait_open(page)
     correct = st(page, "s.qs[s.i].correct")
     pick = correct if right else (correct + 1) % 4
     if how == "digit":
+        page.evaluate(JS_ARM_SNAP, 300 if skip else 0)
         page.keyboard.press(str(pick + 1))
     else:
         at = page.evaluate("() => Number(TV.focused().getAttribute('data-value'))")
         for _ in range(abs(pick - at)):
             page.keyboard.press("ArrowDown" if pick > at else "ArrowUp")
         check(page.evaluate("() => Number(TV.focused().getAttribute('data-value'))") == pick, "arrows put the focus on option %d" % (pick + 1)) if how == "arrows-checked" else None
+        page.evaluate(JS_ARM_SNAP, 300 if skip else 0)
         page.keyboard.press("Enter")
     return pick
 
 
 def skip_reveal(page):
-    page.wait_for_timeout(300)               # past the 250 ms bounce guard
-    page.keyboard.press("Enter")
+    """The OK pressed 300 ms after the answer (past the 250 ms bounce guard), armed by answer(skip=True)."""
+    page.wait_for_function("() => window.__skipped === true", timeout=5000)
     page.wait_for_timeout(60)
 
 
@@ -210,8 +247,9 @@ def wait_next(page, i, timeout=6000):
 
 def flash_ok(page, label, right):
     """Right after an answer: the right option is green (and the wrong one red), the country is named."""
-    good, bad = page.locator(".q-opts .is-good").count(), page.locator(".q-opts .is-bad").count()
-    check(good == 1 and bad == (0 if right else 1) and page.locator(".clue-answer.is-on").count() == 1,
+    sn = snap(page)
+    good, bad = sn["good"], sn["bad"]
+    check(good == 1 and bad == (0 if right else 1) and sn["on"] == 1,
           "%s: the flash shows the right answer%s" % (label, "" if right else " next to the wrong one"), (good, bad))
 
 
@@ -222,9 +260,9 @@ def play_round(page, plan, how="digit", mode="skip", after=None, label="round"):
     for i, right in enumerate(plan):
         check(st(page, "s.i") == i and not st(page, "s.locked"), "%s: question %d is open" % (label, i + 1))
         isos.append(st(page, "s.qs[s.i].iso"))
-        pick = answer(page, right, how)
-        check(st(page, "s.locked"), "%s: question %d locked after the answer" % (label, i + 1))
-        flash_ok(page, "%s q%d" % (label, i + 1), pick == st(page, "s.qs[s.i].correct"))
+        pick = answer(page, right, how, mode == "skip")
+        check(snap(page)["locked"], "%s: question %d locked after the answer" % (label, i + 1))
+        flash_ok(page, "%s q%d" % (label, i + 1), pick == snap(page)["correct"])
         if mode == "skip":
             skip_reveal(page)
             if i + 1 < len(plan):
@@ -256,10 +294,41 @@ def set_after(page, value):
     check(screen(page) == "home", "back home")
 
 
-def mash(page, n=8, every=35):
-    for _ in range(n):
-        page.keyboard.press("Enter")
-        page.wait_for_timeout(every)
+JS_ARM_MASH = """([n, every, delay]) => {
+  /* OK hammered right after an answer, timed by the page itself: `delay` ms after the next real key press (the
+     answer), n OK presses `every` ms apart. With page.keyboard.press per OK, a busy test machine stretched a
+     280 ms mash to a second or more and the test became a coin toss. */
+  window.__mash = 'armed';
+  window.addEventListener('keydown', function first(e) {
+    if (!e.isTrusted) { return; }
+    window.removeEventListener('keydown', first, true);
+    /* a press whose timer fires more than 60 ms late (the page was starved of CPU) is dropped, not sent late:
+       a late OK is a deliberate press, not part of the mash */
+    let k = 0; const t0 = Date.now(); window.__mashSent = 0;
+    function one() {
+      if (Date.now() - (t0 + delay + k * every) <= 60) {
+        window.__mashSent++;
+        ['keydown', 'keyup'].forEach(type => {
+          const ev = new KeyboardEvent(type, {key: 'Enter', code: 'Enter', bubbles: true, cancelable: true});
+          Object.defineProperty(ev, 'keyCode', {get: () => 13}); Object.defineProperty(ev, 'which', {get: () => 13});
+          (document.activeElement || document.body).dispatchEvent(ev);
+        });
+      }
+      if (++k < n) { setTimeout(one, Math.max(0, t0 + delay + k * every - Date.now())); } else { window.__mash = 'done'; }
+    }
+    setTimeout(one, delay);
+  }, true);
+}"""
+
+
+def mash_after(page, answer_fn, n=8, every=35, delay=35):
+    """answer_fn() presses the answer; then OK is mashed (see JS_ARM_MASH)."""
+    page.evaluate(JS_ARM_MASH, [n, every, delay])
+    answer_fn()
+    page.wait_for_function("() => window.__mash === 'done'", timeout=15000)
+    page.wait_for_timeout(every)
+    sent = page.evaluate("() => window.__mashSent")
+    check(sent >= 1, "OK mash: %d of %d presses went out on time" % (sent, n), sent)
 
 
 def open_free(page, type_index, region=None, diff=None):
@@ -455,19 +524,16 @@ def main():
             wait_open(page)
             check(st(page, "s.i") == i and st(page, "s.results.length") == i, "mash q%d: question open, nothing answered yet" % (i + 1))
             if i % 2:
-                page.keyboard.press("Enter")                         # the answer itself is an OK on option 1 ...
+                mash_after(page, lambda: page.keyboard.press("Enter"))           # the answer itself is an OK on option 1 ...
             else:
-                answer(page, i % 4 == 0, "digit")                     # ... or a digit, right or wrong
-            mash(page)                                                # ... and then OK is hammered
+                mash_after(page, lambda: answer(page, i % 4 == 0, "digit"))      # ... or a digit, right or wrong; then OK is hammered
             check(st(page, "s.i") == i + 1 and st(page, "s.results.length") == i + 1 and not st(page, "s.locked"),
                   "mash q%d: exactly one step forward, the next question is not answered by the mash" % (i + 1),
                   st(page, "[s.i, s.results.length, s.locked]"))
             page.wait_for_timeout(250)
             check(st(page, "s.i") == i + 1 and not st(page, "s.locked"), "mash q%d: the next question stays open" % (i + 1))
         # mash while the next question would move on by itself (OK and the timer at the same moment)
-        answer(page, True, "digit")
-        page.wait_for_timeout(560)
-        mash(page, 8, 30)
+        mash_after(page, lambda: answer(page, True, "digit"), 8, 30, 560)
         check(st(page, "s.i") == 9 and st(page, "s.results.length") == 9 and not st(page, "s.locked"), "mash across the auto step: still one step")
         page.keyboard.press("Escape"); page.wait_for_selector(".tv-dialog")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
@@ -686,8 +752,8 @@ def play_round_from(page, start, plan, how, mode, after, label):
         i = start + k
         check(st(page, "s.i") == i and not st(page, "s.locked"), "%s: question %d is open" % (label, i + 1))
         isos.append(st(page, "s.qs[s.i].iso"))
-        pick = answer(page, right, how)
-        flash_ok(page, "%s q%d" % (label, i + 1), pick == st(page, "s.qs[s.i].correct"))
+        pick = answer(page, right, how, mode == "skip")
+        flash_ok(page, "%s q%d" % (label, i + 1), pick == snap(page)["correct"])
         if mode == "skip":
             skip_reveal(page)
         else:
@@ -769,6 +835,7 @@ def gallery(page):
     page.evaluate("() => TV.go('game', {mode: 'free', type: 'mix', region: 'world', diff: 'hard'})")
     cases = [
         ("21-q-shape-italy", "shape", "IT", "hard", False), ("22-q-shape-russia", "shape", "RU", "medium", False),
+        ("22b-q-shape-ukraine", "shape", "UA", "medium", False), ("23b-q-map-ukraine", "map", "UA", "hard", False),
         ("23-q-map-europe", "map", "CZ", "hard", False), ("24-q-map-world-russia", "map", "RU", "easy", False),
         ("25-q-map-marker-malta", "map", "MT", "hard", False), ("26-q-map-oceania-marker", "map", "TO", "medium", False),
         ("27-q-map-americas", "map", "BR", "medium", True), ("28-q-capital", "cap", "KZ", "hard", False),

@@ -299,7 +299,7 @@
 .hl-home-ny-flake svg { display: block; }
 .hl-home.is-ny .hl-home-lead { margin-top: 30px; }
 .hl-home.is-ny .hl-logo { font-size: 136px; }
-.hl-home.is-ny .hl-menu-tile { min-height: 140px; margin-bottom: 22px; padding-top: 28px; padding-bottom: 28px; }
+.hl-home.is-ny .hl-menu-tile { min-height: 128px; margin-bottom: 16px; padding-top: 24px; padding-bottom: 24px; }   /* five tiles: keep the focus ring clear of the header */
 
 .hl-menu-tile--ny {
   position: relative; --accent: #ffcf4a; --accent-ink: #2a1a00;

@@ -58,7 +58,7 @@ def main():
             print("== in season: «Всё новогоднее» with two phones")
             ctx, tv = new_page(browser, hub=HUB, errors=errors, newyear=None, date="2026-12-20T19:00:00")
             code = open_lobby(tv)
-            names = ["Мама", "Адам"]
+            names = ["Mum", "Adam"] if EN else ["Мама", "Адам"]
             pctx = [browser.new_context(**iphone) for _ in names]
             phones = [c.new_page() for c in pctx]
             for p, n in zip(phones, names):

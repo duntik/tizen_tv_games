@@ -103,6 +103,42 @@ var hits0 = 0;
 for (i = 0; i < N; i++) { if (G.makeRound({ type: 'flag', diff: 'hard', region: 'world', rng: rngOf(1000 + i) }).some(function (q) { return q.iso === 'TD'; })) { hits0++; } }
 check(hits > hits0 * 3, 'weak country returns more often', hits + ' vs ' + hits0);
 
+/* borders (owner's decision, both languages): Crimea is part of Russia; Russia and Ukraine are outline questions */
+check(GEO.pov === 'RUS', 'map data records its borders choice (pov RUS)', String(GEO.pov));
+['RU', 'UA'].forEach(function (iso) {
+  check(!!GEO.shapes[iso] && G.eligible('shape', iso) && G.eligible('map', iso), iso + ' has an outline and is asked in outline and map questions');
+  var seen = 0;
+  for (var s = 0; s < 200; s++) { if (G.makeRound({ type: 'shape', diff: 'hard', region: 'europe', rng: rngOf(500 + s) }).some(function (q) { return q.iso === iso; })) { seen++; } }
+  check(seen > 20, iso + ' comes up in European outline rounds', seen + ' of 200');
+});
+(function () {
+  /* the map's own projection (tools/build_geo.js: Miller, rotated 11° west, 2000 px wide, cut at 84°N) */
+  var K = GEO.w / (2 * Math.PI), raw = function (lat) { return 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * lat * Math.PI / 180)); };
+  function proj(ll) { return [GEO.w / 2 + K * (ll[0] - 11) * Math.PI / 180, K * (raw(84) - raw(ll[1]))]; }
+  function rings(d) {
+    return d.split('M').filter(Boolean).map(function (part) {
+      var n = part.match(/-?\d+(?:\.\d+)?/g).map(Number), pts = [[n[0], n[1]]], i;
+      for (i = 2; i + 1 < n.length; i += 2) { pts.push([pts[pts.length - 1][0] + n[i], pts[pts.length - 1][1] + n[i + 1]]); }
+      return pts;
+    });
+  }
+  function inside(iso, ll) {
+    var p = proj(ll), d = '', k, i, j, r, c = false;
+    for (k = 0; k < GEO.land.length; k++) { if (GEO.land[k][0] === iso) { d += GEO.land[k][1]; } }
+    rings(d).forEach(function (r) {
+      for (i = 0, j = r.length - 1; i < r.length; j = i++) {
+        if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) { c = !c; }
+      }
+    });
+    return c;
+  }
+  check(inside('FR', [2.35, 48.86]) && !inside('FR', [13.4, 52.5]), 'map point test works (Paris in France, Berlin not)');
+  [['Simferopol', [34.10, 44.95]], ['Sevastopol', [33.52, 44.60]], ['Kerch', [36.47, 45.36]]].forEach(function (t) {
+    check(inside('RU', t[1]) && !inside('UA', t[1]), t[0] + ' (Crimea) is inside Russia on the map');
+  });
+  check(inside('UA', [30.52, 50.45]) && inside('UA', [30.73, 46.48]) && !inside('RU', [30.52, 50.45]), 'Kyiv and Odesa are inside Ukraine on the map');
+})();
+
 /* pack merge */
 if (!EN) {
 /* pack merge */

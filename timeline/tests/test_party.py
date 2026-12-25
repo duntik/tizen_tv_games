@@ -20,6 +20,8 @@ from common import GAME, KIT, OFF_SEASON, PARTY, SHOTS, check, clock_script, exp
 PORT = 8955
 HUB_N = 12 if EN else 14          # hub cards the game takes: 12 good ones (+ two Russian-only ones on a Russian TV)
 HUB = "http://127.0.0.1:%d" % PORT
+# player names typed on the phones, in the language under test
+P1, P2, P3, P4 = ("Anna", "Ben", "Vicky", "George") if EN else ("Аня", "Борис", "Виктория", "Гриша")
 TMP = tempfile.mkdtemp(prefix="tl-party-")
 STATE = os.path.join(TMP, "state.json")
 DATA = os.path.join(TMP, "data")
@@ -147,10 +149,10 @@ def main():
             tv_ctx.add_init_script(clock_script(OFF_SEASON))   # out of the New Year season: the classic hall list
             tv = tv_ctx.new_page()
             watch(tv, "tv", noise=("ERR_CONNECTION_REFUSED", "ERR_EMPTY_RESPONSE", "ERR_CONNECTION_RESET", "ERR_INCOMPLETE_CHUNKED", "Scripts may close"))
-            names = ["Аня", "Борис", "Виктория"]
+            names = [P1, P2, P3]
             ctxs = [browser.new_context(**iphone) for _ in range(4)]
             phones = [c.new_page() for c in ctxs]
-            for p, n in zip(phones, names + ["Гриша"]):
+            for p, n in zip(phones, names + [P4]):
                 watch(p, "phone:" + n, noise=("ERR_CONNECTION_REFUSED", "ERR_EMPTY_RESPONSE", "ERR_CONNECTION_RESET", "Failed to load resource", "ERR_INCOMPLETE_CHUNKED"))
 
             # ------------------------------------------------------------------
@@ -255,14 +257,14 @@ def main():
             check(wait(lambda: pstate(tv)["phase"] == "reveal"), "all three answered -> the TV reveals by itself")
             ps = pstate(tv)
             ids = {v["name"]: k for k, v in ps["scores"].items()}
-            exp = {"Аня": 4 + 2, "Борис": expected_points(ps["answers"][ids["Борис"]]["v"], correct), "Виктория": 2}
+            exp = {P1: 4 + 2, P2: expected_points(ps["answers"][ids[P2]]["v"], correct), P3: 2}
             got = {n: ps["scores"][ids[n]]["score"] for n in names}
-            check(got == exp, "scores: perfect 4+2, swapped pair 2, untouched %d" % exp["Борис"], got)
+            check(got == exp, "scores: perfect 4+2, swapped pair 2, untouched %d" % exp[P2], got)
             tv.wait_for_timeout(700 + 1600 + 4 * 420 + 900)
             order_on_tv = tv.evaluate("""() => Array.prototype.slice.call(document.querySelectorAll('.pt-card')).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(c => c.querySelector('.pt-card-year').textContent)""")
             check(order_on_tv == sorted(order_on_tv, key=lambda s: int(re.match(r"\d+", s).group(0)) * (-1 if T("до") in s else 1)) and len(order_on_tv) == 4, "TV animated the cards into chronological order with years: %s" % order_on_tv)
             check(tv.locator(".pt-card.is-open").count() == 4 and tv.locator(".pt-line").count() == 3, "years are open, the scoreboard has 3 lines")
-            check(tv.locator(".pt-line").first.inner_text().split("\n")[1] == "Аня" and "★ +6" in tv.locator(".pt-line").first.inner_text(), "leader first, with the bonus marked")
+            check(tv.locator(".pt-line").first.inner_text().split("\n")[1] == P1 and "★ +6" in tv.locator(".pt-line").first.inner_text(), "leader first, with the bonus marked")
             look(tv, "35-party-reveal")
             explore(tv, "party reveal")
             check(wait(lambda: all(p.locator(".result").count() == 1 for p in phones[:3])), "every phone shows its result")
@@ -279,7 +281,7 @@ def main():
             check(wait(lambda: pstate(tv)["phase"] == "ask" and pstate(tv)["round"] == 2), "round 2")
             ps = pstate(tv); tx = texts_for(tv); correct = ps["cur"]["correct"]
             check(wait(lambda: all(p.locator(".row").count() == 4 and p.locator(".mv.up").count() == 4 for p in phones[:3])), "phones got round 2")
-            join(phones[3], code, "Гриша")
+            join(phones[3], code, P4)
             check(wait(lambda: phones[3].locator(".row").count() == 4), "a late joiner gets the running round")
             check(wait(lambda: tv.locator(".pt-chip").count() == 4), "TV shows 4 players")
             for p in phones[:4]:
@@ -287,7 +289,7 @@ def main():
             check(wait(lambda: pstate(tv)["phase"] == "reveal"), "reveal after all four answered")
             ps = pstate(tv)
             ids = {v["name"]: k for k, v in ps["scores"].items()}
-            check(ps["scores"][ids["Гриша"]]["score"] == 6 and ps["scores"][ids["Аня"]]["score"] == 12, "late joiner scored 6, leader has 12")
+            check(ps["scores"][ids[P4]]["score"] == 6 and ps["scores"][ids[P1]]["score"] == 12, "late joiner scored 6, leader has 12")
             used1 = list(ps["used"])
             check(len(used1) == 8 and len(set(used1)) == 8, "events are not repeated between rounds")
 
@@ -310,7 +312,7 @@ def main():
             check(wait(lambda: pstate(tv)["phase"] == "reveal"), "OK reveals without waiting for the rest")
             check(wait(lambda: T("Нет ответа") in phones[2].inner_text(".result")), "a phone that did not answer is told so and sees the right order")
             ps = pstate(tv)
-            check(ps["scores"][ids["Аня"]]["score"] == 12 + 7, "5 right + bonus = 7")
+            check(ps["scores"][ids[P1]]["score"] == 12 + 7, "5 right + bonus = 7")
             tv.wait_for_timeout(700 + 1600 + 5 * 420 + 900)
             check(T("нет ответа") in tv.inner_text(".pt-board"), "the scoreboard marks missing answers")
             look(tv, "37-party-reveal-5-cards")
@@ -344,7 +346,7 @@ def main():
                 arrange(p, [tx[i] for i in correct])
             check(wait(lambda: pstate(tv)["phase"] == "reveal"), "reveal after the resumed round")
             ps = pstate(tv)
-            check(ps["scores"][ids["Гриша"]]["score"] == 6 + 7 and ps["scores"][ids["Борис"]]["score"] == before["scores"][ids["Борис"]]["score"] + 7, "everyone scored the resumed round once")
+            check(ps["scores"][ids[P4]]["score"] == 6 + 7 and ps["scores"][ids[P2]]["score"] == before["scores"][ids[P2]]["score"] + 7, "everyone scored the resumed round once")
 
             # ------------------------------------------------------------------
             print("\n[7] hub goes down and comes back")
@@ -371,7 +373,7 @@ def main():
             tv.screenshot(path=str(SHOTS / "44-party-ask-urgent.png"))
             check(wait(lambda: pstate(tv)["phase"] == "reveal", timeout=20), "time is up -> reveal without any key press")
             ps = pstate(tv)
-            check(ps["last"][ids["Виктория"]]["perfect"] is True and ps["last"][ids["Аня"]].get("none") is True, "who answered scores, who did not gets nothing")
+            check(ps["last"][ids[P3]]["perfect"] is True and ps["last"][ids[P1]].get("none") is True, "who answered scores, who did not gets nothing")
 
             # ------------------------------------------------------------------
             print("\n[9] round 6 and the final")
@@ -390,7 +392,7 @@ def main():
             ps = pstate(tv)
             rank = sorted(ps["scores"].values(), key=lambda s: (-s["score"], s["ms"]))
             check(tv.inner_text(".pt-pod--1 .pt-pod-name") == rank[0]["name"] and tv.inner_text(".pt-pod--2 .pt-pod-name") == rank[1]["name"] and tv.inner_text(".pt-pod--3 .pt-pod-name") == rank[2]["name"], "podium: %s" % [r["name"] + " " + str(r["score"]) for r in rank])
-            check(rank[0]["name"] == "Аня" and tv.locator(".pt-rest .pt-line").count() == 1, "Аня wins, the 4th player is listed beside the podium")
+            check(rank[0]["name"] == P1 and tv.locator(".pt-rest .pt-line").count() == 1, "Аня wins, the 4th player is listed beside the podium")
             tv.wait_for_timeout(900)
             look(tv, "45-party-final")
             explore(tv, "party final")

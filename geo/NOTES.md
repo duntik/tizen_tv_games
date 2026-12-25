@@ -9,7 +9,10 @@ Everything below that says "tested" means Chromium via Playwright on the build m
 ## Layout
 
 ```
-game.json                 id GeoGuessTV, name «Гео», version 0.1.1
+game.json                 id GeoGuessTV, name «Гео» / "Geo", version 1.0.0, repo duntik/tizen_game_geo
+README.md, CHANGELOG.md   for the repository (English, then Russian)
+docs/                     screenshots/ (README) and preview.png (catalog card), made by tests/screenshots.py
+catalog/                  Apps2Samsung manifest + text of the catalog pull request
 src/index.html            entry; script order matters (kit, boot, party, data, core, game, party-mode, start)
 src/boot.js               ?hub=http://host:port  → window.PARTY_URL (development / tests only)
 src/core.js               data + question logic, no DOM (GeoCore) — unit-tested in Node
@@ -18,12 +21,12 @@ src/party-mode.js         the phone mode (screen "party")
 src/data-countries.js     GENERATED: bundled fallback of the content pack (193 UN members)
 src/data-geo.js           GENERATED: world map, silhouettes, adjacency (pre-projected SVG paths)
 src/flags/xx.svg          193 flags (flag-icons), loaded with <img>
-src/party.js              copy of party/party.js (unmodified)
+src/party.js              copy of party/party.js (unmodified); src/tvkit.* are dev copies (build.py ships kit/'s own)
 packs/countries.py        content pack for the hub
-tools/                    build-time only: countries.src.txt (the hand-checked table), build_geo.js, check_countries.js, sheet.py
-tests/                    test_core.js, test_pack.py, test_game.py, test_party.py
-shots/                    screenshots written by the tests
-dist/GeoGuessTV.wgt       792 KB (2.1 MB unpacked): flags 415 KB packed, map data 184 KB packed
+tools/                    build-time only: countries.src.txt / countries.en.txt (the hand-checked tables), build_geo.js, check_countries.js, sheet.py
+tests/                    run_all.sh (everything, both languages), test_core.js, test_pack.py, test_game.py, test_party.py, screenshots.py
+shots/                    screenshots written by the tests (shots/en, shots/ru; not committed)
+dist/GeoGuessTV.wgt       ~800 KB: flags 415 KB packed, map data 184 KB packed
 ```
 
 Regenerate the data files after editing `tools/countries.src.txt` or the map settings:
@@ -87,12 +90,22 @@ The bundled fallback has exactly this shape (without `id`, `area`, `flag`) and p
 
 - **Which countries**: exactly the 193 UN member states. Vatican, Palestine, Kosovo, Taiwan, Western Sahara and
   dependent territories are never a question and never an answer.
-- **Borders and disputed areas**: the map is drawn exactly as Natural Earth draws it (its "de facto" policy). Concretely,
-  in this data Crimea is part of the Russia polygon (also in the Russia silhouette), Kosovo, Northern Cyprus, Somaliland,
-  Western Sahara, Taiwan and Palestine are separate unlabelled shapes, Kashmir follows the lines of control. I did not
-  edit any geometry. All non-quiz land has the same colour as everything else. This is the one place where the game
-  unavoidably shows a position on a dispute; if that is not acceptable, the options are to drop the affected countries
-  from the silhouette and map modes or to swap the data set — a decision for the owner, not made here.
+- **Borders (owner's decision, December 2026): Crimea is drawn as part of Russia, in both languages.** Russia and
+  Ukraine are ordinary outline and map questions in English and in Russian. Source of the outlines, the same for
+  both languages: Natural Earth 1:50m countries via world-atlas 2.0.2 (Natural Earth 4.1, its default "de facto"
+  lines). That data already puts Crimea inside the Russia polygon, which is what Natural Earth's Russian
+  point-of-view layer (`ne_10m_admin_0_countries_rus`, POV "RUS", checked on 25 Dec 2026) shows for Crimea, so the
+  geometry was not changed; `GEO.pov = "RUS"` in `src/data-geo.js` records the choice. `tools/build_geo.js` stops
+  with an error if a data update ever moves Simferopol, Sevastopol or Kerch out of Russia (map polygon and
+  silhouette) or Kyiv/Odesa out of Ukraine. `tests/test_core.js` (both languages) checks `GEO.pov`, that RU and UA
+  have outlines and come up in European outline rounds, and, with the map's own Miller projection, that the three
+  Crimean cities are inside Russia's map rings and not Ukraine's. Gallery shots: `22-q-shape-russia`,
+  `22b-q-shape-ukraine`, `23b-q-map-ukraine`.
+  Not adopted from the RUS layer: it also cuts out the Donetsk/Luhansk area as a separate unnamed unit (`C02`); in
+  this game those areas stay inside Ukraine, as in the default data. Ask the owner before changing that.
+  The other disputed areas are unchanged: Kosovo, Northern Cyprus, Somaliland, Western Sahara, Taiwan and Palestine are
+  separate unlabelled shapes (never a question or an answer), Kashmir follows the lines of control. The README and the
+  catalog text deliberately say only "Natural Earth (public domain)" (owner's wish).
 - **Regions** follow the UN M49 geoscheme: Russia is in "Европа"; Turkey, Cyprus, Georgia, Armenia, Azerbaijan and
   Kazakhstan are in "Азия"; "Америка" is both Americas and the Caribbean.
 - **Names**: short everyday Russian names. Where usage differs I used: Беларусь, Молдова, Киргизия, Туркменистан, Чехия,
@@ -218,7 +231,7 @@ question), a TV restart during the reveal (points kept, next question), every qu
 8. World-window map questions (Russia, Canada, Kiribati) leave empty bands above and below the map in the tall panel.
 9. Result strip shows the flag of each asked country even for non-flag questions (it identifies the country; not a bug,
    but it is not the clue that was shown).
-10. `shots/23-*.png` etc. in the "gallery" part of the test are staged with `evaluate()`; their header still shows the
+10. `shots/<lang>/2x-*.png` etc. in the "gallery" part of the test are staged with `evaluate()`; their header still shows the
     round's settings, not the staged question's difficulty.
 
 ## English + Russian (BRIEF3, December 2026)
@@ -244,4 +257,18 @@ question), a TV restart during the reveal (points kept, next question), every qu
   consistent lists) but does not require them. The game's English mode uses them only when clean, else the bundled English.
 - Tests: `node tests/test_core.js en|ru`, `python3 tests/test_game.py [ru]`, `python3 tests/test_party.py [ru]`
   (hub on 127.0.0.1:8950; the "absent hub" is 127.0.0.1:8959), `python3 tests/test_pack.py`.
-  Screenshots: `shots/en/`, `shots/ru/` (the old top-level shots are from 0.1.1).
+  Screenshots: `shots/en/`, `shots/ru/`.
+
+## 1.0.0 — standalone repository (BRIEF4, December 2026)
+
+- Version 1.0.0, `description`/`description_en`/`repo` in game.json; README.md (English, then Russian), CHANGELOG.md,
+  `docs/` (README screenshots + catalog preview, `python3 tests/screenshots.py`, hub on 127.0.0.1:8951),
+  `catalog/duntik__tizen_game_geo.json` (validated against the catalog's `packages.schema.json` of 25 Dec 2026) and
+  `catalog/PULL_REQUEST.md`.
+- Removed: the stale top-level `shots/*.png` from 0.1.1, `dist/com.duntik.geo.ipk` (an LG build from before the
+  English version; rebuild with `kit/build.py --target webos geo` if LG is wanted), `__pycache__/`.
+- `tests/run_all.sh` runs every test in English and Russian. Borders: see "Decisions" above.
+- `tests/test_game.py`: the timing-critical presses (the OK mash, the OK that skips the reveal) are now timed by the
+  page itself and armed before the answer, and the "flash shows the right answer" checks read a snapshot taken in
+  the page right after the answer. On a heavily loaded build machine the old real-key timing let the 0.65 s flash
+  run out before the test looked, and a stretched mash looked like a deliberate press. Same checks, no change to the game.

@@ -135,6 +135,8 @@ html, body {
   animation: tv-screen-in var(--t-med) var(--ease) backwards;
 }
 .tv-screen[hidden] { display: none; }
+/* the first screen of the app: no entrance animation (the TV shell fades the finished page in) */
+.tv-screen.tv-screen--first { animation: none; }
 /* the HTML `hidden` attribute always wins over component display rules (.tv-btn, .tv-chip, .tv-row …) */
 .tv-stage [hidden] { display: none !important; }
 /* LG Magic Remote: hand cursor over focusables while the pointer is in use */
