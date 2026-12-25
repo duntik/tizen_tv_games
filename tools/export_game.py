@@ -5,8 +5,13 @@ the C# shell + build tools + a GitHub workflow that builds the .wgt and the .tpk
     python3 tools/export_game.py five-letters /home/claude/tizen_game_5letters [--packs DIR]
 
 DIR: content packs (*.json, e.g. the cloud-packs artifact); the ones this game uses are copied into
-<game>/packs-data/ and shipped inside the .tpk. Existing files in the target repo that the export does
-not produce (README edits, LICENSE, .git) are left alone; everything it produces is overwritten.
+<game>/packs-data/ and shipped inside the .tpk. Home-only packs (HOME_ONLY_PACKS) are never copied.
+The game's own README.md becomes the repo's front page (links rewritten to work from the root) and
+<game>/catalog/ is copied to catalog/. Files in the target repo that the export does not produce
+(.git, extra files) are left alone; everything it produces is overwritten.
+
+The workflow builds on every push; a pushed tag v* (e.g. v1.0.0) also creates the GitHub Release with
+the .tpk and .wgt attached.
 """
 import json
 import re
@@ -17,18 +22,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {"dist", "shots", "node_modules", "__pycache__", ".pytest_cache", "build"}
 SKIP_FILES = {".DS_Store", "kadr_config.json"}
+# Packs that must never leave the home server: private or local-use-only content (see cloud/packs.json),
+# and kadr_films (built with the owner's TMDB key).
+HOME_ONLY_PACKS = {"svoya_chgk", "svoya_siq", "kadr_films"}
 
 KIT_FILES = ["build.py", "tvkit.js", "tvkit.css", "icon.py", "config.template.xml", "README.md", "LG.md", "LG-INSTALL.md"]
 PARTY_FILES = ["party.js", "server.py", "README.md"]
 PARTY_DIRS = ["phone", "vendor"]
 
-WORKFLOW = """# Builds the game for Samsung TVs: {slug}/dist/*.wgt (web app) and dist/*.tpk (C# app with its own
-# game server inside: phones connect to the TV itself). On a published release both are attached to it.
+WORKFLOW = """# Builds the game for Samsung TVs: dist/{file}.tpk (C# app with its own game server inside: phones
+# connect to the TV itself) and dist/{file}.wgt (web app). A pushed tag v* (e.g. v1.0.0) also publishes
+# the GitHub Release with both files attached; a release made by hand gets them attached too.
 name: build
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
   release:
     types: [published]
@@ -61,6 +71,20 @@ jobs:
         with:
           name: {file}
           path: dist/*
+      - name: Release (tag v*)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
+          TAG: ${{{{ github.ref_name }}}}
+        run: |
+          VER="${{TAG#v}}"
+          awk -v v="$VER" '/^## /{{p = index($0, "[" v "]") || index($0, " " v)}} p' {slug}/CHANGELOG.md > notes.md 2>/dev/null || true
+          [ -s notes.md ] || echo "{name_en} $VER" > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "{name_en} $VER" --notes-file notes.md --verify-tag
+          fi
       - name: Attach to the release
         if: github.event_name == 'release'
         env:
@@ -114,6 +138,37 @@ GitHub Actions does both on every push (`.github/workflows/build.yml`) and attac
 запоминается. Телефоны — пульты: отсканируйте QR на экране. Версия `.tpk` (C#) содержит свой игровой сервер,
 телефоны подключаются прямо к телевизору — ни компьютер, ни интернет не нужны.
 """
+
+
+LINK = re.compile(r'(\]\(\s*<?|\bsrc\s*=\s*["\']|\bhref\s*=\s*["\']|^\[[^\]]+\]:\s*<?)([^)"\'>\s]+)', re.M)
+
+
+def root_readme(text, slug):
+    """The game's README (written for <slug>/README.md) with relative links made to work from the repo root:
+    docs/x.png -> <slug>/docs/x.png, ../LICENSE -> LICENSE. URLs, anchors and absolute paths stay."""
+    def fix(m):
+        url = m.group(2)
+        if re.match(r"^([a-z][a-z0-9+.-]*:|#|/)", url, re.I):
+            return m.group(0)
+        if url.startswith("../"):
+            new = url[3:]
+        else:
+            new = slug + "/" + (url[2:] if url.startswith("./") else url)
+        return m.group(1) + new
+    return LINK.sub(fix, text)
+
+
+def check_links(readme, repo):
+    """Relative link targets of a README that do not exist in the repo."""
+    missing = []
+    for m in LINK.finditer(readme.read_text(encoding="utf-8")):
+        url = m.group(2)
+        if re.match(r"^([a-z][a-z0-9+.-]*:|#|/)", url, re.I):
+            continue
+        target = (readme.parent / url.split("#")[0]).resolve()
+        if not target.exists() or repo.resolve() not in [target] + list(target.parents):
+            missing.append(url)
+    return missing
 
 
 def copy_tree(src, dst):
@@ -176,27 +231,47 @@ def main(argv):
     data = target / slug / "packs-data"
     data.mkdir(exist_ok=True)
     used = pack_names(game)
+    shipped = [n for n in used if n not in HOME_ONLY_PACKS]
     if packs:
         for n in used:
+            if n in HOME_ONLY_PACKS:
+                continue
             f = packs / (n + ".json")
             if f.is_file():
                 shutil.copy2(f, data / f.name)
     (data / "README.md").write_text("Content packs shipped inside the .tpk (built by the Party Hub packs in ../packs/): %s\n"
-                                    % (", ".join(used) or "none"), encoding="utf-8")
+                                    % (", ".join(shipped) or "none"), encoding="utf-8")
 
     file = re.sub(r"[^A-Za-z0-9]+", "", meta.get("name_en") or slug.title()) or slug
     wf = target / ".github" / "workflows"
     wf.mkdir(parents=True, exist_ok=True)
-    (wf / "build.yml").write_text(WORKFLOW.format(slug=slug, file=file), encoding="utf-8")
+    (wf / "build.yml").write_text(WORKFLOW.format(slug=slug, file=file, name_en=meta.get("name_en", meta["name"])),
+                                encoding="utf-8")
     shutil.copy2(ROOT / "LICENSE", target / "LICENSE")   # MIT, the owner's choice for all games
     gi = target / ".gitignore"
     if not gi.exists():
         gi.write_text(GITIGNORE, encoding="utf-8")
+    if (game / "catalog").is_dir():                       # the Apps2Samsung manifest + PR text
+        if (target / "catalog").exists():
+            shutil.rmtree(target / "catalog")
+        copy_tree(game / "catalog", target / "catalog")
     readme = target / "README.md"
-    if not readme.exists() or len(readme.read_text(encoding="utf-8").strip().splitlines()) <= 2:
+    if (game / "README.md").is_file():                   # the game's own README is the front page
+        readme.write_text(root_readme((game / "README.md").read_text(encoding="utf-8"), slug), encoding="utf-8")
+    elif not readme.exists() or len(readme.read_text(encoding="utf-8").strip().splitlines()) <= 2:
         readme.write_text(README.format(
             slug=slug, file=file, name_ru=meta["name"], name_en=meta.get("name_en", meta["name"]),
             desc_en=meta.get("description_en", ""), desc_ru=meta.get("description", "")), encoding="utf-8")
+    for md in (readme, target / slug / "README.md"):
+        bad = check_links(md, target) if md.is_file() else []
+        if bad:
+            print("WARN %s: links to missing files: %s" % (md.relative_to(target), ", ".join(bad)))
+    leaked = sorted(str(p.relative_to(target)) for p in target.rglob("*")
+                    if ".git" not in p.parts and (p.name == "kadr_config.json" or
+                                                   (p.suffix == ".json" and p.stem in HOME_ONLY_PACKS)))
+    if leaked:
+        sys.stderr.write("ERROR home-only content in the export: %s\n" % ", ".join(leaked))
+        return 1
     print("OK  %s -> %s  (packs: %s)" % (slug, target, ", ".join(sorted(p.name for p in data.glob('*.json'))) or "none"))
     return 0
 
