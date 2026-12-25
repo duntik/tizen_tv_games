@@ -1,0 +1,63 @@
+# Builds the C# versions of the games (game + its own Party Hub in one .tpk, see shell/ and
+# tools/build_shell.py) and commits them to shell/dist/. Games: shell/BUILD_GAMES, or the input.
+name: shell-build
+
+on:
+  push:
+    branches: [main]
+    paths: ["shell/src/**", "shell/BUILD_GAMES", "tools/build_shell.py", ".github/workflows/shell-build.yml"]
+  workflow_dispatch:
+    inputs:
+      games:
+        description: "space-separated folders (empty = shell/BUILD_GAMES)"
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  tpk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Latest content packs (cloud-packs workflow)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p packs
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow cloud-packs.yml --status success \
+                   --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$run_id" ]; then gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n party-packs -D packs || true; fi
+          ls -la packs | head -40
+      - name: Build
+        env:
+          INPUT_GAMES: ${{ inputs.games }}
+        run: |
+          GAMES="$INPUT_GAMES"
+          [ -n "$GAMES" ] || GAMES=$(grep -v '^#' shell/BUILD_GAMES | xargs)
+          SUFFIX=$(grep '^#suffix ' shell/BUILD_GAMES | sed 's/^#suffix //' || true)
+          mkdir -p shell/dist
+          : > shell/build.log
+          FAIL=0
+          for G in $GAMES; do
+            if [ -n "$SUFFIX" ]; then python3 tools/build_shell.py "$G" --packs packs --suffix " $SUFFIX"; else python3 tools/build_shell.py "$G" --packs packs; fi
+            echo "===== $G" >> shell/build.log
+            dotnet build "build/shell/$G/TvShell.csproj" -c Release 2>&1 | tee -a shell/build.log | tail -5
+            TPK=$(find "build/shell/$G/bin/Release" -name '*.tpk' | head -n1)
+            if [ -n "$TPK" ]; then cp "$TPK" "shell/dist/$G.tpk"; else echo "::error::no .tpk for $G"; FAIL=1; fi
+          done
+          ls -la shell/dist
+          exit $FAIL
+      - name: Commit the packages
+        if: always()
+        run: |
+          git config user.name duntik
+          git config user.email duntiknews@yandex.ru
+          git add -f shell/dist/*.tpk shell/build.log 2>/dev/null || git add -f shell/build.log
+          git commit -m "shell: сборка .tpk [skip ci]" || exit 0
+          git pull --rebase -q origin main
+          git push origin HEAD:main

@@ -23,9 +23,15 @@ def check(cond, label, extra=""):
 
 
 def start_server(*extra):
-    p = subprocess.Popen([sys.executable, os.path.join(ROOT, "server.py"), "--port", str(PORT),
-                          "--state", STATE, "--no-packs"] + list(extra),
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    # PARTY_SERVER_CMD="dotnet shell/test/bin/Release/net8.0/HubTest.dll {port} party" tests another hub
+    # implementation (the C# one inside the TV shell); it keeps no state file, so [8] is expected to differ.
+    alt = os.environ.get("PARTY_SERVER_CMD")
+    if alt:
+        cmd = alt.replace("{port}", str(PORT)).replace("{state}", STATE).split()
+    else:
+        cmd = [sys.executable, os.path.join(ROOT, "server.py"), "--port", str(PORT),
+               "--state", STATE, "--no-packs"] + list(extra)
+    p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         try:
             urllib.request.urlopen(HUB + "/health", timeout=0.5).read()

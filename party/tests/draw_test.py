@@ -34,7 +34,9 @@ def check(cond, label, extra=""):
 
 
 def start_server():
-    p = subprocess.Popen([sys.executable, os.path.join(ROOT, "server.py"), "--port", str(PORT), "--host", "127.0.0.1",
+    alt = os.environ.get("PARTY_SERVER_CMD")
+    cmd = alt.replace("{port}", str(PORT)).replace("{state}", STATE).split() if alt else None
+    p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) if cmd else subprocess.Popen([sys.executable, os.path.join(ROOT, "server.py"), "--port", str(PORT), "--host", "127.0.0.1",
                           "--state", STATE, "--no-packs"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         try:

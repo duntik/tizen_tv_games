@@ -1,0 +1,4 @@
+# Games built into C# .tpk packages by .github/workflows/shell-build.yml (one folder name per line).
+# Label suffix while the old .wgt is still installed next to it:
+#suffix C#
+hat
