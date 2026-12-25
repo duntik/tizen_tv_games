@@ -20,7 +20,7 @@ namespace HubProbeCs
     {
         const int MainPort = 8791;
         const int HttpListenerPort = 8792;
-        const string ProbeVersion = "1.0.0";
+        const string ProbeVersion = "1.0.1";
 
         static readonly object Gate = new object();
         static readonly List<string> Lines = new List<string>();   // result lines (stay)
@@ -32,6 +32,7 @@ namespace HubProbeCs
         static string lanIp = null, phoneUrl = null, logPath = null;
 
         TextLabel title, body, side;
+        Tizen.NUI.Timer renderTimer;   // a field: a local Timer gets garbage-collected and stops ticking
         bool dirty = true;
 
         static string Clock() => DateTime.Now.ToString("HH:mm:ss");
@@ -117,9 +118,9 @@ namespace HubProbeCs
             new Thread(RunChecks) { IsBackground = true, Name = "checks" }.Start();
             new Thread(Heartbeat) { IsBackground = true, Name = "heartbeat" }.Start();
 
-            var timer = new Tizen.NUI.Timer(500);
-            timer.Tick += (s, e) => { Render(); return true; };
-            timer.Start();
+            renderTimer = new Tizen.NUI.Timer(500);
+            renderTimer.Tick += (s, e) => { try { Render(); } catch (Exception ex) { Log("экран: " + ex.Message); } return true; };
+            renderTimer.Start();
         }
 
         // ---------------------------------------------------------------- checks
