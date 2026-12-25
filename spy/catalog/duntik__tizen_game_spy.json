@@ -8,7 +8,7 @@
   "assets": [
     {
       "match": "\\.tpk$",
-      "output_name": "tizen_game_spy.tpk"
+      "output_name": "Spy.tpk"
     }
   ],
   "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_spy/main/spy/docs/preview.png"
