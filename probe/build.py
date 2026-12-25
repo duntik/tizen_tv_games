@@ -2,6 +2,7 @@
 """Build the HubProbe test apps (Samsung .wgt, unsigned — the installer re-signs).
 
     python3 build.py            -> dist/HubProbe01.wgt  (screen + Node.js service in one package)
+                                   dist/HubProbe03.wgt  (TizenBrew-like config, 10-line service on :8790)
                                    dist/HubProbe02.wgt  (screen only; uses HubProbe01's service —
                                                          checks that one "hub" app can serve every game)
     python3 build.py --local    -> also dist/local/ : service.js runnable with `node` + the screen
@@ -16,7 +17,7 @@ from xml.sax.saxutils import escape
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 DIST = HERE / "dist"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 FIXED_TIME = (2026, 12, 25, 0, 0, 0)
 
 CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
@@ -42,14 +43,16 @@ CONFIG = """<?xml version="1.0" encoding="UTF-8"?>
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
     <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
     <tizen:privilege name="http://tizen.org/privilege/application.info"/>
-    <tizen:profile name="tv-samsung"/>
-{service}    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>
+{extra}    <tizen:profile name="tv-samsung"/>
+{service}    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="{bg}" encryption="disable" install-location="auto" hwkey-event="enable"/>
 </widget>
 """
 
-SERVICE_XML = """    <tizen:service id="{pkg}.service">
+SERVICE_XML = """    <tizen:service id="{pkg}.{sid}">
         <tizen:content src="service/service.js"/>
-        <tizen:name>HubProbeService</tizen:name>
+        <tizen:name>{sname}</tizen:name>
         <tizen:description>HubProbe test server</tizen:description>
     </tizen:service>
 """
@@ -59,13 +62,21 @@ def read(name):
     return (SRC / name).read_text(encoding="utf-8")
 
 
-def service_js():
+def boot_js(pkg):
+    return read("boot.js").replace("{{PKG}}", pkg)
+
+
+def mini_js(pkg):
+    return "/* built by probe/build.py */\n" + boot_js(pkg) + "\n" + read("mini/service.js")
+
+
+def service_js(pkg="HubProbe01"):
     explain = read("explain.js")
     phone = read("service/phone.html")
     body = read("service/service.js").replace("{{VERSION}}", VERSION)
     return ("/* built by probe/build.py — do not edit; sources in probe/src */\n"
-            "var EXPLAIN_SRC = %s;\n%s\nvar PHONE_HTML = %s;\n%s"
-            % (json.dumps(explain, ensure_ascii=False), explain, json.dumps(phone, ensure_ascii=False), body))
+            "%s\nvar EXPLAIN_SRC = %s;\n%s\nvar PHONE_HTML = %s;\n%s"
+            % (boot_js(pkg), json.dumps(explain, ensure_ascii=False), explain, json.dumps(phone, ensure_ascii=False), body))
 
 
 def screen_files(mode, target):
@@ -76,15 +87,26 @@ def screen_files(mode, target):
     return files
 
 
-def write_wgt(pkg, name, files, with_service):
+TB_EXTRA = """    <tizen:privilege name="http://tizen.org/privilege/unlimitedstorage"/>
+"""
+
+
+def write_wgt(pkg, name, files, service=None):
+    """service: None, "full" (HubProbe service) or "mini" (TizenBrew-like config, tiny service)."""
     assert len(pkg) == 10 and pkg.isalnum(), pkg
     files = dict(files)
+    mini = service == "mini"
     files["config.xml"] = CONFIG.format(
         pkg=pkg, version=VERSION, name=escape(name),
-        feature='    <feature name="http://tizen.org/feature/web.service"/>\n' if with_service else "",
-        service=SERVICE_XML.format(pkg=pkg) if with_service else "").encode("utf-8")
-    if with_service:
-        files["service/service.js"] = service_js().encode("utf-8")
+        feature='    <feature name="http://tizen.org/feature/web.service"/>\n' if service else "",
+        extra=TB_EXTRA if mini else "",
+        bg="enable" if mini else "disable",
+        service=SERVICE_XML.format(pkg=pkg, sid="StandaloneService" if mini else "service",
+                                   sname="HubProbeMini" if mini else "HubProbeService") if service else "").encode("utf-8")
+    if service == "full":
+        files["service/service.js"] = service_js(pkg).encode("utf-8")
+    if mini:
+        files["service/service.js"] = mini_js(pkg).encode("utf-8")
     DIST.mkdir(exist_ok=True)
     out = DIST / (pkg + ".wgt")
     with zipfile.ZipFile(str(out), "w", zipfile.ZIP_DEFLATED) as z:
@@ -97,12 +119,14 @@ def write_wgt(pkg, name, files, with_service):
 
 
 def main(argv):
-    write_wgt("HubProbe01", "Проверка сервера", screen_files("own", ""), True)
-    write_wgt("HubProbe02", "Проверка сервера 2", screen_files("client", "HubProbe01.service"), False)
+    write_wgt("HubProbe01", "Проверка сервера", screen_files("own", ""), "full")
+    write_wgt("HubProbe02", "Проверка сервера 2", screen_files("client", "HubProbe01.service"), None)
+    write_wgt("HubProbe03", "Проверка сервера 3 (мини)", screen_files("mini", ""), "mini")
     if "--local" in argv:
         loc = DIST / "local"
         (loc / "screen").mkdir(parents=True, exist_ok=True)
         (loc / "service.js").write_text(service_js(), encoding="utf-8")
+        (loc / "mini.js").write_text(mini_js("HubProbe03"), encoding="utf-8")
         for n, b in screen_files("own", "").items():
             (loc / "screen" / n).write_bytes(b)
         print("OK  %s" % loc)

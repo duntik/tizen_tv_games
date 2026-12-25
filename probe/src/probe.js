@@ -5,7 +5,9 @@
   var MODE = window.PROBE_MODE || "own";          // "own": the service is in this package; "client": someone else's
   var TARGET = window.PROBE_TARGET || "";         // service id when MODE == "client"
   var VERSION = window.PROBE_VERSION || "?";
-  var PORTS = [8787, 18787];
+  var MINI = MODE === "mini";
+  var PORTS = MINI ? [8790] : [8787, 18787];
+  var lanIp = null;
   var HAS_TIZEN = typeof tizen !== "undefined" && !!tizen.application;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -89,11 +91,46 @@
       appId = app.appInfo.id; pkgId = app.appInfo.packageId;
     } catch (e) { info.push("appInfo: " + e.message); }
     if (MODE === "own") serviceId = pkgId + ".service";
+    if (MINI) serviceId = pkgId + ".StandaloneService";
     var ver = "?", model = "?";
     try { ver = tizen.systeminfo.getCapability("http://tizen.org/feature/platform.version"); } catch (e) {}
     try { model = tizen.systeminfo.getCapability("http://tizen.org/system/model_name"); } catch (e) {}
-    $("meta").textContent = "v" + VERSION + " · " + appId + " · " + (MODE === "own" ? "служба в этом пакете" : "чужая служба " + TARGET) + " · Tizen " + ver;
+    $("meta").textContent = "v" + VERSION + " · " + appId + " · " + (MINI ? "мини-служба как у TizenBrew" : MODE === "own" ? "служба в этом пакете" : "чужая служба " + TARGET) + " · Tizen " + ver;
     setUi("platform", "Телевизор", true, "Tizen " + ver + ", модель " + model + ", приложение " + appId);
+    next();
+  });
+
+  steps.push(function netInfo() {
+    if (!HAS_TIZEN) return next();
+    var done = false;
+    var fin = function (ip, how, err) {
+      if (done) return; done = true;
+      lanIp = ip;
+      setUi("tv_ip", "Адрес телевизора (systeminfo)", ip ? true : null, ip ? ip + " (" + how + ")" : "не узнали", err);
+      next();
+    };
+    var tryProp = function (prop, cb) {
+      try { tizen.systeminfo.getPropertyValue(prop, function (v) { cb(v && v.ipAddress); }, function () { cb(null); }); }
+      catch (e) { cb(null); }
+    };
+    tryProp("ETHERNET_NETWORK", function (ip) {
+      if (ip) return fin(ip, "кабель");
+      tryProp("WIFI_NETWORK", function (ip2) { fin(ip2, "Wi-Fi"); });
+    });
+    setTimeout(function () { fin(null, "", { code: "TIMEOUT", message: "systeminfo" }); }, 4000);
+  });
+
+  steps.push(function statusListener() {
+    if (!HAS_TIZEN) return next();
+    try {
+      tizen.application.addAppStatusChangeListener(function (id, active) {
+        if (id === serviceId) lifecycle.push(clock() + " система: служба " + (active ? "ЗАПУЩЕНА" : "ОСТАНОВЛЕНА"));
+        if (id === serviceId) setUi("svc_status_evt", "Система сообщила о службе", active, active ? "служба запущена (" + clock() + ")" : "служба остановлена (" + clock() + ")");
+      });
+      setUi("status_listener", "Слежение за процессом службы", true, "подписались на события системы");
+    } catch (e) {
+      setUi("status_listener", "Слежение за процессом службы", null, "не поддерживается", errOf(e));
+    }
     next();
   });
 
@@ -195,12 +232,42 @@
     })(0);
   }
 
+  steps.push(function processWatch() {
+    if (!HAS_TIZEN) return next();
+    var n = 0, seen = false;
+    (function look() {
+      tizen.application.getAppsContext(function (list) {
+        for (var i = 0; i < list.length; i++) if (list[i].appId === serviceId) seen = true;
+        n++;
+        if (seen || n >= 6) {
+          setUi("process", "Процесс службы в системе", seen ? true : null,
+                seen ? "есть (getAppsContext)" : "в списке процессов не видно за 6 с (список может не показывать службы — смотрите чёрный ящик)");
+          return next();
+        }
+        setTimeout(look, 1000);
+      }, function (e) { setUi("process", "Процесс службы в системе", null, "", errOf(e)); next(); });
+    })();
+  });
+
+  steps.push(function bootFile() {
+    readBoot(function () { next(); });
+  });
+
   steps.push(function firstStatus() {
-    if (!base) return next();
+    if (!base || MINI) return next();
     pollStatus(function () { next(); });
   });
 
   steps.push(function lanSelf() {
+    if (MINI) {
+      if (!lanIp) { setUi("lan_self", "Экран → служба через адрес в сети", null, "нет адреса — пропускаем"); return next(); }
+      var mu = "http://" + lanIp + ":8790/";
+      showQr(mu);
+      return req("GET", mu, null, 4000, function (err, st, text, t) {
+        setUi("lan_self", "Экран → служба через адрес в сети", !err, err ? mu : mu + " за " + t + " мс", err);
+        next();
+      });
+    }
     if (!status || !status.lanIps || !status.lanIps.length) {
       setUi("lan_self", "Экран → служба через адрес в сети", null, "нет адреса — пропускаем");
       return next();
@@ -215,7 +282,7 @@
   });
 
   steps.push(function sse() {
-    if (!base) return next();
+    if (!base || MINI) return next();
     if (!window.EventSource) { setUi("sse", "Поток событий SSE (экран)", false, "", { code: "NO_EVENTSOURCE" }); return next(); }
     var got = 0, t0 = Date.now(), done = false, es;
     var fin = function (ok, detail, err) { if (done) return; done = true; try { es.close(); } catch (e) {} setUi("sse", "Поток событий SSE (экран)", ok, detail, err); next(); };
@@ -228,7 +295,7 @@
   });
 
   steps.push(function ws() {
-    if (!base) return next();
+    if (!base || MINI) return next();
     if (!window.WebSocket) { setUi("ws", "WebSocket (экран, не обязателен)", null, "", { code: "NO_WEBSOCKET" }); return next(); }
     var done = false, t0 = Date.now(), sock;
     var fin = function (ok, detail, err) { if (done) return; done = true; try { sock.close(); } catch (e) {} setUi("ws", "WebSocket (экран, не обязателен)", ok, detail, err); next(); };
@@ -242,7 +309,7 @@
   });
 
   steps.push(function portCheck() {
-    if (!HAS_TIZEN) return next();
+    if (!HAS_TIZEN || MINI) return next();
     // give the service a moment to talk back over the message port
     setTimeout(function () {
       setUi("port_msgs", "Сообщения от службы по message port", portMsgs > 0 ? true : (base ? null : false),
@@ -260,10 +327,47 @@
 
   steps.push(function done() {
     setUi("done", "Проверки экрана закончены", null, base ? "дальше — телефон по QR-коду справа" : "служба не отвечает по HTTP — пришлите фото экрана");
-    setInterval(function () { if (base) pollStatus(); }, 2000);
+    if (!MINI) setInterval(function () { if (base) pollStatus(); }, 2000);
+    setInterval(function () { readBoot(); }, 5000);
     if (!base) setInterval(function () { findService(3000, function (ok) { if (ok) pollStatus(); }); }, 15000);
     next();
   });
+
+  // ---------------------------------------------------------------- black box written by the service
+  var bootText = null, bootWhere = "";
+  function readBoot(cb) {
+    var finish = function (text, where, err) {
+      if (text !== null) { bootText = text; bootWhere = where; }
+      var lines = bootText ? bootText.replace(/\s+$/, "").split("\n") : [];
+      setUi("bootfile", "Чёрный ящик службы (hubprobe-boot.txt)", bootText === null ? false : (lines.length ? true : null),
+            bootText === null ? "файла нет — служба ни разу не начала выполняться (или не смогла записать)" : lines.length + " строк, " + where, (bootText === null && err && err.code !== "NotFoundError") ? err : null);
+      renderBoot(lines);
+      if (cb) cb();
+    };
+    if (!HAS_TIZEN) return finish(null, "", { code: "NO_TIZEN" });
+    // 1) Tizen 5+ filesystem API
+    try {
+      var fh = tizen.filesystem.openFile("wgt-private/hubprobe-boot.txt", "r");
+      var t = fh.readString();
+      fh.close();
+      return finish(t, "wgt-private");
+    } catch (e1) {
+      // 2) old resolve() API
+      try {
+        tizen.filesystem.resolve("wgt-private", function (dir) {
+          try {
+            var f = dir.resolve("hubprobe-boot.txt");
+            f.readAsText(function (txt) { finish(txt, "wgt-private (resolve)"); }, function (e3) { finish(null, "", errOf(e3)); }, "UTF-8");
+          } catch (e4) { finish(null, "", errOf(e4)); }
+        }, function (e2) { finish(null, "", errOf(e2)); }, "r");
+      } catch (e5) { finish(null, "", errOf(e1)); }
+    }
+  }
+  function renderBoot(lines) {
+    var box = $("bootBox");
+    if (!box) return;
+    box.innerHTML = lines.length ? lines.slice(-10).map(function (l) { return "<div>" + esc(l.replace(/^\d{4}-\d\d-\d\dT/, "").replace(/\.\d+Z/, "")) + "</div>"; }).join("") : '<div class="wait">пусто</div>';
+  }
 
   // ---------------------------------------------------------------- live data from the service
   function onPortMessage(data) {

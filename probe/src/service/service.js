@@ -79,6 +79,7 @@ function result(id, title, ok, detail, err) {
   return r;
 }
 function pushResult(r) {
+  if (r.ok === false) bootNote("ОШИБКА " + r.title + ": " + (r.code || "") + " " + (r.message || "") + " " + (r.detail || ""));
   log(r.ok === true ? "ok" : (r.ok === false ? "fail" : "info"),
       r.title + (r.detail ? " — " + r.detail : "") + (r.code ? " [" + r.code + "] " + (r.message || "") : ""));
   broadcast("result", r);
@@ -564,6 +565,7 @@ function start() {
     });
   }
   log("info", "Служба запущена, Node " + process.version);
+  bootNote("start(): проверки пошли");
   listenPort();
   checkEnv();
   checkInterfaces();
@@ -579,6 +581,7 @@ function start() {
     } else {
       result("phone_url", "Адрес для телефонов", false, "", { code: lan ? "NO_LAN_IP" : "NO_LAN_LISTENER", message: "" });
     }
+    bootNote("порты: " + JSON.stringify(state.listeners) + ", адрес для телефонов " + state.phoneUrl);
     portSend({ type: "ready", status: shortStatus() });
     checkFs(function () {
       checkUdp(function () {
@@ -606,9 +609,16 @@ function noteRequest() {
   }
 }
 
-module.exports.onStart = function () { start(); };
-module.exports.onRequest = function () { start(); noteRequest(); };
+module.exports.onStart = function () {
+  bootNote("onStart вызван");
+  try { start(); bootNote("start() прошёл"); } catch (e) { bootNote("start() упал: " + (e && e.stack || e)); }
+};
+module.exports.onRequest = function () {
+  bootNote("onRequest вызван");
+  try { start(); noteRequest(); } catch (e) { bootNote("onRequest упал: " + (e && e.stack || e)); }
+};
 module.exports.onExit = function () {
+  bootNote("onExit: система закрывает службу");
   log("info", "Система завершает службу (onExit)");
   try { if (logStream) logStream.end(); } catch (e) {}
 };
