@@ -1,6 +1,6 @@
 ===== five-letters
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj (in 1.27 sec).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj (in 1.21 sec).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/game.css
@@ -39,10 +39,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:06.86
+Time Elapsed 00:00:05.53
 ===== hat
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj (in 56 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj (in 52 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -80,10 +80,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.59
+Time Elapsed 00:00:00.61
 ===== higher-lower
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 85 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 75 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/data.js
@@ -121,10 +121,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.55
+Time Elapsed 00:00:00.67
 ===== quiz
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj (in 44 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj (in 60 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -233,10 +233,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.59
+Time Elapsed 00:00:00.72
 ===== timeline
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj (in 31 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj (in 47 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/boot.js
@@ -277,10 +277,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.42
+Time Elapsed 00:00:00.52
 ===== geo
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj (in 32 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj (in 38 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/boot.js
@@ -517,10 +517,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.58
+Time Elapsed 00:00:00.56
 ===== spy
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj (in 25 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj (in 38 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -560,10 +560,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.41
+Time Elapsed 00:00:00.39
 ===== whoami
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj (in 16 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj (in 29 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/cards.js
@@ -601,10 +601,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.31
+Time Elapsed 00:00:00.33
 ===== codenames
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj (in 21 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj (in 59 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -644,10 +644,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.31
+Time Elapsed 00:00:00.32
 ===== svoya
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj (in 14 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj (in 22 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/app.js
@@ -731,10 +731,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.28
+Time Elapsed 00:00:00.22
 ===== wavelength
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj (in 21 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj (in 18 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/cards.js
@@ -772,7 +772,7 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.29
+Time Elapsed 00:00:00.28
 ===== brekhnya
   Determining projects to restore...
   Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj (in 16 ms).
@@ -817,7 +817,7 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.20
+Time Elapsed 00:00:00.21
 ===== risovalka
   Determining projects to restore...
   Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj (in 46 ms).
@@ -858,10 +858,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.23
+Time Elapsed 00:00:00.24
 ===== kadr
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj (in 13 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj (in 11 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -900,4 +900,4 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.29
+Time Elapsed 00:00:00.27
