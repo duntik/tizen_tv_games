@@ -41,6 +41,10 @@ CSPROJ = """<Project Sdk="Tizen.NET.Sdk/1.2.1">
     <TizenNetPackageVersion>10.0.0.17508</TizenNetPackageVersion>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- the Tizen 10 reference set has an old System.Text.Json without JsonNode; TVs run .NET 8 -->
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
 </Project>
 """
 
