@@ -68,8 +68,15 @@ namespace HubProbeWeb
                 web = new WebView();
                 web.Position = new Position(0, 0);
                 web.Size = new Size(W, H);
-                try { web.Settings.EnableJavaScript = true; } catch (Exception e) { Log("Settings.EnableJavaScript: " + e.Message); }
-                try { web.Settings.AllowFileAccessFromExternalUrl = true; } catch { }
+                try
+                {
+                    object st = web.Settings;
+                    Log("WebSettings: " + string.Join(", ", st.GetType().GetProperties().Select(pp => pp.Name)));
+                    SetTrue(st, "JavaScriptEnabled", "IsJavaScriptEnabled", "EnableJavaScript");
+                    SetTrue(st, "FileAccessFromExternalUrlAllowed", "AllowFileAccessFromExternalUrl");
+                    SetTrue(st, "ScriptsOpenWindowsAllowed", "AllowScriptsOpenWindows");
+                }
+                catch (Exception e) { Log("WebSettings: " + e.Message); }
                 try
                 {
                     web.AddJavaScriptMessageHandler("hub", msg => Log("страница → C#: " + msg));
@@ -101,6 +108,20 @@ namespace HubProbeWeb
                 return true;
             };
             uiTimer.Start();
+        }
+
+        static void SetTrue(object o, params string[] names)
+        {
+            foreach (var n in names)
+            {
+                var p = o.GetType().GetProperty(n);
+                if (p != null && p.CanWrite && p.PropertyType == typeof(bool))
+                {
+                    try { p.SetValue(o, true); Log("WebSettings." + n + " = true"); } catch (Exception e) { Log(n + ": " + e.Message); }
+                    return;
+                }
+            }
+            Log("нет свойства " + string.Join("/", names));
         }
 
         static void KeepScreenOn()
