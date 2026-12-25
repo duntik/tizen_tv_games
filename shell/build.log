@@ -1,6 +1,6 @@
 ===== five-letters
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj (in 1.21 sec).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj (in 1.25 sec).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/game.css
@@ -11,6 +11,7 @@
   TizenTpkFiles : res/game/tvkit.css
   TizenTpkFiles : res/game/tvkit.js
   TizenTpkFiles : res/game/words-answers.js
+  TizenTpkFiles : res/game/words-en.js
   TizenTpkFiles : res/game/words-guesses.js
   TizenTpkFiles : res/game/words-hints.js
   TizenTpkFiles : res/game/words-xmas.js
@@ -31,7 +32,7 @@
   TizenTpkFiles : shared/res/tvfiveletters.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/bin/Release/tizen10.0/org.duntik.tvfiveletters-0.3.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/bin/Release/tizen10.0/org.duntik.tvfiveletters-0.4.0.tpk
 
 Build succeeded.
 
@@ -39,10 +40,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:05.53
+Time Elapsed 00:00:05.91
 ===== hat
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj (in 52 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj (in 43 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -54,6 +55,7 @@ Time Elapsed 00:00:05.53
   TizenTpkFiles : res/game/party.js
   TizenTpkFiles : res/game/tvkit.css
   TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/words-en.js
   TizenTpkFiles : res/game/words.js
   TizenTpkFiles : res/packs/brekhnya_facts.json
   TizenTpkFiles : res/packs/codenames_words.json
@@ -72,7 +74,7 @@ Time Elapsed 00:00:05.53
   TizenTpkFiles : shared/res/tvhat.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/bin/Release/tizen10.0/org.duntik.tvhat-0.2.1.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/bin/Release/tizen10.0/org.duntik.tvhat-0.3.0.tpk
 
 Build succeeded.
 
@@ -80,12 +82,13 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.61
+Time Elapsed 00:00:00.56
 ===== higher-lower
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 75 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 87 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/data-en.js
   TizenTpkFiles : res/game/data.js
   TizenTpkFiles : res/game/engine.js
   TizenTpkFiles : res/game/game.css
@@ -113,7 +116,7 @@ Time Elapsed 00:00:00.61
   TizenTpkFiles : shared/res/tvhigherlower.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/org.duntik.tvhigherlower-0.2.1.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/org.duntik.tvhigherlower-0.3.0.tpk
 
 Build succeeded.
 
@@ -121,10 +124,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.67
+Time Elapsed 00:00:00.71
 ===== quiz
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj (in 60 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj (in 54 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -233,13 +236,14 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.72
+Time Elapsed 00:00:00.66
 ===== timeline
   Determining projects to restore...
   Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj (in 47 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/boot.js
+  TizenTpkFiles : res/game/data-en.js
   TizenTpkFiles : res/game/data.js
   TizenTpkFiles : res/game/game.css
   TizenTpkFiles : res/game/game.js
@@ -269,7 +273,7 @@ Time Elapsed 00:00:00.72
   TizenTpkFiles : shared/res/tvtimeline.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/bin/Release/tizen10.0/org.duntik.tvtimeline-0.3.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/bin/Release/tizen10.0/org.duntik.tvtimeline-0.4.0.tpk
 
 Build succeeded.
 
@@ -277,10 +281,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.52
+Time Elapsed 00:00:00.49
 ===== geo
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj (in 38 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj (in 46 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/boot.js
@@ -509,7 +513,7 @@ Time Elapsed 00:00:00.52
   TizenTpkFiles : shared/res/tvgeo.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/org.duntik.tvgeo-0.1.1.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/org.duntik.tvgeo-0.2.0.tpk
 
 Build succeeded.
 
@@ -517,10 +521,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.56
+Time Elapsed 00:00:00.54
 ===== spy
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj (in 38 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj (in 29 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -552,7 +556,7 @@ Time Elapsed 00:00:00.56
   TizenTpkFiles : shared/res/tvspy.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/bin/Release/tizen10.0/org.duntik.tvspy-0.1.1.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/bin/Release/tizen10.0/org.duntik.tvspy-0.2.0.tpk
 
 Build succeeded.
 
@@ -560,10 +564,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.39
+Time Elapsed 00:00:00.36
 ===== whoami
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj (in 29 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj (in 27 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/cards.js
@@ -593,7 +597,7 @@ Time Elapsed 00:00:00.39
   TizenTpkFiles : shared/res/tvwhoami.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/bin/Release/tizen10.0/org.duntik.tvwhoami-0.1.1.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/bin/Release/tizen10.0/org.duntik.tvwhoami-0.2.0.tpk
 
 Build succeeded.
 
@@ -636,7 +640,7 @@ Time Elapsed 00:00:00.33
   TizenTpkFiles : shared/res/tvcodenames.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/org.duntik.tvcodenames-0.1.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/org.duntik.tvcodenames-0.2.0.tpk
 
 Build succeeded.
 
@@ -644,10 +648,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.32
+Time Elapsed 00:00:00.34
 ===== svoya
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj (in 22 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj (in 16 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/app.js
@@ -688,10 +692,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.30
+Time Elapsed 00:00:00.31
 ===== mafia
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj (in 12 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj (in 11 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -699,6 +703,7 @@ Time Elapsed 00:00:00.30
   TizenTpkFiles : res/game/icon.png
   TizenTpkFiles : res/game/icon.svg
   TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/lang.js
   TizenTpkFiles : res/game/main.js
   TizenTpkFiles : res/game/party.js
   TizenTpkFiles : res/game/play.js
@@ -723,7 +728,7 @@ Time Elapsed 00:00:00.30
   TizenTpkFiles : shared/res/tvmafia.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/bin/Release/tizen10.0/org.duntik.tvmafia-0.1.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/bin/Release/tizen10.0/org.duntik.tvmafia-0.2.0.tpk
 
 Build succeeded.
 
@@ -734,9 +739,10 @@ Build succeeded.
 Time Elapsed 00:00:00.22
 ===== wavelength
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj (in 18 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj (in 17 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/cards-en.js
   TizenTpkFiles : res/game/cards.js
   TizenTpkFiles : res/game/engine.js
   TizenTpkFiles : res/game/game.css
@@ -744,6 +750,7 @@ Time Elapsed 00:00:00.22
   TizenTpkFiles : res/game/icon.png
   TizenTpkFiles : res/game/icon.svg
   TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/lang.js
   TizenTpkFiles : res/game/party.js
   TizenTpkFiles : res/game/tvkit.css
   TizenTpkFiles : res/game/tvkit.js
@@ -764,7 +771,7 @@ Time Elapsed 00:00:00.22
   TizenTpkFiles : shared/res/tvwavelength.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/bin/Release/tizen10.0/org.duntik.tvwavelength-0.1.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/bin/Release/tizen10.0/org.duntik.tvwavelength-0.2.0.tpk
 
 Build succeeded.
 
@@ -772,10 +779,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.28
+Time Elapsed 00:00:00.27
 ===== brekhnya
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj (in 16 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj (in 11 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -784,6 +791,7 @@ Time Elapsed 00:00:00.28
   TizenTpkFiles : res/game/icon.png
   TizenTpkFiles : res/game/icon.svg
   TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/lang.js
   TizenTpkFiles : res/game/main.js
   TizenTpkFiles : res/game/paper.js
   TizenTpkFiles : res/game/party.js
@@ -809,7 +817,7 @@ Time Elapsed 00:00:00.28
   TizenTpkFiles : shared/res/tvbrekhnya.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/bin/Release/tizen10.0/org.duntik.tvbrekhnya-0.1.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/bin/Release/tizen10.0/org.duntik.tvbrekhnya-0.2.0.tpk
 
 Build succeeded.
 
@@ -817,10 +825,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.21
+Time Elapsed 00:00:00.19
 ===== risovalka
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj (in 46 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj (in 42 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -832,6 +840,7 @@ Time Elapsed 00:00:00.21
   TizenTpkFiles : res/game/party.js
   TizenTpkFiles : res/game/tvkit.css
   TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/words-en.js
   TizenTpkFiles : res/game/words.js
   TizenTpkFiles : res/packs/brekhnya_facts.json
   TizenTpkFiles : res/packs/codenames_words.json
@@ -850,7 +859,7 @@ Time Elapsed 00:00:00.21
   TizenTpkFiles : shared/res/tvrisovalka.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/bin/Release/tizen10.0/org.duntik.tvrisovalka-0.1.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/bin/Release/tizen10.0/org.duntik.tvrisovalka-0.2.0.tpk
 
 Build succeeded.
 
@@ -858,10 +867,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.24
+Time Elapsed 00:00:00.23
 ===== kadr
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj (in 11 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj (in 10 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -900,4 +909,4 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.27
+Time Elapsed 00:00:00.26
