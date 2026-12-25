@@ -10,8 +10,8 @@ The game's own README.md becomes the repo's front page (links rewritten to work 
 <game>/catalog/ is copied to catalog/. Files in the target repo that the export does not produce
 (.git, extra files) are left alone; everything it produces is overwritten.
 
-The workflow builds on every push; a pushed tag v* (e.g. v1.0.0) also creates the GitHub Release with
-the .tpk and .wgt attached.
+The workflow builds on every push to main; publishing a GitHub Release (tag v*) attaches the .tpk and
+.wgt to it from that one run (a tag push alone does not touch releases: no upload race).
 """
 import json
 import os
@@ -47,17 +47,21 @@ PARTY_FILES = ["party.js", "server.py", "README.md"]
 PARTY_DIRS = ["phone", "vendor"]
 
 WORKFLOW = """# Builds the game for Samsung TVs: dist/{file}.tpk (C# app with its own game server inside: phones
-# connect to the TV itself) and dist/{file}.wgt (web app). A pushed tag v* (e.g. v1.0.0) also publishes
-# the GitHub Release with both files attached; a release made by hand gets them attached too.
+# connect to the TV itself) and dist/{file}.wgt (web app). Publishing a GitHub Release (tag v*, e.g.
+# v1.0.0) attaches both files to it; only that one job touches the release (no tag-push trigger, so two
+# runs can never upload or --clobber the same assets at once).
 name: build
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
   release:
     types: [published]
+
+concurrency:
+  group: build-${{{{ github.ref }}}}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -97,20 +101,6 @@ jobs:
         with:
           name: {file}
           path: dist/*
-      - name: Release (tag v*)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{{{ github.token }}}}
-          TAG: ${{{{ github.ref_name }}}}
-        run: |
-          VER="${{TAG#v}}"
-          awk -v v="$VER" '/^## /{{p = index($0, "[" v "]") || index($0, " " v)}} p' {slug}/CHANGELOG.md > notes.md 2>/dev/null || true
-          [ -s notes.md ] || echo "{name_en} $VER" > notes.md
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --clobber
-          else
-            gh release create "$TAG" dist/* --title "{name_en} $VER" --notes-file notes.md --verify-tag
-          fi
       - name: Attach to the release
         if: github.event_name == 'release'
         env:
