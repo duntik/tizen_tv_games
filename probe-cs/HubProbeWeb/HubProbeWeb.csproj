@@ -1,0 +1,10 @@
+<Project Sdk="Tizen.NET.Sdk/1.2.1">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>tizen10.0</TargetFramework>
+    <AssemblyName>HubProbeWeb</AssemblyName>
+    <RootNamespace>HubProbeWeb</RootNamespace>
+    <TizenNetPackageVersion>10.0.0.17508</TizenNetPackageVersion>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

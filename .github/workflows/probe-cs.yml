@@ -5,7 +5,7 @@ name: probe-cs build
 on:
   push:
     branches: [main]
-    paths: ["probe-cs/HubProbeCs/**", ".github/workflows/probe-cs.yml"]
+    paths: ["probe-cs/HubProbeCs/**", "probe-cs/HubProbeWeb/**", ".github/workflows/probe-cs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,18 +21,23 @@ jobs:
           dotnet-version: 8.0.x
       - name: Build
         run: |
-          dotnet build probe-cs/HubProbeCs/HubProbeCs.csproj -c Release 2>&1 | tee probe-cs/build.log
-          TPK=$(find probe-cs/HubProbeCs/bin/Release -name '*.tpk' | head -n1)
-          [ -n "$TPK" ] || { echo "::error::no .tpk"; exit 1; }
           mkdir -p probe-cs/dist
-          cp "$TPK" probe-cs/dist/HubProbeCs.tpk
+          : > probe-cs/build.log
+          FAIL=0
+          for P in HubProbeCs HubProbeWeb; do
+            echo "===== $P" >> probe-cs/build.log
+            dotnet build probe-cs/$P/$P.csproj -c Release 2>&1 | tee -a probe-cs/build.log
+            TPK=$(find probe-cs/$P/bin/Release -name '*.tpk' | head -n1)
+            if [ -n "$TPK" ]; then cp "$TPK" probe-cs/dist/$P.tpk; else echo "::error::no .tpk for $P"; FAIL=1; fi
+          done
           ls -la probe-cs/dist
+          exit $FAIL
       - name: Commit the package
         if: always()
         run: |
           git config user.name duntik
           git config user.email duntiknews@yandex.ru
-          git add -f probe-cs/dist/HubProbeCs.tpk probe-cs/build.log 2>/dev/null || git add -f probe-cs/build.log
+          git add -f probe-cs/dist/*.tpk probe-cs/build.log 2>/dev/null || git add -f probe-cs/build.log
           git commit -m "probe-cs: сборка .tpk [skip ci]" || exit 0
           git pull --rebase -q origin main
           git push origin HEAD:main

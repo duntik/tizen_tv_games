@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+<title>Проверка браузера C#</title>
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0f1218;color:#eef1f6;font-family:"Samsung One",Roboto,Arial,sans-serif;transition:background .3s}
+#app{padding:28px 40px}
+h1{margin:0 0 10px;font-size:42px;color:#6ee7a8}
+.cols{display:flex}.l{width:1150px;margin-right:30px}.r{width:650px}
+.box{background:#181d28;border-radius:16px;padding:14px 20px;margin-bottom:14px}
+.h{font-size:22px;font-weight:700;color:#8fb6ff;margin-bottom:6px;text-transform:uppercase}
+.row{font-size:23px;padding:4px 0;border-bottom:1px solid #232a38}.ok{color:#6ee7a8}.bad{color:#ff7b7b}.info{color:#f6c86b}
+.small{font-size:20px;line-height:1.35}
+#qr svg{width:260px;height:260px;background:#fff;border-radius:12px}
+#flash{position:absolute;right:40px;bottom:30px;font-size:30px;font-weight:700}
+.spin{display:inline-block;width:40px;height:40px;border:6px solid #3b82f6;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:middle}
+@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body><div id="app">
+<h1>Проверка: игра в браузере внутри C# <span class="spin"></span> <span id="fps" class="small"></span></h1>
+<div class="cols"><div class="l">
+ <div class="box"><div class="h">Проверки</div><div id="checks"></div></div>
+ <div class="box"><div class="h">Кнопки пульта (нажмите стрелки, OK, Back, цветные, цифры)</div><div id="keys" class="small">пока ничего не нажато</div></div>
+</div><div class="r">
+ <div class="box" style="text-align:center"><div class="h">Телефон: отсканируйте</div><div id="qr">…</div><div id="url" style="font-size:28px;font-weight:700"></div></div>
+ <div class="box"><div class="h">С телефона</div><div id="phone" class="small">ждём нажатий</div></div>
+ <div class="box"><div class="h">Звук</div><div class="small">Нажмите OK — должен прозвучать сигнал. <span id="snd"></span></div></div>
+</div></div>
+<div id="flash"></div></div>
+<script src="qrcode.js"></script>
+<script>
+(function(){
+var R=[],keys=[],$=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function set(id,ok,text){for(var i=0;i<R.length;i++)if(R[i].id===id){R[i]={id:id,ok:ok,t:text};draw();return}R.push({id:id,ok:ok,t:text});draw()}
+function draw(){$("checks").innerHTML=R.map(function(r){return '<div class="row '+(r.ok===true?'ok':r.ok===false?'bad':'info')+'">'+(r.ok===true?'✅ ':r.ok===false?'❌ ':'ℹ️ ')+esc(r.t)+'</div>'}).join("");report()}
+var rt=null;function report(){if(rt)return;rt=setTimeout(function(){rt=null;var x=new XMLHttpRequest();x.open("POST","/report",true);x.send("ЭКРАН: "+R.map(function(r){return(r.ok===true?"OK ":r.ok===false?"FAIL ":"info ")+r.t}).join("; ")+" | КНОПКИ: "+keys.slice(-12).join(", "))},700)}
+
+set("js",true,"JavaScript работает. "+navigator.userAgent.slice(0,90));
+set("apis",null,"tizen: "+(typeof tizen)+", webapis: "+(typeof webapis)+", экран "+innerWidth+"×"+innerHeight+", devicePixelRatio "+devicePixelRatio);
+try{var n=+(localStorage.getItem("probe_runs")||0)+1;localStorage.setItem("probe_runs",n);set("ls",true,"localStorage работает: это запуск №"+n+(n>1?" (сохраняется между запусками)":" (перезапустите приложение — должно стать 2)"))}catch(e){set("ls",false,"localStorage: "+e.name+" "+e.message)}
+
+var t0=Date.now();var x=new XMLHttpRequest();x.open("GET","/info",true);x.timeout=5000;
+x.onload=function(){try{var d=JSON.parse(x.responseText);set("srv",true,"Сервер внутри приложения отвечает за "+(Date.now()-t0)+" мс; .NET "+d.dotnet);
+ if(d.phoneUrl){$("url").textContent=d.phoneUrl;try{var q=qrcode(0,"M");q.addData(d.phoneUrl,"Byte");q.make();$("qr").innerHTML=q.createSvgTag(7,2)}catch(e){$("qr").textContent="QR: "+e.message}}
+ else set("lan",false,"Нет адреса для телефонов: "+(d.listenError||"?"))}catch(e){set("srv",false,"ответ сервера не разобрался: "+e.message)}};
+x.onerror=x.ontimeout=function(){set("srv",false,"Сервер внутри приложения не отвечает")};x.send();
+
+var es,ticks=0;try{es=new EventSource("/events");
+ es.addEventListener("tick",function(){ticks++;if(ticks===3)set("sse",true,"Поток событий SSE: 3 тика")});
+ es.addEventListener("press",function(e){var d=JSON.parse(e.data);document.body.style.background=d.color;$("phone").innerHTML='<span class="ok">📱 '+esc(d.from)+' нажал «'+esc(d.name)+'» в '+esc(d.at)+'</span>';$("flash").textContent="📱 "+d.name;set("phone",true,"Телефон управляет экраном: «"+d.name+"» дошла")});
+ es.addEventListener("nativekey",function(e){addKey("C#: "+JSON.parse(e.data).key)});
+ setTimeout(function(){if(ticks<3)set("sse",false,"SSE: за 8 с тиков "+ticks)},8000)}catch(e){set("sse",false,"EventSource: "+e.message)}
+
+var g=new XMLHttpRequest();g.open("GET","https://api.github.com/",true);g.timeout=8000;
+g.onload=function(){set("net",g.status==200,"Интернет из страницы (GitHub): HTTP "+g.status)};g.onerror=g.ontimeout=function(){set("net",false,"Интернет из страницы недоступен")};g.send();
+
+window.fromNative=function(s){set("bridge_in",true,"C# → страница работает: "+s)};
+try{if(window.hub&&window.hub.postMessage){window.hub.postMessage("hello from page");set("bridge_out",true,"Страница → C# (hub.postMessage) есть")}else set("bridge_out",null,"Страница → C#: объекта hub нет (не страшно, есть HTTP)")}catch(e){set("bridge_out",null,"hub.postMessage: "+e.message)}
+
+function addKey(s){keys.push(s);if(keys.length>40)keys.shift();$("keys").innerHTML=keys.slice(-10).map(esc).join("<br>");report()}
+document.addEventListener("keydown",function(e){addKey("страница: key="+e.key+" code="+e.code+" keyCode="+e.keyCode);if(e.keyCode===13)beep();if(e.keyCode!==10009)e.preventDefault()});
+
+var ac=null;function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),gn=ac.createGain();o.frequency.value=660;gn.gain.value=.2;o.connect(gn);gn.connect(ac.destination);o.start();o.stop(ac.currentTime+.25);$("snd").textContent="(звук отправлен, состояние "+ac.state+")";set("audio",null,"WebAudio: "+ac.state+" — скажите, слышно ли сигнал")}catch(e){set("audio",false,"WebAudio: "+e.message)}}
+
+var fr=0,ft=performance.now();(function loop(t){fr++;if(t-ft>=1000){$("fps").textContent=fr+" кадров/с";if(!window._fpsDone&&t>4000){window._fpsDone=1;set("fps",fr>=50,"Плавность анимации: "+fr+" кадров/с")}fr=0;ft=t}requestAnimationFrame(loop)})(performance.now());
+})();
+</script></body></html>

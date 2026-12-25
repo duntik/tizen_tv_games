@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пульт с телефона</title><style>body{margin:0;font:18px/1.4 sans-serif;background:#10131a;color:#eef1f6}.w{padding:16px}
+h1{font-size:22px;color:#6ee7a8}.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;font-weight:700;font-size:24px;padding:28px 0;border:0;border-radius:16px;color:#fff}
+#live{margin:14px 0}.ok{color:#6ee7a8}.bad{color:#ff7b7b}</style></head><body><div class="w">
+<h1>✅ Телефон подключился к игре в телевизоре</h1>
+<div>Нажимайте кнопки — экран телевизора должен менять цвет.</div>
+<div id="live">Связь: …</div>
+<div class="g">
+<button style="background:#e11d48" data-c="#5a0b1e" data-n="Красная">Красная</button>
+<button style="background:#16a34a" data-c="#08391b" data-n="Зелёная">Зелёная</button>
+<button style="background:#2563eb" data-c="#0c2257" data-n="Синяя">Синяя</button>
+<button style="background:#ca8a04" data-c="#4a3302" data-n="Жёлтая">Жёлтая</button>
+</div></div><script>
+var last=0;document.querySelectorAll("button").forEach(function(b){b.onclick=function(){var x=new XMLHttpRequest(),t=Date.now();x.open("POST","/press",true);x.onload=function(){document.getElementById("live").innerHTML='<span class=ok>Отправлено за '+(Date.now()-t)+' мс</span>'};x.send(JSON.stringify({color:b.dataset.c,name:b.dataset.n}))}});
+var es=new EventSource("/events");es.addEventListener("tick",function(){last=Date.now()});
+setInterval(function(){var a=last?Math.round((Date.now()-last)/1000):-1;if(a>=0&&a<=2)document.getElementById("live").innerHTML='<span class=ok>● Связь есть</span>';else document.getElementById("live").innerHTML='<span class=bad>● Нет связи '+(a>=0?a+' с':'')+'</span>'},1000);
+</script></body></html>
