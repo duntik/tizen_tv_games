@@ -1,4 +1,4 @@
-/* «Кодовые имена» — pure logic: settings, season, word sets, dealing a board, clue checks, the turn rules, paging.
+/* «Шифровки» — pure logic: settings, season, word sets, dealing a board, clue checks, the turn rules, paging.
    No DOM here; tests/test_engine.js runs this file in Node. */
 var CN = (function () {
   'use strict';

@@ -1,8 +1,8 @@
-/* «Кодовые имена» — start-up: hub address, settings, word lists (bundled at once, the hub pack when it answers). */
+/* «Шифровки» — start-up: hub address, settings, word lists (bundled at once, the hub pack when it answers). */
 (function () {
   'use strict';
   var m = /[?&]hub=([^&#]+)/.exec(window.location.search || '');
-  TV.init({ id: 'codenames', title: TV.L('Кодовые имена', 'Codewords') });
+  TV.init({ id: 'codenames', title: TV.L('Шифровки', 'Codewords') });
   var savedHub = TV.store.get('hub', null);
   if (m) { Party.configure({ url: decodeURIComponent(m[1]) }); }
   else if (savedHub) { Party.configure({ url: savedHub }); }

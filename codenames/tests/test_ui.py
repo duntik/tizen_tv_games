@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Кодовые имена» UI without phones + festive mode + the kids and festive boards.
+"""«Шифровки» UI without phones + festive mode + the kids and festive boards.
 
   A  hub unreachable: phone mode explained, hub address screen, how-to, settings, only /health + /packs requests
   B  festive mode by the (pinned) date: tile 1 Dec – 15 Jan, settings auto / always / off, snow toggle,

@@ -1,4 +1,4 @@
-/* «Кодовые имена» — shared screens: home, how to play, settings, hub address, game options; festive decor. */
+/* «Шифровки» — shared screens: home, how to play, settings, hub address, game options; festive decor. */
 (function () {
   'use strict';
   var S = CN;
@@ -106,7 +106,7 @@
 
       var left = el('div', 'cn-home-left', null, home);
       this.eyebrow = el('div', 'tv-eyebrow cn-eyebrow', TV.L('Игра в слова для двух команд', 'A word game for two teams'), left);
-      this.mark = S.wordmark(left, [TV.L('КОДОВЫЕ', 'CODE'), TV.L('ИМЕНА', 'WORDS')], 'cn-mark--home');
+      this.mark = S.wordmark(left, TV.L(['ШИФРОВКИ'], ['CODE', 'WORDS']), 'cn-mark--home');
       el('p', 'tv-lead cn-home-lead', TV.L('Капитан видит, где свои агенты, и подсказывает одним словом. Команда ищет их на поле — и обходит ловушку.', 'The captain sees where the agents are and gives a one-word clue. The team finds them on the board — and avoids the trap.'), left);
       this.stats = el('div', 'tv-chips cn-home-stats', null, left);
       el('div', 'cn-home-lang', [TV.langButton('tv-btn--small')], left);   /* Language: English / Язык: Русский */
@@ -114,7 +114,7 @@
       var menu = el('div', 'cn-home-menu tv-stagger', null, home);
       this.tPlay = tile('▶', TV.L('Играть', 'Play'), '', 'play', 'cn-tile--main tv-anim-rise');
       menu.appendChild(this.tPlay);
-      this.tFest = tile('\u2744', TV.L('Новогодние кодовые имена', 'Christmas Codewords'), TV.L('Праздничные слова — сюрприз', 'Festive words — a surprise'), 'fest', 'cn-tile--fest tv-anim-rise');
+      this.tFest = tile('\u2744', TV.L('Новогодние шифровки', 'Christmas Codewords'), TV.L('Праздничные слова — сюрприз', 'Festive words — a surprise'), 'fest', 'cn-tile--fest tv-anim-rise');
       menu.appendChild(this.tFest);
       var row = el('div', 'cn-home-row', null, menu);
       row.appendChild(tile('?', TV.L('Как играть', 'How to play'), TV.L('Правила за минуту', 'The rules in a minute'), 'howto', 'tv-tile--row cn-tile--small tv-anim-rise'));
@@ -171,7 +171,7 @@
         if (ok) { self.openLobby(fest); return; }
         TV.dialog({
           title: TV.L('Хаб не отвечает', 'The hub is not answering'),
-          text: TV.L('В «Кодовые имена» играют с телефонами: капитаны видят ключ у себя. Для этого нужен домашний сервер игр по адресу ', 'Codewords is played with phones: the captains see the key on theirs. That needs the home game server at ') +
+          text: TV.L('В «Шифровки» играют с телефонами: капитаны видят ключ у себя. Для этого нужен домашний сервер игр по адресу ', 'Codewords is played with phones: the captains see the key on theirs. That needs the home game server at ') +
                 S.hubHost() + TV.L('. Проверь, что он включён и телевизор в той же сети Wi-Fi.', '. Check that it is on and that the TV is on the same Wi-Fi.'),
           buttons: [
             { label: TV.L('Проверить снова', 'Check again'), primary: true, onPick: function () { self.tryPlay(fest); } },

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Content pack for «Кодовые имена»: the word lists, served by the hub at /packs/codenames_words.json.
+Content pack for «Шифровки»: the word lists, served by the hub at /packs/codenames_words.json.
 
 The lists are written by hand (there is no internet source of good words for a word-association game), so this pack makes no
 network requests. It exists so that the owner can add or remove words ON THE HOME SERVER without rebuilding the TV
@@ -21,7 +21,7 @@ import re
 
 NAME = "codenames_words"
 TTL_HOURS = 6
-DESCRIPTION = "Кодовые имена: словари (из codenames_words.json рядом с паком)"
+DESCRIPTION = "Шифровки: словари (из codenames_words.json рядом с паком)"
 MAX_PROBLEMS = 0
 VERSION = 1
 

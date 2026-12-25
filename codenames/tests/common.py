@@ -1,4 +1,4 @@
-"""Shared helpers for the «Кодовые имена» tests (Playwright, keyboard only on the TV page)."""
+"""Shared helpers for the «Шифровки» tests (Playwright, keyboard only on the TV page)."""
 import json, os, subprocess, sys, tempfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = os.path.dirname(ROOT)

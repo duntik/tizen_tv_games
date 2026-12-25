@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Кодовые имена» end to end: a real hub on 127.0.0.1:8964/8965 (temporary state and data), the TV page from file://
+"""«Шифровки» end to end: a real hub on 127.0.0.1:8964/8965 (temporary state and data), the TV page from file://
 driven ONLY with the keyboard, and 6–7 emulated phones (iPhone 13, touch).
 
   lobby   QR, team picking on phones, captain wish, kick from the TV, random teams not used

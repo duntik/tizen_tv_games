@@ -1,5 +1,5 @@
 #!/bin/sh
-# All tests of «Кодовые имена» / «Codewords», in English (the default: no ?lang in the address) and in Russian (?lang=ru).
+# All tests of «Шифровки» / «Codewords», in English (the default: no ?lang in the address) and in Russian (?lang=ru).
 # Needs python3 + playwright (Chromium) and node; `npm install` in tests/ is done on the first run.
 # Localhost ports: hub 8964 (English run), 8965 (Russian run).
 # Prints the last line of every test; exits 1 if any test failed (its failing lines are shown).

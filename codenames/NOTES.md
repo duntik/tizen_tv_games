@@ -1,4 +1,4 @@
-# «Кодовые имена» / Codewords — notes
+# «Шифровки» / Codewords — notes
 
 A word-association game for two teams for the Samsung Tizen TV game family. TV = the shared 5×5 board, turn,
 clue, words left, timer; phones = the captains' secret key and clue input, the guessers' word buttons. Phones are
@@ -82,7 +82,7 @@ shots/ dist/              test screenshots / build output (not in the repository
   words are preferred, then the longest-unplayed ones (tested: 10 classic games / 5 festive games without a repeat).
   No two same-root words on one board («шар» + «шарик»). Settings «Забыть сыгранные слова».
 
-## Festive mode («Новогодние кодовые имена»)
+## Festive mode («Новогодние шифровки»)
 
 - Home tile 1 Dec – 15 Jan by the TV clock (test hook `window.CN_TODAY`), or always / never via Settings «Новогодний
   режим: авто / всегда / выкл»; «Снег» on/off. Tile text «Праздничные слова — сюрприз», no examples anywhere
@@ -116,7 +116,7 @@ No Wikidata/Wikipedia: there is no internet source of good game words; the pack 
 - Rules of the 2015 word-association board game this genre comes from (its English Wikipedia article): 5×5 board, one-word clue + number, cannot be or
   contain a board word, at least one guess, up to number + 1, bystander or rival agent ends the turn, assassin loses,
   a team can win on the rival's turn; Pictures (5×4, 200 picture cards) and Duet (co-op) variants.
-- Russian edition rules «Кодовые имена» (igroved.ru/rules/2308.pdf): terms капитаны / агенты / мирные жители /
+- Rules of its Russian edition (igroved.ru/rules/2308.pdf): terms капитаны / агенты / мирные жители /
   убийца, 9/8/7/1, forms of a codename and parts of compound codenames are banned while visible (СВЕТ -> «светлый»),
   foreign words only if common in Russian, 0 and «неограниченно».
 - Designer interview (tabletopgaming.co.uk): the game plays differently per language —
@@ -161,9 +161,10 @@ No Wikidata/Wikipedia: there is no internet source of good game words; the pack 
 
 - Repository `duntik/tizen_game_codewords`. **English name «Codewords»** everywhere in English text (title, wordmark
   CODE/WORDS, festive tile «Christmas Codewords», hub dialog, README, catalog): the other name is a trademark of
-  another company. Internal ids stay as they were so saved data and the hub pack keep working: folder `codenames/`,
-  storage id `codenames`, game id `codenames`, pack `codenames_words`. The English Settings text no longer shows the
-  pack file name.
+  another company. **Russian name «Шифровки»** for the same reason (title, one-line wordmark ШИФРОВКИ, festive tile
+  «Новогодние шифровки», hub dialog, phone header, README, `game.json`). Internal ids stay as they were so saved data
+  and the hub pack keep working: folder `codenames/`, storage id `codenames`, game id `codenames`, pack
+  `codenames_words`. The English Settings text no longer shows the pack file name.
 - Clean-up: removed the old LG `.ipk` from dist/, `__pycache__`, the dependency on ../quiz/tests/node_modules (tests
   have their own `package.json`; `run_all.sh` runs `npm install` once and exits 1 when a test fails).
 - `python3 tests/docs_shots.py` (hub on port 8966) makes `docs/screenshots/*.png` and `docs/preview.png` with English

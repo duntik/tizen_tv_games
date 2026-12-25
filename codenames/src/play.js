@@ -1,4 +1,4 @@
-/* «Кодовые имена» — the game with phones: room on the party hub, lobby with teams and captains, the board on the TV,
+/* «Шифровки» — the game with phones: room on the party hub, lobby with teams and captains, the board on the TV,
    the key on the captains' phones, clues, guesses (phones or the remote), reveal, rounds, match, result.
 
    Secrecy: the key (who owns which word) lives only in G.R.key — JS memory and TV.store. The TV DOM shows the colour
@@ -86,7 +86,7 @@
   function ui(id) { return U[id] || (U[id] = { page: 0, confirm: null, step: null, draft: null, err: null, warn: null, tries: 0 }); }
 
   /* ------------------------------------------------------------ phone views */
-  function gameTitle() { return G && G.fest ? TV.L('Новогодние имена', 'Christmas Codewords') : TV.L('Кодовые имена', 'Codewords'); }
+  function gameTitle() { return G && G.fest ? TV.L('Новогодние шифровки', 'Christmas Codewords') : TV.L('Шифровки', 'Codewords'); }
   function scoreStr() { return G.wins.r + ' : ' + G.wins.b; }
   function word(i) { return S.cap(G.R.words[i]); }
   function wordsOf(color) {
@@ -210,7 +210,7 @@
   function openRoom() {
     if (room) { return; }
     hubStatus = 'connected';
-    room = Party.host({ game: S.GAME, title: S.mode === 'fest' ? TV.L('Новогодние кодовые имена', 'Christmas Codewords') : TV.L('Кодовые имена', 'Codewords') }, {
+    room = Party.host({ game: S.GAME, title: S.mode === 'fest' ? TV.L('Новогодние шифровки', 'Christmas Codewords') : TV.L('Шифровки', 'Codewords') }, {
       onReady: function (i) {
         info = i;
         var saved = TV.store.get('party', null);
