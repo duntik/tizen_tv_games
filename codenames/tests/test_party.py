@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Кодовые имена» end to end: a real hub on 127.0.0.1:8809 (temporary state and data), the TV page from file://
+"""«Кодовые имена» end to end: a real hub on 127.0.0.1:8964/8965 (temporary state and data), the TV page from file://
 driven ONLY with the keyboard, and 6–7 emulated phones (iPhone 13, touch).
 
   lobby   QR, team picking on phones, captain wish, kick from the TV, random teams not used
@@ -25,6 +25,10 @@ BLUE = ["Гоша", "Дима", "Ева"]
 NAMES = RED + BLUE
 CANDIDATES = ["океан", "зима", "город", "музыка", "праздник", "дорога", "наука", "спорт", "кухня", "история", "тепло",
               "детство", "сказка", "небо", "работа", "техника", "природа", "погода", "семья", "армия", "лето", "осень"]
+CANDIDATES_EN = ["universe", "winter", "city", "music", "holiday", "road", "science", "sport", "kitchen", "history", "warmth",
+                 "childhood", "fairytale", "sky", "work", "technology", "nature", "weather", "family", "travel", "summer", "autumn"]
+if LANG == "en":
+    CANDIDATES = CANDIDATES_EN
 
 
 def main():
@@ -85,7 +89,7 @@ def run(pw):
 
     def join(n, code):
         p = phone(n)
-        p.goto("%s/?r=%s" % (HUB, code))
+        p.goto("%s/?r=%s&l=%s" % (HUB, code, LANG))
         p.fill("#name", n)
         p.tap("#go")
         return p
@@ -126,12 +130,12 @@ def run(pw):
         for _ in range(8):
             if btns(p, text).count():
                 return True
-            more = p.locator(".opts .btn:not(:disabled)", has_text="Ещё ▶")
+            more = p.locator(".opts .btn:not(:disabled)", has_text=TX("Ещё ▶", "More ▶"))
             if not more.count():
-                wait(lambda: btns(p, text).count() or p.locator(".opts .btn:not(:disabled)", has_text="Ещё ▶").count(), 3)
+                wait(lambda: btns(p, text).count() or p.locator(".opts .btn:not(:disabled)", has_text=TX("Ещё ▶", "More ▶")).count(), 3)
                 if btns(p, text).count():
                     return True
-                more = p.locator(".opts .btn:not(:disabled)", has_text="Ещё ▶")
+                more = p.locator(".opts .btn:not(:disabled)", has_text=TX("Ещё ▶", "More ▶"))
                 if not more.count():
                     return False
             more.first.tap(); p.wait_for_timeout(300)
@@ -173,8 +177,8 @@ def run(pw):
         check(ok, "phone %s: word «%s» found on the pages" % (n, w), body(p)[:200])
         btns(p, w).first.tap(); p.wait_for_timeout(250)
         if confirm:
-            check(wait(lambda: "Открыть «%s»" % w in kicker(p)), "phone %s: asks «Открыть «%s»?»" % (n, w), kicker(p))
-            tap(p, "Да, открыть")
+            check(wait(lambda: TX("Открыть «%s»", "Open “%s”") % w in kicker(p)), "phone %s: asks «Открыть «%s»?»" % (n, w), kicker(p))
+            tap(p, TX("Да, открыть", "Yes, open it"))
         check(wait(lambda: G()["R"]["open"][i]), "card «%s» is opened" % w)
         tv.wait_for_timeout(150)
 
@@ -193,15 +197,17 @@ def run(pw):
                 continue
             i = pid(n); b = body(p)
             if g["caps"].get(g["players"][i]["team"]) == i:
-                check("ВАШИ" in b and trapw in b, "%s: captain %s sees the key (incl. the trap word)" % (label, n), b[:120])
+                # the new round's key view may still be on its way to the phone: give it a moment
+                b = wait(lambda: (lambda t: t if TX("ВАШИ", "YOURS") in t and trapw in t else None)(body(p)), 6) or body(p)
+                check(TX("ВАШИ", "YOURS") in b and trapw in b, "%s: captain %s sees the key (incl. the trap word)" % (label, n), b[:120])
             else:
-                check("ВАШИ" not in b and "МИРНЫЕ" not in b and "Мирные" not in b and "Убийца" not in b and "УБИЙЦА" not in b,
+                check(TX("ВАШИ", "YOURS") not in b and TX("МИРНЫЕ", "BYSTANDERS") not in b and TX("Мирные", "Bystanders") not in b and TX("Убийца", "Assassin") not in b and TX("УБИЙЦА", "ASSASSIN") not in b,
                       "%s: %s (not a captain) sees no key" % (label, n), b[:160])
 
     # ======================================================================= lobby
     print("\n[1] home -> lobby, QR, teams on phones, captain wish, kick")
-    tv.goto("file://" + SRC + "?hub=" + HUB)
-    check(wait(lambda: "на связи" in hubchip(tv)), "home: hub detected")
+    tv.goto("file://" + SRC + "hub=" + HUB)
+    check(wait(lambda: TX("на связи", "connected") in hubchip(tv)), "home: hub detected")
     check(wait(lambda: tv.evaluate("CN.source") == "hub"), "word lists loaded from the hub pack", tv.evaluate("CN.source"))
     check(tv.evaluate("document.querySelector('[data-id=fest]').hidden"), "out of season: no festive tile")
     tvshot("01-home", pause=900)
@@ -215,25 +221,25 @@ def run(pw):
     tv.locator(".cn-qr").screenshot(path=os.path.join(TMP, "qr.png"))
     dec = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True,
                          env=dict(os.environ, NODE_PATH=os.path.join(FAMILY, "quiz", "tests", "node_modules")))
-    check(dec.stdout.strip() == "%s/?r=%s" % (HUB, code), "the QR code decodes to the join URL", dec.stdout + dec.stderr)
+    check(dec.stdout.strip() == "%s/?r=%s&l=%s" % (HUB, code, LANG), "the QR code decodes to the join URL", dec.stdout + dec.stderr)
     check(tv.evaluate("document.querySelector('.cn-start').hasAttribute('data-disabled')"), "empty lobby: «Начать» is disabled")
 
     for n in NAMES:
         join(n, code)
     check(wait(lambda: tv.locator(".cn-player").count() == 6), "six players on the TV")
-    check(wait(lambda: all(btns(p, "Красные").count() for p in phones.values())), "phones show the team choice")
+    check(wait(lambda: all(btns(p, TX("Красные", "Red")).count() for p in phones.values())), "phones show the team choice")
     check(tv.evaluate("document.querySelector('.cn-start').hasAttribute('data-disabled')") is False, "six players without teams: can start (auto-placed)")
     shot(phones["Аня"], "p01-team-choice")
     for n in RED:
-        tap(phones[n], "Красные")
+        tap(phones[n], TX("Красные", "Red"))
     for n in BLUE:
-        tap(phones[n], "Синие")
+        tap(phones[n], TX("Синие", "Blue"))
     check(wait(lambda: all(team_of(n) == "r" for n in RED) and all(team_of(n) == "b" for n in BLUE)), "teams picked on the phones")
-    tap(phones["Аня"], "Хочу быть капитаном")
-    tap(phones["Дима"], "Хочу быть капитаном")
+    tap(phones["Аня"], TX("Хочу быть капитаном", "I want to be captain"))
+    tap(phones["Дима"], TX("Хочу быть капитаном", "I want to be captain"))
     check(wait(lambda: G()["caps"] == {"r": pid("Аня"), "b": pid("Дима")}), "captain wishes recorded", G()["caps"])
-    check(wait(lambda: "капитан" in kicker(phones["Аня"])), "Аня's phone says she is the captain", kicker(phones["Аня"]))
-    check(has(phones["Аня"], "Не хочу быть капитаном"), "a captain can step down")
+    check(wait(lambda: TX("капитан", "captain") in kicker(phones["Аня"])), "Аня's phone says she is the captain", kicker(phones["Аня"]))
+    check(has(phones["Аня"], TX("Не хочу быть капитаном", "I don't want to be captain")), "a captain can step down")
     check(wait(lambda: tv.locator(".cn-col--r .cn-player").count() == 3 and tv.locator(".cn-col--b .cn-player").count() == 3), "TV shows 3 + 3 in the team columns")
     check(tv.locator(".cn-player.is-cap").count() == 2, "TV marks two captains")
     join("Гость", code)
@@ -244,7 +250,7 @@ def run(pw):
     press(tv, "Enter"); tv.wait_for_timeout(300)
     check(tv.evaluate("TV.dialogOpen()"), "OK on a player opens the menu")
     tvshot("03-lobby-player-menu", layout=False)
-    goto_text(tv, "Удалить из игры")
+    goto_text(tv, TX("Удалить из игры", "Remove from the game"))
     press(tv, "Enter")
     check(wait(lambda: tv.locator(".cn-player").count() == 6), "«Удалить из игры» removes the guest")
     check(wait(lambda: not phones["Гость"].locator("#join").is_hidden()), "the kicked phone is back on the join screen")
@@ -272,7 +278,7 @@ def run(pw):
     capT, capO = cap_name(T), cap_name(O)
     check(wait(lambda: kind(capT) == "clue" and kind(capO) == "key"), "captains got their views (clue input / key)")
     gT, gO = guesser(T), guesser(O)
-    check(wait(lambda: "Капитан думает" in kicker(phones[gT])), "the guessers of the first team wait for the clue", kicker(phones[gT]))
+    check(wait(lambda: TX("Капитан думает", "The captain is thinking") in kicker(phones[gT])), "the guessers of the first team wait for the clue", kicker(phones[gT]))
     check(wait(lambda: phones[capT].locator("#view input.input").count() == 1), "captain's phone shows the clue input")
     secrecy("R1 start")
     tvshot("10-game-clue", pause=700)
@@ -284,25 +290,25 @@ def run(pw):
     pc = phones[capT]
     bw = R["words"][0]
     typed(pc, bw)
-    check(wait(lambda: "лежит на поле" in kicker(pc)), "a board word is refused", kicker(pc))
+    check(wait(lambda: TX("лежит на поле", "is on the board") in kicker(pc)), "a board word is refused", kicker(pc))
     shot(pc, "p13-clue-refused")
-    typed(pc, "две подсказки")
-    check(wait(lambda: "одно слово" in kicker(pc)), "two words are refused", kicker(pc))
+    typed(pc, TX("две подсказки", "two clues"))
+    check(wait(lambda: TX("одно слово", "one word") in kicker(pc)), "two words are refused", kicker(pc))
     stem_word = tv.evaluate("""() => { const R = CN.party.state().R; for (let i = 0; i < 25; i++) { const w = R.words[i];
-        if (w.indexOf(' ') < 0 && w.indexOf('-') < 0 && CN.stem(w).length >= 4) return CN.stem(w) + 'овый'; } return null; }""")
+        if (w.indexOf(' ') < 0 && w.indexOf('-') < 0 && CN.stem(w).length >= 4) return CN.stem(w) + '%s'; } return null; }""" % TX('овый', 'ish'))
     typed(pc, stem_word)
-    check(wait(lambda: "Похоже на" in kicker(pc)), "same root «%s» -> warning" % stem_word, kicker(pc))
+    check(wait(lambda: TX("Похоже на", "Looks like") in kicker(pc)), "same root «%s» -> warning" % stem_word, kicker(pc))
     shot(pc, "p14-clue-same-root")
-    tap(pc, "Другое слово")
+    tap(pc, TX("Другое слово", "Another word"))
     check(wait(lambda: pc.locator("#view input.input").count() == 1), "«Другое слово» returns to the input")
     typed(pc, stem_word)
-    tap(pc, "Отправить «%s»" % (stem_word[0].upper() + stem_word[1:]))
-    check(wait(lambda: "сколько слов" in kicker(pc)), "override -> the number step", kicker(pc))
-    tap(pc, "Другое слово")
+    tap(pc, TX("Отправить «%s»", "Send “%s”") % (stem_word[0].upper() + stem_word[1:]))
+    check(wait(lambda: TX("сколько слов", "how many words") in kicker(pc)), "override -> the number step", kicker(pc))
+    tap(pc, TX("Другое слово", "Another word"))
     check(wait(lambda: pc.locator("#view input.input").count() == 1), "number step «Другое слово» returns to the input")
     clue1 = valid_clue()
     typed(pc, clue1)
-    check(wait(lambda: "сколько слов" in kicker(pc)), "a good word -> number step", kicker(pc))
+    check(wait(lambda: TX("сколько слов", "how many words") in kicker(pc)), "a good word -> number step", kicker(pc))
     shot(pc, "p15-clue-number")
     tap(pc, "2")
     check(wait(lambda: G()["R"]["phase"] == "guess"), "clue «%s · 2» given" % clue1)
@@ -310,9 +316,9 @@ def run(pw):
     check(R["left"] == 3 and R["clue"]["word"] == clue1 and R["clue"]["num"] == 2, "3 guesses allowed", R["clue"])
     check(wait(lambda: tv.inner_text(".cn-clue-word") == clue1.upper() and tv.inner_text(".cn-clue-num") == "2"), "TV shows the clue big", tv.inner_text(".cn-clue"))
     check(wait(lambda: kind(gT) == "words" and kind(gO) == "wait" and kind(capT) == "key"), "guessers of the team get the words, the others wait")
-    check(wait(lambda: ("Подсказка: " + clue1.upper()) in kicker(phones[gT])), "guesser sees the clue", kicker(phones[gT]))
+    check(wait(lambda: (TX("Подсказка: ", "Clue: ") + clue1.upper()) in kicker(phones[gT])), "guesser sees the clue", kicker(phones[gT]))
     check(wait(lambda: clue1.upper() in body(phones[gO])), "the other team sees the clue too", body(phones[gO])[:100])
-    check(btns(phones[gT], "Закончить ход").count() == 0, "no «Закончить ход» before the first guess")
+    check(btns(phones[gT], TX("Закончить ход", "End the turn")).count() == 0, "no «Закончить ход» before the first guess")
     check(tv.evaluate("document.querySelector('[data-id=end]').hasAttribute('data-disabled')"), "TV: «Закончить ход» disabled before the first guess")
     shot(phones[gT], "p16-guesser-words")
     shot(phones[capT], "p17-captain-key-guess")
@@ -327,18 +333,18 @@ def run(pw):
     check(gT in tv.inner_text(".cn-clue-note"), "TV says who is choosing", tv.inner_text(".cn-clue-note"))
     shot(p, "p18-guesser-confirm")
     tvshot("12-game-pending", pause=300)
-    tap(p, "Нет, назад")
+    tap(p, TX("Нет, назад", "No, back"))
     check(wait(lambda: G()["R"]["pending"] is None and kind(gT) == "words"), "«Нет, назад» cancels")
     pick_phone(gT, a)
     check(wait(lambda: tv.evaluate("(i) => document.querySelectorAll('.cn-card')[i].classList.contains('cn-k-' + CN.party.state().R.key[i])", a)), "TV shows the colour of the opened card")
     check(G()["R"]["left"] == 2 and G()["R"]["turn"] == T, "own word: 2 guesses left, still our turn")
-    check(wait(lambda: has(phones[gT], "Закончить ход")), "after a guess the phone offers «Закончить ход»")
+    check(wait(lambda: has(phones[gT], TX("Закончить ход", "End the turn"))), "after a guess the phone offers «Закончить ход»")
     tvshot("13-game-opened", pause=700)
     secrecy("R1 after a guess")
 
     # phone reload mid-guess
     phones[gT].reload()
-    check(wait(lambda: ("Подсказка: " + clue1.upper()) in kicker(phones[gT]), 10), "phone reload: the words view comes back")
+    check(wait(lambda: (TX("Подсказка: ", "Clue: ") + clue1.upper()) in kicker(phones[gT]), 10), "phone reload: the words view comes back")
     g2 = guesser(T, skip=(gT,))
     pick_phone(g2 or gT, find(T))
     pick_phone(gT, find(T))
@@ -360,23 +366,25 @@ def run(pw):
     tvshot("14-spoken-dialog", layout=False)
     press(tv, "ArrowRight"); press(tv, "Enter")
     check(wait(lambda: G()["R"]["phase"] == "guess" and G()["R"]["clue"]["num"] == 2 and G()["R"]["clue"]["spoken"]), "spoken clue · 2")
-    check(wait(lambda: "ВСЛУХ" in kicker(phones[gT])), "phones say the clue was spoken", kicker(phones[gT]))
+    check(wait(lambda: TX("ВСЛУХ", "SPOKEN") in kicker(phones[gT])), "phones say the clue was spoken", kicker(phones[gT]))
     a = find(T)
-    check(goto_id(tv, "c%d" % a), "remote: focus the card «%s»" % word(a))
+    wait(lambda: not tv.evaluate("TV.dialogOpen()"), 3)
+    check(wait(lambda: goto_id(tv, "c%d" % a), 4), "remote: focus the card «%s»" % word(a), fid(tv))
     press(tv, "Enter")
     check(wait(lambda: tv.evaluate("TV.dialogOpen()")), "OK on a card asks to confirm")
     tvshot("15-remote-confirm", layout=False)
     press(tv, "Enter")
     check(wait(lambda: G()["R"]["open"][a]), "remote pick opens the card")
     check(G()["R"]["turn"] == T and G()["R"]["left"] == 2, "still our turn after an own word")
-    check(goto_id(tv, "end"), "focus «Закончить ход»"); press(tv, "Enter")
+    wait(lambda: not tv.evaluate("TV.dialogOpen()") and not tv.evaluate("document.querySelector('.cn-game-screen:not([hidden]) [data-id=end]').hasAttribute('data-disabled')"), 4)
+    check(wait(lambda: goto_id(tv, "end"), 4), "focus «Закончить ход»", fid(tv)); press(tv, "Enter")
     check(wait(lambda: G()["R"]["turn"] == O and G()["R"]["phase"] == "clue"), "«Закончить ход» on the TV passes the turn")
 
     print("\n[5] TV reload mid-round (resume), late joiner, captain kicked mid-round")
     before = G()
     tv.reload()
-    check(wait(lambda: "на связи" in hubchip(tv), 10), "TV reload: home again, hub found")
-    check(wait(lambda: "Продолжить" in tv.inner_text("[data-id=play] .tv-tile-sub")), "home offers to continue", tv.inner_text("[data-id=play] .tv-tile-sub"))
+    check(wait(lambda: TX("на связи", "connected") in hubchip(tv), 10), "TV reload: home again, hub found")
+    check(wait(lambda: TX("Продолжить", "Continue") in tv.inner_text("[data-id=play] .tv-tile-sub")), "home offers to continue", tv.inner_text("[data-id=play] .tv-tile-sub"))
     tvshot("16-home-continue")
     press(tv, "Enter")
     check(wait(lambda: screen(tv) == "game", 10), "the round comes back by itself")
@@ -393,27 +401,27 @@ def run(pw):
     check(wait(lambda: tv.evaluate("TV.dialogOpen()")), "Back pauses the round")
     tvshot("17-pause", layout=False)
     explore(tv, "pause dialog")
-    goto_text(tv, "Команды и капитаны"); press(tv, "Enter")
+    goto_text(tv, TX("Команды и капитаны", "Teams and captains")); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "lobby"), "pause -> teams (lobby)")
     tvshot("18-lobby-midround")
     old_cap = capO
     check(goto_id(tv, "p-" + pid(old_cap)), "focus the captain %s" % old_cap); press(tv, "Enter")
-    goto_text(tv, "Удалить из игры"); press(tv, "Enter")
+    goto_text(tv, TX("Удалить из игры", "Remove from the game")); press(tv, "Enter")
     check(wait(lambda: old_cap not in ids()), "captain %s removed" % old_cap)
     new_cap = cap_name(O)
     check(new_cap != old_cap, "a new captain %s is chosen" % new_cap)
     check(wait(lambda: kind(new_cap) == "clue" and phones[new_cap].locator("#view input.input").count() == 1), "the new captain gets the key + clue input")
-    check(wait(lambda: "ВАШИ" in body(phones[new_cap])), "the new captain sees the key")
+    check(wait(lambda: TX("ВАШИ", "YOURS") in body(phones[new_cap])), "the new captain sees the key")
     capO = new_cap
     check(goto_id(tv, "start"), "focus «Вернуться в раунд»")
-    check("Вернуться" in tv.inner_text("[data-id=start]"), "lobby offers to return to the round")
+    check(TX("Вернуться", "Back to round") in tv.inner_text("[data-id=start]"), "lobby offers to return to the round")
     press(tv, "Enter")
     check(wait(lambda: screen(tv) == "game"), "back in the round")
 
     print("\n[6] ∞ clue: the team finds all its agents")
     clue3 = valid_clue()
     typed(phones[capO], clue3)
-    tap(phones[capO], "∞ без счёта")
+    tap(phones[capO], TX("∞ без счёта", "∞ unlimited"))
     check(wait(lambda: G()["R"]["phase"] == "guess" and G()["R"]["left"] == -1), "∞ clue: no limit")
     check(wait(lambda: tv.inner_text(".cn-clue-num") == "∞"), "TV shows ∞")
     gO = guesser(O)
@@ -427,8 +435,8 @@ def run(pw):
     check(g["R"]["winner"] == O and g["R"]["how"] == "all", "team %s won by finding all agents" % O)
     check(g["wins"][O] == 1 and g["wins"][T] == 0, "match score 1:0")
     check(tv.evaluate("document.querySelectorAll('.cn-result-screen .cn-card[class*=cn-k-]').length") == 25, "result: the whole key is shown")
-    check(wait(lambda: "Победа!" in kicker(phones[gO])), "winners' phones: «Победа!»", kicker(phones[gO]))
-    check(wait(lambda: "Победа" in kicker(phones[gT]) and kind(gT) == "over"), "losers' phones show who won", kicker(phones[gT]))
+    check(wait(lambda: TX("Победа!", "You win!") in kicker(phones[gO])), "winners' phones: «Победа!»", kicker(phones[gO]))
+    check(wait(lambda: TX("Победа", "Win") in kicker(phones[gT]) and kind(gT) == "over"), "losers' phones show who won", kicker(phones[gT]))
     tvshot("20-result", pause=900)
     shot(phones[gO], "p20-winner")
     shot(phones[gT], "p21-loser")
@@ -450,7 +458,7 @@ def run(pw):
     typed(phones[capT], valid_clue() + " 3")
     check(wait(lambda: G()["R"]["phase"] == "guess"), "clue given")
     pick_phone(gT, find(T))
-    tap(phones[gT], "Закончить ход")
+    tap(phones[gT], TX("Закончить ход", "End the turn"))
     check(wait(lambda: G()["R"]["turn"] == O), "«Закончить ход» on a phone passes the turn")
     capO = cap_name(O); gO = guesser(O)
     typed(phones[capO], valid_clue() + " 1")
@@ -474,9 +482,9 @@ def run(pw):
         tvshot("22-result-match", pause=900)
     g = G()
     check(max(g["wins"].values()) == 2, "match over at 2 wins", g["wins"])
-    check("Матч за" in tv.inner_text(".cn-result-title"), "result says who won the match", tv.inner_text(".cn-result-title"))
-    check("Новый матч" in tv.inner_text("[data-id=next]"), "«Новый матч» offered")
-    check(wait(lambda: "Матч окончен" in body(phones[gT])), "phones say the match is over", body(phones[gT])[:120])
+    check(TX("Матч за", "win the match") in tv.inner_text(".cn-result-title"), "result says who won the match", tv.inner_text(".cn-result-title"))
+    check(TX("Новый матч", "New match") in tv.inner_text("[data-id=next]"), "«Новый матч» offered")
+    check(wait(lambda: TX("Матч окончен", "Match over") in body(phones[gT])), "phones say the match is over", body(phones[gT])[:120])
     press(tv, "Enter") if fid(tv) == "next" else (goto_id(tv, "next"), press(tv, "Enter"))
     check(wait(lambda: screen(tv) == "game" and G()["R"]["n"] == 1 and G()["wins"] == {"r": 0, "b": 0}), "new match: round 1, score 0:0")
 
@@ -490,7 +498,7 @@ def run(pw):
     pick_phone(guesser(T), find(O))
     check(wait(lambda: G()["R"]["turn"] == O and G()["R"]["phase"] == "clue"), "an enemy card ends the turn")
     check(S_remaining(G()["R"], O) == left_o - 1, "and counts for the other team")
-    check(wait(lambda: "соперников" in tv.evaluate("(document.querySelector('.tv-toast') || {}).textContent || ''"), 3), "TV says it was the other team's agent")
+    check(wait(lambda: TX("соперников", "rival") in tv.evaluate("(document.querySelector('.tv-toast') || {}).textContent || ''"), 3), "TV says it was the other team's agent")
     T, O = O, T
     tv.evaluate("CN.party.state().R.timer = 60")
     typed(phones[cap_name(T)], valid_clue() + " 2")
@@ -501,11 +509,11 @@ def run(pw):
     check(wait(lambda: G()["R"]["turn"] != T, 6), "time is up -> the turn passes")
     press(tv, "Escape")
     check(wait(lambda: tv.evaluate("TV.dialogOpen()")), "pause")
-    goto_text(tv, "Прервать раунд"); press(tv, "Enter")
+    goto_text(tv, TX("Прервать раунд", "Stop the round")); press(tv, "Enter")
     tv.wait_for_timeout(300)
-    goto_text(tv, "Прервать"); press(tv, "Enter")
+    goto_text(tv, TX("Прервать", "Stop it")); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "result"), "aborted round -> result screen")
-    check("Без победителя" in tv.inner_text(".cn-result-title"), "no winner shown")
+    check(TX("Без победителя", "No winner") in tv.inner_text(".cn-result-title"), "no winner shown")
     check(G()["wins"] == {"r": 0, "b": 0}, "abort counts for nobody")
     tvshot("24-result-aborted", pause=500)
     check(goto_id(tv, "lobby"), "focus «Команды»"); press(tv, "Enter")
@@ -513,7 +521,7 @@ def run(pw):
     check(wait(lambda: kind(gT) == "team"), "phones are back on the team choice")
     press(tv, "Escape")
     check(wait(lambda: tv.evaluate("TV.dialogOpen()")), "Back asks to close the room")
-    goto_text(tv, "Закрыть и выйти"); press(tv, "Enter")
+    goto_text(tv, TX("Закрыть и выйти", "Close and exit")); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "home"), "room closed -> home")
     check(wait(lambda: all(not p.locator("#join").is_hidden() or "заверш" in p.inner_text("body").lower() for p in phones.values()), 8), "phones leave the game")
     st = tv.evaluate("TV.store.get('stats', {})")

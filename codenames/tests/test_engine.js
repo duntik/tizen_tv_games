@@ -19,35 +19,46 @@ function check(cond, label, extra) {
 });
 
 global.window = {};
+var LANG = process.env.GAME_LANG === 'ru' ? 'ru' : 'en';
+global.TV = { lang: LANG, L: function (ru, en) { return TV.lang === 'en' && en != null ? en : ru; } };
+function T(ru, en) { return LANG === 'en' ? en : ru; }
+console.log('language: ' + LANG);
 eval(fs.readFileSync(path.join(SRC, 'words.js'), 'utf8').replace('var CN_WORDS', 'global.CN_WORDS'));
 var CN = require(path.join(SRC, 'core.js'));
 var mem = {};
 CN.store = { get: function (k, d) { return mem.hasOwnProperty(k) ? JSON.parse(mem[k]) : d; }, set: function (k, v) { mem[k] = JSON.stringify(v); } };
 CN.loadCfg();
-CN.setData(CN_WORDS, 'bundled');
+CN.setData(CN.forLang(CN_WORDS), 'bundled');
 
-/* data */
-check(CN.okData(CN_WORDS), 'bundled data passes okData');
+/* data (of this run's language) */
+check(CN.okData(CN.forLang(CN_WORDS)), 'bundled data passes okData');
+check(CN_WORDS.en && CN_WORDS.en.sets.map(function (x) { return x.id; }).join() === CN_WORDS.sets.map(function (x) { return x.id; }).join(), 'English lists use the same set ids');
+['classic', 'kids', 'newyear'].forEach(function (id) {
+  check(CN_WORDS.en.words[id].every(function (w) { return /^[A-Za-z]+([- ][A-Za-z]+)?$/.test(w); }), 'English ' + id + ': Latin letters only');
+});
 var nC = CN.words('classic').length, nK = CN.words('kids').length, nF = CN.words('newyear').length;
 check(nC >= 400, 'classic set has >= 400 words', nC);
 check(nK >= 200, 'kids set has >= 200 words', nK);
-check(nF >= 150, 'New Year set has >= 150 words', nF);
+check(nF >= (LANG === 'en' ? 100 : 150), 'New Year set has enough words', nF);
 var fest = CN.set('newyear');
 check(fest && fest.season === true, 'New Year set is seasonal');
-check(fest && !/[,:]/.test(fest.sub) && fest.sub.indexOf('сюрприз') >= 0, 'New Year set description has no examples (surprise)', fest && fest.sub);
+check(fest && !/[,:]/.test(fest.sub) && fest.sub.indexOf(T('сюрприз', 'a surprise')) >= 0, 'New Year set description has no examples (surprise)', fest && fest.sub);
 ['classic', 'kids', 'newyear'].forEach(function (s) {
   var seen = {}, dup = [], long = [];
   CN.words(s).forEach(function (w) { var k = CN.norm(w); if (seen[k]) { dup.push(w); } seen[k] = 1; if (w.length > 16) { long.push(w); } });
   check(!dup.length, s + ': no duplicates', dup);
   check(!long.length, s + ': no card text over 16 characters', long);
 });
-var DOUBLE = ['ключ', 'коса', 'лук', 'кран', 'замок', 'молния', 'лист', 'мышь', 'ручка', 'норка'];
+var DOUBLE = LANG === 'en' ? ['bank', 'bat', 'bark', 'spring', 'pitch', 'seal', 'crane', 'mole', 'organ', 'trunk']
+                           : ['ключ', 'коса', 'лук', 'кран', 'замок', 'молния', 'лист', 'мышь', 'ручка', 'норка'];
 check(DOUBLE.every(function (w) { return CN.words('classic').indexOf(w) >= 0; }), 'classic has the classic double-meaning words');
-var rude = /^(водк|пиво|вино$|шампанск|коньяк|сигар|смерт|труп|убий|пистолет|бомб|граната)/;
+var rude = LANG === 'en' ? /^(beer|wine|vodka|champagne|whisky|cigar|death|dead|corpse|murder|gun|pistol|bomb|grenade|poker|casino)$/
+                         : /^(водк|пиво|вино$|шампанск|коньяк|сигар|смерт|труп|убий|пистолет|бомб|граната)/;
 var all = CN.words('classic').concat(CN.words('kids'), CN.words('newyear')).filter(function (w) { return rude.test(CN.norm(w)); });
 check(!all.length, 'no alcohol/weapons/death words in any list', all);
 
-/* clue checks */
+/* clue checks: the Russian checker (always tested), then the English one */
+TV.lang = 'ru';
 var board = ['ключ', 'кот', 'лук', 'снег', 'шар', 'кит', 'лев', 'Дед Мороз', 'мост', 'волна'];
 function cc(t) { return CN.checkClue(t, board); }
 check(cc('море').ok && cc('море').num === null, 'a free word is accepted without a number');
@@ -67,6 +78,23 @@ check(cc('x1y').code === 'chars', 'digits inside a word are refused');
 check(cc('рыба-пила').ok, 'a hyphenated word counts as one');
 check(cc('«Море»').ok && cc('«Море»').word === 'море', 'quotes are ignored');
 check(CN.clueError(cc('Волна')).indexOf('Волна') >= 0, 'error text names the board word');
+TV.lang = 'en';
+var boardEn = ['key', 'cat', 'pig', 'snow', 'ball', 'ice', 'wave', 'North Pole', 'bridge', 'bear'];
+function ce(t) { return CN.checkClue(t, boardEn); }
+check(ce('ocean 2').ok && ce('ocean 2').num === 2 && ce('ocean 2').word === 'ocean', 'en: «ocean 2» is accepted');
+check(ce('Wave').code === 'board' && !ce('Wave').canOverride, 'en: a board word is refused');
+check(ce('waves').code === 'form' && !ce('waves').canOverride, 'en: «waves» is a form of «wave» (refused)');
+check(ce('keys').code === 'form' || ce('keys').code === 'root', 'en: «keys» vs «key»');
+check(ce('kitten').ok, 'en: «kitten» is not «cat» (different word)');
+check(ce('piglet').code === 'root' && ce('piglet').canOverride, 'en: «piglet» -> same-root warning with override');
+check(ce('snowman').code === 'root', 'en: a word containing a board word: «snowman»');
+check(ce('pole').code === 'root', 'en: part of a two-word card: «pole» vs «North Pole»');
+check(ce('icy').code === 'root' || ce('icy').code === 'form', 'en: «icy» vs «ice»');
+check(ce('category').ok, 'en: «category» is fine next to «cat»');
+check(ce('bearable').code === 'root', 'en: «bearable» contains «bear» (warning)');
+check(ce('two words').code === 'many', 'en: two words are refused');
+check(/Wave/.test(CN.clueError(ce('Wave'))) && /board/.test(CN.clueError(ce('Wave'))), 'en: English error text names the board word', CN.clueError(ce('Wave')));
+TV.lang = LANG;
 
 /* dealing */
 function sameRootPairs(words) {
@@ -174,9 +202,9 @@ CN.endTurn(R4);
 check(R4.turn === 'r' && R4.phase === 'clue' && R4.clue === null, 'end turn passes to the other team');
 R4.variant = 'classic';
 R4.winner = 'r'; R4.how = 'trap';
-check(CN.howText(R4).indexOf('Убийца') >= 0, 'classic trap is called «Убийца»');
+check(CN.howText(R4).indexOf(T('Убийца', 'Assassin')) >= 0, 'classic trap is called «Убийца» / Assassin', CN.howText(R4));
 R4.variant = 'kids';
-check(CN.howText(R4).indexOf('Ловушка') >= 0, 'kids trap is called «Ловушка»');
+check(CN.howText(R4).indexOf(T('Ловушка', 'Trap')) >= 0, 'kids trap is called «Ловушка» / Trap');
 var R5 = round('r');
 CN.setClue(R5, 'вода', 3, 'a');
 CN.pick(R5, idx(R5, 'r')); CN.pick(R5, idx(R5, 'r'));

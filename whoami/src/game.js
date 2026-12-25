@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  TV.init({ id: 'whoami', title: 'Кто я?' });
+  TV.init({ id: 'whoami', title: TV.L('Кто я?', 'Who am I?') });
 
   var K = TV.KEY;
   var DEFS = {};
@@ -26,17 +26,40 @@
     if (autofocus) { node.setAttribute('data-autofocus', ''); }
     return node;
   }
-  function pts(n) { return n + ' ' + Who.plural(n, 'очко', 'очка', 'очков'); }
-  function quoteCard(c) { return c ? '«' + c.t + '»' + (c.s ? ' (' + c.s + ')' : '') : ''; }
+  function pts(n) { return n + ' ' + Who.plural(n, TV.L('очко', 'point'), TV.L('очка', 'points'), TV.L('очков', 'points')); }
+  function quoteCard(c) { return c ? TV.L('«', '“') + c.t + TV.L('»', '”') + (c.s ? ' (' + c.s + ')' : '') : ''; }
 
   /* ------------------------------------------------------------------ data */
-  var SETS = WHOAMI_CARDS.sets.slice();
+  /* "1st", "2nd" … in English, "1-е" in Russian */
+  function ord(n) {
+    if (TV.lang !== 'en') { return n + '-е'; }
+    var a = n % 100, b = n % 10;
+    return n + (a > 10 && a < 14 ? 'th' : (b === 1 ? 'st' : (b === 2 ? 'nd' : (b === 3 ? 'rd' : 'th'))));
+  }
+  /* English: own cards (WHOAMI_CARDS.en — not a translation), same set ids */
+  var EN = TV.lang === 'en';
+  var SETS = (EN && WHOAMI_CARDS.en ? WHOAMI_CARDS.en.sets : WHOAMI_CARDS.sets).slice();
   var packSource = 'bundled';
   function mergePack(data, source) {
     packSource = source;
     if (source === 'bundled' || !data || !(data.sets instanceof Array)) { return; }
-    for (var i = 0; i < data.sets.length; i++) {
-      var s = data.sets[i];
+    /* English: a set of the pack in English is either in data.en.sets (same shape) or a Russian set whose cards
+       carry English labels (t_en, h_en; set title_en, about_en — the Wikidata set) */
+    var list = data.sets;
+    if (EN) {
+      list = data.en && data.en.sets instanceof Array ? data.en.sets.slice() : [];
+      for (var j = 0; j < data.sets.length; j++) {
+        var r = data.sets[j], en = [];
+        if (!r || typeof r.title_en !== 'string' || !(r.cards instanceof Array)) { continue; }
+        for (var q = 0; q < r.cards.length; q++) {
+          var rc = r.cards[q];
+          if (rc && typeof rc.t_en === 'string' && rc.t_en) { en.push(rc.h_en ? { t: rc.t_en, h: rc.h_en } : { t: rc.t_en }); }
+        }
+        list.push({ id: r.id, title: r.title_en, about: r.about_en, cards: en });
+      }
+    }
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
       if (!s || typeof s.id !== 'string' || typeof s.title !== 'string' || !(s.cards instanceof Array) || s.cards.length < 20) { continue; }
       if (Who.findSet(SETS, s.id)) { continue; }               /* bundled sets win */
       var cards = [];
@@ -44,7 +67,7 @@
         var c = s.cards[k];
         if (c && typeof c.t === 'string' && c.t && c.t.length <= 40) { cards.push(c); }
       }
-      if (cards.length >= 20) { SETS.push({ id: s.id, title: s.title, about: s.about || 'Ты — ' + s.title.toLowerCase(), kind: 'pack', cards: cards }); }
+      if (cards.length >= 20) { SETS.push({ id: s.id, title: s.title, about: s.about || TV.L('Ты — ', 'You are: ') + s.title.toLowerCase(), kind: 'pack', cards: cards }); }
     }
   }
 
@@ -57,7 +80,7 @@
   function savePrefs() { TV.store.set('prefs', prefs); }
 
   /* ---------------------------------------------------------- New Year mode */
-  var NY_MODES = { auto: 'авто', on: 'всегда', off: 'выключен' };
+  var NY_MODES = { auto: TV.L('авто', 'auto'), on: TV.L('всегда', 'always'), off: TV.L('выключен', 'off') };
   var NY_NEXT = { auto: 'on', on: 'off', off: 'auto' };
   function nyMode() { var m = TV.store.get('nymode', 'auto'); return NY_MODES[m] ? m : 'auto'; }
   function today() {
@@ -191,7 +214,7 @@
   }
 
   function openRoom() {
-    hub.room = Party.host({ game: 'whoami', title: 'Кто я?' }, {
+    hub.room = Party.host({ game: 'whoami', title: TV.L('Кто я?', 'Who am I?') }, {
       onReady: function (info) {
         hub.joinUrl = info.joinUrl;
         var saved = TV.store.get('game', null), was = hub.code;
@@ -202,7 +225,7 @@
           leaveGame();
           var c = TV.current();
           if (c && (c.name === 'game' || c.name === 'result')) { TV.home(); TV.go('lobby'); }
-          TV.toast('Комната пересоздана — войдите заново по новому коду');
+          TV.toast(TV.L('Комната пересоздана — войдите заново по новому коду', 'The room was recreated — join again with the new code'));
         }
         sent = {};
         changed();
@@ -238,11 +261,11 @@
     return '#888';
   }
   function hubLabel() {
-    if (hub.state === 'checking') { return 'Ищем хаб…'; }
-    if (!phonesUsable()) { return 'Хаб не отвечает'; }
+    if (hub.state === 'checking') { return TV.L('Ищем хаб…', 'Looking for the hub…'); }
+    if (!phonesUsable()) { return TV.L('Хаб не отвечает', 'The hub is not answering'); }
     var n = 0, list = roomPlayers();
     for (var i = 0; i < list.length; i++) { if (list[i].online !== false) { n++; } }
-    return n ? 'Телефонов: ' + n : 'Хаб на связи';
+    return n ? TV.L('Телефонов: ', 'Phones: ') + n : TV.L('Хаб на связи', 'Hub connected');
   }
 
   /* ================================================================== game */
@@ -280,13 +303,13 @@
         Who.giveCard(G, p.id, SETS, rng);
         G.dealt++;
         startShow([p.id], 2);
-        TV.toast(p.name + ' в игре — сейчас покажем карточку');
+        TV.toast(p.name + TV.L(' в игре — сейчас покажем карточку', ' is in — their card is coming up'));
       } else if (G.phase === 'deal') {
         Who.giveCard(G, p.id, SETS, rng);
         G.dealt++;
         if (live.deal) { startShow([p.id], 2); }
       } else {
-        TV.toast(p.name + ' в игре');
+        TV.toast(p.name + TV.L(' в игре', ' is in'));
       }
     } else if (G && G.P[p.id] && G.P[p.id].name !== p.name) {
       G.P[p.id].name = p.name;
@@ -347,7 +370,7 @@
         if (G.cfg.mode === 'classic' && G.turnEnds && t >= G.turnEnds && !G.verify) {
           var who = G.turn;
           Who.nextTurn(G, t, online);
-          if (who !== G.turn) { TV.toast('Время хода вышло — ходит ' + nameOf(G.turn)); TV.sfx('tick'); }
+          if (who !== G.turn) { TV.toast(TV.L('Время хода вышло — ходит ', 'Time\'s up — next turn: ') + nameOf(G.turn)); TV.sfx('tick'); }
           changed();
         }
         if (G.verify && t - G.verify.at > 25000) {
@@ -440,14 +463,14 @@
     if (right) {
       stats.guessed++; saveStats();
       TV.sfx('win');
-      live.notes[pid] = { until: now() + 4000, view: { type: 'message', state: 'good', icon: '✓', title: 'Верно! Ты — ' + card.t,
-        text: (res.pts ? '+' + pts(res.pts) : 'Подсказки съели все очки') + (res.again ? '\nСейчас будет новая карточка — приготовься поднять телефон' : '\nТеперь помогай другим — отвечай на их вопросы') } };
+      live.notes[pid] = { until: now() + 4000, view: { type: 'message', state: 'good', icon: '✓', title: TV.L('Верно! Ты — ', 'Correct! You are ') + card.t,
+        text: (res.pts ? '+' + pts(res.pts) : TV.L('Подсказки съели все очки', 'The hints ate all the points')) + (res.again ? TV.L('\nСейчас будет новая карточка — приготовься поднять телефон', '\nA new card is coming — get ready to raise your phone') : TV.L('\nТеперь помогай другим — отвечай на их вопросы', '\nNow help the others — answer their questions')) } };
       if (res.again) {
         setTimeout(function () { if (G && G.P[pid] && !G.P[pid].done && G.phase === 'play') { startShow([pid], 2); } }, 4000);
       }
     } else {
       TV.sfx('bad');
-      live.notes[pid] = { until: now() + 2600, view: { type: 'message', state: 'bad', title: 'Не угадано', text: G.cfg.mode === 'classic' ? 'Ход переходит дальше. Спрашивай ещё!' : 'Спрашивай дальше!' } };
+      live.notes[pid] = { until: now() + 2600, view: { type: 'message', state: 'bad', title: TV.L('Не угадано', 'Not quite'), text: G.cfg.mode === 'classic' ? TV.L('Ход переходит дальше. Спрашивай ещё!', 'The turn moves on. Keep asking!') : TV.L('Спрашивай дальше!', 'Keep asking!') } };
     }
     changed();
   }
@@ -458,7 +481,7 @@
     if (!Who.giveUp(G, pid, now(), online)) { return; }
     delete live.shows[pid];
     live.flash = { pid: pid, right: false, gave: true, card: card, pts: 0, until: now() + 3500 };
-    live.notes[pid] = { until: now() + 3500, view: { type: 'message', state: 'bad', title: 'Ты — ' + card.t, text: 'Ничего, в следующем раунде повезёт!' } };
+    live.notes[pid] = { until: now() + 3500, view: { type: 'message', state: 'bad', title: TV.L('Ты — ', 'You are: ') + card.t, text: TV.L('Ничего, в следующем раунде повезёт!', 'Never mind — better luck next round!') } };
     TV.sfx('bad');
     changed();
   }
@@ -467,8 +490,8 @@
     if (!G) { return; }
     var list = Who.hint(G, pid);
     if (!list) { return; }
-    TV.toast(nameOf(pid) + ' берёт подсказку (−1 очко)');
-    live.notes[pid] = { until: now() + 6000, view: { type: 'message', icon: '?', title: 'Подсказка ' + list.length + ' из ' + Who.MAX_HINTS,
+    TV.toast(nameOf(pid) + TV.L(' берёт подсказку (−1 очко)', ' takes a hint (−1 point)'));
+    live.notes[pid] = { until: now() + 6000, view: { type: 'message', icon: '?', title: TV.L('Подсказка ', 'Hint ') + list.length + TV.L(' из ', ' of ') + Who.MAX_HINTS,
       text: list[list.length - 1] } };
     changed();
   }
@@ -481,7 +504,7 @@
     var was = G.turn, r = Who.answer(G, yes, t, online);
     live.ans = { yes: yes, until: t + 1600, who: was };
     TV.sfx(yes ? 'good' : 'bad');
-    if (r === 'pass') { TV.toast('«Нет» — ходит ' + nameOf(G.turn)); }
+    if (r === 'pass') { TV.toast(TV.L('«Нет» — ходит ', '“No” — next turn: ') + nameOf(G.turn)); }
     changed();
   }
 
@@ -500,7 +523,7 @@
     }
     if (!list.length) { return 0; }
     startShow(list, 1.2);
-    TV.toast(list.length === 1 ? nameOf(list[0]) + ', подними телефон ко лбу!' : 'Все поднимают телефоны ко лбу!');
+    TV.toast(list.length === 1 ? nameOf(list[0]) + TV.L(', подними телефон ко лбу!', ', raise your phone to your forehead!') : TV.L('Все поднимают телефоны ко лбу!', 'Everyone, raise your phones to your foreheads!'));
     changed();
     return list.length;
   }
@@ -582,8 +605,8 @@
   var vseq = 0;
 
   function header() {
-    var h = (G && G.cfg.festive) || (!G && lobbyFestive()) ? '❄ Кто я?' : 'Кто я?';
-    if (G && inGame) { h += G.cfg.mode === 'quick' ? ' · Быстрый раунд' : ' · Раунд ' + G.round; }
+    var h = (G && G.cfg.festive) || (!G && lobbyFestive()) ? TV.L('❄ Кто я?', '❄ Who am I?') : TV.L('Кто я?', 'Who am I?');
+    if (G && inGame) { h += G.cfg.mode === 'quick' ? TV.L(' · Быстрый раунд', ' · Quick round') : TV.L(' · Раунд ', ' · Round ') + G.round; }
     return h;
   }
   function scoreOf(pid) {
@@ -594,19 +617,19 @@
 
   function hintsText(p) {
     if (!p.hints) { return ''; }
-    return ' Подсказки: ' + Who.hintsOf(p).join(' · ');
+    return TV.L(' Подсказки: ', ' Hints: ') + Who.hintsOf(p).join(' · ');
   }
 
   function cardView(pid, card, extra) {
-    var v = { type: 'card', warn: 'Сам не подглядывай!', hint: nameOf(pid) + ' — это', word: card.t };
+    var v = { type: 'card', warn: TV.L('Сам не подглядывай!', 'Don\'t peek!'), hint: nameOf(pid) + TV.L(' — это', ' is'), word: card.t };
     if (card.s) { v.sub = card.s; }
     for (var k in extra) { if (extra.hasOwnProperty(k)) { v[k] = extra[k]; } }
     return v;
   }
 
   function raiseView(st, quick) {
-    var v = { type: 'message', title: quick ? 'Подними телефон ко лбу!' : 'Подними телефон ко лбу',
-      text: quick ? 'Экраном от себя. Друзья объясняют — ты угадываешь.' : 'Экраном от себя — карточку увидят все, кроме тебя. Не подглядывай!' };
+    var v = { type: 'message', title: quick ? TV.L('Подними телефон ко лбу!', 'Raise your phone to your forehead!') : TV.L('Подними телефон ко лбу', 'Raise your phone to your forehead'),
+      text: quick ? TV.L('Экраном от себя. Друзья объясняют — ты угадываешь.', 'Screen facing out. Your friends explain — you guess.') : TV.L('Экраном от себя — карточку увидят все, кроме тебя. Не подглядывай!', 'Screen facing out — everyone sees the card except you. Don\'t peek!') };
     v.icon = st.st === 'count' ? String(st.n) : '↑';
     v._k = st.st + st.n;
     return v;
@@ -625,12 +648,12 @@
     var note = live.notes[pid];
     if (note && note.until > t) { return note.view; }
     if (!G || !inGame) {
-      return { type: 'lobby', text: 'Смотри на экран телевизора. Когда все подключатся, ведущий начнёт игру.' };
+      return { type: 'lobby', text: TV.L('Смотри на экран телевизора. Когда все подключатся, ведущий начнёт игру.', 'Watch the TV. When everyone has joined, the host starts the game.') };
     }
     var p = G.P[pid];
-    if (!p) { return { type: 'lobby', title: 'Ты в игре со следующего раунда', text: 'Пока смотри и помогай отвечать на вопросы.' }; }
+    if (!p) { return { type: 'lobby', title: TV.L('Ты в игре со следующего раунда', 'You play from the next round'), text: TV.L('Пока смотри и помогай отвечать на вопросы.', 'Meanwhile watch and help answer the questions.') }; }
     if (G.phase === 'deal') {
-      return { type: 'message', icon: '↑', title: 'Сейчас раздадим карточки', text: 'Приготовься поднять телефон ко лбу экраном от себя.' };
+      return { type: 'message', icon: '↑', title: TV.L('Сейчас раздадим карточки', 'Cards are coming'), text: TV.L('Приготовься поднять телефон ко лбу экраном от себя.', 'Get ready to raise your phone to your forehead, screen facing out.') };
     }
     if (G.phase === 'over') { return overView(pid); }
     if (G.phase === 'quick') { return quickView(pid); }
@@ -642,45 +665,45 @@
     if (V) {
       var c = G.P[V.pid];
       if (V.pid === pid) {
-        return { type: 'message', icon: '?', title: 'Говори вслух, кто ты!', text: 'Остальные проверяют на своих телефонах.' };
+        return { type: 'message', icon: '?', title: TV.L('Говори вслух, кто ты!', 'Say out loud who you are!'), text: TV.L('Остальные проверяют на своих телефонах.', 'The others check on their phones.') };
       }
       if (c && c.card) {
-        return { type: 'choice', title: c.name + ' называет ответ', text: 'На карточке — ' + quoteCard(c.card) + '. Угадано?',
-          options: [{ id: 'vote-yes', text: 'Да, угадано', color: 'green' }, { id: 'vote-no', text: 'Нет, мимо', color: 'red' }] };
+        return { type: 'choice', title: c.name + TV.L(' называет ответ', ' names the answer'), text: TV.L('На карточке — ', 'The card says ') + quoteCard(c.card) + TV.L('. Угадано?', '. Did they get it?'),
+          options: [{ id: 'vote-yes', text: TV.L('Да, угадано', 'Yes, got it'), color: 'green' }, { id: 'vote-no', text: TV.L('Нет, мимо', 'No, wrong'), color: 'red' }] };
       }
     }
     var hintOk = G.cfg.hints && p.hints < Who.MAX_HINTS;
-    var gotLine = G.cfg.endless && p.got.length ? 'Угадано карточек: ' + p.got.length + '. ' : '';
+    var gotLine = G.cfg.endless && p.got.length ? TV.L('Угадано карточек: ', 'Cards guessed: ') + p.got.length + '. ' : '';
     if (p.done) {
-      var head = p.done === 'gave' ? 'Ты был(а): ' + p.card.t : 'Угадано: ' + p.card.t;
+      var head = p.done === 'gave' ? TV.L('Ты был(а): ', 'You were: ') + p.card.t : TV.L('Угадано: ', 'Guessed: ') + p.card.t;
       if (mode === 'classic' && G.turn) {
-        return { type: 'choice', title: head, text: 'Ходит ' + nameOf(G.turn) + ' — отвечай вслух. Можно жать тут: телевизор посчитает вопрос.',
-          options: [{ id: 'yes', text: 'Да', color: 'green' }, { id: 'no', text: 'Нет', color: 'red' }, { id: 'remind', text: 'Напомнить, кто ' + nameOf(G.turn), color: 'blue' }] };
+        return { type: 'choice', title: head, text: TV.L('Ходит ', 'Turn: ') + nameOf(G.turn) + TV.L(' — отвечай вслух. Можно жать тут: телевизор посчитает вопрос.', ' — answer out loud. You can also tap here: the TV counts the question.'),
+          options: [{ id: 'yes', text: TV.L('Да', 'Yes'), color: 'green' }, { id: 'no', text: TV.L('Нет', 'No'), color: 'red' }, { id: 'remind', text: TV.L('Напомнить, кто ', 'Remind me who ') + nameOf(G.turn), color: 'blue' }] };
       }
       return { type: 'message', state: p.done === 'gave' ? 'neutral' : 'good', title: head,
-        text: (p.place ? p.place + '-е место · ' : '') + pts(p.pts) + '\nПомогай остальным — отвечай на их вопросы.' };
+        text: (p.place ? ord(p.place) + TV.L(' место · ', ' place · ') : '') + pts(p.pts) + TV.L('\nПомогай остальным — отвечай на их вопросы.', '\nHelp the others — answer their questions.') };
     }
     if (mode === 'classic') {
       if (G.turn === pid) {
-        opts.push({ id: 'know', text: 'Я знаю, кто я!', color: 'green' });
-        opts.push({ id: 'pass', text: 'Передать ход', color: 'gray' });
-        if (hintOk) { opts.push({ id: 'hint', text: 'Подсказка (−1 очко)', color: 'yellow' }); }
-        opts.push({ id: 'again', text: 'Покажите меня ещё раз', color: 'blue' });
-        if (G.cfg.giveUp) { opts.push({ id: 'giveup', text: 'Сдаюсь', color: 'red' }); }
-        return { type: 'choice', title: 'Твой ход · вопросов: ' + G.turnQ, text: 'Спрашивай про себя: «Я человек?», «Я живу в лесу?»…' + hintsText(p), options: opts };
+        opts.push({ id: 'know', text: TV.L('Я знаю, кто я!', 'I know who I am!'), color: 'green' });
+        opts.push({ id: 'pass', text: TV.L('Передать ход', 'Pass the turn'), color: 'gray' });
+        if (hintOk) { opts.push({ id: 'hint', text: TV.L('Подсказка (−1 очко)', 'Hint (−1 point)'), color: 'yellow' }); }
+        opts.push({ id: 'again', text: TV.L('Покажите меня ещё раз', 'Show me to them again'), color: 'blue' });
+        if (G.cfg.giveUp) { opts.push({ id: 'giveup', text: TV.L('Сдаюсь', 'I give up'), color: 'red' }); }
+        return { type: 'choice', title: TV.L('Твой ход · вопросов: ', 'Your turn · questions: ') + G.turnQ, text: TV.L('Спрашивай про себя: «Я человек?», «Я живу в лесу?»…', 'Ask about yourself: “Am I a person?”, “Do I live in a forest?”…') + hintsText(p), options: opts };
       }
-      opts.push({ id: 'yes', text: 'Да', color: 'green' });
-      opts.push({ id: 'no', text: 'Нет', color: 'red' });
-      if (G.turn) { opts.push({ id: 'remind', text: 'Напомнить, кто ' + nameOf(G.turn), color: 'blue' }); }
-      opts.push({ id: 'again', text: 'Покажите меня ещё раз', color: 'gray' });
-      return { type: 'choice', title: G.turn ? 'Ходит ' + nameOf(G.turn) : 'Жди своего хода',
-        text: 'Отвечай вслух: да или нет. Можно жать тут — телевизор посчитает вопрос.' + hintsText(p), options: opts };
+      opts.push({ id: 'yes', text: TV.L('Да', 'Yes'), color: 'green' });
+      opts.push({ id: 'no', text: TV.L('Нет', 'No'), color: 'red' });
+      if (G.turn) { opts.push({ id: 'remind', text: TV.L('Напомнить, кто ', 'Remind me who ') + nameOf(G.turn), color: 'blue' }); }
+      opts.push({ id: 'again', text: TV.L('Покажите меня ещё раз', 'Show me to them again'), color: 'gray' });
+      return { type: 'choice', title: G.turn ? TV.L('Ходит ', 'Turn: ') + nameOf(G.turn) : TV.L('Жди своего хода', 'Wait for your turn'),
+        text: TV.L('Отвечай вслух: да или нет. Можно жать тут — телевизор посчитает вопрос.', 'Answer out loud: yes or no. You can also tap here — the TV counts the question.') + hintsText(p), options: opts };
     }
-    opts.push({ id: 'know', text: 'Я знаю, кто я!', color: 'green' });
-    if (hintOk) { opts.push({ id: 'hint', text: 'Подсказка (−1 очко)', color: 'yellow' }); }
-    opts.push({ id: 'again', text: 'Покажите меня ещё раз', color: 'blue' });
-    if (G.cfg.giveUp) { opts.push({ id: 'giveup', text: 'Сдаюсь', color: 'red' }); }
-    return { type: 'choice', title: 'Спрашивай!', text: gotLine + 'Задавай вопросы про себя кому угодно. Догадался — жми «Я знаю!» и говори вслух.' + hintsText(p), options: opts };
+    opts.push({ id: 'know', text: TV.L('Я знаю, кто я!', 'I know who I am!'), color: 'green' });
+    if (hintOk) { opts.push({ id: 'hint', text: TV.L('Подсказка (−1 очко)', 'Hint (−1 point)'), color: 'yellow' }); }
+    opts.push({ id: 'again', text: TV.L('Покажите меня ещё раз', 'Show me to them again'), color: 'blue' });
+    if (G.cfg.giveUp) { opts.push({ id: 'giveup', text: TV.L('Сдаюсь', 'I give up'), color: 'red' }); }
+    return { type: 'choice', title: TV.L('Спрашивай!', 'Ask away!'), text: gotLine + TV.L('Задавай вопросы про себя кому угодно. Догадался — жми «Я знаю!» и говори вслух.', 'Ask anyone questions about yourself. Got it? Tap “I know!” and say it out loud.') + hintsText(p), options: opts };
   }
 
   function quickView(pid) {
@@ -688,32 +711,32 @@
     if (Q.phase === 'ready' || Q.phase === 'count') {
       var who = Who.quickGuesser(G, Q.n);
       if (who && who.pid === pid) {
-        if (Q.phase === 'count') { return { type: 'message', icon: '↑', title: 'Подними телефон ко лбу!', text: 'Экраном от себя.' }; }
-        return { type: 'choice', title: 'Ты угадываешь!', text: 'Нажми «Готов» и подними телефон ко лбу экраном от себя. Друзья объясняют слова — ты угадываешь. ' +
-          G.cfg.quickSec + ' секунд!', options: [{ id: 'ready', text: 'Готов, поехали!', color: 'green' }] };
+        if (Q.phase === 'count') { return { type: 'message', icon: '↑', title: TV.L('Подними телефон ко лбу!', 'Raise your phone to your forehead!'), text: TV.L('Экраном от себя.', 'Screen facing out.') }; }
+        return { type: 'choice', title: TV.L('Ты угадываешь!', 'You\'re guessing!'), text: TV.L('Нажми «Готов» и подними телефон ко лбу экраном от себя. Друзья объясняют слова — ты угадываешь. ', 'Tap “Ready” and raise your phone to your forehead, screen facing out. Your friends explain the words — you guess. ') +
+          G.cfg.quickSec + TV.L(' секунд!', ' seconds!'), options: [{ id: 'ready', text: TV.L('Готов, поехали!', 'Ready, let\'s go!'), color: 'green' }] };
       }
-      return { type: 'message', icon: '★', title: who ? 'Угадывает ' + nameOf(who.pid) : 'Готовимся',
-        text: who && G.cfg.teams && p.team !== who.team ? 'Ходит команда «' + Q.teams[who.team].name + '». Следи, чтобы объясняли честно.' :
-          'Объясняй слова, но не называй их! Слово будет на твоём телефоне.' };
+      return { type: 'message', icon: '★', title: who ? TV.L('Угадывает ', 'Guessing: ') + nameOf(who.pid) : TV.L('Готовимся', 'Getting ready'),
+        text: who && G.cfg.teams && p.team !== who.team ? TV.L('Ходит команда «', 'Team “') + Q.teams[who.team].name + TV.L('». Следи, чтобы объясняли честно.', '” is playing. Make sure they explain fairly.') :
+          TV.L('Объясняй слова, но не называй их! Слово будет на твоём телефоне.', 'Explain the words, but don\'t say them! The word will be on your phone.') };
     }
     if (Q.phase === 'turn') {
       var T = Q.turn, left = Math.max(1, Math.ceil((T.endsAt - now()) / 1000));
       var mine = T.pid === pid, mate = !G.cfg.teams || p.team === T.team;
-      if (!T.card) { return { type: 'message', title: 'Карточки кончились', text: 'Ждём конца хода.' }; }
+      if (!T.card) { return { type: 'message', title: TV.L('Карточки кончились', 'Out of cards'), text: TV.L('Ждём конца хода.', 'Waiting for the end of the turn.') }; }
       if (mine || mate) {
-        var acts = [{ id: 'ok', text: '✓ Угадано', color: 'green' }, { id: 'skip', text: 'Пропуск', color: 'gray' }];
-        var v = mine ? cardView(pid, T.card, { actions: acts, hint: 'Угадывает ' + nameOf(pid), warn: 'Экраном к друзьям!' }) :
-          { type: 'card', warn: 'Объясняй, не называя слово', hint: 'Угадывает ' + nameOf(T.pid), word: T.card.t, actions: acts };
+        var acts = [{ id: 'ok', text: TV.L('✓ Угадано', '✓ Got it'), color: 'green' }, { id: 'skip', text: TV.L('Пропуск', 'Skip'), color: 'gray' }];
+        var v = mine ? cardView(pid, T.card, { actions: acts, hint: TV.L('Угадывает ', 'Guessing: ') + nameOf(pid), warn: TV.L('Экраном к друзьям!', 'Screen to your friends!') }) :
+          { type: 'card', warn: TV.L('Объясняй, не называя слово', 'Explain without saying the word'), hint: TV.L('Угадывает ', 'Guessing: ') + nameOf(T.pid), word: T.card.t, actions: acts };
         if (!mine && T.card.s) { v.sub = T.card.s; }
         v.timer = { seconds: left };
         v._id = 'q' + NONCE + '-' + Q.n + '-' + T.k;
         return v;
       }
-      return { type: 'message', icon: '★', title: 'Угадывает ' + nameOf(T.pid), text: 'Ходит команда «' + Q.teams[T.team].name + '». Следи за честностью!' };
+      return { type: 'message', icon: '★', title: TV.L('Угадывает ', 'Guessing: ') + nameOf(T.pid), text: TV.L('Ходит команда «', 'Team “') + Q.teams[T.team].name + TV.L('». Следи за честностью!', '” is playing. Keep it fair!') };
     }
     if (Q.phase === 'review') {
       var R = Q.turn;
-      return { type: 'message', icon: '✓', title: 'Время вышло!', text: nameOf(R.pid) + ': угадано ' + Who.quickScore(R) + '\nСмотри на телевизор.' };
+      return { type: 'message', icon: '✓', title: TV.L('Время вышло!', 'Time is up!'), text: nameOf(R.pid) + TV.L(': угадано ', ': guessed ') + Who.quickScore(R) + TV.L('\nСмотри на телевизор.', '\nWatch the TV.') };
     }
     return { type: 'lobby' };
   }
@@ -721,10 +744,10 @@
   function overView(pid) {
     var rows = Who.standings(G), me = null;
     for (var i = 0; i < rows.length; i++) { if (rows[i].id === pid) { me = rows[i]; } }
-    if (!me) { return { type: 'lobby', title: 'Раунд окончен', text: 'Смотри результаты на телевизоре.' }; }
-    var line = G.cfg.mode === 'quick' ? 'Угадано слов: ' + me.pts : (me.card ? 'Ты был(а): ' + me.card.t : '');
+    if (!me) { return { type: 'lobby', title: TV.L('Раунд окончен', 'Round over'), text: TV.L('Смотри результаты на телевизоре.', 'The results are on the TV.') }; }
+    var line = G.cfg.mode === 'quick' ? TV.L('Угадано слов: ', 'Words guessed: ') + me.pts : (me.card ? TV.L('Ты был(а): ', 'You were: ') + me.card.t : '');
     return { type: 'message', state: me.rank === 1 ? 'good' : 'neutral', icon: me.rank === 1 ? '★' : String(me.rank),
-      title: me.rank === 1 ? 'Первое место!' : me.rank + '-е место', text: line + '\n' + pts(me.pts) + ' за раунд · всего ' + me.total };
+      title: me.rank === 1 ? TV.L('Первое место!', 'First place!') : ord(me.rank) + TV.L(' место', ' place'), text: line + '\n' + pts(me.pts) + TV.L(' за раунд · всего ', ' this round · total ') + me.total };
   }
 
   function push(pid) {
@@ -801,25 +824,26 @@
       var self = this;
       self.root = root;
       var right = el('div', 'tv-row');
+      right.appendChild(TV.langButton('tv-btn--small home-lang'));   /* Language: English / Язык: Русский — saved, reloads */
       right.appendChild(hubChip());
-      var ui = TV.layout(root, { right: right, hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть'], ['Назад', 'выход']] });
+      var ui = TV.layout(root, { right: right, hints: [['◀ ▶ ▲ ▼', TV.L('выбор', 'select')], ['OK', TV.L('открыть', 'open')], [TV.L('Назад', 'Back'), TV.L('выход', 'exit')]] });
       var home = el('div', 'home', null, ui.body);
       var left = el('div', 'home-left', null, home);
       art('home-art', ART.hero, left);
       var h = el('h1', 'home-title', null, left);
-      h.appendChild(document.createTextNode('Кто '));
-      el('b', '', 'я?', h);
-      el('p', 'tv-lead home-lead', 'Карточка — на телефоне у тебя на лбу. Все видят, кто ты, кроме тебя. Спрашивай и угадывай!', left);
+      h.appendChild(document.createTextNode(TV.L('Кто ', 'Who ')));
+      el('b', '', TV.L('я?', 'am I?'), h);
+      el('p', 'tv-lead home-lead', TV.L('Карточка — на телефоне у тебя на лбу. Все видят, кто ты, кроме тебя. Спрашивай и угадывай!', 'Your card is on the phone on your forehead. Everyone can see who you are — except you. Ask and guess!'), left);
       var links = el('div', 'home-links', null, left);
-      links.appendChild(TV.button('Как играть', function () { TV.go('how'); }, '', { id: 'how' }));
-      links.appendChild(TV.button('Настройки', function () { TV.go('prefs'); }, '', { id: 'prefs' }));
+      links.appendChild(TV.button(TV.L('Как играть', 'How to play'), function () { TV.go('how'); }, '', { id: 'how' }));
+      links.appendChild(TV.button(TV.L('Настройки', 'Settings'), function () { TV.go('prefs'); }, '', { id: 'prefs' }));
 
       var saved = savedGame(), ny = nyVisible();
       self.ny = ny;
       var col = el('div', 'home-right' + (ny ? ' has-ny' : '') + (saved ? ' has-resume' : ''), null, home);
       self.warn = el('div', 'home-warn', null, col);
       if (saved) {
-        var res = el('div', 'resume', [el('div', 'resume-title', 'Продолжить игру'), el('div', 'resume-sub', resumeLine(saved.G))], col);
+        var res = el('div', 'resume', [el('div', 'resume-title', TV.L('Продолжить игру', 'Continue the game')), el('div', 'resume-sub', resumeLine(saved.G))], col);
         focusable(res, 'resume', true);
         res.addEventListener('click', function () { resume(); });
       }
@@ -835,8 +859,8 @@
       TV.clear(this.warn);
       this.warn.className = 'home-warn' + (hub.state === 'off' || (hub.state !== 'checking' && !phonesUsable()) ? ' is-on' : '');
       if (this.warn.className.indexOf('is-on') >= 0) {
-        el('b', '', 'Нужны телефоны.', this.warn);
-        this.warn.appendChild(document.createTextNode(' Хаб ' + (window.Party ? Party.url().replace(/^https?:\/\//, '') : '') + ' не отвечает — игра откроется, когда он появится.'));
+        el('b', '', TV.L('Нужны телефоны.', 'Phones needed.'), this.warn);
+        this.warn.appendChild(document.createTextNode(TV.L(' Хаб ', ' The hub ') + (window.Party ? Party.url().replace(/^https?:\/\//, '') : '') + TV.L(' не отвечает — игра откроется, когда он появится.', ' is not answering — the game opens when it is back.')));
       }
     },
     onShow: function () { if (nyVisible() !== this.ny) { TV.refresh(); return; } this.paint(); },
@@ -846,16 +870,16 @@
   function resumeLine(g) {
     var names = [];
     for (var i = 0; i < g.seq.length && i < 4; i++) { names.push(g.P[g.seq[i]].name); }
-    return Who.MODES[g.cfg.mode].title + ' · ' + names.join(', ') + (g.seq.length > 4 ? ' и ещё ' + (g.seq.length - 4) : '');
+    return Who.MODES[g.cfg.mode].title + ' · ' + names.join(', ') + (g.seq.length > 4 ? TV.L(' и ещё ', ' and ') + (g.seq.length - 4) : '');
   }
 
   function needHub(then) {
     if (phonesUsable()) { then(); return; }
-    TV.dialog({ title: 'Нужны телефоны', text: 'В «Кто я?» карточка показывается на телефоне у лба. Хаб ' +
-      (window.Party ? Party.url().replace(/^https?:\/\//, '') : '') + ' не отвечает — проверьте, что он запущен и телевизор в той же сети.',
-      buttons: [{ label: 'Проверить ещё раз', primary: true, onPick: function () {
-        hubCheck(function (ok) { if (ok) { TV.toast('Хаб на связи'); } else { TV.toast('Хаб не отвечает'); } });
-      } }, { label: 'Закрыть' }] });
+    TV.dialog({ title: TV.L('Нужны телефоны', 'Phones needed'), text: TV.L('В «Кто я?» карточка показывается на телефоне у лба. Хаб ', 'In Who am I? the card is shown on the phone at your forehead. The hub ') +
+      (window.Party ? Party.url().replace(/^https?:\/\//, '') : '') + TV.L(' не отвечает — проверьте, что он запущен и телевизор в той же сети.', ' is not answering — check that it is running and the TV is on the same network.'),
+      buttons: [{ label: TV.L('Проверить ещё раз', 'Check again'), primary: true, onPick: function () {
+        hubCheck(function (ok) { if (ok) { TV.toast(TV.L('Хаб на связи', 'Hub connected')); } else { TV.toast(TV.L('Хаб не отвечает', 'The hub is not answering')); } });
+      } }, { label: TV.L('Закрыть', 'Close') }] });
   }
 
   function openLobby(mode, festive) {
@@ -869,8 +893,8 @@
         TV.go('lobby');
       };
       if (savedGame()) {
-        TV.dialog({ title: 'Начать заново?', text: 'Незаконченная игра будет закрыта.',
-          buttons: [{ label: 'Отмена', primary: true }, { label: 'Новая игра', onPick: go }] });
+        TV.dialog({ title: TV.L('Начать заново?', 'Start over?'), text: TV.L('Незаконченная игра будет закрыта.', 'The unfinished game will be closed.'),
+          buttons: [{ label: TV.L('Отмена', 'Cancel'), primary: true }, { label: TV.L('Новая игра', 'New game'), onPick: go }] });
       } else { go(); }
     });
   }
@@ -881,7 +905,7 @@
     needHub(function () {
       if (hub.code && s.code !== hub.code) {
         TV.store.remove('game');
-        TV.dialog({ title: 'Комната закрылась', text: 'Хаб создал новую комнату — игрокам нужно войти заново. Начните новую игру.', buttons: [{ label: 'Понятно', primary: true, onPick: function () { TV.refresh(); } }] });
+        TV.dialog({ title: TV.L('Комната закрылась', 'The room closed'), text: TV.L('Хаб создал новую комнату — игрокам нужно войти заново. Начните новую игру.', 'The hub created a new room — players need to join again. Start a new game.'), buttons: [{ label: TV.L('Понятно', 'Got it'), primary: true, onPick: function () { TV.refresh(); } }] });
         return;
       }
       G = s.G; inGame = true;
@@ -910,7 +934,7 @@
     t.addEventListener('click', function () { openLobby(m, false); });
     return t;
   }
-  var SHORT = { classic: 'По очереди: «да» — спрашивай ещё, «нет» — ход дальше', free: 'Без очереди — кто первым угадает', quick: '60 секунд: друзья объясняют, ты угадываешь' };
+  var SHORT = { classic: TV.L('По очереди: «да» — спрашивай ещё, «нет» — ход дальше', 'Take turns: “yes” — ask again, “no” — the turn moves on'), free: TV.L('Без очереди — кто первым угадает', 'No turns — who guesses first?'), quick: TV.L('60 секунд: друзья объясняют, ты угадываешь', '60 seconds: your friends explain, you guess') };
 
   function nyTile(autofocus) {
     var t = el('div', 'mode-tile mode-tile--ny');
@@ -918,7 +942,7 @@
     snow.innerHTML = snowHtml(14, 'ny-tflake', true);
     var mark = el('div', 'mode-mark mode-mark--ny', null, t);
     mark.innerHTML = ART.flake;
-    el('div', 'mode-text', [el('div', 'mode-title', 'Новогодний «Кто я?»'), el('div', 'mode-sub', 'Праздничные персонажи — сюрприз')], t);
+    el('div', 'mode-text', [el('div', 'mode-title', TV.L('Новогодний «Кто я?»', 'Christmas Who am I?')), el('div', 'mode-sub', TV.L('Праздничные персонажи — сюрприз', 'Festive characters — a surprise'))], t);
     focusable(t, 'mode-ny', autofocus);
     t.addEventListener('click', function () { openLobby(null, true); });
     return t;
@@ -927,21 +951,21 @@
   /* ================================================================ how-to */
   screen('how', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Как играть', hints: [['OK', 'понятно'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: TV.L('Как играть', 'How to play'), hints: [['OK', TV.L('понятно', 'got it')], [TV.L('Назад', 'Back'), TV.L('меню', 'menu')]] });
       var wrap = el('div', 'how', null, ui.body);
       var steps = [
-        ['1', 'Подключите телефоны', 'Наведите камеру на QR-код на телевизоре и впишите имя. Играют от 2 до 12 человек.'],
-        ['2', 'Телефон — ко лбу', 'По команде телевизора поднимите телефоны экраном от себя: карточку видят все, кроме вас. Через несколько секунд она спрячется.'],
-        ['3', 'Спрашивайте', 'Задавайте вопросы, на которые отвечают «да» или «нет»: «Я человек?», «Я из мультика?». Остальные отвечают вслух.'],
-        ['4', 'Угадали — жмите «Я знаю!»', 'Скажите ответ вслух — остальные подтвердят на телефонах. Кто угадал раньше, получает больше очков.']
+        ['1', TV.L('Подключите телефоны', 'Connect your phones'), TV.L('Наведите камеру на QR-код на телевизоре и впишите имя. Играют от 2 до 12 человек.', 'Point the camera at the QR code on the TV and type your name. 2 to 12 players.')],
+        ['2', TV.L('Телефон — ко лбу', 'Phone to your forehead'), TV.L('По команде телевизора поднимите телефоны экраном от себя: карточку видят все, кроме вас. Через несколько секунд она спрячется.', 'When the TV says so, raise your phones with the screen facing out: everyone sees your card except you. After a few seconds it hides.')],
+        ['3', TV.L('Спрашивайте', 'Ask questions'), TV.L('Задавайте вопросы, на которые отвечают «да» или «нет»: «Я человек?», «Я из мультика?». Остальные отвечают вслух.', 'Ask yes-or-no questions: “Am I a person?”, “Am I from a cartoon?”. The others answer out loud.')],
+        ['4', TV.L('Угадали — жмите «Я знаю!»', 'Got it? Tap “I know!”'), TV.L('Скажите ответ вслух — остальные подтвердят на телефонах. Кто угадал раньше, получает больше очков.', 'Say the answer out loud — the others confirm on their phones. The sooner you guess, the more points you get.')]
       ];
       for (var i = 0; i < steps.length; i++) {
         el('div', 'how-step', [el('div', 'how-num', steps[i][0]), el('div', 'how-title', steps[i][1]), el('p', 'how-text', steps[i][2])], wrap);
       }
       var more = el('div', 'how-more', null, ui.body);
-      el('p', 'how-note', null, more).innerHTML = '<b>Забыли, кто есть кто?</b> Выберите игрока на телевизоре → «Показать ещё раз», или игрок сам жмёт «Покажите меня ещё раз». ' +
-        '<b>Режимы:</b> «По кругу» — классика, «Все сразу» — без очереди, «Быстрый раунд» — один угадывает слова за 60 секунд, команда объясняет.';
-      more.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true, id: 'ok' }));
+      el('p', 'how-note', null, more).innerHTML = TV.L('<b>Забыли, кто есть кто?</b> Выберите игрока на телевизоре → «Показать ещё раз», или игрок сам жмёт «Покажите меня ещё раз». ', '<b>Forgot who is who?</b> Pick the player on the TV → “Show again”, or the player taps “Show me to them again”. ') +
+        TV.L('<b>Режимы:</b> «По кругу» — классика, «Все сразу» — без очереди, «Быстрый раунд» — один угадывает слова за 60 секунд, команда объясняет.', '<b>Modes:</b> “Round the circle” — the classic, “Free for all” — no turns, “Quick round” — one player guesses words for 60 seconds while the team explains.');
+      more.appendChild(TV.button(TV.L('Понятно', 'Got it'), function () { TV.back(); }, 'tv-btn--primary', { autofocus: true, id: 'ok' }));
     }
   });
 
@@ -950,7 +974,7 @@
     render: function (root) {
       var self = this;
       self.root = root;
-      var ui = TV.layout(root, { sub: 'Настройки', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: TV.L('Настройки', 'Settings'), hints: [['◀ ▶ ▲ ▼', TV.L('выбор', 'select')], ['OK', TV.L('изменить', 'change')], [TV.L('Назад', 'Back'), TV.L('меню', 'menu')]] });
       var box = el('div', 'prefs', null, ui.body);
       var list = el('div', 'prefs-list', null, box);
       function row(label, note, id, fn, autofocus) {
@@ -959,45 +983,46 @@
         b.addEventListener('click', function () { fn(b); });
         return b;
       }
-      row('Звук', TV.sound() ? 'включён' : 'выключен', 'sound', function (b) {
+      row(TV.L('Звук', 'Sound'), TV.sound() ? TV.L('включён', 'on') : TV.L('выключен', 'off'), 'sound', function (b) {
         var on = TV.sound(!TV.sound());
-        b.querySelector('.tv-btn-note').textContent = on ? 'включён' : 'выключен';
+        b.querySelector('.tv-btn-note').textContent = on ? TV.L('включён', 'on') : TV.L('выключен', 'off');
         if (on) { TV.sfx('good'); }
       }, true);
-      self.hubBtn = row('Телефоны', '', 'hub', function () { hubCheck(function (ok) { TV.toast(ok ? 'Хаб на связи' : 'Хаб не отвечает'); }); });
-      row('Новогодний режим', NY_MODES[nyMode()], 'nymode', function (b) {
+      list.appendChild(TV.langButton('tv-btn--wide tv-btn--left'));
+      self.hubBtn = row(TV.L('Телефоны', 'Phones'), '', 'hub', function () { hubCheck(function (ok) { TV.toast(ok ? TV.L('Хаб на связи', 'Hub connected') : TV.L('Хаб не отвечает', 'The hub is not answering')); }); });
+      row(TV.L('Новогодний режим', 'Festive mode'), NY_MODES[nyMode()], 'nymode', function (b) {
         var m = NY_NEXT[nyMode()];
         TV.store.set('nymode', m);
         b.querySelector('.tv-btn-note').textContent = NY_MODES[m];
-        TV.toast(m === 'auto' ? 'Сам появится с 1 декабря по 15 января' : (m === 'on' ? 'Новогодний «Кто я?» — на главном экране' : 'Новогодний режим спрятан'));
+        TV.toast(m === 'auto' ? TV.L('Сам появится с 1 декабря по 15 января', 'Appears by itself from 1 December to 15 January') : (m === 'on' ? TV.L('Новогодний «Кто я?» — на главном экране', 'Christmas Who am I? is on the home screen') : TV.L('Новогодний режим спрятан', 'Festive mode is hidden')));
       });
-      row('Снег', snowOn() ? 'идёт' : 'выключен', 'snow', function (b) {
+      row(TV.L('Снег', 'Snow'), snowOn() ? TV.L('идёт', 'falling') : TV.L('выключен', 'off'), 'snow', function (b) {
         var on = !snowOn();
         TV.store.set('snow', on);
-        b.querySelector('.tv-btn-note').textContent = on ? 'идёт' : 'выключен';
+        b.querySelector('.tv-btn-note').textContent = on ? TV.L('идёт', 'falling') : TV.L('выключен', 'off');
       });
-      row('Статистика', 'сбросить', 'reset', function () {
-        TV.dialog({ title: 'Сбросить статистику?', text: 'Счётчики раундов и рекорд быстрого раунда обнулятся.',
-          buttons: [{ label: 'Отмена', primary: true }, { label: 'Сбросить', onPick: function () { TV.store.remove('stats'); stats = loadStats(); TV.refresh(); } }] });
+      row(TV.L('Статистика', 'Statistics'), TV.L('сбросить', 'reset'), 'reset', function () {
+        TV.dialog({ title: TV.L('Сбросить статистику?', 'Reset the statistics?'), text: TV.L('Счётчики раундов и рекорд быстрого раунда обнулятся.', 'Round counters and the quick round record will be reset.'),
+          buttons: [{ label: TV.L('Отмена', 'Cancel'), primary: true }, { label: TV.L('Сбросить', 'Reset'), onPick: function () { TV.store.remove('stats'); stats = loadStats(); TV.refresh(); } }] });
       });
       var side = el('div', 'prefs-side', null, box);
-      el('div', 'tv-eyebrow', 'Статистика', side);
+      el('div', 'tv-eyebrow', TV.L('Статистика', 'Statistics'), side);
       var st = el('div', 'tv-stats', null, side);
       function stat(v, l) { el('div', 'tv-stat', [el('div', 'tv-stat-value', v), el('div', 'tv-stat-label', l)], st); }
-      stat(String(stats.rounds), Who.plural(stats.rounds, 'раунд', 'раунда', 'раундов'));
-      stat(String(stats.guessed), 'угадано');
-      stat(stats.best ? String(stats.best.n) : '—', 'рекорд быстрого' + (stats.best ? ' · ' + stats.best.name : ''));
+      stat(String(stats.rounds), Who.plural(stats.rounds, TV.L('раунд', 'round'), TV.L('раунда', 'rounds'), TV.L('раундов', 'rounds')));
+      stat(String(stats.guessed), TV.L('угадано', 'guessed'));
+      stat(stats.best ? String(stats.best.n) : '—', TV.L('рекорд быстрого', 'quick round record') + (stats.best ? ' · ' + stats.best.name : ''));
       self.info = el('div', 'prefs-info', null, side);
       self.paint();
     },
     paint: function () {
-      this.hubBtn.querySelector('.tv-btn-note').textContent = hub.state === 'checking' ? 'проверяем…' : (phonesUsable() ? 'хаб на связи · проверить' : 'хаб не отвечает · проверить');
+      this.hubBtn.querySelector('.tv-btn-note').textContent = hub.state === 'checking' ? TV.L('проверяем…', 'checking…') : (phonesUsable() ? TV.L('хаб на связи · проверить', 'hub connected · check') : TV.L('хаб не отвечает · проверить', 'hub not answering · check'));
       TV.clear(this.info);
       var total = 0, vis = visibleSets();
       for (var i = 0; i < vis.length; i++) { total += vis[i].cards.length; }
-      el('div', '', 'Карточек: ' + total + ' в ' + vis.length + ' наборах' + (packSource !== 'bundled' ? ' (часть — с хаба)' : '') + '.', this.info);
-      el('div', '', 'Новогодний режим «авто»: с 1 декабря по 15 января.', this.info);
-      el('div', 'nowrap', 'Хаб: ' + (window.Party ? Party.url().replace(/^https?:\/\//, '') : '—') + (hub.code ? ' · комната ' + hub.code : ''), this.info);
+      el('div', '', TV.L('Карточек: ', 'Cards: ') + total + TV.L(' в ', ' in ') + vis.length + TV.L(' наборах', ' sets') + (packSource !== 'bundled' ? TV.L(' (часть — с хаба)', ' (some from the hub)') : '') + '.', this.info);
+      el('div', '', TV.L('Новогодний режим «авто»: с 1 декабря по 15 января.', 'Festive mode “auto”: from 1 December to 15 January.'), this.info);
+      el('div', 'nowrap', TV.L('Хаб: ', 'Hub: ') + (window.Party ? Party.url().replace(/^https?:\/\//, '') : '—') + (hub.code ? TV.L(' · комната ', ' · room ') + hub.code : ''), this.info);
     },
     onHub: function () { this.paint(); }
   });
@@ -1006,16 +1031,16 @@
   var SHOW_OPTS = [5, 10, 15, 20];
   function cycle(list, v) { var i = list.indexOf(v); return list[(i + 1) % list.length]; }
   var OPTIONS = {
-    showSec: { label: 'Показ карточки', list: [5, 10, 15, 20], fmt: function (v) { return v + ' секунд'; } },
-    turnSec: { label: 'Время хода', list: [0, 30, 60, 90, 120], fmt: function (v) { return v ? v + ' секунд' : 'без таймера'; } },
-    passOnNo: { label: '«Нет» — ход дальше', list: [true, false], fmt: function (v) { return v ? 'да' : 'нет, спрашивай дальше'; } },
-    roundMin: { label: 'Время раунда', list: [0, 3, 5, 10, 15], fmt: function (v) { return v ? v + ' минут' : 'пока все не угадают'; } },
-    endless: { label: 'Угадал — и дальше', list: [false, true], fmt: function (v) { return v ? 'новая карточка' : 'выбывает'; } },
-    hints: { label: 'Подсказки', list: [true, false], fmt: function (v) { return v ? 'можно, −1 очко' : 'выключены'; } },
-    giveUp: { label: 'Можно сдаться', list: [false, true], fmt: function (v) { return v ? 'да' : 'нет'; } },
-    quickSec: { label: 'Время хода', list: [45, 60, 90], fmt: function (v) { return v + ' секунд'; } },
-    laps: { label: 'Кругов', list: [1, 2, 3], fmt: function (v) { return v === 1 ? 'каждый угадывает 1 раз' : 'каждый угадывает ' + v + ' раза'; } },
-    teams: { label: 'Команды', list: [0, 2, 3], fmt: function (v) { return v ? v + ' команды' : 'каждый сам за себя'; } }
+    showSec: { label: TV.L('Показ карточки', 'Card shown for'), list: [5, 10, 15, 20], fmt: function (v) { return v + TV.L(' секунд', ' seconds'); } },
+    turnSec: { label: TV.L('Время хода', 'Turn time'), list: [0, 30, 60, 90, 120], fmt: function (v) { return v ? v + TV.L(' секунд', ' seconds') : TV.L('без таймера', 'no timer'); } },
+    passOnNo: { label: TV.L('«Нет» — ход дальше', '“No” passes the turn'), list: [true, false], fmt: function (v) { return v ? TV.L('да', 'yes') : TV.L('нет, спрашивай дальше', 'no, keep asking'); } },
+    roundMin: { label: TV.L('Время раунда', 'Round time'), list: [0, 3, 5, 10, 15], fmt: function (v) { return v ? v + TV.L(' минут', ' minutes') : TV.L('пока все не угадают', 'until everyone guesses'); } },
+    endless: { label: TV.L('Угадал — и дальше', 'Guessed — and then'), list: [false, true], fmt: function (v) { return v ? TV.L('новая карточка', 'a new card') : TV.L('выбывает', 'out of the round'); } },
+    hints: { label: TV.L('Подсказки', 'Hints'), list: [true, false], fmt: function (v) { return v ? TV.L('можно, −1 очко', 'allowed, −1 point') : TV.L('выключены', 'off'); } },
+    giveUp: { label: TV.L('Можно сдаться', 'Giving up allowed'), list: [false, true], fmt: function (v) { return v ? TV.L('да', 'yes') : TV.L('нет', 'no'); } },
+    quickSec: { label: TV.L('Время хода', 'Turn time'), list: [45, 60, 90], fmt: function (v) { return v + TV.L(' секунд', ' seconds'); } },
+    laps: { label: TV.L('Кругов', 'Laps'), list: [1, 2, 3], fmt: function (v) { return v === 1 ? TV.L('каждый угадывает 1 раз', 'everyone guesses once') : TV.L('каждый угадывает ', 'everyone guesses ') + v + TV.L(' раза', ' times'); } },
+    teams: { label: TV.L('Команды', 'Teams'), list: [0, 2, 3], fmt: function (v) { return v ? v + TV.L(' команды', ' teams') : TV.L('каждый сам за себя', 'every player for themselves'); } }
   };
   var MAIN_OPT = { classic: 'turnSec', free: 'roundMin', quick: 'teams' };
   var RULE_OPTS = { classic: ['turnSec', 'passOnNo', 'showSec', 'hints', 'giveUp'], free: ['roundMin', 'endless', 'showSec', 'hints', 'giveUp'], quick: ['quickSec', 'laps', 'teams'] };
@@ -1034,7 +1059,7 @@
   function setsLine() {
     var ids = chosenSets(), names = [], n = Who.poolOf(SETS, ids).length;
     for (var i = 0; i < ids.length; i++) { var s = Who.findSet(SETS, ids[i]); if (s) { names.push(s.title); } }
-    return (names.length > 2 ? names.length + ' ' + Who.plural(names.length, 'набор', 'набора', 'наборов') : names.join(', ')) + ' · ' + n;
+    return (names.length > 2 ? names.length + ' ' + Who.plural(names.length, TV.L('набор', 'set'), TV.L('набора', 'sets'), TV.L('наборов', 'sets')) : names.join(', ')) + ' · ' + n;
   }
 
   screen('lobby', {
@@ -1045,13 +1070,13 @@
       var fest = lobbyFestive();
       var right = el('div', 'tv-row');
       right.appendChild(hubChip());
-      var ui = TV.layout(root, { sub: fest ? 'Новогодняя игра' : 'Сбор игроков', right: right,
-        hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'изменить'], ['OK на игроке', 'удалить'], ['Назад', 'закрыть']] });
+      var ui = TV.layout(root, { sub: fest ? TV.L('Новогодняя игра', 'Christmas game') : TV.L('Сбор игроков', 'Players joining'), right: right,
+        hints: [['◀ ▶ ▲ ▼', TV.L('выбор', 'select')], ['OK', TV.L('изменить', 'change')], [TV.L('OK на игроке', 'OK on a player'), TV.L('удалить', 'remove')], [TV.L('Назад', 'Back'), TV.L('закрыть', 'close')]] });
       if (fest) { inlineFlake(ui.title); }
       var wrap = el('div', 'lobby', null, ui.body);
       var qrBox = el('div', 'qr-card', null, wrap);
       self.qr = el('div', 'qr-img', null, qrBox);
-      el('div', 'qr-label', 'Код комнаты', qrBox);
+      el('div', 'qr-label', TV.L('Код комнаты', 'Room code'), qrBox);
       self.code = el('div', 'qr-code', '', qrBox);
       self.url = el('div', 'qr-url', '', qrBox);
       var main = el('div', 'lobby-main', null, wrap);
@@ -1060,32 +1085,32 @@
       self.need = el('div', 'lobby-need', '', head);
       self.grid = el('div', 'lobby-players', null, main);
       self.tip = el('div', 'lobby-tip', null, main);
-      el('b', '', 'Совет: ', self.tip);
-      self.tip.appendChild(document.createTextNode('отключите на телефонах автоблокировку экрана — телефон будет у лба, а не в руке.'));
+      el('b', '', TV.L('Совет: ', 'Tip: '), self.tip);
+      self.tip.appendChild(document.createTextNode(TV.L('отключите на телефонах автоблокировку экрана — телефон будет у лба, а не в руке.', 'turn off auto-lock on the phones — the phone will be on your forehead, not in your hand.')));
       var sets = el('div', 'lobby-settings', null, main);
       var colA = el('div', 'lobby-col', null, sets), colB = el('div', 'lobby-col', null, sets);
-      var mb = el('div', 'tv-btn tv-btn--wide tv-btn--left set-btn', [el('span', 'set-label', 'Режим'), el('span', 'tv-btn-note', Who.MODES[prefs.cfg.mode].title)], colA);
+      var mb = el('div', 'tv-btn tv-btn--wide tv-btn--left set-btn', [el('span', 'set-label', TV.L('Режим', 'Mode')), el('span', 'tv-btn-note', Who.MODES[prefs.cfg.mode].title)], colA);
       focusable(mb, 'opt-mode');
       mb.addEventListener('click', function () {
         prefs.cfg.mode = cycle(Who.MODE_ORDER, prefs.cfg.mode); savePrefs(); TV.refresh();
       });
-      var sb = el('div', 'tv-btn tv-btn--wide tv-btn--left set-btn', [el('span', 'set-label', 'Карточки'), el('span', 'tv-btn-note', setsLine())], colA);
+      var sb = el('div', 'tv-btn tv-btn--wide tv-btn--left set-btn', [el('span', 'set-label', TV.L('Карточки', 'Cards')), el('span', 'tv-btn-note', setsLine())], colA);
       focusable(sb, 'opt-sets');
       sb.addEventListener('click', function () { TV.go('sets'); });
-      var rb = el('div', 'tv-btn tv-btn--wide tv-btn--left set-btn', [el('span', 'set-label', 'Правила'), el('span', 'tv-btn-note', 'все настройки')], colA);
+      var rb = el('div', 'tv-btn tv-btn--wide tv-btn--left set-btn', [el('span', 'set-label', TV.L('Правила', 'Rules')), el('span', 'tv-btn-note', TV.L('все настройки', 'all settings'))], colA);
       focusable(rb, 'opt-rules');
       rb.addEventListener('click', function () { TV.go('rules'); });
       if (prefs.cfg.mode !== 'quick') { optRow('showSec', colB); } else { optRow('quickSec', colB); }
       optRow(MAIN_OPT[prefs.cfg.mode], colB, 'opt-main');
-      self.start = TV.button('Начать игру', function () { self.go(); }, 'tv-btn--primary tv-btn--wide start-btn', { id: 'start', autofocus: true });
+      self.start = TV.button(TV.L('Начать игру', 'Start the game'), function () { self.go(); }, 'tv-btn--primary tv-btn--wide start-btn', { id: 'start', autofocus: true });
       colB.appendChild(self.start);
       self.paint();
     },
     go: function () {
       var n = roomPlayers().length;
       if (!phonesUsable()) { needHub(function () {}); return; }
-      if (n < 2) { TV.toast('Нужно хотя бы 2 игрока'); TV.sfx('bad'); return; }
-      if (prefs.cfg.mode !== 'quick' && Who.poolOf(SETS, chosenSets()).length < n * 2) { TV.toast('Мало карточек — добавьте наборы'); return; }
+      if (n < 2) { TV.toast(TV.L('Нужно хотя бы 2 игрока', 'At least 2 players are needed')); TV.sfx('bad'); return; }
+      if (prefs.cfg.mode !== 'quick' && Who.poolOf(SETS, chosenSets()).length < n * 2) { TV.toast(TV.L('Мало карточек — добавьте наборы', 'Not enough cards — add more sets')); return; }
       startGame(false);
     },
     paint: function () {
@@ -1097,14 +1122,14 @@
         self.qrFor = hub.joinUrl;
       }
       self.code.textContent = hub.code || '····';
-      self.url.textContent = hub.joinUrl ? 'или открой ' + Party.url().replace(/^https?:\/\//, '') : 'Подключаемся к хабу…';
+      self.url.textContent = hub.joinUrl ? TV.L('или открой ', 'or open ') + Party.url().replace(/^https?:\/\//, '') : TV.L('Подключаемся к хабу…', 'Connecting to the hub…');
       var list = roomPlayers();
-      self.count.textContent = 'Игроки · ' + list.length;
-      self.need.textContent = list.length < 2 ? 'Нужно хотя бы двое — сканируйте QR-код' : (list.length > 12 ? 'Больше 12 — будет шумно, но можно' : 'Можно начинать, когда все в сборе');
+      self.count.textContent = TV.L('Игроки · ', 'Players · ') + list.length;
+      self.need.textContent = list.length < 2 ? TV.L('Нужно хотя бы двое — сканируйте QR-код', 'At least two are needed — scan the QR code') : (list.length > 12 ? TV.L('Больше 12 — будет шумно, но можно', 'More than 12 — it\'ll be loud, but fine') : TV.L('Можно начинать, когда все в сборе', 'Start when everyone\'s here'));
       var keep = TV.focused(), keepId = keep && self.grid.contains(keep) ? keep.getAttribute('data-id') : null;
       TV.clear(self.grid);
       self.grid.classList.toggle('is-many', list.length > 8);
-      if (!list.length) { el('div', 'lobby-empty', 'Здесь появятся игроки', self.grid); }
+      if (!list.length) { el('div', 'lobby-empty', TV.L('Здесь появятся игроки', 'Players will appear here'), self.grid); }
       self.tip.style.display = list.length > 8 ? 'none' : '';
       for (var i = 0; i < list.length; i++) { self.grid.appendChild(lobbyPlayer(list[i])); }
       self.start.classList.toggle('is-dim', list.length < 2);
@@ -1117,8 +1142,8 @@
     onState: function () { this.paint(); },
     onKey: function (key) {
       if (key === K.BACK && roomPlayers().length) {
-        TV.dialog({ title: 'Выйти в меню?', text: 'Телефоны останутся подключены — комната будет ждать.',
-          buttons: [{ label: 'Остаться', primary: true }, { label: 'В меню', onPick: function () { TV.back(); } }] });
+        TV.dialog({ title: TV.L('Выйти в меню?', 'Back to the menu?'), text: TV.L('Телефоны останутся подключены — комната будет ждать.', 'The phones stay connected — the room will wait.'),
+          buttons: [{ label: TV.L('Остаться', 'Stay'), primary: true }, { label: TV.L('В меню', 'Menu'), onPick: function () { TV.back(); } }] });
         return true;
       }
       return false;
@@ -1132,8 +1157,8 @@
     el('span', 'pl-name', p.name, tile);
     focusable(tile, 'pl-' + p.id);
     tile.addEventListener('click', function () {
-      TV.dialog({ title: p.name, text: p.online === false ? 'Телефон сейчас не на связи.' : 'Игрок подключён.',
-        buttons: [{ label: 'Оставить', primary: true }, { label: 'Удалить из игры', onPick: function () { dropPlayer(p.id, true); TV.toast(p.name + ' удалён(а)'); } }] });
+      TV.dialog({ title: p.name, text: p.online === false ? TV.L('Телефон сейчас не на связи.', 'The phone is offline right now.') : TV.L('Игрок подключён.', 'The player is connected.'),
+        buttons: [{ label: TV.L('Оставить', 'Keep'), primary: true }, { label: TV.L('Удалить из игры', 'Remove from the game'), onPick: function () { dropPlayer(p.id, true); TV.toast(p.name + TV.L(' удалён(а)', ' removed')); } }] });
     });
     return tile;
   }
@@ -1142,17 +1167,17 @@
   screen('rules', {
     render: function (root) {
       var m = prefs.cfg.mode;
-      var ui = TV.layout(root, { sub: 'Правила · ' + Who.MODES[m].title, hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'готово']] });
+      var ui = TV.layout(root, { sub: TV.L('Правила · ', 'Rules · ') + Who.MODES[m].title, hints: [['▲ ▼', TV.L('выбор', 'select')], ['OK', TV.L('изменить', 'change')], [TV.L('Назад', 'Back'), TV.L('готово', 'done')]] });
       var box = el('div', 'rules', null, ui.body);
       var list = el('div', 'rules-list', null, box);
       var keys = RULE_OPTS[m];
       for (var i = 0; i < keys.length; i++) { var b = optRow(keys[i], list); if (!i) { b.setAttribute('data-autofocus', ''); } }
-      list.appendChild(TV.button('Готово', function () { TV.back(); }, 'tv-btn--primary tv-btn--wide', { id: 'done' }));
+      list.appendChild(TV.button(TV.L('Готово', 'Done'), function () { TV.back(); }, 'tv-btn--primary tv-btn--wide', { id: 'done' }));
       var side = el('div', 'rules-side', null, box);
       el('div', 'tv-eyebrow', Who.MODES[m].title, side);
       el('p', 'tv-lead', Who.MODES[m].sub, side);
-      el('p', 'rules-note', m === 'quick' ? 'Слово видят на лбу угадывающего и на телефонах тех, кто объясняет. ✓ и «Пропуск» жмут на любом из этих телефонов или пультом: OK — угадано, ▶ — пропуск.' :
-        'Очки: первый угадавший получает столько очков, сколько игроков в раунде, следующий — на одно меньше. Каждая подсказка — минус очко.', side);
+      el('p', 'rules-note', m === 'quick' ? TV.L('Слово видят на лбу угадывающего и на телефонах тех, кто объясняет. ✓ и «Пропуск» жмут на любом из этих телефонов или пультом: OK — угадано, ▶ — пропуск.', 'The word is on the guesser’s forehead and on the explainers’ phones. ✓ and “Skip” can be tapped on any of these phones or on the remote: OK — got it, ▶ — skip.') :
+        TV.L('Очки: первый угадавший получает столько очков, сколько игроков в раунде, следующий — на одно меньше. Каждая подсказка — минус очко.', 'Points: the first to guess gets as many points as there are players in the round, the next one point less. Every hint costs a point.'), side);
     },
     onShow: function () { }
   });
@@ -1160,7 +1185,7 @@
   /* card sets */
   screen('sets', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Карточки', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'вкл / выкл'], ['Назад', 'готово']] });
+      var ui = TV.layout(root, { sub: TV.L('Карточки', 'Cards'), hints: [['◀ ▶ ▲ ▼', TV.L('выбор', 'select')], ['OK', TV.L('вкл / выкл', 'on / off')], [TV.L('Назад', 'Back'), TV.L('готово', 'done')]] });
       var grid = el('div', 'sets-grid', null, ui.body);
       var vis = visibleSets(), chosen = chosenSets();
       var self = this;
@@ -1174,13 +1199,14 @@
           var t = el('div', 'set-tile' + (on ? ' is-on' : '') + (s.kind === 'season' ? ' set-tile--ny' : ''), [
             el('div', 'set-check', '✓'),
             el('div', 'set-title', s.title),
-            el('div', 'set-sub', s.cards.length + ' · ' + ex.join(', '))
+            /* the festive set never shows examples (the owner wants a surprise) */
+            el('div', 'set-sub', s.cards.length + ' · ' + (s.kind === 'season' ? TV.L('праздничные персонажи — сюрприз', 'festive characters — a surprise') : ex.join(', ')))
           ], grid);
           focusable(t, 'set-' + s.id, i === 0);
           t.addEventListener('click', function () {
             var list = chosenSets().slice(), j = list.indexOf(s.id);
             if (j >= 0) {
-              if (list.length === 1) { TV.toast('Нужен хотя бы один набор'); return; }
+              if (list.length === 1) { TV.toast(TV.L('Нужен хотя бы один набор', 'At least one set is needed')); return; }
               list.splice(j, 1);
             } else { list.push(s.id); }
             setChosen(list);
@@ -1189,13 +1215,13 @@
           });
         })(vis[i]);
       }
-      foot.appendChild(TV.button('Готово', function () { TV.back(); }, 'tv-btn--primary', { id: 'done' }));
+      foot.appendChild(TV.button(TV.L('Готово', 'Done'), function () { TV.back(); }, 'tv-btn--primary', { id: 'done' }));
       ui.body.appendChild(foot);
       self.paint();
     },
     paint: function () {
       var n = Who.poolOf(SETS, chosenSets()).length;
-      this.total.textContent = 'Выбрано карточек: ' + n;
+      this.total.textContent = TV.L('Выбрано карточек: ', 'Cards selected: ') + n;
     }
   });
 
@@ -1212,18 +1238,18 @@
       self.chip = el('div', 'tv-chip', '', right);
       self.clock = el('div', 'tv-chip tv-chip--accent clock-chip', '', right);
       var hints;
-      if (G.phase === 'deal') { hints = [['OK', 'все готовы'], ['Назад', 'пауза']]; }
+      if (G.phase === 'deal') { hints = [['OK', TV.L('все готовы', 'everyone ready')], [TV.L('Назад', 'Back'), TV.L('пауза', 'pause')]]; }
       else if (G.phase === 'quick') {
-        hints = G.quick.phase === 'turn' ? [['OK', 'угадано', 'green'], ['▶', 'пропуск'], ['Назад', 'пауза']] :
-          [['◀ ▶ ▲ ▼', 'выбор'], ['OK', G.quick.phase === 'review' ? 'исправить' : 'выбрать'], ['Назад', 'пауза']];
+        hints = G.quick.phase === 'turn' ? [['OK', TV.L('угадано', 'guessed'), 'green'], ['▶', TV.L('пропуск', 'skip')], [TV.L('Назад', 'Back'), TV.L('пауза', 'pause')]] :
+          [['◀ ▶ ▲ ▼', TV.L('выбор', 'select')], ['OK', G.quick.phase === 'review' ? TV.L('исправить', 'correct') : TV.L('выбрать', 'choose')], [TV.L('Назад', 'Back'), TV.L('пауза', 'pause')]];
       } else if (G.verify) {
-        hints = [['B', 'угадано', 'green'], ['A', 'мимо', 'red'], ['OK', 'выбрать'], ['Назад', 'пауза']];
+        hints = [['B', TV.L('угадано', 'guessed'), 'green'], ['A', TV.L('мимо', 'wrong'), 'red'], ['OK', TV.L('выбрать', 'choose')], [TV.L('Назад', 'Back'), TV.L('пауза', 'pause')]];
       } else {
-        hints = [['OK на игроке', 'меню'], ['C', 'показать всех', 'yellow']];
-        if (mode === 'classic') { hints.push(['B', 'да', 'green'], ['A', 'нет', 'red'], ['D', 'ход дальше', 'blue']); }
-        hints.push(['Назад', 'пауза']);
+        hints = [[TV.L('OK на игроке', 'OK on a player'), TV.L('меню', 'menu')], ['C', TV.L('показать всех', 'show everyone'), 'yellow']];
+        if (mode === 'classic') { hints.push(['B', TV.L('да', 'yes'), 'green'], ['A', TV.L('нет', 'no'), 'red'], ['D', TV.L('ход дальше', 'next turn'), 'blue']); }
+        hints.push([TV.L('Назад', 'Back'), TV.L('пауза', 'pause')]);
       }
-      var ui = TV.layout(root, { sub: (mode === 'quick' ? 'Быстрый раунд' : 'Раунд ' + G.round + ' · ' + Who.MODES[mode].title), right: right, hints: hints });
+      var ui = TV.layout(root, { sub: (mode === 'quick' ? TV.L('Быстрый раунд', 'Quick round') : TV.L('Раунд ', 'Round ') + G.round + ' · ' + Who.MODES[mode].title), right: right, hints: hints });
       if (G.cfg.festive) { inlineFlake(ui.title); }
       self.anim = key !== self.lastKey;
       self.lastKey = key;
@@ -1240,11 +1266,11 @@
       var box = el('div', 'deal deal--' + st.st, null, body);
       art('deal-art', ART.raise, box);
       var txt = el('div', 'deal-text', null, box);
-      var big = { raise: 'Поднимите телефоны ко лбу', count: 'Поднимите телефоны ко лбу', show: 'Смотрите друг на друга!', down: 'Опустите телефоны' };
-      var small = { raise: 'Экраном от себя — карточку увидят все, кроме вас. Не подглядывайте!',
-        count: 'Сейчас на телефонах появятся карточки', show: 'Запоминайте, кто есть кто: карточки скоро спрячутся',
-        down: 'Карточки спрятаны. Начинаем — ' + (G.cfg.mode === 'classic' ? 'по кругу' : 'все спрашивают сразу') + '!' };
-      el('div', 'deal-step', st.st === 'show' ? 'Шаг 2 из 3' : st.st === 'down' ? 'Шаг 3 из 3' : 'Шаг 1 из 3', txt);
+      var big = { raise: TV.L('Поднимите телефоны ко лбу', 'Raise your phones to your foreheads'), count: TV.L('Поднимите телефоны ко лбу', 'Raise your phones to your foreheads'), show: TV.L('Смотрите друг на друга!', 'Look at each other!'), down: TV.L('Опустите телефоны', 'Phones down') };
+      var small = { raise: TV.L('Экраном от себя — карточку увидят все, кроме вас. Не подглядывайте!', 'Screen facing out — everyone sees your card except you. Don\'t peek!'),
+        count: TV.L('Сейчас на телефонах появятся карточки', 'The cards are about to appear on the phones'), show: TV.L('Запоминайте, кто есть кто: карточки скоро спрячутся', 'Remember who is who: the cards will hide soon'),
+        down: TV.L('Карточки спрятаны. Начинаем — ', 'Cards hidden. Here we go — ') + (G.cfg.mode === 'classic' ? TV.L('по кругу', 'round the circle') : TV.L('все спрашивают сразу', 'everyone asks at once')) + '!' };
+      el('div', 'deal-step', st.st === 'show' ? TV.L('Шаг 2 из 3', 'Step 2 of 3') : st.st === 'down' ? TV.L('Шаг 3 из 3', 'Step 3 of 3') : TV.L('Шаг 1 из 3', 'Step 1 of 3'), txt);
       el('h1', 'deal-big', big[st.st], txt);
       el('p', 'deal-small', small[st.st], txt);
       self.dealNum = el('div', 'deal-num tv-num', '', box);
@@ -1256,7 +1282,7 @@
         if (!online(pid)) { w.classList.add('is-off'); }
       }
       if (st.st === 'raise') {
-        var go = TV.button('Все готовы — отсчёт', function () { dealSkip(); }, 'tv-btn--primary', { id: 'deal-go', autofocus: true });
+        var go = TV.button(TV.L('Все готовы — отсчёт', 'Everyone ready — countdown'), function () { dealSkip(); }, 'tv-btn--primary', { id: 'deal-go', autofocus: true });
         el('div', 'deal-btns', [go], body);
       }
       self.dealKey = st.st;
@@ -1273,41 +1299,41 @@
       var n = G.seq.length, grid = el('div', 'players ' + (n <= 4 ? 'is-big' : n <= 6 ? 'is-mid' : 'is-small'), null, body);
       for (var i = 0; i < G.seq.length; i++) { grid.appendChild(self.playerTile(G.seq[i])); }
       var row = el('div', 'board-btns', null, body);
-      row.appendChild(TV.button('Показать всех ещё раз', function () { if (!showAgain(Who.thinking(G))) { TV.toast('Некого показывать'); } }, 'tv-btn--small', { id: 'again-all' }));
-      row.appendChild(TV.button('Закончить раунд', function () { askEnd(); }, 'tv-btn--small', { id: 'end' }));
+      row.appendChild(TV.button(TV.L('Показать всех ещё раз', 'Show everyone again'), function () { if (!showAgain(Who.thinking(G))) { TV.toast(TV.L('Некого показывать', 'Nobody to show')); } }, 'tv-btn--small', { id: 'again-all' }));
+      row.appendChild(TV.button(TV.L('Закончить раунд', 'End the round'), function () { askEnd(); }, 'tv-btn--small', { id: 'end' }));
     },
 
     drawTurn: function (top) {
       var self = this, pid = G.turn;
-      if (!pid) { el('div', 'stage-wait', 'Ждём игроков…', top); return; }
+      if (!pid) { el('div', 'stage-wait', TV.L('Ждём игроков…', 'Waiting for players…'), top); return; }
       var a = el('div', 'stage-ava', null, top);
       noteEl(pid, 'note--xl', a);
       var t = el('div', 'stage-text', null, top);
-      el('div', 'stage-kicker', 'Сейчас спрашивает', t);
+      el('div', 'stage-kicker', TV.L('Сейчас спрашивает', 'Now asking'), t);
       el('div', 'stage-name', nameOf(pid), t);
       var q = el('div', 'stage-sub', null, t);
-      q.appendChild(document.createTextNode('Вопросов: '));
+      q.appendChild(document.createTextNode(TV.L('Вопросов: ', 'Questions: ')));
       el('b', '', String(G.turnQ), q);
-      q.appendChild(document.createTextNode(G.cfg.passOnNo ? ' · «да» — ещё вопрос, «нет» — ход дальше' : ' · отвечайте «да» или «нет»'));
+      q.appendChild(document.createTextNode(G.cfg.passOnNo ? TV.L(' · «да» — ещё вопрос, «нет» — ход дальше', ' · “yes” — another question, “no” — next turn') : TV.L(' · отвечайте «да» или «нет»', ' · answer “yes” or “no”')));
       var side = el('div', 'stage-side', null, top);
       self.turnNum = el('div', 'tv-num tv-num--m stage-timer', '', side);
       if (live.ans) {
-        el('div', 'ans-flash ' + (live.ans.yes ? 'is-yes' : 'is-no'), live.ans.yes ? 'ДА' : 'НЕТ', top);
+        el('div', 'ans-flash ' + (live.ans.yes ? 'is-yes' : 'is-no'), live.ans.yes ? TV.L('ДА', 'YES') : TV.L('НЕТ', 'NO'), top);
       }
       var btns = el('div', 'stage-btns', null, side);
-      btns.appendChild(TV.button('Да', function () { doAnswer(true); }, 'tv-btn--small btn-yes', { id: 'ans-yes' }));
-      btns.appendChild(TV.button('Нет', function () { doAnswer(false); }, 'tv-btn--small btn-no', { id: 'ans-no' }));
+      btns.appendChild(TV.button(TV.L('Да', 'Yes'), function () { doAnswer(true); }, 'tv-btn--small btn-yes', { id: 'ans-yes' }));
+      btns.appendChild(TV.button(TV.L('Нет', 'No'), function () { doAnswer(false); }, 'tv-btn--small btn-no', { id: 'ans-no' }));
     },
 
     drawFree: function (top) {
       var self = this;
       var t = el('div', 'stage-text stage-text--wide', null, top);
-      el('div', 'stage-kicker', 'Все спрашивают сразу', t);
-      el('div', 'stage-name stage-name--m', G.cfg.endless ? 'Угадывай — и бери новую!' : 'Кто первым угадает?', t);
-      el('div', 'stage-sub', 'Догадался — жми на телефоне «Я знаю!» и говори ответ вслух', t);
+      el('div', 'stage-kicker', TV.L('Все спрашивают сразу', 'Everyone asks at once'), t);
+      el('div', 'stage-name stage-name--m', G.cfg.endless ? TV.L('Угадывай — и бери новую!', 'Guess it — and take a new one!') : TV.L('Кто первым угадает?', 'Who will guess first?'), t);
+      el('div', 'stage-sub', TV.L('Догадался — жми на телефоне «Я знаю!» и говори ответ вслух', 'Got it? Tap “I know!” on your phone and say the answer out loud'), t);
       var side = el('div', 'stage-side', null, top);
       self.turnNum = el('div', 'tv-num tv-num--m stage-timer', '', side);
-      el('div', 'stage-side-label', G.endsAt ? 'до конца раунда' : 'идёт раунд', side);
+      el('div', 'stage-side-label', G.endsAt ? TV.L('до конца раунда', 'until the end of the round') : TV.L('идёт раунд', 'round in progress'), side);
     },
 
     drawVerify: function (top, V) {
@@ -1315,16 +1341,16 @@
       var a = el('div', 'stage-ava', null, top);
       noteEl(V.pid, 'note--xl note--ask', a);
       var t = el('div', 'stage-text', null, top);
-      el('div', 'stage-kicker', 'Проверка', t);
-      el('div', 'stage-name', nameOf(V.pid) + ' знает ответ!', t);
-      el('div', 'stage-sub', 'Говори вслух, кто ты. Остальные голосуют на телефонах.', t);
+      el('div', 'stage-kicker', TV.L('Проверка', 'Check'), t);
+      el('div', 'stage-name', nameOf(V.pid) + TV.L(' знает ответ!', ' knows the answer!'), t);
+      el('div', 'stage-sub', TV.L('Говори вслух, кто ты. Остальные голосуют на телефонах.', 'Say out loud who you are. The others vote on their phones.'), t);
       var votes = el('div', 'votes', null, t);
       el('span', 'vote vote--yes', '✓ ' + V.yes.length, votes);
       el('span', 'vote vote--no', '✕ ' + V.no.length, votes);
-      el('span', 'vote-of', 'из ' + n, votes);
+      el('span', 'vote-of', TV.L('из ', 'of ') + n, votes);
       var side = el('div', 'stage-side stage-side--btns', null, top);
-      side.appendChild(TV.button('Угадано!', function () { finishClaim(V.pid, true); }, 'btn-yes', { id: 'v-yes', autofocus: true }));
-      side.appendChild(TV.button('Мимо', function () { finishClaim(V.pid, false); }, 'btn-no', { id: 'v-no' }));
+      side.appendChild(TV.button(TV.L('Угадано!', 'Got it!'), function () { finishClaim(V.pid, true); }, 'btn-yes', { id: 'v-yes', autofocus: true }));
+      side.appendChild(TV.button(TV.L('Мимо', 'Wrong'), function () { finishClaim(V.pid, false); }, 'btn-no', { id: 'v-no' }));
     },
 
     /* the reveal: the player already knows, so the TV may show the card now */
@@ -1334,16 +1360,16 @@
       top.insertBefore(a, t);
       noteEl(F.pid, 'note--xl', a);
       if (F.right || F.gave) {
-        el('div', 'stage-kicker', F.gave ? 'Сдаётся' : 'Угадано!', t);
-        el('div', 'stage-name', nameOf(F.pid) + ' — это', t);
-        el('div', 'stage-sub', F.right ? (F.pts ? '+' + pts(F.pts) : 'подсказки съели все очки') : 'без очков', t);
+        el('div', 'stage-kicker', F.gave ? TV.L('Сдаётся', 'Gives up') : TV.L('Угадано!', 'Got it!'), t);
+        el('div', 'stage-name', nameOf(F.pid) + TV.L(' — это', ' is'), t);
+        el('div', 'stage-sub', F.right ? (F.pts ? '+' + pts(F.pts) : TV.L('подсказки съели все очки', 'the hints ate all the points')) : TV.L('без очков', 'no points'), t);
         var c = el('div', 'reveal-card' + (F.right ? '' : ' is-gave'), null, top);
         el('div', 'reveal-word', F.card.t, c);
         if (F.card.s) { el('div', 'reveal-sub', F.card.s, c); }
       } else {
-        el('div', 'stage-kicker stage-kicker--bad', 'Мимо!', t);
-        el('div', 'stage-name', nameOf(F.pid) + ' не угадал(а)', t);
-        el('div', 'stage-sub', G.cfg.mode === 'classic' ? 'Ход переходит дальше' : 'Спрашивай дальше', t);
+        el('div', 'stage-kicker stage-kicker--bad', TV.L('Мимо!', 'Wrong!'), t);
+        el('div', 'stage-name', nameOf(F.pid) + TV.L(' не угадал(а)', ' got it wrong'), t);
+        el('div', 'stage-sub', G.cfg.mode === 'classic' ? TV.L('Ход переходит дальше', 'The turn moves on') : TV.L('Спрашивай дальше', 'Keep asking'), t);
       }
     },
 
@@ -1362,21 +1388,21 @@
       noteEl(pid, 'note--s', head);
       el('div', 'pt-name', p.name, head);
       var status;
-      if (!online(pid)) { status = 'нет связи'; }
-      else if (live.shows[pid]) { status = 'карточка на лбу'; }
-      else if (G.verify && G.verify.pid === pid) { status = 'называет ответ'; }
-      else if (p.done === 'guessed') { status = p.place + '-е место'; }
-      else if (p.done === 'gave') { status = 'сдался(-ась)'; }
-      else if (G.turn === pid) { status = 'спрашивает'; }
-      else { status = 'думает…'; }
+      if (!online(pid)) { status = TV.L('нет связи', 'offline'); }
+      else if (live.shows[pid]) { status = TV.L('карточка на лбу', 'card on forehead'); }
+      else if (G.verify && G.verify.pid === pid) { status = TV.L('называет ответ', 'naming the answer'); }
+      else if (p.done === 'guessed') { status = ord(p.place) + TV.L(' место', ' place'); }
+      else if (p.done === 'gave') { status = TV.L('сдался(-ась)', 'gave up'); }
+      else if (G.turn === pid) { status = TV.L('спрашивает', 'asking'); }
+      else { status = TV.L('думает…', 'thinking…'); }
       el('div', 'pt-status', status, tile);
       /* the card is on the TV only once its owner knows it */
       if (p.done && p.card) { el('div', 'pt-card', p.card.t, tile); }
       else {
         var meta = [];
-        if (G.cfg.endless && p.got.length) { meta.push('угадано ' + p.got.length); }
-        if (G.cfg.mode === 'classic') { meta.push('вопросов ' + p.q); }
-        if (p.hints) { meta.push('подсказок ' + p.hints); }
+        if (G.cfg.endless && p.got.length) { meta.push(TV.L('угадано ', 'guessed ') + p.got.length); }
+        if (G.cfg.mode === 'classic') { meta.push(TV.L('вопросов ', 'questions ') + p.q); }
+        if (p.hints) { meta.push(TV.L('подсказок ', 'hints ') + p.hints); }
         el('div', 'pt-meta', meta.join(' · ') || ' ', tile);
       }
       el('div', 'pt-pts', String(p.total + p.pts), tile);
@@ -1390,23 +1416,23 @@
       var self = this, Q = G.quick, who = Who.quickGuesser(G, Q.n);
       if (Q.phase === 'ready' || Q.phase === 'count') {
         var top = el('div', 'stage stage--quick', null, body);
-        if (!who) { el('div', 'stage-wait', 'Ждём игроков…', top); return; }
+        if (!who) { el('div', 'stage-wait', TV.L('Ждём игроков…', 'Waiting for players…'), top); return; }
         var a = el('div', 'stage-ava', null, top);
         noteEl(who.pid, 'note--xl', a);
         var t = el('div', 'stage-text', null, top);
-        el('div', 'stage-kicker', 'Ход ' + (Q.n + 1) + ' из ' + Who.quickTotal(G) + (G.cfg.teams ? ' · команда «' + Q.teams[who.team].name + '»' : ''), t);
-        el('div', 'stage-name', 'Угадывает ' + nameOf(who.pid), t);
-        el('div', 'stage-sub', Q.phase === 'count' ? 'Поднимай телефон ко лбу!' : (G.cfg.teams ? 'Объясняет своя команда. ' : 'Объясняют все остальные. ') + 'Однокоренные слова и жесты-подсказки по буквам — нельзя.', t);
+        el('div', 'stage-kicker', TV.L('Ход ', 'Turn ') + (Q.n + 1) + TV.L(' из ', ' of ') + Who.quickTotal(G) + (G.cfg.teams ? TV.L(' · команда «', ' · team “') + Q.teams[who.team].name + TV.L('»', '”') : ''), t);
+        el('div', 'stage-name', TV.L('Угадывает ', 'Guessing: ') + nameOf(who.pid), t);
+        el('div', 'stage-sub', Q.phase === 'count' ? TV.L('Поднимай телефон ко лбу!', 'Raise the phone to your forehead!') : (G.cfg.teams ? TV.L('Объясняет своя команда. ', 'Your team explains. ') : TV.L('Объясняют все остальные. ', 'Everyone else explains. ')) + TV.L('Однокоренные слова и жесты-подсказки по буквам — нельзя.', 'No words from the same root and no spelling it out.'), t);
         var side = el('div', 'stage-side stage-side--btns', null, top);
         self.qNum = el('div', 'tv-num tv-num--m stage-timer', Q.phase === 'count' ? '' : String(G.cfg.quickSec), side);
-        if (Q.phase === 'ready') { side.appendChild(TV.button('Старт', function () { quickGo(); }, 'tv-btn--primary', { id: 'q-go', autofocus: true })); }
+        if (Q.phase === 'ready') { side.appendChild(TV.button(TV.L('Старт', 'Start'), function () { quickGo(); }, 'tv-btn--primary', { id: 'q-go', autofocus: true })); }
         self.drawQuickScores(body, who);
       } else if (Q.phase === 'turn') {
         var T = Q.turn, box = el('div', 'qturn', null, body);
         var l = el('div', 'qturn-left', null, box);
         noteEl(T.pid, 'note--xl', l);
         el('div', 'qturn-name', nameOf(T.pid), l);
-        el('div', 'qturn-sub', G.cfg.teams ? 'команда «' + Q.teams[T.team].name + '»' : 'угадывает', l);
+        el('div', 'qturn-sub', G.cfg.teams ? TV.L('команда «', 'team “') + Q.teams[T.team].name + TV.L('»', '”') : TV.L('угадывает', 'guesses'), l);
         var mid = el('div', 'qturn-mid', null, box);
         self.qNum = el('div', 'tv-num qturn-timer', '', mid);
         var bar = el('div', 'tv-progress tv-progress--thick qturn-bar', null, mid);
@@ -1415,9 +1441,9 @@
         var ok = 0, skip = 0;
         for (var i = 0; i < T.words.length; i++) { if (T.words[i].ok) { ok++; } else { skip++; } }
         el('div', 'qturn-ok', '✓ ' + ok, r);
-        el('div', 'qturn-skip', 'пропущено ' + skip, r);
+        el('div', 'qturn-skip', TV.L('пропущено ', 'skipped ') + skip, r);
         if (live.ans) { el('div', 'ans-flash ans-flash--q ' + (live.ans.yes ? 'is-yes' : 'is-no'), live.ans.yes ? '✓' : '→', box); }
-        el('p', 'qturn-note', 'Слово видно на телефоне у лба и на телефонах тех, кто объясняет. Пульт: OK — угадано, ▶ — пропуск.', body);
+        el('p', 'qturn-note', TV.L('Слово видно на телефоне у лба и на телефонах тех, кто объясняет. Пульт: OK — угадано, ▶ — пропуск.', 'The word is on the forehead phone and on the explainers’ phones. Remote: OK — got it, ▶ — skip.'), body);
       } else if (Q.phase === 'review') {
         self.drawReview(body);
       }
@@ -1452,10 +1478,10 @@
       var Q = G.quick, T = Q.turn;
       var head = el('div', 'review-head', null, body);
       noteEl(T.pid, 'note--m', head);
-      el('div', 'review-title', [nameOf(T.pid) + ': ', el('b', '', String(Who.quickScore(T))), ' ' + Who.plural(Who.quickScore(T), 'слово', 'слова', 'слов')], head);
-      el('div', 'review-hint', 'OK на слове — исправить', head);
+      el('div', 'review-title', [nameOf(T.pid) + ': ', el('b', '', String(Who.quickScore(T))), ' ' + Who.plural(Who.quickScore(T), TV.L('слово', 'word'), TV.L('слова', 'words'), TV.L('слов', 'words'))], head);
+      el('div', 'review-hint', TV.L('OK на слове — исправить', 'OK on a word — correct it'), head);
       var list = el('div', 'review-list tv-scroll', null, body);
-      if (!T.words.length) { el('div', 'review-empty', 'Ни одного слова — бывает!', list); }
+      if (!T.words.length) { el('div', 'review-empty', TV.L('Ни одного слова — бывает!', 'Not a single word — it happens!'), list); }
       for (var i = 0; i < T.words.length; i++) {
         (function (w, idx) {
           var item = el('div', 'rv' + (w.ok ? ' is-ok' : ' is-skip'), [el('span', 'rv-mark', w.ok ? '✓' : '✕'), el('span', 'rv-word', w.t)], list);
@@ -1463,9 +1489,9 @@
           item.addEventListener('click', function () { Who.quickToggle(G, idx); changed(); });
         })(T.words[i], i);
       }
-      if (T.left) { el('div', 'rv rv--left', [el('span', 'rv-mark', '…'), el('span', 'rv-word', T.left.t + ' — не успели')], list); }
+      if (T.left) { el('div', 'rv rv--left', [el('span', 'rv-mark', '…'), el('span', 'rv-word', T.left.t + TV.L(' — не успели', ' — out of time'))], list); }
       var last = Q.n + 1 >= Who.quickTotal(G);
-      var btn = TV.button(last ? 'Итоги' : 'Дальше', function () { quickNext(); }, 'tv-btn--primary', { id: 'q-next', autofocus: true });
+      var btn = TV.button(last ? TV.L('Итоги', 'Results') : TV.L('Дальше', 'Next'), function () { quickNext(); }, 'tv-btn--primary', { id: 'q-next', autofocus: true });
       el('div', 'review-foot', [btn], body);
     },
 
@@ -1485,8 +1511,8 @@
       var c = TV.current();
       if (!c || c.name !== 'game') { return; }
       if (this.chip) {
-        if (G.phase === 'quick') { this.chip.textContent = G.cfg.teams ? Who.teamStandings(G).map(function (r) { return r.name + ' ' + r.score; }).join(' · ') : 'Ход ' + (G.quick.n + 1) + ' из ' + Who.quickTotal(G); }
-        else { this.chip.textContent = G.cfg.endless ? 'Угадано: ' + G.guessed : 'Угадали ' + (G.dealt - Who.thinking(G).length) + ' из ' + G.seq.length; }
+        if (G.phase === 'quick') { this.chip.textContent = G.cfg.teams ? Who.teamStandings(G).map(function (r) { return r.name + ' ' + r.score; }).join(' · ') : TV.L('Ход ', 'Turn ') + (G.quick.n + 1) + TV.L(' из ', ' of ') + Who.quickTotal(G); }
+        else { this.chip.textContent = G.cfg.endless ? TV.L('Угадано: ', 'Guessed: ') + G.guessed : TV.L('Угадали ', 'Guessed ') + (G.dealt - Who.thinking(G).length) + TV.L(' из ', ' of ') + G.seq.length; }
       }
       var clock = '';
       if (G.phase === 'play' && G.endsAt) { clock = fmtTime((G.endsAt - t) / 1000); }
@@ -1541,7 +1567,7 @@
         if (key === K.RED) { finishClaim(G.verify.pid, false); return true; }
         return false;
       }
-      if (key === K.YELLOW) { if (!showAgain(Who.thinking(G))) { TV.toast('Некого показывать'); } return true; }
+      if (key === K.YELLOW) { if (!showAgain(Who.thinking(G))) { TV.toast(TV.L('Некого показывать', 'Nobody to show')); } return true; }
       if (G.cfg.mode === 'classic') {
         if (key === K.GREEN) { doAnswer(true); return true; }
         if (key === K.RED) { doAnswer(false); return true; }
@@ -1569,16 +1595,16 @@
   }
 
   function askEnd() {
-    TV.dialog({ title: 'Закончить раунд?', text: 'Все карточки откроются, очки будут подсчитаны.',
-      buttons: [{ label: 'Играть дальше', primary: true }, { label: 'Закончить', onPick: function () { endRound(); } }] });
+    TV.dialog({ title: TV.L('Закончить раунд?', 'End the round?'), text: TV.L('Все карточки откроются, очки будут подсчитаны.', 'All cards will be revealed and the points counted.'),
+      buttons: [{ label: TV.L('Играть дальше', 'Keep playing'), primary: true }, { label: TV.L('Закончить', 'End it'), onPick: function () { endRound(); } }] });
   }
 
   function pauseMenu() {
-    TV.dialog({ title: 'Пауза', text: 'Телефоны остаются в игре.', column: true,
-      buttons: [{ label: 'Продолжить', primary: true },
-        { label: 'Закончить раунд', onPick: function () { endRound(); } },
-        { label: 'Выйти в лобби', onPick: function () {
-          TV.dialog({ title: 'Выйти из игры?', text: 'Счёт этой игры пропадёт.', buttons: [{ label: 'Отмена', primary: true }, { label: 'Выйти', onPick: function () { leaveGame(); TV.back(); } }] });
+    TV.dialog({ title: TV.L('Пауза', 'Pause'), text: TV.L('Телефоны остаются в игре.', 'The phones stay in the game.'), column: true,
+      buttons: [{ label: TV.L('Продолжить', 'Continue'), primary: true },
+        { label: TV.L('Закончить раунд', 'End the round'), onPick: function () { endRound(); } },
+        { label: TV.L('Выйти в лобби', 'Back to the lobby'), onPick: function () {
+          TV.dialog({ title: TV.L('Выйти из игры?', 'Leave the game?'), text: TV.L('Счёт этой игры пропадёт.', 'The score of this game will be lost.'), buttons: [{ label: TV.L('Отмена', 'Cancel'), primary: true }, { label: TV.L('Выйти', 'Leave'), onPick: function () { leaveGame(); TV.back(); } }] });
         } }] });
   }
 
@@ -1586,32 +1612,32 @@
     if (!G || !G.P[pid]) { return; }
     var p = G.P[pid], b = [], name = p.name;
     if (G.phase === 'quick') {
-      if (G.cfg.teams && G.quick.phase === 'ready') { b.push({ label: 'В другую команду', primary: true, onPick: function () { Who.switchTeam(G, pid); changed(); } }); }
-      b.push({ label: 'Удалить из игры', onPick: function () { confirmKick(pid); } });
-      b.push({ label: 'Отмена', primary: !b.length || !G.cfg.teams });
-      TV.dialog({ title: name, text: online(pid) ? '' : 'Телефон не на связи.', buttons: b, column: true });
+      if (G.cfg.teams && G.quick.phase === 'ready') { b.push({ label: TV.L('В другую команду', 'Move to the other team'), primary: true, onPick: function () { Who.switchTeam(G, pid); changed(); } }); }
+      b.push({ label: TV.L('Удалить из игры', 'Remove from the game'), onPick: function () { confirmKick(pid); } });
+      b.push({ label: TV.L('Отмена', 'Cancel'), primary: !b.length || !G.cfg.teams });
+      TV.dialog({ title: name, text: online(pid) ? '' : TV.L('Телефон не на связи.', 'The phone is offline.'), buttons: b, column: true });
       return;
     }
     if (G.verify && G.verify.pid === pid) {
-      b.push({ label: 'Угадано!', primary: true, onPick: function () { finishClaim(pid, true); } });
-      b.push({ label: 'Мимо', onPick: function () { finishClaim(pid, false); } });
+      b.push({ label: TV.L('Угадано!', 'Got it!'), primary: true, onPick: function () { finishClaim(pid, true); } });
+      b.push({ label: TV.L('Мимо', 'Wrong'), onPick: function () { finishClaim(pid, false); } });
     } else if (!p.done && G.phase === 'play') {
-      b.push({ label: 'Показать ещё раз', primary: true, onPick: function () { showAgain([pid]); } });
-      if (!G.verify) { b.push({ label: 'Угадано! (без проверки)', onPick: function () { finishClaim(pid, true); } }); }
-      if (G.cfg.mode === 'classic' && G.turn !== pid && !G.verify) { b.push({ label: 'Отдать ход', onPick: function () { passTurn(pid); } }); }
-      if (G.cfg.mode === 'classic' && G.turn === pid && !G.verify) { b.push({ label: 'Пропустить ход', onPick: function () { passTurn(); } }); }
-      if (G.cfg.hints && p.hints < Who.MAX_HINTS) { b.push({ label: 'Дать подсказку (−1 очко)', onPick: function () { doHint(pid); } }); }
-      b.push({ label: 'Сдаётся', onPick: function () { doGiveUp(pid); } });
+      b.push({ label: TV.L('Показать ещё раз', 'Show again'), primary: true, onPick: function () { showAgain([pid]); } });
+      if (!G.verify) { b.push({ label: TV.L('Угадано! (без проверки)', 'Got it! (no vote)'), onPick: function () { finishClaim(pid, true); } }); }
+      if (G.cfg.mode === 'classic' && G.turn !== pid && !G.verify) { b.push({ label: TV.L('Отдать ход', 'Give the turn'), onPick: function () { passTurn(pid); } }); }
+      if (G.cfg.mode === 'classic' && G.turn === pid && !G.verify) { b.push({ label: TV.L('Пропустить ход', 'Skip the turn'), onPick: function () { passTurn(); } }); }
+      if (G.cfg.hints && p.hints < Who.MAX_HINTS) { b.push({ label: TV.L('Дать подсказку (−1 очко)', 'Give a hint (−1 point)'), onPick: function () { doHint(pid); } }); }
+      b.push({ label: TV.L('Сдаётся', 'Gives up'), onPick: function () { doGiveUp(pid); } });
     }
-    b.push({ label: 'Удалить из игры', onPick: function () { confirmKick(pid); } });
-    b.push({ label: 'Отмена', primary: !b.length });
-    TV.dialog({ title: name, text: online(pid) ? '' : 'Телефон не на связи.', buttons: b, column: true });
+    b.push({ label: TV.L('Удалить из игры', 'Remove from the game'), onPick: function () { confirmKick(pid); } });
+    b.push({ label: TV.L('Отмена', 'Cancel'), primary: !b.length });
+    TV.dialog({ title: name, text: online(pid) ? '' : TV.L('Телефон не на связи.', 'The phone is offline.'), buttons: b, column: true });
   }
 
   function confirmKick(pid) {
     var name = nameOf(pid);
-    TV.dialog({ title: 'Удалить ' + name + '?', text: 'Телефон вернётся на экран входа.',
-      buttons: [{ label: 'Отмена', primary: true }, { label: 'Удалить', onPick: function () { dropPlayer(pid, true); TV.toast(name + ' удалён(а)'); } }] });
+    TV.dialog({ title: TV.L('Удалить ', 'Remove ') + name + '?', text: TV.L('Телефон вернётся на экран входа.', 'The phone goes back to the join screen.'),
+      buttons: [{ label: TV.L('Отмена', 'Cancel'), primary: true }, { label: TV.L('Удалить', 'Remove'), onPick: function () { dropPlayer(pid, true); TV.toast(name + TV.L(' удалён(а)', ' removed')); } }] });
   }
 
   /* ================================================================ result */
@@ -1621,22 +1647,22 @@
       self.root = root;
       if (!G) { return; }
       var quick = G.cfg.mode === 'quick';
-      var ui = TV.layout(root, { sub: quick ? 'Быстрый раунд · итоги' : 'Раунд ' + G.round + ' · итоги',
-        hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'выбрать'], ['Назад', 'в лобби']] });
+      var ui = TV.layout(root, { sub: quick ? TV.L('Быстрый раунд · итоги', 'Quick round · results') : TV.L('Раунд ', 'Round ') + G.round + TV.L(' · итоги', ' · results'),
+        hints: [['◀ ▶ ▲ ▼', TV.L('выбор', 'select')], ['OK', TV.L('выбрать', 'choose')], [TV.L('Назад', 'Back'), TV.L('в лобби', 'to the lobby')]] });
       if (G.cfg.festive) { inlineFlake(ui.title); }
       var wrap = el('div', 'result', null, ui.body);
       var rows = Who.standings(G);
       var podium = el('div', 'podium' + (quick && G.cfg.teams ? ' podium--teams' : ''), null, wrap);
       if (quick && G.cfg.teams) {
         var ts = Who.teamStandings(G);
-        el('div', 'podium-title', ts.length > 1 && ts[0].score === ts[1].score ? 'Ничья!' : 'Побеждает команда «' + ts[0].name + '»', podium);
+        el('div', 'podium-title', ts.length > 1 && ts[0].score === ts[1].score ? TV.L('Ничья!', 'It\'s a draw!') : TV.L('Побеждает команда «', 'Team “') + ts[0].name + TV.L('»', '” wins'), podium);
         var tr = el('div', 'podium-teams', null, podium);
         for (var t = 0; t < ts.length; t++) {
           el('div', 'pteam' + (t === 0 ? ' is-win' : ''), [el('div', 'pteam-score', String(ts[t].score)), el('div', 'pteam-name', ts[t].name)], tr);
         }
       } else {
         var order = [1, 0, 2];
-        if (!rows.length || !rows[0].pts) { el('div', 'podium-title', 'В этот раз без победителя — никто не угадал', podium); }
+        if (!rows.length || !rows[0].pts) { el('div', 'podium-title', TV.L('В этот раз без победителя — никто не угадал', 'No winner this time — nobody guessed'), podium); }
         var steps = el('div', 'podium-steps', null, podium);
         for (var k = 0; k < order.length; k++) {
           var r = rows[order[k]];
@@ -1649,7 +1675,7 @@
         }
       }
       var side = el('div', 'result-side', null, wrap);
-      el('div', 'tv-eyebrow', quick ? 'Кто сколько угадал' : 'Кто кем был', side);
+      el('div', 'tv-eyebrow', quick ? TV.L('Кто сколько угадал', 'Who guessed how many') : TV.L('Кто кем был', 'Who was who'), side);
       var grid = rows.length > 6;
       var list = el('div', 'reveal-list' + (grid ? ' is-grid' : ''), null, side);
       for (var i = 0; i < rows.length; i++) {
@@ -1657,7 +1683,7 @@
         noteEl(rows[i].id, 'note--s', row);
         var cardText, cls = 'rl-card';
         if (quick) {
-          cardText = G.cfg.teams && G.quick && G.quick.teams[rows[i].team] ? 'команда «' + G.quick.teams[rows[i].team].name + '»' : Who.plural(rows[i].pts, 'слово', 'слова', 'слов') + ' угадано';
+          cardText = G.cfg.teams && G.quick && G.quick.teams[rows[i].team] ? TV.L('команда «', 'team “') + G.quick.teams[rows[i].team].name + TV.L('»', '”') : Who.plural(rows[i].pts, TV.L('слово', 'word'), TV.L('слова', 'words'), TV.L('слов', 'words')) + TV.L(' угадано', ' guessed');
         } else {
           cardText = (rows[i].done === 'guessed' ? '✓ ' : rows[i].done === 'gave' ? '✕ ' : '') + (rows[i].card ? rows[i].card.t : '—');
           cls += rows[i].done === 'guessed' ? ' is-ok' : rows[i].done === 'gave' ? ' is-gave' : '';
@@ -1671,9 +1697,9 @@
         el('b', 'rl-pts', (rows[i].pts ? '+' + rows[i].pts : '0') + (G.round > 1 ? ' · ' + rows[i].total : ''), row);
       }
       var btns = el('div', 'result-btns', null, side);
-      btns.appendChild(TV.button('Ещё раунд', function () { startGame(true); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
-      btns.appendChild(TV.button('Настройки', function () { leaveGame(); TV.back(); }, '', { id: 'lobby' }));
-      btns.appendChild(TV.button('Меню', function () { leaveGame(); TV.home(); TV.refresh(); }, '', { id: 'menu' }));
+      btns.appendChild(TV.button(TV.L('Ещё раунд', 'One more round'), function () { startGame(true); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
+      btns.appendChild(TV.button(TV.L('Настройки', 'Settings'), function () { leaveGame(); TV.back(); }, '', { id: 'lobby' }));
+      btns.appendChild(TV.button(TV.L('Меню', 'Menu'), function () { leaveGame(); TV.home(); TV.refresh(); }, '', { id: 'menu' }));
     },
     onKey: function (key) {
       if (key === K.BACK) { leaveGame(); TV.back(); return true; }

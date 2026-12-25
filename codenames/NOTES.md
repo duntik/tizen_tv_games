@@ -134,3 +134,21 @@ No Wikidata/Wikipedia: there is no internet source of good game words; the pack 
 ## Verified (browser only — not on a real TV)
 
 `sh tests/run_all.sh` — see the final report for numbers. Nothing was run on the TV.
+
+## Languages (BRIEF3, December 2026)
+
+- English and Russian. First start = English (kit 1.3 `TV.lang`, shared by all games); `TV.langButton()` on the home
+  screen (under the stats) and in Settings (under the side panel). OK saves and reloads. `?lang=ru|en` overrides.
+- All strings via `TV.L(ru, en)`; team names Red / Blue, Assassin / Trap, English plurals; the phone key and clue
+  input in English.
+- Content: `tools/words-en.txt` — own English lists (not a translation): Classic 557 (many words with several
+  meanings: bank, bat, bark, spring, pitch, seal, crane, mole, organ, trunk, plus animals, places, characters, things),
+  Kids 226, Christmas 121 (description without examples). Family filter as in Russian (no alcohol, guns, bombs,
+  gambling; fantasy weapons only). `build_words.py` builds them into `CN_WORDS.en` and the same pack
+  `codenames_words` (`"en": {sets, words}`); `validate()` checks both languages.
+- Clue check in English: board words refused, forms (`waves` ~ `wave`, English endings -s/-es/-ed/-ing/-er/-y…)
+  refused, same-root/containing words (`piglet`, `snowman`, `pole` vs «North Pole», `bearable`) warned with override.
+  Simple by design, like the Russian one (`kitten` next to `cat` is not caught).
+- Tests: `tests/run_all.sh` runs everything with `GAME_LANG=en` (hub 8964) and `GAME_LANG=ru` (`?lang=ru`, hub 8965).
+  `test_ui.py` [L] has the language checks. Screenshots `shots/en-*.png`, `shots/ru-*.png`.
+- Known: a match saved in one language and resumed in the other keeps the board words of the old language.

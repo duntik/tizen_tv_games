@@ -128,3 +128,22 @@ See the final report / `tests/run_all.sh`. Nothing was run on the TV.
   second "big" field); the spy's card has the same shape («Твоя задача» + «ШПИОН»), so length differs slightly.
 - Gendered Russian text is avoided where the player's gender is unknown («Твоя версия», «Твоё обвинение»), so some
   phrases are slightly impersonal.
+
+## Languages (BRIEF3, December 2026)
+
+- English and Russian. First start = English (kit 1.3 `TV.lang`, `localStorage['tv.lang']`, shared by all games);
+  `TV.langButton()` on the home screen (under the stats) and in Settings (under the dossier). OK saves and reloads.
+  `?lang=ru|en` in the address overrides (tests).
+- Every string of the game (TV, phone views, how-to, settings, toasts, reveal, results) goes through `TV.L(ru, en)`.
+  English plurals (`S.plural`), ordinals (`S.ord`: 1st, 2nd…), English quotes “…”.
+- Content: `tools/locations-en.txt` — 78 English places, 624 roles, written for English-speaking players (not a
+  translation): Classic 21, Unusual 16, Kids 11, Everyday life 14 (allotment, launderette, GP surgery, double-decker
+  bus…), Christmas 16 (Santa's grotto, Christmas market, school nativity play…; the set description has no examples).
+  Same set ids and category ids as Russian, so the chosen sets survive a language switch.
+- Data shape: the bundled `SPY_DATA` and the pack `spy_locations` (same pack) get `"en": {kinds, sets, locations}`;
+  `validate()` checks both (Latin text, no Cyrillic in English). A pack without `en` keeps the bundled English places.
+- Tests: `tests/run_all.sh` runs everything twice: `GAME_LANG=en` (no `?lang`, the default) on hub port 8960 and
+  `GAME_LANG=ru` (`?lang=ru`) on 8961. `test_ui.py` [L] checks: English on first start, switch on home + settings,
+  saved across a reload, `?lang=ru` override. Screenshots: `shots/en-*.png`, `shots/ru-*.png`.
+- Known: a game saved in one language and resumed in the other keeps the place names of the old language (they are
+  in the saved round). The `game.json` name (shown by the TV launcher) stays «Шпион».

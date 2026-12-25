@@ -1,0 +1,65 @@
+# id: food
+# title: Food
+# about: You are a food or a drink
+# kind: normal
+Pizza | round, cut into triangles
+Burger | a patty in a bun
+Chips | fried potato sticks
+Fish and chips | wrapped in paper at the seaside
+Sandwich | two slices of bread with a filling
+Hot dog | a sausage in a long bun
+Spaghetti | long pasta, often with tomato sauce
+Lasagne | layers of pasta, meat and cheese
+Sushi | Japanese rice rolls, often with fish
+Taco | a crunchy Mexican shell with filling
+Curry | a spicy dish with rice
+Pancake | flat, flipped in a pan, with syrup
+Waffle | has little squares to hold syrup
+Toast | bread browned under the grill, with butter
+Porridge | hot oats for breakfast
+Cornflakes | breakfast cereal with milk
+Boiled egg | dip soldiers into it
+Omelette | beaten eggs cooked in a pan
+Sausage | a long meaty thing at breakfast
+Bacon | crispy strips at breakfast
+Roast chicken | the Sunday dinner with all the trimmings
+Soup | eaten with a spoon from a bowl
+Salad | a bowl of leaves and vegetables
+Cheese | made from milk, mice love it
+Butter | spread on bread, yellow
+Yoghurt | thick and creamy, often with fruit
+Ice cream | cold, in a cone
+Chocolate | a sweet brown bar
+Cake | has candles on a birthday
+Cupcake | a small cake with icing on top
+Doughnut | round with a hole in the middle
+Cookie | crunchy, sometimes with chocolate chips
+Muffin | a domed little cake for breakfast
+Popcorn | pops in the pan, eaten at the cinema
+Crisps | thin crunchy potato slices in a bag
+Jelly | wobbles on the plate
+Honey | made by bees
+Jam | made from fruit and sugar, spread on toast
+Peanut butter | a nutty spread
+Apple | keeps the doctor away
+Banana | yellow, you peel it, monkeys love it
+Orange | a fruit and a colour
+Strawberry | red with seeds on the outside
+Watermelon | green outside, red inside
+Grapes | grow in bunches
+Pineapple | spiky outside, sweet inside
+Lemon | very sour and yellow
+Coconut | hard and hairy, with milk inside
+Cherry | small red fruit with a stone
+Carrot | orange, rabbits love it
+Potato | can be mashed, baked or fried
+Tomato | red, used in ketchup
+Cucumber | long and green, in salads
+Broccoli | looks like little green trees
+Onion | makes you cry when you cut it
+Corn on the cob | yellow kernels, eaten with butter
+Milk | white, comes from cows
+Orange juice | a fruit drink at breakfast
+Hot chocolate | a warm drink with marshmallows
+Tea | the British love it with milk
+Lemonade | a fizzy sweet drink

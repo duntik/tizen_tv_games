@@ -12,8 +12,8 @@ var CN = (function () {
   S.TIMERS = [0, 60, 90, 120, 180];
   S.TEAMS = ['r', 'b'];
   S.TEAM = {
-    r: { name: 'Красные', of: 'красных', to: 'красным', ins: 'красными', short: 'КР', color: 'red' },
-    b: { name: 'Синие', of: 'синих', to: 'синим', ins: 'синими', short: 'СИН', color: 'blue' }
+    r: { name: TV.L('Красные', 'Red'), of: TV.L('красных', 'Red'), to: TV.L('красным', 'Red'), ins: TV.L('красными', 'Red'), short: TV.L('КР', 'RED'), color: 'red' },
+    b: { name: TV.L('Синие', 'Blue'), of: TV.L('синих', 'Blue'), to: TV.L('синим', 'Blue'), ins: TV.L('синими', 'Blue'), short: TV.L('СИН', 'BLUE'), color: 'blue' }
   };
   S.other = function (t) { return t === 'r' ? 'b' : 'r'; };
 
@@ -61,6 +61,13 @@ var CN = (function () {
     }
     return true;
   };
+  /* the language of the TV (tests in Node have no TV: Russian unless TV.lang says otherwise) */
+  S.en = function () { return typeof TV !== 'undefined' && TV.lang === 'en'; };
+  /* the word lists of the current language: the pack's "en" part in English (null if it has none) */
+  S.forLang = function (d) {
+    if (!S.en()) { return d; }
+    return d && d.en && d.en.words ? { version: d.version, sets: d.en.sets, words: d.en.words } : null;
+  };
   S.setData = function (d, source) { S.data = d; S.source = source; };
   S.set = function (id) {
     for (var i = 0; i < S.data.sets.length; i++) { if (S.data.sets[i].id === id) { return S.data.sets[i]; } }
@@ -69,14 +76,15 @@ var CN = (function () {
   S.words = function (id) { return (S.data.words[id] || []).slice(); };
   S.hasFest = function () { return S.words(S.FEST_SET).length >= 40; };
   /* the variant of a game: 'classic' | 'kids' | 'fest' */
-  S.variantName = function (v) { return v === 'fest' ? 'Новогодние' : (v === 'kids' ? 'Детский' : 'Классика'); };
+  S.variantName = function (v) { return v === 'fest' ? TV.L('Новогодние', 'Christmas') : (v === 'kids' ? TV.L('Детский', 'Kids') : TV.L('Классика', 'Classic')); };
   S.trapName = function (v) {
     var s = S.set(v === 'fest' ? S.FEST_SET : v);
-    return s && s.trap ? s.trap : (v === 'classic' ? 'Убийца' : 'Ловушка');
+    return s && s.trap ? s.trap : (v === 'classic' ? TV.L('Убийца', 'Assassin') : TV.L('Ловушка', 'Trap'));
   };
 
   /* ---------------------------------------------------------------- helpers */
   S.plural = function (n, one, few, many) {
+    if (S.en()) { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
@@ -117,12 +125,16 @@ var CN = (function () {
                  'ь', 'й', 'у', 'ю'];
   var SUFFIXES = ['ик', 'ок', 'ек', 'ёк', 'чик', 'очк', 'ечк', 'ушк', 'юшк', 'ишк', 'енок', 'онок', 'ят', 'ат', 'ищ', 'ин',
                   'ец', 'иц', 'ничк', 'ник', 'ов', 'ев', 'ск', 'н', 'к'];
+  /* English: the same idea with English endings (keys/key, waving/wave, icy/ice) and suffixes (kitten, piglet) */
+  var ENDINGS_EN = ['ings', 'ing', 'ers', 'ies', 'ied', 'er', 'es', 'ed', 'ly', 's', 'y', 'e'];
+  var SUFFIXES_EN = ['let', 'ling', 'ten', 'ish', 'ful', 'ness', 'er', 'y', 'ie', 'ies', 'man', 'men'];
   S.norm = function (w) { return String(w || '').toLowerCase().replace(/ё/g, 'е').replace(/^\s+|\s+$/g, ''); };
   S.stem = function (w) {
     w = S.norm(w);
-    for (var i = 0; i < ENDINGS.length; i++) {
-      var e = ENDINGS[i];
-      if (w.length - e.length >= 3 && w.slice(-e.length) === e) { return w.slice(0, -e.length); }
+    var list = S.en() ? ENDINGS_EN : ENDINGS, min = S.en() ? 2 : 3;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (w.length - e.length >= min && w.slice(-e.length) === e) { return w.slice(0, -e.length); }
     }
     return w;
   };
@@ -132,9 +144,9 @@ var CN = (function () {
     var short = sa.length <= sb.length ? sa : sb, long = short === sa ? S.norm(b) : S.norm(a);
     if (long.indexOf(short) !== 0) { return false; }
     if (short.length >= 4) { return true; }
-    var rest = S.stem(long).slice(short.length);
-    for (var i = 0; i < SUFFIXES.length; i++) {
-      var s = S.norm(SUFFIXES[i]);
+    var rest = S.stem(long).slice(short.length), suf = S.en() ? SUFFIXES_EN : SUFFIXES;
+    for (var i = 0; i < suf.length; i++) {
+      var s = S.norm(suf[i]);
       if (rest === s || (rest.indexOf(s) === 0 && rest.length - s.length <= 2)) { return true; }
     }
     return false;
@@ -166,7 +178,7 @@ var CN = (function () {
     for (i = 0; i < board.length; i++) {
       var parts = S.norm(board[i]).split(/[\s-]+/), j;
       for (j = 0; j < parts.length; j++) {
-        if (parts.length === 1 && S.stem(parts[j]).length >= 4 && S.stem(parts[j]) === S.stem(nw)) {
+        if (parts.length === 1 && S.stem(parts[j]).length >= (S.en() ? 3 : 4) && S.stem(parts[j]) === S.stem(nw)) {
           return { ok: false, code: 'form', word: w, match: board[i], canOverride: false };
         }
       }
@@ -181,13 +193,13 @@ var CN = (function () {
   };
   S.clueError = function (res) {
     switch (res.code) {
-      case 'empty': return 'Напиши одно слово';
-      case 'many': return 'Подсказка — одно слово, без пробелов';
-      case 'chars': return 'Только буквы: одно слово без цифр и знаков';
-      case 'board': return '«' + S.cap(res.match) + '» лежит на поле — так нельзя';
-      case 'form': return 'Это форма слова «' + S.cap(res.match) + '» с поля';
-      case 'root': return 'Похоже на «' + S.cap(res.match) + '» с поля';
-      default: return 'Не получилось';
+      case 'empty': return TV.L('Напиши одно слово', 'Type one word');
+      case 'many': return TV.L('Подсказка — одно слово, без пробелов', 'The clue is one word, no spaces');
+      case 'chars': return TV.L('Только буквы: одно слово без цифр и знаков', 'Letters only: one word, no digits or symbols');
+      case 'board': return TV.L('«', '“') + S.cap(res.match) + TV.L('» лежит на поле — так нельзя', '” is on the board — not allowed');
+      case 'form': return TV.L('Это форма слова «', 'That is a form of “') + S.cap(res.match) + TV.L('» с поля', '” on the board');
+      case 'root': return TV.L('Похоже на «', 'Looks like “') + S.cap(res.match) + TV.L('» с поля', '” on the board');
+      default: return TV.L('Не получилось', 'That did not work');
     }
   };
   S.numText = function (n) { return n === -1 ? '∞' : String(n); };
@@ -300,9 +312,9 @@ var CN = (function () {
   };
   S.howText = function (R) {
     var w = S.TEAM[R.winner], l = S.TEAM[S.other(R.winner)];
-    if (R.how === 'trap') { return l.name + ' открыли карту «' + S.trapName(R.variant) + '»'; }
-    if (R.how === 'gift') { return l.name + ' по ошибке открыли последнего агента ' + w.of; }
-    if (R.how === 'all') { return w.name + ' нашли всех своих агентов'; }
+    if (R.how === 'trap') { return l.name + TV.L(' открыли карту «', ' opened the “') + S.trapName(R.variant) + TV.L('»', '” card'); }
+    if (R.how === 'gift') { return l.name + TV.L(' по ошибке открыли последнего агента ', ' accidentally opened the last agent of ') + w.of; }
+    if (R.how === 'all') { return w.name + TV.L(' нашли всех своих агентов', ' found all their agents'); }
     return '';
   };
   /* the turn that found the most own words — "лучшая подсказка" on the result screen */

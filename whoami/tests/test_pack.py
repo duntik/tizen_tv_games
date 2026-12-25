@@ -21,13 +21,21 @@ NAMES = ["Александр Пушкин", "Лев Толстой", "Пётр �
          "Элвис Пресли", "Джон Леннон", "Владимир Высоцкий", "Юрий Никулин", "Анна Павлова", "Лев Яшин", "Пеле Тест", "Нил Армстронг",
          "Алексей Леонов", "Сергей Рахманинов", "Михаил Глинка", "Модест Мусоргский", "Николай Римский-Корсаков", "Иван Айвазовский",
          "Илья Репин", "Василий Суриков", "Казимир Малевич", "Василий Кандинский", "Марк Шагал", "Сальвадор Дали", "Пабло Пикассо"]
+EN = ["Alexander Pushkin", "Leo Tolstoy", "Pyotr Ilyich Tchaikovsky", "Yuri Gagarin", "Albert Einstein", "Charlie Chaplin",
+      "Ivan Shishkin", "Anton Chekhov", "Nikolai Gogol", "Mikhail Lomonosov", "Marie Curie", "Isaac Newton", "Charles Darwin",
+      "Jules Verne", "Mark Twain", "Victor Hugo (writer)", "Honoré de Balzac", "Сергей Есенин", None,
+      "Ivan Krylov", "Freddie Mercury", "Elvis Presley", "John Lennon", "Vladimir Vysotsky", "Yuri Nikulin", "Anna Pavlova",
+      "Lev Yashin", "Pele Test", "Neil Armstrong", "Alexei Leonov", "Sergei Rachmaninoff", "Mikhail Glinka"]
 OCC = list(pack.OCCUPATIONS)
 
 
 def rows():
     out = []
     for i, n in enumerate(NAMES):
-        out.append({"p": "Q%d" % (1000 + i), "pLabel": n, "occ": OCC[i % len(OCC)], "links": 300 - i})
+        r = {"p": "Q%d" % (1000 + i), "pLabel": n, "occ": OCC[i % len(OCC)], "links": 300 - i}
+        if i < len(EN) and EN[i]:
+            r["pEn"] = EN[i]                # some with English labels; one Cyrillic "English" label, the rest without
+        out.append(r)
     out.append({"p": "Q1000", "pLabel": "Александр Пушкин", "occ": "Q49757", "links": 300})      # second occupation
     out.append({"p": "Q2000", "pLabel": "William Shakespeare", "occ": "Q36180", "links": 400})    # no Russian label
     out.append({"p": "Q2001", "pLabel": "Q2001", "occ": "Q36180", "links": 400})                  # bare id
@@ -50,11 +58,12 @@ class Ctx:
 
 
 def sparql_json():
-    vars_ = ["p", "pLabel", "occ", "links"]
+    vars_ = ["p", "pLabel", "pEn", "occ", "links"]
     b = []
     for r in rows():
         b.append({"p": {"type": "uri", "value": "http://www.wikidata.org/entity/" + r["p"]},
                   "pLabel": {"type": "literal", "value": r["pLabel"], "xml:lang": "ru"},
+                  **({"pEn": {"type": "literal", "value": r["pEn"], "xml:lang": "en"}} if r.get("pEn") else {}),
                   "occ": {"type": "uri", "value": "http://www.wikidata.org/entity/" + r["occ"]},
                   "links": {"type": "literal", "value": str(r["links"]), "datatype": "http://www.w3.org/2001/XMLSchema#integer"}})
     return json.dumps({"head": {"vars": vars_}, "results": {"bindings": b}}).encode()
@@ -95,6 +104,14 @@ def main():
     check("писатель" in push["h"] and "поэт" in push["h"], "…with both occupations in the hint (%s)" % push["h"])
     check(texts[0] == "Майя Плисецкая" or texts.index("Александр Пушкин") < texts.index("Лев Толстой"), "ranked by sitelinks")
     check(pack.validate({"version": 2, "sets": []}) != [], "validate rejects a wrong version")
+    en = {c["t"]: c for c in cards if c.get("t_en")}
+    check(data["sets"][0].get("title_en") == "Famous people+" and data["sets"][0].get("about_en"), "English set title and category")
+    check(en.get("Лев Толстой", {}).get("t_en") == "Leo Tolstoy" and en["Лев Толстой"]["h_en"].startswith("by profession: "), "English label + English hint on the same card")
+    check(en.get("Виктор Гюго", {}).get("t_en") == "Victor Hugo", "English «(writer)» suffix cut")
+    check("Сергей Есенин" not in en and "Владимир Маяковский" not in en, "Cyrillic or missing English label -> no t_en (card stays Russian-only)")
+    check(len(en) == 30, "30 cards playable in English (%d)" % len(en))
+    bad_en = json.loads(json.dumps(data)); bad_en["sets"][0]["cards"][0]["t_en"] = "Лев"
+    check(any("English" in x for x in pack.validate(bad_en)), "validate rejects a Cyrillic English label")
     bad = json.loads(json.dumps(data))
     bad["sets"][0]["cards"].append({"t": "Лев Толстой"})
     bad["sets"][0]["cards"].append({"t": "John Smith"})
@@ -110,11 +127,11 @@ def main():
     check(pack.validate(bundled) == [], "bundled data passes the pack validator")
 
     # fake SPARQL endpoint + the hub's CLI
-    srv = HTTPServer(("127.0.0.1", 8818), Fake)
+    srv = HTTPServer(("127.0.0.1", FAKE_PORT), Fake)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     out = os.path.join(tempfile.mkdtemp(), "p.json")
     r = subprocess.run([sys.executable, str(PARTY / "server.py"), "--packs-dir", str(ROOT / "packs"), "--build-pack", "whoami_cards",
-                        "--out", out, "--sparql-url", "http://127.0.0.1:8818/sparql", "--fetch-interval", "0"], capture_output=True, text=True, timeout=60)
+                        "--out", out, "--sparql-url", "http://127.0.0.1:%d/sparql" % FAKE_PORT, "--fetch-interval", "0"], capture_output=True, text=True, timeout=60)
     check(r.returncode == 0, "hub --build-pack succeeds (%s)" % (r.stdout + r.stderr)[-300:])
     built = json.load(open(out, encoding="utf-8"))
     check([c["t"] for c in built["sets"][0]["cards"]] == texts, "hub build = direct build")
@@ -123,7 +140,7 @@ def main():
     data_dir = tempfile.mkdtemp()
     state = tempfile.mkdtemp()
     proc = subprocess.Popen([sys.executable, str(PARTY / "server.py"), "--port", str(PORT), "--host", "127.0.0.1", "--state", os.path.join(state, "s.json"),
-                             "--packs-dir", str(ROOT / "packs"), "--data-dir", data_dir, "--sparql-url", "http://127.0.0.1:8818/sparql",
+                             "--packs-dir", str(ROOT / "packs"), "--data-dir", data_dir, "--sparql-url", "http://127.0.0.1:%d/sparql" % FAKE_PORT,
                              "--fetch-interval", "0"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         ok_ = False
@@ -143,14 +160,17 @@ def main():
             attach(tv, tolerate_hub=True)
             tv.goto(URL)
             check(wait_for(lambda: tv.evaluate("() => WhoApp.packSource()") == "hub"), "TV loads the pack from the hub")
-            check(tv.evaluate("() => WhoApp.sets().some(s => s.id === 'wd_famous' && s.cards.length > 30)"), "pack set added to the bundled sets")
+            check(tv.evaluate("() => WhoApp.sets().some(s => s.id === 'wd_famous' && s.cards.length >= 30)"), "pack set added to the bundled sets")
             check(tv.evaluate("() => WhoApp.sets().filter(s => s.kind !== 'pack').length") == 10, "bundled sets kept")
             wait_for(lambda: tv.evaluate("() => WhoApp.hub().usable"))
             ok(tv, "mode-classic")
             check(wait_for(lambda: screen(tv) == "lobby"), "lobby opens")
             ok(tv, "opt-sets")
             wait_for(lambda: screen(tv) == "sets")
-            check("Знаменитости+" in tv.evaluate("() => document.querySelector('.tv-stage').innerText"), "pack set offered on the sets screen")
+            check(T("Знаменитости+", "Famous people+") in tv.evaluate("() => document.querySelector('.tv-stage').innerText"), "pack set offered on the sets screen")
+            if LANG == "en":
+                check(tv.evaluate("() => { const s = WhoApp.sets().find(s => s.id === 'wd_famous'); return s.cards.length === 30 && s.cards.every(c => /^[A-Z]/.test(c.t) && /^by profession/.test(c.h)); }"),
+                      "English game: the pack set has only the 30 English-labelled cards, English hints")
             shot(tv, "60-sets-with-pack")
             check(small_text(tv) == [], "sets screen with the pack: no text under 28px")
             stop_hub(proc)

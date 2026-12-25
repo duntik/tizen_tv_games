@@ -2,9 +2,16 @@
 import json, os, subprocess, sys, tempfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = os.path.dirname(ROOT)
-SRC = os.path.join(ROOT, "src", "index.html")
+# Language of the run: GAME_LANG=en (default: no ?lang in the address, i.e. the game's own default) or ru (?lang=ru).
+LANG = os.environ.get("GAME_LANG", "en")
+SRC = os.path.join(ROOT, "src", "index.html") + ("?lang=ru&" if LANG == "ru" else "?")
+
+
+def T(ru, en):
+    """the text the game shows in the language of this run"""
+    return en if LANG == "en" else ru
 SHOTS = os.path.join(ROOT, "shots")
-PORT = 8807
+PORT = 8960 if LANG == "en" else 8961
 HUB = "http://127.0.0.1:%d" % PORT
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 results, errors = [], []
@@ -97,7 +104,7 @@ def hubchip(page):
 
 def shot(page, name, pause=350):
     page.wait_for_timeout(pause)
-    page.screenshot(path=os.path.join(SHOTS, name + ".png"))
+    page.screenshot(path=os.path.join(SHOTS, ("en-" if LANG == "en" else "ru-") + name + ".png"))
 
 
 JS_TAG = """() => {

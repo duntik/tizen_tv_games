@@ -1,0 +1,81 @@
+# id: cartoons
+# title: Cartoons and fairy tales
+# about: You are a cartoon or fairy-tale character
+# kind: normal
+Mickey Mouse | the world's best-known cartoon character, wears red shorts
+Minnie Mouse | has a big bow and polka dots
+Donald Duck | a grumpy sailor-suited bird nobody can understand
+Goofy | a tall, clumsy dog who laughs "a-hyuck"
+Winnie the Pooh | a bear of very little brain who loves honey
+Piglet | a very small, timid friend in the Hundred Acre Wood
+Eeyore | a gloomy donkey who keeps losing his tail
+Tigger | the wonderful thing is that he bounces
+Bugs Bunny | "Eh, what's up, Doc?"
+Tweety | a little yellow bird chased by Sylvester
+Scooby-Doo | a Great Dane who solves mysteries for snacks
+Tom [Tom and Jerry] | a grey cat who never catches the mouse
+Jerry [Tom and Jerry] | a clever brown mouse who always escapes the cat
+SpongeBob SquarePants | lives in a pineapple under the sea
+Patrick Star | a pink sea creature who lives under a rock
+Shrek | a green ogre who lives in a swamp
+Donkey [Shrek] | a talking animal who never stops chatting
+Peppa Pig | loves jumping in muddy puddles
+George [Peppa Pig] | a little piglet who loves his dinosaur
+Paddington Bear | from darkest Peru, loves marmalade sandwiches
+Simba | the lion king's son who grows up to rule
+Timon | a meerkat who sings "Hakuna Matata"
+Nemo | a little clownfish with one small fin
+Dory | a blue fish who keeps forgetting things
+Woody [Toy Story] | a cowboy toy with a pull string
+Buzz Lightyear | "To infinity and beyond!"
+Elsa | a queen with ice powers who sings "Let It Go"
+Anna [Frozen] | a brave princess who goes after her icy sister
+Olaf | a snowman who likes warm hugs
+Cinderella | lost a glass slipper at midnight
+Snow White | lives with seven dwarfs, bit a poisoned apple
+Sleeping Beauty | pricked her finger on a spindle
+Little Red Riding Hood | took a basket to her grandmother in the woods
+The Big Bad Wolf | huffs and puffs and blows the house down
+Pinocchio | his nose grows when he tells a lie
+Peter Pan | the boy who never grows up
+Tinker Bell | a tiny fairy who sprinkles pixie dust
+Captain Hook | a pirate afraid of a ticking crocodile
+Alice [Wonderland] | fell down a rabbit hole
+The Mad Hatter | hosts a very strange tea party
+Rapunzel | let down her very long golden hair
+Aladdin | found a magic lamp
+The Genie [Aladdin] | grants three wishes
+Ariel | a mermaid who wanted to live on land
+Belle | fell in love with a Beast
+Mulan | disguised herself to fight in her father's place
+Moana | sails across the ocean with a demigod
+Stitch | experiment 626, a blue alien
+Pikachu | a yellow electric Pokémon
+Garfield | a lazy orange cat who hates Mondays
+Snoopy | a beagle who sleeps on top of his kennel
+Charlie Brown | always tries to kick the football
+Homer Simpson | "D'oh!" — loves doughnuts
+Bart Simpson | a spiky-haired boy with a skateboard
+Fred Flintstone | "Yabba dabba doo!"
+Popeye | eats spinach to get strong
+Thomas the Tank Engine | a blue locomotive with the number 1
+Bob the Builder | "Can we fix it? Yes, we can!"
+Postman Pat | delivers letters with his black and white cat
+Wallace | an inventor who loves cheese, with a clever dog
+Gromit | a silent dog who knits and reads the paper
+Dumbo | an elephant who flies with his big ears
+Bambi | a young deer who lost his mother
+Baloo | a bear who sings about the bare necessities
+Mowgli | a boy raised by wolves in the jungle
+Puss in Boots | a cat with a hat, a sword and big eyes
+The Gruffalo | has terrible tusks and a poisonous wart
+The Very Hungry Caterpillar | ate through lots of food and became a butterfly
+Goldilocks | tried the three bears' porridge
+Humpty Dumpty | sat on a wall and had a great fall
+The Cat in the Hat | a tall striped hat, from Dr Seuss
+Bluey | a cattle dog puppy from Australia
+Chase [Paw Patrol] | a police pup with a megaphone
+Dora the Explorer | travels with a backpack and a monkey
+Lightning McQueen | a red racing car, "Ka-chow!"
+Minions | small yellow helpers who love bananas
+Kung Fu Panda | a big black and white bear who becomes the Dragon Warrior

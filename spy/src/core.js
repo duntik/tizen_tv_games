@@ -11,6 +11,17 @@ var Spy = (function () {
   /* ------------------------------------------------------------------ data */
   S.data = null;          /* {version, kinds, sets, locations} — bundled, or the hub pack */
   S.source = 'bundled';
+  /* the content of the current language: the pack's "en" part in English (null if it has none) */
+  S.forLang = function (d) {
+    if (TV.lang !== 'en') { return d; }
+    return d && d.en && d.en.locations ? { version: d.version, kinds: d.en.kinds, sets: d.en.sets, locations: d.en.locations } : null;
+  };
+  /* "1st", "2nd" … in English, "1-е" in Russian */
+  S.ord = function (n) {
+    if (TV.lang !== 'en') { return n + '-е'; }
+    var a = n % 100, b = n % 10;
+    return n + (a > 10 && a < 14 ? 'th' : (b === 1 ? 'st' : (b === 2 ? 'nd' : (b === 3 ? 'rd' : 'th'))));
+  };
   S.setData = function (d, source) {
     S.data = d;
     S.source = source || 'bundled';
@@ -105,19 +116,20 @@ var Spy = (function () {
 
   /* --------------------------------------------------------------- helpers */
   S.plural = function (n, one, few, many) {
+    if (TV.lang === 'en') { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
     if (b === 1) { return one; }
     return many;
   };
-  S.pts = function (n) { return n + ' ' + S.plural(n, 'очко', 'очка', 'очков'); };
+  S.pts = function (n) { return n + ' ' + S.plural(n, TV.L('очко', 'point'), TV.L('очка', 'points'), TV.L('очков', 'points')); };
   S.clock = function (ms) {
     var s = Math.max(0, Math.ceil(ms / 1000));
     var m = Math.floor(s / 60), r = s % 60;
     return m + ':' + (r < 10 ? '0' : '') + r;
   };
-  S.collator = function (a, b) { return a.name.localeCompare(b.name, 'ru'); };
+  S.collator = function (a, b) { return a.name.localeCompare(b.name, TV.lang); };
 
   /* ------------------------------------------------------------- the round
      newRound({players: [ids], sets, field, spies, roles, recent, rng}) ->
@@ -219,18 +231,18 @@ var Spy = (function () {
       list = items.slice(page * per, page * per + per);
     }
     for (i = 0; i < list.length; i++) { out.push(list[i]); }
-    if (pages > 1) { out.push({ id: 'more', text: page + 1 < pages ? 'Ещё ▶ (' + (page + 2) + ' из ' + pages + ')' : 'К началу списка', color: 'blue' }); }
-    if (cancel) { out.push({ id: 'cancel', text: 'Отмена', color: 'gray' }); }
+    if (pages > 1) { out.push({ id: 'more', text: page + 1 < pages ? TV.L('Ещё ▶ (', 'More ▶ (') + (page + 2) + TV.L(' из ', ' of ') + pages + ')' : TV.L('К началу списка', 'Back to the start'), color: 'blue' }); }
+    if (cancel) { out.push({ id: 'cancel', text: TV.L('Отмена', 'Cancel'), color: 'gray' }); }
     return { options: out, pages: pages, page: page };
   };
 
   /* example questions shown on the TV during a round */
   S.QUESTIONS = [
-    'Как ты сюда добрался?', 'Часто здесь бываешь?', 'Во что ты сейчас одет?', 'Тут шумно?',
-    'Сколько здесь обычно людей?', 'Взял бы сюда детей?', 'Что тебя здесь раздражает?', 'Чем здесь пахнет?',
-    'В какое время суток тут лучше всего?', 'Тебе здесь платят — или платишь ты?', 'Что бы ты унёс отсюда на память?',
-    'Здесь можно поесть?', 'Тут холодно или жарко?', 'Сколько ты здесь пробудешь?', 'Кого ты здесь боишься?',
-    'Что здесь нельзя делать?', 'Тут нужна особая одежда?', 'Ты здесь по своей воле?'
+    TV.L('Как ты сюда добрался?', 'How did you get here?'), TV.L('Часто здесь бываешь?', 'Do you come here often?'), TV.L('Во что ты сейчас одет?', 'What are you wearing right now?'), TV.L('Тут шумно?', 'Is it noisy here?'),
+    TV.L('Сколько здесь обычно людей?', 'How many people are usually here?'), TV.L('Взял бы сюда детей?', 'Would you bring kids here?'), TV.L('Что тебя здесь раздражает?', 'What annoys you about this place?'), TV.L('Чем здесь пахнет?', 'What does it smell like here?'),
+    TV.L('В какое время суток тут лучше всего?', 'What time of day is best here?'), TV.L('Тебе здесь платят — или платишь ты?', 'Do you get paid here — or do you pay?'), TV.L('Что бы ты унёс отсюда на память?', 'What would you take home as a souvenir?'),
+    TV.L('Здесь можно поесть?', 'Can you eat here?'), TV.L('Тут холодно или жарко?', 'Is it cold or hot here?'), TV.L('Сколько ты здесь пробудешь?', 'How long will you stay here?'), TV.L('Кого ты здесь боишься?', 'Who are you afraid of here?'),
+    TV.L('Что здесь нельзя делать?', 'What aren\'t you allowed to do here?'), TV.L('Тут нужна особая одежда?', 'Do you need special clothes here?'), TV.L('Ты здесь по своей воле?', 'Are you here by choice?')
   ];
 
   return S;

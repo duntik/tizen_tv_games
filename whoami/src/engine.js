@@ -4,9 +4,9 @@ var Who = (function () {
   'use strict';
 
   var MODES = {
-    classic: { title: 'По кругу', sub: 'Спрашиваешь в свой ход: «да» — спрашивай ещё, «нет» — ход дальше' },
-    free: { title: 'Все сразу', sub: 'Без очереди: спрашивай когда хочешь, кто первым угадал — тот молодец' },
-    quick: { title: 'Быстрый раунд', sub: 'Один угадывает, остальные объясняют — 60 секунд, сколько успеешь' }
+    classic: { title: TV.L('По кругу', 'Round the circle'), sub: TV.L('Спрашиваешь в свой ход: «да» — спрашивай ещё, «нет» — ход дальше', 'Ask on your turn: “yes” — ask again, “no” — the turn moves on') },
+    free: { title: TV.L('Все сразу', 'Free for all'), sub: TV.L('Без очереди: спрашивай когда хочешь, кто первым угадал — тот молодец', 'No turns: ask whenever you like — first to guess wins') },
+    quick: { title: TV.L('Быстрый раунд', 'Quick round'), sub: TV.L('Один угадывает, остальные объясняют — 60 секунд, сколько успеешь', 'One guesses, the others explain — as many as you can in 60 seconds') }
   };
   var MODE_ORDER = ['classic', 'free', 'quick'];
 
@@ -14,8 +14,8 @@ var Who = (function () {
   var COLORS = ['#ff6b6b', '#4dabf7', '#51cf66', '#ffd43b', '#b197fc', '#ff922b', '#f783ac', '#38d9a9', '#a9e34b', '#74c0fc', '#e599f7', '#ffa94d',
     '#63e6be', '#ff8787', '#91a7ff', '#ffe066'];
 
-  var TEAM_NAMES = ['Шапки', 'Носки', 'Ушанки'];
-  var TEAM_NAMES_NY = ['Снежинки', 'Олени', 'Мандарины'];
+  var TEAM_NAMES = [TV.L('Шапки', 'Hats'), TV.L('Носки', 'Socks'), TV.L('Ушанки', 'Bobble hats')];
+  var TEAM_NAMES_NY = [TV.L('Снежинки', 'Snowflakes'), TV.L('Олени', 'Reindeer'), TV.L('Мандарины', 'Satsumas')];
 
   var DEFAULT_CFG = {
     mode: 'classic', sets: ['cartoons', 'movies', 'animals'], showSec: 10,
@@ -30,6 +30,7 @@ var Who = (function () {
   var MAX_HINTS = 3;
 
   function plural(n, one, few, many) {
+    if (TV.lang === 'en') { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
@@ -273,12 +274,12 @@ var Who = (function () {
       return lettersLine(card.t);
     }
     var first = card.t.charAt(0).toUpperCase();
-    return 'Первая буква — «' + first + '». ' + lettersLine(card.t);
+    return TV.L('Первая буква — «', 'First letter: “') + first + TV.L('». ', '”. ') + lettersLine(card.t);
   }
   function lettersLine(t) {
     var words = t.split(/[\s\-]+/), n = t.replace(/[^А-Яа-яЁёA-Za-z]/g, '').length;
-    return words.length > 1 ? 'В ответе ' + words.length + ' ' + plural(words.length, 'слово', 'слова', 'слов') + '.' :
-      'В ответе ' + n + ' ' + plural(n, 'буква', 'буквы', 'букв') + '.';
+    return words.length > 1 ? TV.L('В ответе ', 'The answer has ') + words.length + ' ' + plural(words.length, TV.L('слово', 'word'), TV.L('слова', 'words'), TV.L('слов', 'words')) + '.' :
+      TV.L('В ответе ', 'The answer has ') + n + ' ' + plural(n, TV.L('буква', 'letter'), TV.L('буквы', 'letters'), TV.L('букв', 'letters')) + '.';
   }
 
   /* a hint for the player: returns the list of all hint lines this player has now, or null */

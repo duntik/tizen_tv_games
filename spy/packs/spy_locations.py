@@ -19,7 +19,10 @@ Shape (version 1):
      "kinds": [{"id": "trans", "name": "Транспорт и дорога"}, ...],
      "sets":  [{"id": "classic", "name": "Классика", "sub": "…", "season": false}, ...],
      "locations": [{"id": "bank", "set": "classic", "kind": "work", "name": "Банк",
-                    "roles": ["Управляющий банком", "Кассир", ...]}, ...]}
+                    "roles": ["Управляющий банком", "Кассир", ...]}, ...],
+     "en": {"kinds": [...], "sets": [...], "locations": [...]}}     English places (own content, same set/kind ids)
+
+The game in English uses "en"; a pack without "en" makes the English game keep its bundled English places.
 """
 
 import json
@@ -37,6 +40,7 @@ MAX_ROLES = 12
 MAX_NAME = 26
 MAX_ROLE = 34
 CYR = re.compile(u"[А-Яа-яЁё]")
+LAT = re.compile(u"[A-Za-z]")
 
 
 def build(ctx):
@@ -49,13 +53,32 @@ def build(ctx):
 
 
 def validate(data):
-    problems = []
     if not isinstance(data, dict) or data.get("version") != VERSION:
         return ["version must be %d" % VERSION]
+    problems = check_lang(data, CYR, "Russian", "")
+    en = data.get("en")
+    if en is not None:
+        if not isinstance(en, dict):
+            problems.append("en must be an object")
+        else:
+            problems += ["en: " + x for x in check_lang(en, LAT, "English", "en: ")]
+            for d, where in ((en, "en"), ):
+                for x in d.get("kinds", []) + d.get("sets", []) + d.get("locations", []):
+                    if isinstance(x, dict) and CYR.search(json.dumps(x, ensure_ascii=False)):
+                        problems.append("%s: Cyrillic text in %r" % (where, x.get("name")))
+            ru_sets = {s.get("id") for s in data.get("sets", []) if isinstance(s, dict)}
+            for s in en.get("sets", []):
+                if isinstance(s, dict) and s.get("id") not in ru_sets:
+                    problems.append("en: set %r is not a Russian set id" % s.get("id"))
+    return problems
+
+
+def check_lang(data, ALPHA, lang, pre):
+    problems = []
     kinds = {k.get("id") for k in data.get("kinds", []) if isinstance(k, dict) and k.get("name")}
     sets = {}
     for s in data.get("sets", []):
-        if not isinstance(s, dict) or not s.get("id") or not s.get("name") or not CYR.search(s.get("name", "")):
+        if not isinstance(s, dict) or not s.get("id") or not s.get("name") or not ALPHA.search(s.get("name", "")):
             problems.append("bad set: %r" % (s,))
             continue
         if s["id"] in sets:
@@ -75,8 +98,8 @@ def validate(data):
         if loc.get("id") in ids:
             problems.append("duplicate id: " + tag)
         ids.add(loc.get("id"))
-        if not name or len(name) > MAX_NAME or not CYR.search(name):
-            problems.append("bad name (Russian, up to %d characters): %s" % (MAX_NAME, tag))
+        if not name or len(name) > MAX_NAME or not ALPHA.search(name):
+            problems.append("bad name (%s, up to %d characters): %s" % (lang, MAX_NAME, tag))
         if name.lower() in names:
             problems.append("duplicate name: " + tag)
         names.add(name.lower())
@@ -92,7 +115,7 @@ def validate(data):
             continue
         seen = set()
         for r in roles:
-            if not isinstance(r, str) or not r.strip() or len(r) > MAX_ROLE or not CYR.search(r):
+            if not isinstance(r, str) or not r.strip() or len(r) > MAX_ROLE or not ALPHA.search(r):
                 problems.append("bad role %r: %s" % (r, tag))
             elif r.lower() in seen:
                 problems.append("duplicate role %r: %s" % (r, tag))

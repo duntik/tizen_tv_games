@@ -1,10 +1,14 @@
 // «Кто я?» — rules without a browser: node tests/test_engine.js
 var path = require('path');
+var LANG = process.env.GAME_LANG === 'ru' ? 'ru' : 'en';
+global.TV = { lang: LANG, L: function (ru, en) { return LANG === 'en' && en != null ? en : ru; } };
+console.log('language: ' + LANG);
 var Who = require(path.join(__dirname, '..', 'src', 'engine.js'));
 var fs = require('fs');
 var src = fs.readFileSync(path.join(__dirname, '..', 'src', 'cards.js'), 'utf8');
 var WHOAMI_CARDS = (new Function(src + '; return WHOAMI_CARDS;'))();
-var SETS = WHOAMI_CARDS.sets;
+var SETS = LANG === 'en' ? WHOAMI_CARDS.en.sets : WHOAMI_CARDS.sets;
+var CYRT = LANG === 'en' ? /^[^А-Яа-яЁё]*[A-Za-z][^А-Яа-яЁё]*$/ : /[А-Яа-яЁё]/;
 var n = 0;
 function check(c, name) { if (!c) { throw new Error('FAIL: ' + name); } n++; console.log('  ok  ' + name); }
 function rng(seed) { var a = seed || 7; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -17,9 +21,15 @@ SETS.forEach(function (s) {
   total += s.cards.length;
   check(!ids[s.id], 'unique set id ' + s.id); ids[s.id] = 1;
   check(s.cards.length >= 40, s.id + ': at least 40 cards (' + s.cards.length + ')');
-  check(s.cards.every(function (c) { return typeof c.t === 'string' && /[А-Яа-яЁё]/.test(c.t) && c.t.length <= 34; }), s.id + ': every card has Russian text ≤ 34 chars');
+  check(s.cards.every(function (c) { return typeof c.t === 'string' && CYRT.test(c.t) && c.t.length <= 34 && (LANG === 'ru' || CYRT.test(c.h || 'x')); }), s.id + ': every card has ' + LANG + ' text ≤ 34 chars');
 });
 check(total >= 600, 'at least 600 cards in total (' + total + ')');
+check(WHOAMI_CARDS.en.sets.map(function (x) { return x.id; }).join() === WHOAMI_CARDS.sets.map(function (x) { return x.id; }).join(), 'English sets have the same ids as the Russian ones');
+var nyEN = WHOAMI_CARDS.en.sets.filter(function (x) { return x.id === 'newyear'; })[0];
+check(nyEN.kind === 'season' && /^[ -~]+$/.test(nyEN.title), 'English festive set: seasonal, English title');
+var bad = /alcohol|beer|wine|vodka|champagne|\bgun|pistol|blood|kill|murder/i, flagged = [];
+WHOAMI_CARDS.en.sets.forEach(function (x) { x.cards.forEach(function (c) { if (bad.test(c.t + ' ' + (c.h || ''))) { flagged.push(c.t); } }); });
+check(!flagged.length, 'English cards: family-friendly words only (' + flagged.join(', ') + ')');
 check(Who.findSet(SETS, 'newyear').kind === 'season', 'the New Year set is seasonal');
 var pool = Who.poolOf(SETS, ['cartoons', 'newyear']);
 var keys = {}; pool.forEach(function (c) { keys[Who.cardKey(c)] = (keys[Who.cardKey(c)] || 0) + 1; });
@@ -50,7 +60,7 @@ check(h.length === 1 && h[0] === G.P.b.card.c, 'hint 1 = category');
 h = Who.hint(G, 'b');
 check(h.length === 2 && h[1] === G.P.b.card.h, 'hint 2 = the card hint');
 h = Who.hint(G, 'b');
-check(/^Первая буква — «/.test(h[2]), 'hint 3 = first letter');
+check((LANG === 'en' ? /^First letter: “/ : /^Первая буква — «/).test(h[2]), 'hint 3 = first letter');
 check(Who.hint(G, 'b') === null, 'no fourth hint');
 check(Who.claim(G, 'b', 3000), 'turn player claims');
 var voters = ['a', 'c', 'd'];

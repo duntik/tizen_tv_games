@@ -11,7 +11,8 @@ replaces the last good copy, so a typo cannot break the game: the TV keeps its c
 Shape (version 1):
     {"version": 1,
      "sets":  [{"id": "classic", "name": "Классика", "sub": "…", "season": false, "trap": "Убийца"}, ...],
-     "words": {"classic": ["ключ", "коса", ...], "kids": [...], "newyear": [...]}}
+     "words": {"classic": ["ключ", "коса", ...], "kids": [...], "newyear": [...]},
+     "en": {"sets": [...], "words": {...}}}      English words (own lists, same set ids; the game in English uses them)
 """
 
 import json
@@ -27,6 +28,8 @@ VERSION = 1
 MIN_WORDS = 60          # a set needs enough words for several boards without repeats
 MAX_LETTERS = 16        # longest card text the TV grid shows comfortably (two words included)
 WORD = re.compile(u"^[А-ЯЁа-яё]+(?:[- ][А-ЯЁа-яё]+)?$")
+WORD_EN = re.compile(u"^[A-Za-z]+(?:[- ][A-Za-z]+)?$")
+BANNED_EN = re.compile(u"^(beer|wine|vodka|whisky|champagne|cigar|tobacco|death|dead|corpse|murder|gun|pistol|rifle|bomb|grenade|drug|blood|casino|poker)$")
 # whole words or word starts that have no place in a family game (alcohol, tobacco, weapons, death, blood)
 BANNED = re.compile(u"^(водк|пиво|пивн|вино$|вина$|шампанск|коньяк|сигар|табак|смерт|труп|убий|пистолет|автомат$|бомб|граната|наркот|кровь|крови)")
 
@@ -41,9 +44,20 @@ def build(ctx):
 
 
 def validate(data):
-    problems = []
     if not isinstance(data, dict) or data.get("version") != VERSION:
         return ["version must be %d" % VERSION]
+    problems = check(data, WORD, BANNED, u"[А-Яа-яЁё]", "Russian")
+    en = data.get("en")
+    if en is not None:
+        if not isinstance(en, dict):
+            problems.append("en must be an object")
+        else:
+            problems += ["en: " + p for p in check(en, WORD_EN, BANNED_EN, u"[A-Za-z]", "English")]
+    return problems
+
+
+def check(data, WORD, BANNED, ALPHA, lang):
+    problems = []
     sets = data.get("sets")
     words = data.get("words")
     if not isinstance(sets, list) or not sets:
@@ -59,8 +73,8 @@ def validate(data):
             problems.append("duplicate set id: %s" % s["id"])
         seen_ids.add(s["id"])
         for k in ("name", "sub", "trap"):
-            if not isinstance(s.get(k), str) or not re.search(u"[А-Яа-яЁё]", s.get(k, "")):
-                problems.append("set %s: %s must be Russian text" % (s["id"], k))
+            if not isinstance(s.get(k), str) or not re.search(ALPHA, s.get(k, "")):
+                problems.append("set %s: %s must be %s text" % (s["id"], k, lang))
         lst = words.get(s["id"])
         if not isinstance(lst, list) or len(lst) < MIN_WORDS:
             problems.append("set %s: needs at least %d words" % (s["id"], MIN_WORDS))
@@ -68,7 +82,7 @@ def validate(data):
         low = set()
         for w in lst:
             if not isinstance(w, str) or not WORD.match(w):
-                problems.append("set %s: bad word %r (Russian letters, one or two words)" % (s["id"], w))
+                problems.append("set %s: bad word %r (%s letters, one or two words)" % (s["id"], w, lang))
                 continue
             if len(w) > MAX_LETTERS:
                 problems.append("set %s: too long for a card: %s" % (s["id"], w))

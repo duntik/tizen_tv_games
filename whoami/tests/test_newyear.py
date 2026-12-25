@@ -117,7 +117,7 @@ def main():
                   tv.evaluate("() => getComputedStyle(document.querySelector('.ny-layer')).pointerEvents") == "none", "snow layer: full stage, pointer-events none")
             check(tv.evaluate("() => [...document.querySelectorAll('.ny-flake')].every(f => getComputedStyle(f).animationName.indexOf('ny-fall') === 0)"),
                   "flakes animate with transform keyframes")
-            check("новогодняя игра" in tv.evaluate("() => document.querySelector('.tv-stage').innerText").lower(), "lobby says it is the New Year game")
+            check(T("новогодняя игра", "christmas game") in tv.evaluate("() => document.querySelector('.tv-stage').innerText").lower(), "lobby says it is the New Year game")
             check(tv.evaluate("() => WhoApp.prefs().setsNY") == ["newyear"], "New Year set preselected")
             check(covers_nothing(tv, ".set-btn") == "" and covers_nothing(tv, ".qr-card") == "", "snow covers nothing")
             tv.wait_for_timeout(400)
@@ -126,6 +126,9 @@ def main():
             ok(tv, "opt-sets")
             check(wait(lambda: screen(tv) == "sets"), "sets screen")
             check(tv.locator('[data-id="set-newyear"].is-on').count() == 1, "festive set is on")
+            sub = tv.inner_text('[data-id="set-newyear"] .set-sub')
+            ny = tv.evaluate("() => WhoApp.sets().find(s => s.id === 'newyear').cards.map(c => c.t)")
+            check(not any(c in sub for c in ny) and T("сюрприз", "surprise") in sub, "festive set tile: no examples, «a surprise» (%s)" % sub)
             shot(tv, "75-sets-newyear")
             tv.keyboard.press("Escape")
             wait(lambda: screen(tv) == "lobby")
@@ -162,7 +165,7 @@ def main():
                 pc = browser.new_context(**IPHONE)
                 p = pc.new_page()
                 attach(p, tolerate_hub=True)
-                p.goto(HUB + "/?r=" + code)
+                p.goto(HUB + "/?r=" + code + "&l=" + LANG)
                 p.fill("#name", n)
                 p.tap("#go")
                 phones.append(p)
@@ -182,7 +185,7 @@ def main():
             check("❄" in phones[0].inner_text("#header"), "phone header has the snowflake")
             tv.wait_for_timeout(200)
             shot(tv, "72-deal-newyear")
-            phones[0].screenshot(path=str(SHOTS / "p70-card-newyear.png"))
+            phones[0].screenshot(path=str(SHOTS / (LANG + "-p70-card-newyear.png")))
             check(wait(lambda: tv.evaluate("() => WhoApp.state().phase") == "play", 12), "play")
             tv.wait_for_timeout(500)
             shot(tv, "73-play-newyear")
@@ -190,7 +193,7 @@ def main():
             check(covers_nothing(tv, ".pt") == "" and covers_nothing(tv, ".stage") == "", "snow covers no player tile")
             tv.keyboard.press("Escape")
             for _ in range(4):
-                if (focus_text(tv) or "") == "Закончить раунд":
+                if (focus_text(tv) or "") == T("Закончить раунд", "End the round"):
                     break
                 tv.keyboard.press("ArrowDown")
             tv.keyboard.press("Enter")

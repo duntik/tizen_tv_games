@@ -1,0 +1,49 @@
+# id: heroes
+# title: Superheroes and games
+# about: You are a superhero, a villain or a video game hero
+# kind: normal
+## You are a superhero or villain from comics and films
+Spider-Man | climbs walls and shoots webs
+Batman | the Dark Knight of Gotham
+Superman | the Man of Steel from Krypton
+Wonder Woman | an Amazon princess with a golden lasso
+Iron Man | a billionaire in a red and gold suit
+Captain America | carries a round shield with a star
+Thor | the god of thunder with a hammer
+Hulk | turns big and green when angry
+Black Panther | king of Wakanda
+Black Widow | a red-haired spy of the Avengers
+Doctor Strange | a sorcerer with a cloak
+Groot | a tree-like hero who says only three words
+Wolverine | has metal claws
+Aquaman | king of the seas, talks to fish
+The Flash | the fastest man alive
+Joker | Batman's laughing enemy
+Thanos | snapped his fingers with the Infinity Gauntlet
+Catwoman | a cat burglar in a black suit
+Elastigirl | a mum who can stretch like rubber
+Mr Incredible | a super-strong dad in a red suit
+Ant-Man | can shrink to the size of an insect
+Captain Marvel | a pilot who glows with cosmic power
+Storm | an X-Men hero who controls the weather
+Robin | Batman's young sidekick
+## You are a cartoon or video game hero
+Mario | a plumber in a red cap who jumps on mushrooms
+Luigi | the taller brother in a green cap
+Princess Peach | rules the Mushroom Kingdom
+Bowser | a spiky king turtle who kidnaps a princess
+Yoshi | a green dinosaur who eats with his tongue
+Sonic the Hedgehog | a blue speedster who collects gold rings
+Pac-Man | a yellow circle that eats dots and runs from ghosts
+Link | the hero of Zelda in a green tunic
+Steve [Minecraft] | a blocky miner
+Creeper | a green Minecraft monster that explodes
+Lara Croft | a tomb raider and explorer
+Kirby | a pink puff who swallows enemies
+Donkey Kong | a big ape who throws barrels
+Ladybug [Miraculous] | a Paris girl hero with spots
+Optimus Prime | a truck that turns into a robot
+Ash Ketchum | wants to be the very best Pokémon trainer
+Ben 10 | a boy with a watch that turns him into aliens
+Tails | a little orange fox who can fly, Sonic's best friend
+Princess Zelda | a royal from Hyrule, wise and brave

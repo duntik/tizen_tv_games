@@ -1,0 +1,66 @@
+# id: jobs
+# title: Jobs
+# about: You are a job
+# kind: normal
+Doctor | makes ill people better
+Nurse | looks after patients in hospital
+Dentist | checks your teeth
+Vet | treats sick animals
+Firefighter | puts out fires and rescues cats from trees
+Police officer | catches thieves, has a siren
+Teacher | gives lessons and marks homework
+Head teacher | in charge of the whole school
+Pilot | flies aeroplanes
+Flight attendant | serves drinks on a plane
+Astronaut | travels into space
+Chef | cooks in a restaurant kitchen
+Baker | makes bread and cakes early in the morning
+Waiter | brings food to your table
+Farmer | grows crops and looks after animals
+Postman | delivers letters and parcels
+Bus driver | takes passengers around town
+Taxi driver | takes you anywhere you want — for a fare
+Train driver | sits in the cab at the front of the railway engine
+Builder | puts up houses with bricks
+Plumber | fixes leaking pipes
+Electrician | fixes wires and sockets
+Carpenter | makes things from wood
+Mechanic | repairs cars
+Hairdresser | cuts and styles hair
+Photographer | takes pictures
+Journalist | writes news stories
+Librarian | looks after lots of books
+Scientist | does experiments in a lab
+Archaeologist | digs up ancient things
+Detective | solves mysteries and finds clues
+Judge | decides cases in court
+Lawyer | defends people in court
+Architect | designs buildings
+Artist | paints pictures
+Musician | plays an instrument
+Singer | performs songs on stage
+Actor | plays roles in films and plays
+Dancer | performs ballet or other moves on stage
+Clown | makes people laugh at the circus
+Magician | pulls a rabbit out of a hat
+Footballer | kicks a ball to score goals
+Referee | blows the whistle and shows cards
+Lifeguard | watches swimmers at the pool or beach
+Zookeeper | feeds the animals at the zoo
+Gardener | looks after plants and lawns
+Fisherman | catches fish from a boat
+Sailor | works on a ship
+Soldier | serves in the army
+Shop assistant | helps customers find things in a store
+Cashier | takes your money at the till
+Cleaner | keeps places tidy
+Programmer | writes code for computers
+YouTuber | makes videos for the internet
+Weather presenter | tells you if it will rain tomorrow
+Tour guide | shows visitors around the sights
+Hotel receptionist | gives guests the keys to their rooms
+Optician | tests your eyes and sells glasses
+Pharmacist | gives you your medicine
+Window cleaner | climbs ladders with a bucket
+Ice cream seller | drives a van with a jingle
+Knight | wore armour and rode a horse

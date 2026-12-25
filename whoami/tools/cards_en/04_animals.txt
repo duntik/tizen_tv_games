@@ -1,0 +1,70 @@
+# id: animals
+# title: Animals
+# about: You are an animal
+# kind: normal
+Cat | purrs and catches mice
+Dog | a man's best friend, wags its tail
+Horse | you can ride it and it neighs
+Cow | gives milk and says moo
+Pig | pink, oinks and rolls in mud
+Sheep | gives wool and says baa
+Goat | has a beard and eats almost anything
+Rabbit | long ears, loves carrots
+Hamster | stuffs food into its cheeks
+Guinea pig | a small furry pet that squeaks
+Goldfish | swims round and round in a bowl
+Parrot | a colourful bird that can talk
+Owl | hoots at night and turns its head around
+Penguin | a black and white bird that can't fly
+Eagle | a big bird of prey with sharp eyes
+Flamingo | a pink bird standing on one leg
+Peacock | spreads a fan of colourful feathers
+Ostrich | the biggest bird, runs very fast
+Lion | the king of the jungle with a mane
+Tiger | a big striped cat
+Elephant | has a trunk and big ears
+Giraffe | the tallest animal, long neck
+Zebra | a striped horse of Africa
+Hippopotamus | a huge animal that spends the day in the river
+Rhinoceros | has a horn on its nose
+Monkey | swings from trees and loves bananas
+Gorilla | the biggest ape, beats its chest
+Kangaroo | jumps and carries its baby in a pouch
+Koala | sleeps in eucalyptus trees in Australia
+Panda | black and white bear that eats bamboo
+Polar bear | lives on the Arctic ice, white fur
+Brown bear | sleeps all winter in a den
+Wolf | howls at the moon
+Fox | a clever red animal with a bushy tail
+Squirrel | collects nuts for the winter
+Hedgehog | covered in spines, curls into a ball
+Badger | black and white face, lives in a sett
+Deer | has antlers and lives in the forest
+Moose | a huge deer with flat antlers
+Camel | has humps and lives in the desert
+Sloth | the slowest animal, hangs upside down
+Chameleon | changes colour to hide
+Crocodile | a big reptile with lots of teeth
+Snake | has no legs and hisses
+Turtle | carries its house on its back
+Frog | green, jumps and croaks
+Shark | its fin above the water means trouble; rows of pointed teeth
+Dolphin | a clever sea animal that jumps and clicks
+Whale | the biggest animal in the sea
+Octopus | eight arms and squirts ink
+Jellyfish | a see-through sea creature that stings
+Starfish | lives on the seabed, has five arms
+Crab | walks sideways and has claws
+Seal | barks, balances a ball on its nose
+Bee | makes honey and buzzes
+Butterfly | used to be a caterpillar
+Ladybird | red with black spots
+Ant | very small, can carry much more than its weight
+Spider | spins a web to catch flies
+Snail | carries its shell and leaves a trail
+Bat | flies at night and hangs upside down
+Mouse | small, squeaks, loves cheese
+Dinosaur | lived millions of years ago
+Mammoth | a hairy elephant of the Ice Age
+Unicorn | a magical horse with one horn
+Dragon | a magical creature that breathes fire

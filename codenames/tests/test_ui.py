@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
 
-NOHUB = "http://127.0.0.1:8899"
+NOHUB = "http://127.0.0.1:8969"
 TMP = tempfile.mkdtemp(prefix="cn-ui-")
 
 
@@ -31,23 +31,51 @@ def open_tv(browser, today, hub=NOHUB, store=None):
     reqs = []
     page.on("request", lambda r: reqs.append(r.url))
     watch(page, "tv:" + today)
-    page.goto("file://" + SRC + "?hub=" + hub)
+    page.goto("file://" + SRC + "hub=" + hub)
     page.wait_for_timeout(300)
     return ctx, page, reqs
+
+
+def part_lang(browser):
+    """English by default on the first start, the switch on home and in settings, the choice survives a restart."""
+    print("\n[L] language")
+    base = "file://" + os.path.join(ROOT, "src", "index.html")
+    ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+    ctx.add_init_script("window.CN_TODAY = '2026-07-01';")
+    tv = ctx.new_page(); watch(tv, "tv-lang")
+    tv.goto(base + "?hub=" + NOHUB); tv.wait_for_timeout(300)
+    play = lambda: tv.inner_text('[data-id="play"] .tv-tile-title')
+    check(tv.evaluate("TV.lang") == "en" and tv.evaluate("document.documentElement.lang") == "en", "first start: English")
+    check(play() == "Play", "first start: the home screen is in English", play())
+    check(not re.search("[А-Яа-яЁё]", tv.inner_text(".tv-screen:not([hidden])").replace("Язык", "")), "English home: no Cyrillic text")
+    check(tv.evaluate("CN.words('classic').length >= 400 && CN.words('classic').every(w => /^[A-Za-z -]+$/.test(w))"), "English game: English words (400+)")
+    check(goto_id(tv, "tv-lang"), "home: the language button is reachable with arrows")
+    press(tv, "Enter"); tv.wait_for_load_state(); tv.wait_for_timeout(400)
+    check(tv.evaluate("TV.lang") == "ru" and tv.evaluate("localStorage.getItem('tv.lang')") == "ru", "OK switches to Russian and saves it")
+    check(play() == "Играть" and tv.evaluate("CN.words('classic').indexOf('ключ') >= 0"), "home and words in Russian")
+    tv.reload(); tv.wait_for_timeout(400)
+    check(tv.evaluate("TV.lang") == "ru" and play() == "Играть", "the choice survives a restart")
+    tv.evaluate("TV.go('settings')"); tv.wait_for_timeout(200)
+    check(goto_id(tv, "tv-lang"), "settings: the language button is reachable with arrows")
+    press(tv, "Enter"); tv.wait_for_load_state(); tv.wait_for_timeout(400)
+    check(tv.evaluate("TV.lang") == "en" and play() == "Play", "settings: switch back to English")
+    tv.goto(base + "?lang=ru&hub=" + NOHUB); tv.wait_for_timeout(300)
+    check(tv.evaluate("TV.lang") == "ru" and play() == "Играть", "?lang=ru overrides the saved English (debugging)")
+    ctx.close()
 
 
 def part_a(browser):
     print("\n[A] no hub")
     ctx, tv, reqs = open_tv(browser, "2026-06-15")
-    check(wait(lambda: "недоступен" in hubchip(tv), 6), "home: hub reported unavailable", hubchip(tv))
-    check(wait(lambda: "Недоступно" in tv.inner_text("[data-id=play] .tv-tile-sub")), "«Играть» explains why it is unavailable")
+    check(wait(lambda: T("недоступен", "unavailable") in hubchip(tv), 6), "home: hub reported unavailable", hubchip(tv))
+    check(wait(lambda: T("Недоступно", "Unavailable") in tv.inner_text("[data-id=play] .tv-tile-sub")), "«Играть» explains why it is unavailable")
     check(tv.evaluate("CN.source") == "bundled", "bundled word lists in use")
     shot(tv, "30-home-nohub", 700); layout(tv, "home (no hub)")
     press(tv, "Enter")
     check(wait(lambda: tv.evaluate("TV.dialogOpen()"), 6), "OK on «Играть» opens the «Хаб не отвечает» dialog")
     shot(tv, "31-nohub-dialog")
     explore(tv, "no-hub dialog")
-    goto_text(tv, "Адрес хаба")
+    goto_text(tv, T("Адрес хаба", "Hub address"))
     press(tv, "Enter")
     check(wait(lambda: screen(tv) == "hubaddr"), "«Адрес хаба» opens the address screen")
     for k in "192":
@@ -85,7 +113,7 @@ def part_b(browser):
     ctx, tv, _ = open_tv(browser, "2026-12-20")
     check(wait(lambda: not tv.evaluate("document.querySelector('[data-id=fest]').hidden")), "20 Dec: festive tile shown")
     sub = tv.inner_text("[data-id=fest] .tv-tile-sub")
-    check(sub == "Праздничные слова — сюрприз", "festive tile text has no examples", sub)
+    check(sub == T("Праздничные слова — сюрприз", "Festive words — a surprise"), "festive tile text has no examples", sub)
     st = tv.evaluate("CN.decorState()")
     check(st["fest"] and st["snow"] and 20 <= st["flakes"] <= 60, "festive look + snow on the menu", st)
     z = tv.evaluate("""() => { const d = document.querySelector('.cn-decor'), s = document.querySelector('.tv-stage');
@@ -98,7 +126,7 @@ def part_b(browser):
     explore(tv, "festive home")
     goto_id(tv, "settings"); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "settings"), "settings")
-    check("праздничный набор-сюрприз" in tv.inner_text(".cn-settings-side"), "settings mention the festive set without examples")
+    check(T("праздничный набор-сюрприз", "festive surprise set") in tv.inner_text(".cn-settings-side"), "settings mention the festive set without examples")
     goto_id(tv, "snow"); press(tv, "Enter")
     check(not tv.evaluate("CN.decorState()")["snow"], "«Снег» off hides the snow")
     shot(tv, "41-settings-festive"); layout(tv, "festive settings")
@@ -127,7 +155,7 @@ def part_c(browser, pw):
     hub = start_hub(TMP)
     try:
         ctx, tv, _ = open_tv(browser, "2026-12-24", hub=HUB)
-        check(wait(lambda: "на связи" in hubchip(tv)), "hub found")
+        check(wait(lambda: T("на связи", "connected") in hubchip(tv)), "hub found")
         check(goto_id(tv, "fest"), "focus the festive tile"); press(tv, "Enter")
         check(wait(lambda: screen(tv) == "lobby"), "festive lobby")
         code = wait(lambda: (lambda t: t if len(t) == 4 and "·" not in t else None)(tv.inner_text(".cn-code").strip()))
@@ -135,7 +163,7 @@ def part_c(browser, pw):
         phones = {}
         for n in ["Мама", "Папа", "Адам", "Бабушка"]:
             p = browser.new_context(**iphone).new_page(); watch(p, "phone:" + n)
-            p.goto("%s/?r=%s" % (HUB, code)); p.fill("#name", n); p.tap("#go")
+            p.goto("%s/?r=%s&l=%s" % (HUB, code, LANG)); p.fill("#name", n); p.tap("#go")
             phones[n] = p
         check(wait(lambda: tv.locator(".cn-player").count() == 4), "four players")
         check(goto_id(tv, "random"), "focus «Случайные команды»"); press(tv, "Enter")
@@ -145,7 +173,7 @@ def part_c(browser, pw):
         shot(tv, "42-lobby-festive", 600); layout(tv, "festive lobby")
         check(goto_id(tv, "options"), "options"); press(tv, "Enter")
         check(wait(lambda: screen(tv) == "options"), "festive options")
-        check("сюрприз" in tv.inner_text(".cn-side") or "Праздничный набор" in tv.inner_text(".cn-side"), "festive words option explained without examples", tv.inner_text(".cn-side"))
+        check(T("сюрприз", "surprise") in tv.inner_text(".cn-side") or T("Праздничный набор", "festive set") in tv.inner_text(".cn-side"), "festive words option explained without examples", tv.inner_text(".cn-side"))
         shot(tv, "43-options-festive"); layout(tv, "festive options")
         press(tv, "Escape")
         check(goto_id(tv, "start"), "start"); press(tv, "Enter")
@@ -159,7 +187,7 @@ def part_c(browser, pw):
         g = tv.evaluate("CN.party.state()")
         cap = g["players"][g["caps"][R["turn"]]]["name"]
         other = [p["name"] for i, p in g["players"].items() if p["team"] == R["turn"] and i != g["caps"][R["turn"]]][0]
-        check(wait(lambda: "Ловушка" in phones[cap].inner_text("#view")), "festive key calls the black card «Ловушка»")
+        check(wait(lambda: T("Ловушка", "Trap") in phones[cap].inner_text("#view")), "festive key calls the black card «Ловушка»")
         shot(tv, "44-game-festive", 900); layout(tv, "festive game")
         fit = tv.evaluate("""() => Array.from(document.querySelectorAll('.cn-game-screen .cn-card-word')).filter(w => w.scrollWidth > w.parentNode.clientWidth + 1).map(w => w.textContent)""")
         check(not fit, "festive board: every word fits", fit)
@@ -167,7 +195,7 @@ def part_c(browser, pw):
         shot(phones[other], "p41-guesser-festive")
         # close the room, then a kids game
         press(tv, "Escape"); tv.wait_for_timeout(200)
-        goto_text(tv, "Команды и капитаны")
+        goto_text(tv, T("Команды и капитаны", "Teams and captains"))
         press(tv, "Enter")
         check(wait(lambda: screen(tv) == "lobby"), "back to the lobby")
         tv.evaluate("CN.party.flow.abort()")
@@ -176,7 +204,7 @@ def part_c(browser, pw):
         goto_id(tv, "lobby"); press(tv, "Enter")
         check(wait(lambda: screen(tv) == "lobby"), "lobby")
         press(tv, "Escape")
-        goto_text(tv, "Закрыть и выйти")
+        goto_text(tv, T("Закрыть и выйти", "Close and exit"))
         press(tv, "Enter")
         check(wait(lambda: screen(tv) == "home"), "room closed")
         tv.evaluate("CN.cfg.set = 'kids'; CN.saveCfg()")
@@ -184,7 +212,7 @@ def part_c(browser, pw):
         check(wait(lambda: screen(tv) == "lobby"), "normal lobby")
         code = wait(lambda: (lambda t: t if len(t) == 4 and "·" not in t else None)(tv.inner_text(".cn-code").strip()))
         for n, p in phones.items():
-            p.goto("%s/?r=%s" % (HUB, code)); p.fill("#name", n); p.tap("#go")
+            p.goto("%s/?r=%s&l=%s" % (HUB, code, LANG)); p.fill("#name", n); p.tap("#go")
         check(wait(lambda: tv.locator(".cn-player").count() == 4), "four players again")
         goto_id(tv, "random"); press(tv, "Enter")
         goto_id(tv, "start"); press(tv, "Enter")
@@ -196,7 +224,7 @@ def part_c(browser, pw):
         shot(tv, "45-game-kids", 900); layout(tv, "kids game")
         g = tv.evaluate("CN.party.state()")
         cap = g["players"][g["caps"][R["turn"]]]["name"]
-        check(wait(lambda: "Ловушка" in phones[cap].inner_text("#view")), "kids key calls the black card «Ловушка»")
+        check(wait(lambda: T("Ловушка", "Trap") in phones[cap].inner_text("#view")), "kids key calls the black card «Ловушка»")
         ctx.close()
     finally:
         stop_hub(hub)
@@ -205,6 +233,7 @@ def part_c(browser, pw):
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
+        part_lang(browser)
         part_a(browser)
         part_b(browser)
         part_c(browser, pw)

@@ -148,3 +148,21 @@ The phone page is the hub's universal page; the game cannot change fonts or colo
   smallest team / the rotation).
 - «Да/Нет» taps from several phones within 1.5 s count as one question — two quick real questions in a row would
   also merge.
+
+## Languages (BRIEF3, December 2026)
+
+- English and Russian. First start = English (kit 1.3 `TV.lang`, shared by all games); `TV.langButton()` in the
+  header of the home screen and in Settings (second row). OK saves and reloads. `?lang=ru|en` overrides (tests).
+- All strings via `TV.L(ru, en)` (TV, phone views, how-to, settings, toasts, results; engine.js mode names, team
+  names, hint lines «First letter: “S”. The answer has 5 letters.»). English plurals and ordinals.
+- Content: `tools/cards_en/*.txt` — 612 English cards in the same 10 set ids (Cartoons and fairy tales 77, Films and
+  books 53, Famous people 60, Animals 66, Jobs 62, Food 61, Things 69, Little ones 59, Superheroes and games 43,
+  Christmas 62), internationally known, every card with a hint; written for this game (CC0). `build_cards.py` builds
+  them into `WHOAMI_CARDS.en.sets` (same shape) and checks: Latin text, hint does not contain the answer.
+  Dropped while checking: Valentina Tereshkova (current politician), Michael Jackson; Napoleon's hint is not "short".
+- Pack `whoami_cards` (same pack): the query also asks for the English label (`OPTIONAL ?pEn`); a card gets `t_en`,
+  `h_en` ("by profession: writer"), the set `title_en` / `about_en`. In English the game plays only the cards that
+  have `t_en`. `validate()` rejects a Cyrillic/odd English label. Tested with canned rows and a fake SPARQL endpoint
+  (port 8968/8967); **the real query has still not been executed** (query.wikidata.org blocked here).
+- Tests: `tests/run_all.sh` runs everything with `GAME_LANG=en` (hub 8962) and `GAME_LANG=ru` (`?lang=ru`, hub 8963).
+  `test_offline.py` has the language checks. Screenshots `shots/en-*.png`, `shots/ru-*.png`.

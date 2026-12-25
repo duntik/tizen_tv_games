@@ -141,7 +141,7 @@ def main():
             first = app(tv, "Who.quickGuesser(G, 0).pid")
             ok(tv, "qp-" + first)
             for _ in range(5):
-                if (focus_text(tv) or "") == "В другую команду":
+                if (focus_text(tv) or "") == T("В другую команду", "Move to the other team"):
                     break
                 tv.keyboard.press("ArrowUp")
             tv.keyboard.press("Enter")

@@ -24,6 +24,13 @@ SETS = [
 ]
 
 
+SETS_EN = [
+    {"id": "classic", "name": "Classic", "sub": "Words with many meanings for grown-ups", "season": False, "trap": "Assassin"},
+    {"id": "kids", "name": "Kids", "sub": "Simple words — play together with children", "season": False, "trap": "Trap"},
+    {"id": "newyear", "name": "Christmas", "sub": "Festive words — a surprise", "season": True, "trap": "Trap"},
+]
+
+
 def parse(path):
     words, cur, dups = {}, None, []
     with io.open(path, encoding="utf-8") as f:
@@ -58,10 +65,12 @@ def load_pack():
 def main():
     words, dups = parse(os.path.join(HERE, "words.txt"))
     pack = load_pack()
-    data = {"version": pack.VERSION, "sets": SETS, "words": words}
-    problems = dups + pack.validate(data)
+    words_en, dups_en = parse(os.path.join(HERE, "words-en.txt"))
+    data = {"version": pack.VERSION, "sets": SETS, "words": words,
+            "en": {"sets": SETS_EN, "words": words_en}}     # English: own words, same set ids; old TVs ignore it
+    problems = dups + ["en: " + d for d in dups_en] + pack.validate(data)
     for s in SETS:
-        print("%-8s %4d words" % (s["id"], len(words.get(s["id"], []))))
+        print("%-8s %4d words   en %4d" % (s["id"], len(words.get(s["id"], [])), len(words_en.get(s["id"], []))))
     if problems:
         print("\n".join("PROBLEM: " + p for p in problems))
         return 1

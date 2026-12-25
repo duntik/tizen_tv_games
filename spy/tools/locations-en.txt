@@ -1,0 +1,106 @@
+# Spy — English locations and roles (written for English-speaking players, not a word-for-word translation).
+# python3 tools/build_locations.py builds them into src/locations.js (SPY_DATA.en) and packs/spy_locations.json ("en").
+#
+# Format (same as locations.txt):
+#   @kind <id> | <category name>                 — the place's category (the spy's hint); ids as in locations.txt
+#   ## <set id> | <set name> | <description> [| season]   — set ids as in locations.txt
+#   <Place> | <kind> | role; role; role; …       — 7 to 8 roles, all different
+# Place names up to 26 characters, roles up to 34. Family-friendly: no alcohol, comedy-only crime.
+
+@kind trans | Travel and transport
+@kind shop  | Food and shopping
+@kind rest  | Leisure and days out
+@kind show  | Shows and culture
+@kind work  | Work and services
+@kind inst  | Public places
+@kind adv   | Adventure
+@kind home  | Home and family
+@kind fest  | Celebrations
+
+## classic | Classic | Bank, school, plane — places everyone knows
+Bank | work | Bank manager; Cashier; Security guard; Millionaire at the VIP desk; Customer asking for a loan; Cash van driver; Hopeless bank robber; Cleaner with a mop
+Hospital | inst | Chief doctor; Surgeon; Nurse; Patient in a plaster cast; Porter; Visitor with grapes; Junior doctor; Tea trolley lady
+School | inst | Head teacher; PE teacher; Top of the class; Pupil at the whiteboard; Deputy head; Lollipop lady; Dinner lady; Parent at parents' evening
+Aeroplane | trans | Captain; Co-pilot; Flight attendant; Passenger by the window; Nervous flyer; Child kicking the seat; Steward with the trolley; Business class passenger
+Airport | trans | Air traffic controller; Passport officer; Passenger late for the flight; Baggage handler; Security officer; Duty-free sales assistant; Driver holding a name sign; Pilot in the lounge
+Restaurant | shop | Head chef; Waiter; Head waiter; Dishwasher; Food critic; Couple on a first date; Birthday guest; Pianist at the grand piano
+Police station | work | Chief inspector; Desk sergeant; Detective; Dog handler; Rowdy teenager in custody; Victim of a stolen bike; Journalist; Trainee constable
+Pirate ship | adv | Captain; First mate; Ship's cook; Cabin boy; Prisoner in the hold; Captain's parrot; Navigator; Pirate with a wooden leg
+Circus | show | Ringmaster; Clown; Animal trainer; Acrobat; Magician; Spectator in the front row; Candyfloss seller; Juggler
+Theatre | show | Director; Leading lady; Prompter; Cloakroom attendant; Audience member in the gods; Lighting technician; Theatre critic; Usher
+Hotel | rest | Receptionist; Concierge; Housekeeper; Tourist with a map; Honeymoon couple; Breakfast chef; Kids' club entertainer; Guest with no luggage
+Space station | adv | Mission commander; Flight engineer; Space tourist; Biologist; Astronaut on a spacewalk; Station doctor; Robot helper; Alien stowaway
+Submarine | adv | Captain; Navigator; Sonar operator; Cook; Engineer; Radio operator; Diver; Youngest sailor
+Beach | rest | Lifeguard; Sunbather; Ice cream seller; Surfer; Child with a bucket and spade; Grandma under a parasol; Diving instructor; Photographer
+Supermarket | shop | Checkout assistant; Security guard; Shelf stacker; Store manager; Shopper with a trolley; Mystery shopper; Free samples promoter; Child at the sweets aisle
+Cinema | show | Projectionist; Ticket seller; Popcorn seller; Viewer in 3D glasses; Couple in the back row; Cleaner between showings; Film critic; Latecomer
+University | inst | Vice-chancellor; Professor; Mature student; Student rep; Lab technician; Fresher; PhD student; Porter at the gate
+Cruise ship | trans | Captain; First officer; Entertainment host; Passenger on a sun lounger; Ship's chef; Band musician; Retired couple; Deckhand
+Hair salon | rest | Hairdresser; Nail technician; Receptionist; Make-up artist; Regular customer; Junior stylist; Bride before the wedding; Customer who wants a big change
+Building site | work | Site foreman; Crane operator; Bricklayer; Architect; Safety inspector; Welder; Night watchman; New worker in a huge helmet
+Football stadium | show | Striker; Goalkeeper; Referee; Manager; Fan with a drum; Commentator; Hot dog seller; Team mascot
+
+## unusual | Unusual | Film set, wedding, museum at night — for those who have seen it all
+TV series film set | show | Director; Lead actor; Stunt double; Make-up artist; Clapperboard assistant; Extra in the background; Screenwriter; Producer
+Wedding | fest | Groom; Bride; Best man; Bridesmaid; Mother of the bride; Photographer; DJ; Guest who caught the bouquet
+Vet's surgery | inst | Vet; Veterinary nurse; Cat owner; Cat in a carrier; Hamster owner; Parrot patient; Receptionist; Trainee
+Escape room | rest | Actor playing a ghost; Game master; Team leader; Player who panics; Player who found the key; Staff watching the cameras; Birthday guest; Sceptic
+Car wash | work | Car washer; Car wash owner; Driver of a muddy 4x4; Taxi driver; Polisher; Cashier; Customer in the waiting room; Trainee covered in foam
+Flat-pack furniture store | shop | Sales assistant; Shopper with a tape measure; Couple choosing a kitchen; Furniture fitter; Child in the showroom; Cashier; Meatball lover; Warehouse worker
+Live gaming stream | show | Streamer; Chat moderator; Viewer who donates; Sponsor; Streamer's cat; Neighbour through the wall; Streamer's mum; Camera operator
+Museum at night | show | Night guard; Gallery attendant; Tour guide; Mummy that came to life; Art restorer; Painting thief; Dinosaur skeleton; Pupil who lost the school trip
+Antarctic research base | adv | Base commander; Glaciologist; Cook; Weather scientist; Curious penguin; Doctor; Radio operator; First-time winterer
+Summer camp | rest | Camp counsellor; Camp director; Sports coach; Camp cook; Camp nurse; New kid in the group; Kid who overslept; Disco DJ
+Talent show | show | Host; Contestant; Head judge; Stylist; Last year's winner; Contestant's mum; Choreographer; Backstage runner
+Mad scientist's lab | adv | Professor; Lab assistant; Test hamster; Cleaning robot; Investor; Professor's clone; Intern; Safety inspector
+Fire station | work | Station officer; Firefighter; Fire engine driver; Call handler; Cat rescued from a tree; Trainee; Station cook; Fire safety inspector
+TV chat show studio | show | Host; Celebrity guest; Studio audience member; Producer; Camera operator; Expert guest; Make-up artist; Person with the Applause sign
+Desert island | adv | Shipwreck survivor; Local parrot; Captain of the sunken ship; Ship's cook; Travel blogger; Treasure hunter; Pilot; Monkey with a coconut
+Esports tournament | show | Team captain; Player; Commentator; Coach; Fan; Organiser; IT technician; Player's mum with sandwiches
+
+## kids | Kids | Zoo, castle, chocolate factory — simpler, for children
+Zoo | rest | Zookeeper; Giraffe; Elephant; Monkey; Tour guide; Child with an ice cream; Vet; Balloon seller
+Nursery | inst | Nursery teacher; Cook; Toddler who won't nap; Music teacher; Mum; Nurse; New child; Nanny
+Fairy-tale castle | adv | King; Queen; Princess; Knight; Dragon; Jester; Royal cook; Wizard
+Chocolate factory | work | Factory owner; Chocolate maker; Taste tester; Packer; Machine operator; Visitor with a sweet tooth; Chocolate bunny; Cocoa lorry driver
+Water park | rest | Lifeguard; Child on the slide; Mum on a sun lounger; Entertainer; Ice cream seller; Swimming instructor; Dad who is scared of the slide; Cashier
+Playground | rest | Mum with a pushchair; Boy on the swings; Girl in the sandpit; Park keeper; Dog; Grandma on the bench; Ice cream van driver; Dad with a scooter
+Farm | work | Farmer; Cow; Rooster; Tractor driver; Sheepdog; Piglet; Cat in the hayloft; Visitor from the city
+Aquarium | rest | Dolphin; Shark; Sea turtle; Diver who feeds the fish; Tour guide; Child at the glass; Penguin; Photographer
+Library | inst | Librarian; Reader; Pupil doing homework; Grandpa with a newspaper; Author at a book signing; Bookworm; Cleaner; Girl with fairy tales
+Toy shop | shop | Shop assistant; Child; Dad; Teddy bear; Doll; Battery-powered robot; Cashier; Grandma buying a present
+Dinosaur park | rest | Tyrannosaurus; Triceratops; Pterodactyl; Fossil hunter; Tour guide; Child; Photographer; Night guard
+
+## life | Everyday life | Allotment, school run, launderette — everyday places
+Allotment | home | Allotment owner; Grandad with prize marrows; Grandchild sent to weed; Neighbour over the fence; Allotment committee chair; Dog; Robin on the spade; Cat on the shed roof
+Commuter train | trans | Train driver; Ticket inspector; Fare dodger; Trolley snack seller; Commuter with a laptop; Student; Cyclist with a bike; Busker with a guitar
+Leisure centre | rest | Swimming instructor; Gym regular; Receptionist; Aerobics teacher; Kid at a swimming lesson; Lifeguard; Badminton player; Pensioner at aqua aerobics
+Register office | inst | Registrar; Groom; Bride; Best man; Mother of the bride; Photographer; Guest with flowers; Couple booking their date
+Street market | shop | Fruit and veg seller; Butcher; Shopper who haggles; Market manager; Porter with a trolley; Honey seller; Lady selling knitted socks; Street food cook
+GP surgery | inst | GP; Practice nurse; Receptionist; Grandma who came for a chat; Patient without an appointment; Pharmacist next door; Student needing a sick note; Child with a cough
+Post office | inst | Counter clerk; Postman; Customer with a parcel; Pensioner collecting a pension; Courier; Branch manager; Person waiting for a delivery; Person queueing for stamps
+Launderette | home | Launderette owner; Student with a huge bag; Person reading a magazine; Dad with muddy football kits; Repair man; Lost sock; Neighbour who chats; Person who forgot the coins
+Residents' meeting | home | Meeting chair; Busybody from flat 1; Neighbour whose bath leaked; New tenant; Landlord's agent; Lady at the window; Caretaker; Neighbour always renovating
+Double-decker bus | trans | Bus driver; Kid on the top deck at the front; Person running for the bus; Schoolchild; Pensioner with a bus pass; Passenger who missed the stop; Courier; Passenger with huge shopping bags
+Garage | work | Mechanic; Garage owner; Customer; Tyre fitter; MOT tester; Car electrician; Neighbour with advice; Apprentice
+Shopping centre | shop | Security guard; Shop assistant; Food court worker; Shopper with lots of bags; Teenager hanging around; Cleaner; Lost child; Person giving out leaflets
+Seaside caravan park | rest | Site manager; Retired couple; Family with three kids; Entertainer at the club; Child at the arcade; Seagull stealing chips; Dog walker; Person fixing the awning
+Family barbecue | rest | Grill master; Person lighting the fire; Child with a stick; Dog; Person who forgot the ketchup; Guitar player; Designated driver; Photographer
+
+## newyear | Christmas | Festive places — a surprise | season
+Christmas tree farm | shop | Tree seller; Shopper with a tape measure; Child choosing the biggest tree; Night watchman; Tree netting operator; Forester; Family having an argument; Last customer on Christmas Eve
+Ice rink in town | rest | Skating instructor; Beginner holding the rail; Figure skater; Hot chocolate seller; Ice hockey player; Ice resurfacing driver; Couple holding hands; Rink DJ
+Kitchen on Christmas Day | home | Mum basting the turkey; Grandma with the pudding; Child stealing chocolates; Cat on the worktop; Guest who came too early; Person peeling sprouts; Person in charge of the gravy; Dad untangling fairy lights
+Santa's workshop | work | Father Christmas; Mrs Claus; Wrapping elf; Inventor elf; Rudolph; Elf with the nice list; Elf postman; Snowman guard
+Santa's grotto | rest | Santa; Elf helper; Photographer; Parent in the queue; Child with a long wish list; Shy toddler; Reindeer handler; Grotto manager
+New Year's Eve fireworks | fest | Tourist; Police officer; Photographer; Couple in love; TV reporter; Family with children; Fireworks technician; Glow stick seller
+Mall on 23 December | shop | Security guard; Gift shop assistant; Last-minute shopper; Santa in a sleigh display; Gift wrapper; Car park attendant; Child who lost their mum; Delivery driver
+Christmas steam train | trans | Engine driver; Elf conductor; Santa; Child passenger; Photographer; Buffet car cook; Carol singer on board; Station master
+Ski resort | rest | Ski instructor; Beginner on the slope; Snowboarder; Mountain rescuer; Ski lift operator; Ski hire assistant; Tourist in the café; Photographer
+Christmas TV special | show | Host; Singer in sequins; Director; Sound engineer; Celebrity guest; Make-up artist; Backing dancer; Camera operator
+North Pole post office | inst | Head of the post office; Letter sorter; Postman on a sleigh; Child writing a letter; Elf reading letters; Courier; Santa answering letters; Owl postman
+Christmas market | shop | Gingerbread seller; Bauble seller; Tourist; Carol singer; Child on the carousel; Hot cocoa seller; Security guard; Photographer
+Gingerbread bakery | shop | Baker; Baker's apprentice; Customer; Taste tester; Gingerbread man; Cashier; Mum with a child; Cake delivery driver
+Husky farm in Lapland | adv | Musher; Lead husky; Husky puppy; Tourist in the sled; Northern lights hunter; Farm owner; Reindeer; Guide
+Ice hotel | rest | Ice sculptor; Child on the ice slide; Tourist in a fur hat; Hotel manager; Guide; Photographer; Guest who is always cold; Night guard
+School nativity play | fest | Narrator; Mary; Joseph; Shepherd with a tea towel; Donkey; Angel; Teacher playing the piano; Proud parent filming

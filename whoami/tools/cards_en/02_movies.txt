@@ -1,0 +1,57 @@
+# id: movies
+# title: Films and books
+# about: You are a character from a film, series or book
+# kind: normal
+Harry Potter | a boy wizard with a lightning-shaped scar
+Hermione Granger | the cleverest witch of her year
+Ron Weasley | red hair, a pet rat, best friend of the boy wizard
+Hagrid | a half-giant gamekeeper at Hogwarts
+Dumbledore | the long-bearded headmaster of Hogwarts
+Sherlock Holmes | a detective at 221B Baker Street
+Dr Watson | the detective's loyal friend and doctor
+James Bond | "Shaken, not stirred" — agent 007
+Mr Bean | hardly ever speaks, drives a little green Mini
+The Little Tramp | bowler hat, cane and a funny walk
+Indiana Jones | an archaeologist with a whip and a hat
+Luke Skywalker | a farm boy who becomes a Jedi
+Darth Vader | breathes heavily, "I am your father"
+Yoda | small, green, speaks backwards he does
+Chewbacca | a tall hairy co-pilot who roars
+R2-D2 | a little droid who beeps and whistles
+Gandalf | a wizard with a grey beard and a staff
+Frodo Baggins | a hobbit who carries a ring to a volcano
+Gollum | "My precious!"
+Willy Wonka | owns a fantastic chocolate factory
+Charlie Bucket | found the last golden ticket
+Mary Poppins | flies with an umbrella, "spoonful of sugar"
+Robin Hood | robs the rich to give to the poor
+Tarzan | raised by apes in the jungle
+Dracula | a count who sleeps in a coffin
+Frankenstein's monster | made by a scientist, brought to life by lightning
+Robinson Crusoe | stranded on an island, his friend is Friday
+Don Quixote | a knight who fights windmills
+Gulliver | visited a land of tiny people
+The White Rabbit | always late, checking his pocket watch
+Matilda | a clever girl who can move things with her mind
+The BFG | a big friendly giant who catches dreams
+Pippi Longstocking | the strongest girl in the world, red pigtails
+Heidi | a girl who lives with her grandfather in the Alps
+Dorothy [The Wizard of Oz] | ruby slippers, "there's no place like home"
+The Tin Man | wanted a heart on the yellow brick road
+Forrest Gump | "Life is like a box of chocolates"
+E.T. | a little alien who wanted to phone home
+King Kong | a giant ape who climbed a skyscraper
+Godzilla | a giant monster from Japan
+Jack Sparrow | a pirate captain of the Black Pearl
+Rocky Balboa | a boxer who runs up the steps in Philadelphia
+Marty McFly | travelled back in time in a DeLorean
+Wednesday Addams | a gloomy girl with black pigtails
+Hachiko | a dog who waited at the station for years
+Lassie | a collie who always comes home
+Black Beauty | a horse who tells the story of his life
+Captain Nemo | commands the submarine Nautilus
+Phileas Fogg | went around the world in eighty days
+Christopher Robin | the boy who plays with a bear of little brain
+Shere Khan | a tiger who hates people
+Oliver Twist | "Please, sir, I want some more"
+Peter Rabbit | a naughty bunny in a blue jacket who raids Mr McGregor's garden

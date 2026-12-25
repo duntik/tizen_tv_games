@@ -1,0 +1,67 @@
+# id: kids
+# title: Little ones
+# about: You are something very simple
+# kind: kids
+## You are an animal
+Cat | says miaow
+Dog | says woof
+Cow | says moo
+Duck | says quack
+Pig | says oink
+Sheep | says baa
+Horse | says neigh
+Chicken | lays eggs
+Frog | jumps and says ribbit
+Bunny | hops and has long ears
+Fish | swims in water
+Bird | flies and sings
+Bear | big and furry, loves honey
+Lion | roars
+Elephant | has a long trunk
+Monkey | loves bananas
+Mouse | small and squeaky
+Owl | says twit-twoo
+Snake | says hiss
+Butterfly | has pretty wings
+## You are a toy or a thing
+Ball | round, you can bounce it
+Teddy | a soft toy to cuddle
+Doll | a toy that looks like a baby
+Car | goes vroom
+Train | goes choo-choo
+Boat | floats on water
+Aeroplane | flies in the sky
+Balloon | floats and can pop
+Bucket and spade | for the sandpit
+Bike | you pedal it
+Swing | goes up and down in the park
+Slide | you go down it whee
+Book | has pictures and stories
+Bed | you sleep in it
+Spoon | you eat with it
+Cup | you drink from it
+Shoe | goes on your foot
+Hat | goes on your head
+Toothbrush | cleans your teeth
+## You are food
+Apple | red or green and crunchy
+Banana | yellow and you peel it
+Carrot | orange and crunchy
+Milk | white drink
+Ice cream | cold and sweet
+Biscuit | crunchy and sweet
+Egg | chickens lay it
+Bread | for sandwiches
+Cake | for birthdays
+Strawberry | small, red and sweet
+## You are something around us
+Sun | yellow and shines in the sky
+Moon | shines at night
+Star | twinkles at night
+Rain | water falling from the clouds
+Rainbow | has seven colours
+Snowman | made of snow with a carrot nose
+Tree | has leaves and branches
+Flower | smells nice and grows in the garden
+House | where you live
+Clock | goes tick-tock

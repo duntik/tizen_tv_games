@@ -52,8 +52,8 @@
   function placeOf(id) { var r = standings(); for (var i = 0; i < r.length; i++) { if (r[i].id === id) { return i + 1; } } return r.length; }
 
   /* ------------------------------------------------------------ phone views */
-  function title() { return G && G.fest ? 'Новогодний шпион' : 'Шпион'; }
-  function header() { return title() + ' · раунд ' + G.R.n + ' из ' + G.rounds; }
+  function title() { return G && G.fest ? TV.L('Новогодний шпион', 'Christmas Spy') : TV.L('Шпион', 'Spy'); }
+  function header() { return title() + TV.L(' · раунд ', ' · round ') + G.R.n + TV.L(' из ', ' of ') + G.rounds; }
   var cur = {};     /* player id -> {id, kind, page, target} of the view the TV sent last during the round */
   function put(id, view, kind, extra) {
     var R = G.R;
@@ -67,35 +67,35 @@
     if (room) { room.send(id, view); }
   }
   function lobbyView() {
-    return { type: 'lobby', header: title(), text: 'Ждём остальных. Как только все в сборе — ведущий начнёт с телевизора.' };
+    return { type: 'lobby', header: title(), text: TV.L('Ждём остальных. Как только все в сборе — ведущий начнёт с телевизора.', 'Waiting for the others. When everyone is here, the host starts the game on the TV.') };
   }
   function waitView() {
-    return { type: 'message', header: title(), icon: '…', title: 'Раунд уже идёт', text: 'Ты в игре со следующего раунда. Пока послушай вопросы — и угадай, кто тут шпион.' };
+    return { type: 'message', header: title(), icon: '…', title: TV.L('Раунд уже идёт', 'A round is in progress'), text: TV.L('Ты в игре со следующего раунда. Пока послушай вопросы — и угадай, кто тут шпион.', 'You play from the next round. Meanwhile, listen to the questions — and guess who the spy is.') };
   }
   function scoreView(e) {
     var p = placeOf(e.id);
-    return { type: 'message', header: title(), score: S.pts(e.score), icon: String(p), title: p + '-е место · ' + S.pts(e.score),
-             text: G.phase === 'final' ? 'Игра окончена. Итоги — на телевизоре.' : 'Следующий раунд начнётся с телевизора.' };
+    return { type: 'message', header: title(), score: S.pts(e.score), icon: String(p), title: S.ord(p) + TV.L(' место · ', ' place · ') + S.pts(e.score),
+             text: G.phase === 'final' ? TV.L('Игра окончена. Итоги — на телевизоре.', 'Game over. The results are on the TV.') : TV.L('Следующий раунд начнётся с телевизора.', 'The next round starts from the TV.') };
   }
   /* the resting view: identical for the spies and everybody else, so a glance at a neighbour's phone tells nothing */
   function sendHidden(id, note) {
     var R = G.R;
-    put(id, { type: 'choice', title: note || 'Карточка скрыта',
-              text: 'Спрашивай и отвечай вслух. Не показывай экран соседям.',
-              options: [{ id: 'show', text: 'Показать мою карточку', color: 'blue' },
-                        { id: 'accuse', text: R.accused[id] ? 'Обвинить (уже было)' : 'Обвинить игрока', color: 'red' },
-                        { id: 'guess', text: 'Я шпион — назову место', color: 'gray' }] }, 'hid');
+    put(id, { type: 'choice', title: note || TV.L('Карточка скрыта', 'Card hidden'),
+              text: TV.L('Спрашивай и отвечай вслух. Не показывай экран соседям.', 'Ask and answer out loud. Don\'t show your screen to anyone.'),
+              options: [{ id: 'show', text: TV.L('Показать мою карточку', 'Show my card'), color: 'blue' },
+                        { id: 'accuse', text: R.accused[id] ? TV.L('Обвинить (уже было)', 'Accuse (already used)') : TV.L('Обвинить игрока', 'Accuse a player'), color: 'red' },
+                        { id: 'guess', text: TV.L('Я шпион — назову место', 'I\'m the spy — name the place'), color: 'gray' }] }, 'hid');
   }
   function sendCard(id) {
     var R = G.R, loc = S.byId[R.loc], v;
     if (isSpy(id)) {
-      v = { type: 'card', hint: 'Ты —', word: 'ШПИОН', warn: 'Никому не показывай!', title: 'Твоя задача',
-            text: 'Слушай ответы и вычисли место', sub: R.hint ? 'Подсказка: категория «' + S.kindName[loc.kind] + '»' : 'Мест на поле: ' + R.field.length };
+      v = { type: 'card', hint: TV.L('Ты —', 'You are the'), word: TV.L('ШПИОН', 'SPY'), warn: TV.L('Никому не показывай!', 'Don\'t show anyone!'), title: TV.L('Твоя задача', 'Your mission'),
+            text: TV.L('Слушай ответы и вычисли место', 'Listen to the answers and work out the place'), sub: R.hint ? TV.L('Подсказка: категория «', 'Hint: category “') + S.kindName[loc.kind] + TV.L('»', '”') : TV.L('Мест на поле: ', 'Places on the board: ') + R.field.length };
     } else {
-      v = { type: 'card', hint: 'Локация', word: loc.name, warn: 'Никому не показывай!', title: 'Твоя роль',
-            text: R.roles ? R.roles_[id] : 'Сегодня без ролей — ты просто здесь', sub: 'Мест на поле: ' + R.field.length };
+      v = { type: 'card', hint: TV.L('Локация', 'Place'), word: loc.name, warn: TV.L('Никому не показывай!', 'Don\'t show anyone!'), title: TV.L('Твоя роль', 'Your role'),
+            text: R.roles ? R.roles_[id] : TV.L('Сегодня без ролей — ты просто здесь', 'No roles today — you\'re just here'), sub: TV.L('Мест на поле: ', 'Places on the board: ') + R.field.length };
     }
-    v.actions = [{ id: 'hide', text: 'Скрыть карточку', color: 'gray' }];
+    v.actions = [{ id: 'hide', text: TV.L('Скрыть карточку', 'Hide the card'), color: 'gray' }];
     put(id, v, 'card');
   }
   function others(id) {
@@ -104,12 +104,12 @@
   function sendAccuse(id, page) {
     var list = others(id).map(function (p) { return { id: 'P:' + p, text: name(p), color: 'red' }; });
     var pg = S.page(list, page, true);
-    put(id, { type: 'choice', title: 'Обвинение', text: 'Кто, по-твоему, шпион? Обвинить можно один раз за раунд.' + (pg.pages > 1 ? ' Страница ' + (pg.page + 1) + ' из ' + pg.pages + '.' : ''),
+    put(id, { type: 'choice', title: TV.L('Обвинение', 'Accusation'), text: TV.L('Кто, по-твоему, шпион? Обвинить можно один раз за раунд.', 'Who do you think the spy is? You can accuse once per round.') + (pg.pages > 1 ? TV.L(' Страница ', ' Page ') + (pg.page + 1) + TV.L(' из ', ' of ') + pg.pages + '.' : ''),
               options: pg.options }, 'acc', { page: pg.page });
   }
   function sendAccuseOk(id, target) {
-    put(id, { type: 'choice', title: 'Обвинить: ' + name(target) + '?', text: 'Все остальные проголосуют. Если согласятся все — раунд закончится.',
-              options: [{ id: 'yes', text: 'Да, это шпион', color: 'red' }, { id: 'no', text: 'Отмена', color: 'gray' }] }, 'accok', { target: target });
+    put(id, { type: 'choice', title: TV.L('Обвинить: ', 'Accuse ') + name(target) + '?', text: TV.L('Все остальные проголосуют. Если согласятся все — раунд закончится.', 'Everyone else will vote. If they all agree, the round ends.'),
+              options: [{ id: 'yes', text: TV.L('Да, это шпион', 'Yes, that\'s the spy'), color: 'red' }, { id: 'no', text: TV.L('Отмена', 'Cancel'), color: 'gray' }] }, 'accok', { target: target });
   }
   function locOptions() {
     return G.R.field.map(function (l) { return { id: 'L:' + l, text: S.byId[l].name }; });
@@ -117,16 +117,16 @@
   function sendGuess(id, page, second) {
     var pg = S.page(locOptions(), page, !second);
     var R = G.R, extra = { page: pg.page };
-    var v = { type: 'choice', title: second ? 'Второй шпион раскрылся!' : 'Ты шпион',
-              text: (second ? 'Назови место и ты: шпионы выигрывают, если угадал хотя бы один.' : 'Где все находятся? Список — как на экране.') +
-                    (pg.pages > 1 ? ' Страница ' + (pg.page + 1) + ' из ' + pg.pages + '.' : ''),
+    var v = { type: 'choice', title: second ? TV.L('Второй шпион раскрылся!', 'The second spy has revealed themselves!') : TV.L('Ты шпион', 'You are the spy'),
+              text: (second ? TV.L('Назови место и ты: шпионы выигрывают, если угадал хотя бы один.', 'Name the place too: the spies win if at least one of you is right.') : TV.L('Где все находятся? Список — как на экране.', 'Where is everyone? Same list as on the screen.')) +
+                    (pg.pages > 1 ? TV.L(' Страница ', ' Page ') + (pg.page + 1) + TV.L(' из ', ' of ') + pg.pages + '.' : ''),
               options: pg.options };
     if (second) { v.timer = { seconds: Math.max(5, Math.round((R.vote.endsAt - Date.now()) / 1000)) }; }
     put(id, v, second ? 'gs2' : 'gs', extra);
   }
   function sendGuessOk(id, loc) {
-    put(id, { type: 'choice', title: 'Это «' + S.byId[loc].name + '»?', text: 'Ты раскроешь себя, и раунд закончится. Угадаешь — победа шпиона.',
-              options: [{ id: 'yes', text: 'Да, это «' + S.byId[loc].name + '»', color: 'green' }, { id: 'no', text: 'Назад к списку', color: 'gray' }] }, 'gsok', { loc: loc });
+    put(id, { type: 'choice', title: TV.L('Это «', 'Is it “') + S.byId[loc].name + TV.L('»?', '”?'), text: TV.L('Ты раскроешь себя, и раунд закончится. Угадаешь — победа шпиона.', 'You will reveal yourself and the round ends. Guess right and the spy wins.'),
+              options: [{ id: 'yes', text: TV.L('Да, это «', 'Yes, it’s “') + S.byId[loc].name + TV.L('»', '”'), color: 'green' }, { id: 'no', text: TV.L('Назад к списку', 'Back to the list'), color: 'gray' }] }, 'gsok', { loc: loc });
   }
   function sendMsg(id, t, text, state, icon) {
     put(id, { type: 'message', title: t, text: text, state: state || 'neutral', icon: icon || '' }, 'msg');
@@ -136,7 +136,7 @@
   function openRoom() {
     if (room) { return; }
     hubStatus = 'connected';
-    room = Party.host({ game: S.GAME, title: S.mode === 'fest' ? 'Новогодний шпион' : 'Шпион' }, {
+    room = Party.host({ game: S.GAME, title: S.mode === 'fest' ? TV.L('Новогодний шпион', 'Christmas Spy') : TV.L('Шпион', 'Spy') }, {
       onReady: function (i) {
         info = i;
         var saved = TV.store.get('party', null);
@@ -181,12 +181,12 @@
       onStatus: function (s) { hubStatus = s; call('status', s); },
       onError: function (err) {
         if (err && err.code === 'room_lost') {
-          TV.toast('Комната пропала на хабе — создаём новую. Игрокам нужно войти заново.', 4000);
+          TV.toast(TV.L('Комната пропала на хабе — создаём новую. Игрокам нужно войти заново.', 'The room is gone from the hub — creating a new one. Players need to join again.'), 4000);
           info = null;
           G = fresh(null);
           call('lost');
         } else if (err && err.code === 'replaced') {
-          TV.toast('Эта комната открыта на другом экране', 3500);
+          TV.toast(TV.L('Эта комната открыта на другом экране', 'This room is open on another screen'), 3500);
         }
       }
     });
@@ -227,7 +227,7 @@
   /* ------------------------------------------------------------- round setup */
   function startRound() {
     var list = present();
-    if (list.length < S.MIN_PLAYERS) { TV.toast('Нужно хотя бы ' + S.MIN_PLAYERS + ' игрока'); return false; }
+    if (list.length < S.MIN_PLAYERS) { TV.toast(TV.L('Нужно хотя бы ', 'At least ') + S.MIN_PLAYERS + TV.L(' игрока', ' players are needed')); return false; }
     var ids = list.map(function (e) { return e.id; }).slice(0, S.MAX_PLAYERS);
     var recent = TV.store.get('recent', []) || [];
     var r = S.newRound({ players: ids, sets: S.activeSets(), field: S.cfg.field, spies: S.cfg.spies, recent: recent });
@@ -241,7 +241,7 @@
             accused: {}, vote: null, last: null, guesses: null, outcome: null, gains: null, seq: 0 };
     cur = {};
     save();
-    for (var i = 0; i < ids.length; i++) { sendHidden(ids[i], 'Новый раунд! Посмотри свою карточку'); }
+    for (var i = 0; i < ids.length; i++) { sendHidden(ids[i], TV.L('Новый раунд! Посмотри свою карточку', 'New round! Look at your card')); }
     toAll(function (e) { if (ids.indexOf(e.id) < 0) { room.send(e.id, waitView()); } });
     return true;
   }
@@ -262,8 +262,8 @@
         case 'hid':
           if (R.vote) { return; }
           if (v === 'show') { sendCard(id); }
-          else if (v === 'accuse') { if (R.accused[id]) { sendHidden(id, 'Обвинение в этом раунде уже было'); } else { sendAccuse(id, 0); } }
-          else if (v === 'guess') { if (isSpy(id)) { sendGuess(id, 0); } else { sendHidden(id, 'Ты не шпион! Эта кнопка — для шпиона'); } }
+          else if (v === 'accuse') { if (R.accused[id]) { sendHidden(id, TV.L('Обвинение в этом раунде уже было', 'You have already accused someone this round')); } else { sendAccuse(id, 0); } }
+          else if (v === 'guess') { if (isSpy(id)) { sendGuess(id, 0); } else { sendHidden(id, TV.L('Ты не шпион! Эта кнопка — для шпиона', 'You\'re not the spy! This button is for the spy')); } }
           return;
         case 'card': sendHidden(id); return;
         case 'acc':
@@ -287,7 +287,7 @@
           if (v === 'more') { sendGuess(id, c.page + 1, true); }
           else if (v.indexOf('L:') === 0 && R.vote && R.vote.kind === 'g2' && R.vote.spy === id) {
             R.guesses[id] = v.slice(2);
-            sendMsg(id, 'Принято', 'Твоя версия: «' + S.byId[v.slice(2)].name + '». Смотри на телевизор!', 'neutral', '?');
+            sendMsg(id, TV.L('Принято', 'Got it'), TV.L('Твоя версия: «', 'Your guess: “') + S.byId[v.slice(2)].name + TV.L('». Смотри на телевизор!', '”. Watch the TV!'), 'neutral', '?');
             save();
             F.finishGuess();
           }
@@ -295,7 +295,7 @@
         case 'vote':
           if (R.vote && R.vote.kind === 'acc' && (v === 'yes' || v === 'no') && R.vote.votes[id] === undefined) {
             R.vote.votes[id] = v;
-            sendMsg(id, 'Голос принят', v === 'yes' ? 'Ты за: «' + name(R.vote.target) + ' — шпион».' : 'Ты против.', 'neutral', '✓');
+            sendMsg(id, TV.L('Голос принят', 'Vote counted'), v === 'yes' ? TV.L('Ты за: «', 'You voted: “') + name(R.vote.target) + TV.L(' — шпион».', ' is the spy”.') : TV.L('Ты против.', 'You voted no.'), 'neutral', '✓');
             save(); F.paint(); F.checkVote();
           }
           return;
@@ -304,7 +304,7 @@
           if (v === 'more') { F.sendFinal(id, c.page + 1); }
           else if (v.indexOf('P:') === 0 && R.vote.votes[id] === undefined && G.players[v.slice(2)]) {
             R.vote.votes[id] = v.slice(2);
-            sendMsg(id, 'Голос принят', 'Твой голос: ' + name(v.slice(2)) + '. Ждём остальных.', 'neutral', '✓');
+            sendMsg(id, TV.L('Голос принят', 'Vote counted'), TV.L('Твой голос: ', 'Your vote: ') + name(v.slice(2)) + TV.L('. Ждём остальных.', '. Waiting for the others.'), 'neutral', '✓');
             save(); F.paint(); F.checkVote();
           }
           return;
@@ -322,11 +322,11 @@
       for (i = 0; i < R.roster.length; i++) {
         var p = R.roster[i];
         if (!G.players[p] || G.players[p].gone) { continue; }
-        if (p === target) { sendMsg(p, 'Тебя обвиняют!', (by ? name(by) : 'Ведущий') + ' считает, что шпион — ты. Сейчас все проголосуют. Оправдывайся вслух!', 'bad', '!'); }
-        else if (p === by) { sendMsg(p, 'Твоё обвинение: ' + name(target), 'Ждём, что скажут остальные.', 'neutral', '…'); }
+        if (p === target) { sendMsg(p, TV.L('Тебя обвиняют!', 'You are accused!'), (by ? name(by) : TV.L('Ведущий', 'The host')) + TV.L(' считает, что шпион — ты. Сейчас все проголосуют. Оправдывайся вслух!', ' thinks you are the spy. Everyone votes now. Defend yourself out loud!'), 'bad', '!'); }
+        else if (p === by) { sendMsg(p, TV.L('Твоё обвинение: ', 'You accused ') + name(target), TV.L('Ждём, что скажут остальные.', 'Waiting for the others to vote.'), 'neutral', '…'); }
         else {
-          put(p, { type: 'choice', title: (by ? name(by) + ' обвиняет' : 'Голосование'), text: name(target) + ' — шпион?',
-                   options: [{ id: 'yes', text: 'Да, шпион', color: 'red' }, { id: 'no', text: 'Нет', color: 'gray' }],
+          put(p, { type: 'choice', title: (by ? name(by) + TV.L(' обвиняет', ' accuses') : TV.L('Голосование', 'Vote')), text: name(target) + TV.L(' — шпион?', ' — the spy?'),
+                   options: [{ id: 'yes', text: TV.L('Да, шпион', 'Yes, the spy'), color: 'red' }, { id: 'no', text: TV.L('Нет', 'No'), color: 'gray' }],
                    timer: { seconds: VOTE_SECS } }, 'vote');
         }
       }
@@ -348,7 +348,7 @@
     sendFinal: function (id, page) {
       var R = G.R, list = others(id).map(function (p) { return { id: 'P:' + p, text: name(p), color: 'red' }; });
       var pg = S.page(list, page, false);
-      put(id, { type: 'choice', title: 'Время вышло!', text: 'Кто шпион? Побеждает тот, на кого укажет больше всех.' + (pg.pages > 1 ? ' Страница ' + (pg.page + 1) + ' из ' + pg.pages + '.' : ''),
+      put(id, { type: 'choice', title: TV.L('Время вышло!', 'Time is up!'), text: TV.L('Кто шпион? Побеждает тот, на кого укажет больше всех.', 'Who is the spy? The player with the most votes is convicted.') + (pg.pages > 1 ? TV.L(' Страница ', ' Page ') + (pg.page + 1) + TV.L(' из ', ' of ') + pg.pages + '.' : ''),
                 options: pg.options, timer: { seconds: Math.max(5, Math.round((R.vote.endsAt - Date.now()) / 1000)) } }, 'fin', { page: pg.page });
     },
     /* --- the spy names a location */
@@ -366,8 +366,8 @@
           var p = R.roster[i];
           if (!G.players[p] || G.players[p].gone) { continue; }
           if (p === other) { sendGuess(p, 0, true); }
-          else if (p === id) { sendMsg(p, 'Твоя версия: «' + S.byId[loc].name + '»', 'Второй шпион тоже называет место. Смотри на телевизор!', 'neutral', '?'); }
-          else { sendMsg(p, name(id) + ' — шпион!', 'Шпион раскрылся и называет место. Второй шпион — тоже. Смотри на телевизор!', 'neutral', '!'); }
+          else if (p === id) { sendMsg(p, TV.L('Твоя версия: «', 'Your guess: “') + S.byId[loc].name + TV.L('»', '”'), TV.L('Второй шпион тоже называет место. Смотри на телевизор!', 'The second spy names a place too. Watch the TV!'), 'neutral', '?'); }
+          else { sendMsg(p, name(id) + TV.L(' — шпион!', ' is a spy!'), TV.L('Шпион раскрылся и называет место. Второй шпион — тоже. Смотри на телевизор!', 'A spy has revealed themselves and names the place. So does the second spy. Watch the TV!'), 'neutral', '!'); }
         }
         TV.sfx('win');
         F.paint();
@@ -419,7 +419,7 @@
             save();
             for (var j = 0; j < R.roster.length; j++) {
               var p = R.roster[j];
-              if (G.players[p] && !G.players[p].gone) { sendHidden(p, 'Не все согласны (' + yes + ' за, ' + no + ' против). Играем дальше!'); }
+              if (G.players[p] && !G.players[p].gone) { sendHidden(p, TV.L('Не все согласны (', 'Not everyone agrees (') + yes + TV.L(' за, ', ' yes, ') + no + TV.L(' против). Играем дальше!', ' no). Play on!')); }
             }
             F.paint();
           });
@@ -455,10 +455,10 @@
         var p = R.roster[i], e = G.players[p];
         if (!e || e.gone) { continue; }
         var g = res.gains[p] || 0, spy = isSpy(p), won = res.winner === (spy ? 'spies' : 'civ');
-        var spyNames = R.spies.map(name).join(' и ');
+        var spyNames = R.spies.map(name).join(TV.L(' и ', ' and '));
         put(p, { type: 'message', state: outcome.kind === 'void' ? 'neutral' : (won || g > 0 ? 'good' : 'bad'), icon: g ? '+' + g : (spy ? '?' : '✕'),
-                 title: outcome.kind === 'void' ? 'Раунд не засчитан' : (spy ? (won ? 'Шпион победил!' : 'Тебя раскрыли') : (won ? 'Шпион пойман!' : 'Шпион победил')),
-                 text: 'Место: «' + loc.name + '». ' + (spy ? 'Шпион этого раунда — ты.' : (R.spies.length > 1 ? 'Шпионы: ' : 'Шпион: ') + spyNames + '.') +
+                 title: outcome.kind === 'void' ? TV.L('Раунд не засчитан', 'The round doesn\'t count') : (spy ? (won ? TV.L('Шпион победил!', 'The spy wins!') : TV.L('Тебя раскрыли', 'You were caught')) : (won ? TV.L('Шпион пойман!', 'The spy is caught!') : TV.L('Шпион победил', 'The spy wins'))),
+                 text: TV.L('Место: «', 'Place: “') + loc.name + TV.L('». ', '”. ') + (spy ? TV.L('Шпион этого раунда — ты.', 'You were the spy this round.') : (R.spies.length > 1 ? TV.L('Шпионы: ', 'Spies: ') : TV.L('Шпион: ', 'Spy: ')) + spyNames + '.') +
                        (g ? ' +' + S.pts(g) + '.' : '') }, 'msg');
       }
       toAll(function (e) { if (!inRound(e.id)) { room.send(e.id, waitView()); } });
@@ -471,7 +471,7 @@
       if (!G || G.phase !== 'round' || !inRound(id)) { return; }
       if (isSpy(id)) {
         var still = G.R.spies.filter(function (p) { return G.players[p] && !G.players[p].gone; });
-        if (!still.length) { TV.toast('Шпион (' + name(id) + ') покинул игру — раунд не засчитан', 3500); F.voidRound('spy-left'); return; }
+        if (!still.length) { TV.toast(TV.L('Шпион (', 'The spy (') + name(id) + TV.L(') покинул игру — раунд не засчитан', ') left the game — the round does not count'), 3500); F.voidRound('spy-left'); return; }
       }
       F.checkVote();
       F.paint();
@@ -513,33 +513,33 @@
     render: function (root) {
       var self = this;
       root.classList.add('sp-lobby-screen');
-      var ui = TV.layout(root, { sub: S.mode === 'fest' ? 'Новогодний шпион · сбор агентов' : 'Сбор агентов',
-        hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть'], ['OK на игроке', 'удалить'], ['Назад', 'закрыть комнату']] });
-      this.hubChip = el('div', 'tv-chip sp-hubchip is-ok', 'Хаб на связи', ui.right);
+      var ui = TV.layout(root, { sub: S.mode === 'fest' ? TV.L('Новогодний шпион · сбор агентов', 'Christmas Spy · agents assemble') : TV.L('Сбор агентов', 'Agents assemble'),
+        hints: [['◀ ▶ ▲ ▼', TV.L('выбор', 'select')], ['OK', TV.L('открыть', 'open')], [TV.L('OK на игроке', 'OK on a player'), TV.L('удалить', 'remove')], [TV.L('Назад', 'Back'), TV.L('закрыть комнату', 'close the room')]] });
+      this.hubChip = el('div', 'tv-chip sp-hubchip is-ok', TV.L('Хаб на связи', 'Hub connected'), ui.right);
       var wrap = el('div', 'sp-lobby', null, ui.body);
       var join = el('div', 'sp-join', null, wrap);
       this.qrBox = el('div', 'sp-qr', null, join);
-      el('div', 'sp-file', 'Код комнаты', join);
+      el('div', 'sp-file', TV.L('Код комнаты', 'Room code'), join);
       this.codeEl = el('div', 'sp-code', '····', join);
       this.urlEl = el('div', 'sp-url', '', join);
 
       var right = el('div', 'sp-lobby-right', null, wrap);
       var head = el('div', 'sp-lobby-head', null, right);
-      this.countEl = el('div', 'tv-h2', 'Агенты', head);
+      this.countEl = el('div', 'tv-h2', TV.L('Агенты', 'Agents'), head);
       this.noteEl = el('div', 'tv-text tv-dim', '', head);
       this.grid = el('div', 'sp-players', null, right);
       var opts = el('div', 'sp-lobby-opts', null, right);
       this.optBtn = el('div', 'sp-optcard', null, opts);
       this.optBtn.setAttribute('data-focus', '');
       this.optBtn.setAttribute('data-id', 'options');
-      el('div', 'sp-file', 'Настройки игры', this.optBtn);
+      el('div', 'sp-file', TV.L('Настройки игры', 'Game settings'), this.optBtn);
       this.optSets = el('div', 'sp-optcard-sets', '', this.optBtn);
       this.optSum = el('div', 'sp-optcard-sum', '', this.optBtn);
       this.optBtn.addEventListener('click', function () { TV.go('options'); });
       var btns = el('div', 'sp-lobby-btns', null, opts);
-      this.startBtn = TV.button('Начать игру', function () { self.start(); }, 'tv-btn--primary sp-start', { id: 'start', autofocus: true });
+      this.startBtn = TV.button(TV.L('Начать игру', 'Start the game'), function () { self.start(); }, 'tv-btn--primary sp-start', { id: 'start', autofocus: true });
       btns.appendChild(this.startBtn);
-      this.newBtn = TV.button('Новая игра', function () { self.newGame(); }, 'sp-newgame', { id: 'newgame' });
+      this.newBtn = TV.button(TV.L('Новая игра', 'New game'), function () { self.newGame(); }, 'sp-newgame', { id: 'newgame' });
       btns.appendChild(this.newBtn);
       this.couldStart = false;
       openRoom();
@@ -557,21 +557,21 @@
       if (G.phase === 'final') { resetGame(); toAll(function (e) { room.send(e.id, lobbyView()); }); }
       this.paintRoom(); this.paintPlayers(); this.paintOpts();
       if (info.resumed && G.started) {
-        if (G.phase === 'round') { TV.toast('Раунд восстановлен — играем дальше', 3000); F.resumeAfterRestart(); TV.go('round'); }
+        if (G.phase === 'round') { TV.toast(TV.L('Раунд восстановлен — играем дальше', 'Round restored — play on'), 3000); F.resumeAfterRestart(); TV.go('round'); }
         else if (G.phase === 'reveal') { TV.go('reveal'); }
-        else { TV.toast('Игра восстановлена', 2500); }
+        else { TV.toast(TV.L('Игра восстановлена', 'Game restored'), 2500); }
       }
     },
     players: function () { this.paintPlayers(); },
     status: function (s) {
       this.hubChip.className = 'tv-chip sp-hubchip ' + (s === 'connected' ? 'is-ok' : 'is-down');
-      this.hubChip.textContent = s === 'connected' ? 'Хаб на связи' : (s === 'offline' ? 'Хаб не отвечает — ждём…' : 'Связь с хабом потеряна…');
+      this.hubChip.textContent = s === 'connected' ? TV.L('Хаб на связи', 'Hub connected') : (s === 'offline' ? TV.L('Хаб не отвечает — ждём…', 'The hub is not answering — waiting…') : TV.L('Связь с хабом потеряна…', 'Lost the connection to the hub…'));
     },
     lost: function () { this.codeEl.textContent = '····'; TV.clear(this.qrBox); this.paintPlayers(); this.paintOpts(); },
     paintRoom: function () {
       if (!info || !info.code) { return; }
       this.codeEl.textContent = info.code;
-      this.urlEl.textContent = 'или открой ' + String(info.joinUrl).replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, '') + ' и введи код';
+      this.urlEl.textContent = TV.L('или открой ', 'or open ') + String(info.joinUrl).replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, '') + TV.L(' и введи код', ' and enter the code');
       TV.clear(this.qrBox);
       this.qrBox.appendChild(Party.qr(info.joinUrl, 360));
     },
@@ -579,22 +579,22 @@
       this.optSets.textContent = S.setsLabel();
       this.optSum.textContent = S.optsSummary();
       var ph = G && G.started ? G.phase : 'lobby';
-      this.startBtn.textContent = ph === 'scores' ? 'Продолжить · раунд ' + (G.roundNo + 1) + ' из ' + G.rounds
-        : (ph === 'round' ? 'Вернуться в раунд ' + G.roundNo : (ph === 'reveal' ? 'Итоги раунда ' + G.roundNo : 'Начать игру'));
+      this.startBtn.textContent = ph === 'scores' ? TV.L('Продолжить · раунд ', 'Continue · round ') + (G.roundNo + 1) + TV.L(' из ', ' of ') + G.rounds
+        : (ph === 'round' ? TV.L('Вернуться в раунд ', 'Back to round ') + G.roundNo : (ph === 'reveal' ? TV.L('Итоги раунда ', 'Results of round ') + G.roundNo : TV.L('Начать игру', 'Start the game')));
       this.newBtn.hidden = ph !== 'scores';
     },
     paintPlayers: function () {
       var self = this, list = G ? present() : [], i;
       var f = TV.focused(), keep = f && f.getAttribute('data-id'), wasPlayer = keep && keep.indexOf('p-') === 0;
       TV.clear(this.grid);
-      this.countEl.textContent = list.length ? 'Агенты · ' + list.length : 'Агенты';
-      this.noteEl.textContent = list.length >= S.MIN_PLAYERS ? (list.length > S.MAX_PLAYERS ? 'В раунде будут первые ' + S.MAX_PLAYERS : 'Можно начинать')
-        : (list.length ? 'Нужно ещё ' + (S.MIN_PLAYERS - list.length) + ' — играют от трёх' : 'Наведи камеру телефона на QR-код');
+      this.countEl.textContent = list.length ? TV.L('Агенты · ', 'Agents · ') + list.length : TV.L('Агенты', 'Agents');
+      this.noteEl.textContent = list.length >= S.MIN_PLAYERS ? (list.length > S.MAX_PLAYERS ? TV.L('В раунде будут первые ', 'The round takes the first ') + S.MAX_PLAYERS : TV.L('Можно начинать', 'Ready to start'))
+        : (list.length ? TV.L('Нужно ещё ', 'Need ') + (S.MIN_PLAYERS - list.length) + TV.L(' — играют от трёх', ' more — 3 players minimum') : TV.L('Наведи камеру телефона на QR-код', 'Point your phone\'s camera at the QR code'));
       if (!list.length) {
         var empty = el('div', 'sp-empty', null, this.grid);
-        el('div', 'sp-empty-step', [el('b', '', '1'), 'Подключи телефон к домашнему Wi-Fi'], empty);
-        el('div', 'sp-empty-step', [el('b', '', '2'), 'Наведи камеру на QR-код слева'], empty);
-        el('div', 'sp-empty-step', [el('b', '', '3'), 'Введи имя — и ты появишься здесь'], empty);
+        el('div', 'sp-empty-step', [el('b', '', '1'), TV.L('Подключи телефон к домашнему Wi-Fi', 'Connect your phone to the home Wi-Fi')], empty);
+        el('div', 'sp-empty-step', [el('b', '', '2'), TV.L('Наведи камеру на QR-код слева', 'Point the camera at the QR code on the left')], empty);
+        el('div', 'sp-empty-step', [el('b', '', '3'), TV.L('Введи имя — и ты появишься здесь', 'Enter your name — and you will appear here')], empty);
       }
       for (i = 0; i < list.length; i++) {
         (function (e) {
@@ -602,7 +602,7 @@
           c.setAttribute('data-focus', '');
           c.setAttribute('data-id', 'p-' + e.id);
           if (G.started && e.score) { el('span', 'sp-player-note', String(e.score), c); }
-          else if (!online(e.id)) { el('span', 'sp-player-note', 'нет связи', c); }
+          else if (!online(e.id)) { el('span', 'sp-player-note', TV.L('нет связи', 'offline'), c); }
           c.addEventListener('click', function () { self.playerMenu(e); });
           self.grid.appendChild(c);
         })(list[i]);
@@ -622,19 +622,19 @@
     },
     playerMenu: function (e) {
       var self = this;
-      TV.dialog({ title: e.name, text: G.started ? 'Очков: ' + e.score + '. Удалить из игры?' : 'Удалить игрока из комнаты?', buttons: [
-        { label: 'Удалить', onPick: function () {
+      TV.dialog({ title: e.name, text: G.started ? TV.L('Очков: ', 'Points: ') + e.score + TV.L('. Удалить из игры?', '. Remove from the game?') : TV.L('Удалить игрока из комнаты?', 'Remove the player from the room?'), buttons: [
+        { label: TV.L('Удалить', 'Remove'), onPick: function () {
           kick(e.id); self.paintPlayers();
-          TV.toast(e.name + ' больше не в игре');
+          TV.toast(e.name + TV.L(' больше не в игре', ' is out of the game'));
         } },
-        { label: 'Отмена', primary: true }
+        { label: TV.L('Отмена', 'Cancel'), primary: true }
       ] });
     },
     start: function () {
       if (!G) { return; }
       if (G.started && G.phase === 'round') { TV.go('round'); return; }
       if (G.started && G.phase === 'reveal') { TV.go('reveal'); return; }
-      if (present().length < S.MIN_PLAYERS) { TV.toast('Нужно хотя бы ' + S.MIN_PLAYERS + ' игрока'); return; }
+      if (present().length < S.MIN_PLAYERS) { TV.toast(TV.L('Нужно хотя бы ', 'At least ') + S.MIN_PLAYERS + TV.L(' игрока', ' players are needed')); return; }
       if (!G.started) { resetGame(); }
       if (startRound()) { TV.go('round'); }
     },
@@ -646,8 +646,8 @@
     },
     onKey: function (key) {
       if (key === TV.KEY.BACK) {
-        TV.dialog({ title: 'Закрыть комнату?', text: 'Телефоны отключатся, счёт этой игры пропадёт.',
-          buttons: [{ label: 'Остаться', primary: true }, { label: 'Закрыть и выйти', onPick: function () { closeRoom(); TV.back(); } }] });
+        TV.dialog({ title: TV.L('Закрыть комнату?', 'Close the room?'), text: TV.L('Телефоны отключатся, счёт этой игры пропадёт.', 'The phones will be disconnected and the score of this game will be lost.'),
+          buttons: [{ label: TV.L('Остаться', 'Stay'), primary: true }, { label: TV.L('Закрыть и выйти', 'Close and exit'), onPick: function () { closeRoom(); TV.back(); } }] });
         return true;
       }
       return false;
@@ -672,7 +672,7 @@
     }
     for (i = 0; i < R.roster.length; i++) {
       var p = R.roster[i];
-      if (G.players[p] && !G.players[p].gone) { sendHidden(p, 'Телевизор перезапустился — играем дальше'); }
+      if (G.players[p] && !G.players[p].gone) { sendHidden(p, TV.L('Телевизор перезапустился — играем дальше', 'The TV restarted — play on')); }
     }
   };
 
@@ -683,10 +683,10 @@
       if (!G || !G.R || G.phase !== 'round') { TV.after(0, function () { TV.replace('lobby'); }); return; }
       root.classList.add('sp-round-screen');
       var R = G.R;
-      this.ui = TV.layout(root, { sub: 'Раунд ' + R.n + ' из ' + G.rounds, hints: this.hintList() });
+      this.ui = TV.layout(root, { sub: TV.L('Раунд ', 'Round ') + R.n + TV.L(' из ', ' of ') + G.rounds, hints: this.hintList() });
       this.hubChip = el('div', 'tv-chip sp-hubchip is-down', '', this.ui.right);
       this.hubChip.hidden = true;
-      el('div', 'tv-chip', ['Код', el('b', '', G.code || '')], this.ui.right);
+      el('div', 'tv-chip', [TV.L('Код', 'Code'), el('b', '', G.code || '')], this.ui.right);
       var wrap = el('div', 'sp-round', null, this.ui.body);
 
       var side = el('div', 'sp-side', null, wrap);
@@ -695,21 +695,21 @@
       this.clockBar = el('div', 'tv-progress tv-progress--thick', [el('div', 'tv-progress-bar')], clock);
       this.clockNote = el('div', 'sp-clock-note', '', clock);
       var first = el('div', 'sp-first', null, side);
-      el('div', 'sp-file', 'Первым спрашивает', first);
+      el('div', 'sp-file', TV.L('Первым спрашивает', 'First to ask'), first);
       el('div', 'sp-first-name', name(R.first), first);
       this.ask = el('div', 'sp-ask', null, side);
-      el('div', 'sp-file', 'Например', this.ask);
+      el('div', 'sp-file', TV.L('Например', 'For example'), this.ask);
       this.askText = el('div', 'sp-ask-text', '', this.ask);
       this.qi = Math.floor(Math.random() * S.QUESTIONS.length);
       var btns = el('div', 'sp-side-btns', null, side);
-      this.voteBtn = TV.button('Голосование', function () { self.hostVote(); }, 'sp-btn-vote', { id: 'vote' });
-      this.pauseBtn = TV.button('Пауза', function () { self.pause(); }, '', { id: 'pause' });
+      this.voteBtn = TV.button(TV.L('Голосование', 'Vote'), function () { self.hostVote(); }, 'sp-btn-vote', { id: 'vote' });
+      this.pauseBtn = TV.button(TV.L('Пауза', 'Pause'), function () { self.pause(); }, '', { id: 'pause' });
       btns.appendChild(this.voteBtn); btns.appendChild(this.pauseBtn);
 
       var main = el('div', 'sp-main', null, wrap);
       this.fieldBox = el('div', 'sp-fieldbox', null, main);
       var fh = el('div', 'sp-field-head', null, this.fieldBox);
-      el('div', 'sp-file', 'Возможные места · ' + R.field.length, fh);
+      el('div', 'sp-file', TV.L('Возможные места · ', 'Possible places · ') + R.field.length, fh);
       el('div', 'sp-field-sets', S.setsLabelOf(R.field), fh);
       var grid = el('div', 'sp-field sp-field--' + R.field.length, null, this.fieldBox);
       for (var i = 0; i < R.field.length; i++) {
@@ -724,7 +724,7 @@
       this.voteBtn.setAttribute('data-autofocus', '');
       this.paint();
     },
-    hintList: function () { return [['◀ ▶', 'выбор'], ['OK', 'нажать'], ['Назад', 'пауза']]; },
+    hintList: function () { return [['◀ ▶', TV.L('выбор', 'select')], ['OK', TV.L('нажать', 'press')], [TV.L('Назад', 'Back'), TV.L('пауза', 'pause')]]; },
     onShow: function () {
       var self = this;
       listener = this;
@@ -738,7 +738,7 @@
       this.tick();
     },
     onHide: function () { if (listener === this) { listener = null; } },
-    nextQuestion: function () { this.qi = (this.qi + 1) % S.QUESTIONS.length; this.askText.textContent = '«' + S.QUESTIONS[this.qi] + '»'; },
+    nextQuestion: function () { this.qi = (this.qi + 1) % S.QUESTIONS.length; this.askText.textContent = TV.L('«', '“') + S.QUESTIONS[this.qi] + TV.L('»', '”'); },
     tick: function () {
       if (!G || G.phase !== 'round' || !G.R) { return; }
       var R = G.R, ms = left(), total = R.mins * 60000;
@@ -755,14 +755,14 @@
       var sec = Math.ceil(ms / 1000);
       if (urgent && !R.paused && sec !== this.lastSec && sec > 0 && sec <= 10) { TV.sfx('tick'); }
       this.lastSec = sec;
-      this.clockNote.textContent = R.vote ? (R.vote.kind === 'fin' ? 'время вышло' : 'часы стоят — голосование') : (R.paused ? 'пауза' : 'осталось');
+      this.clockNote.textContent = R.vote ? (R.vote.kind === 'fin' ? TV.L('время вышло', 'time is up') : TV.L('часы стоят — голосование', 'clock stopped — voting')) : (R.paused ? TV.L('пауза', 'pause') : TV.L('осталось', 'left'));
     },
     status: function (s) {
       this.hubChip.hidden = s === 'connected';
-      this.hubChip.textContent = s === 'offline' ? 'Хаб не отвечает — ждём…' : 'Связь с хабом потеряна…';
+      this.hubChip.textContent = s === 'offline' ? TV.L('Хаб не отвечает — ждём…', 'The hub is not answering — waiting…') : TV.L('Связь с хабом потеряна…', 'Lost the connection to the hub…');
     },
     players: function (e, isNew) {
-      if (isNew && e && !inRound(e.id)) { TV.toast(e.name + ' в игре — со следующего раунда'); }
+      if (isNew && e && !inRound(e.id)) { TV.toast(e.name + TV.L(' в игре — со следующего раунда', ' plays from the next round')); }
       this.paintStrip();
       if (G && G.R && G.R.vote) { F.checkVote(); }
     },
@@ -778,7 +778,7 @@
       this.paintStrip();
       this.ask.hidden = !!v;
       S.disable(this.voteBtn, !!v);
-      this.voteBtn.textContent = v && v.kind === 'acc' && !v.done ? 'Голосуем…' : 'Голосование';
+      this.voteBtn.textContent = v && v.kind === 'acc' && !v.done ? TV.L('Голосуем…', 'Voting…') : TV.L('Голосование', 'Vote');
       if (!v) {
         this.panel.classList.add('is-hidden');
         this.fieldBox.classList.remove('is-dim');
@@ -794,34 +794,34 @@
       this.voteClock = null;
       var i, voted = 0;
       if (v.kind === 'acc') {
-        el('div', 'sp-file', v.by ? 'Обвинение' : 'Голосование ведущего', p);
-        el('div', 'sp-panel-title', v.by ? name(v.by) + ' обвиняет: ' + name(v.target) : name(v.target) + ' — шпион?', p);
+        el('div', 'sp-file', v.by ? TV.L('Обвинение', 'Accusation') : TV.L('Голосование ведущего', 'Host\'s vote'), p);
+        el('div', 'sp-panel-title', v.by ? name(v.by) + TV.L(' обвиняет: ', ' accuses ') + name(v.target) : name(v.target) + TV.L(' — шпион?', ' — the spy?'), p);
         if (!v.done) {
           for (i = 0; i < v.voters.length; i++) { if (v.votes[v.voters[i]] !== undefined) { voted++; } }
-          el('div', 'sp-panel-text', 'Голосуйте на телефонах. Нужно, чтобы согласились ' + (R.spies.length > 1 ? 'все, кроме одного' : 'все') + '.', p);
+          el('div', 'sp-panel-text', TV.L('Голосуйте на телефонах. Нужно, чтобы согласились ', 'Vote on your phones. To convict, ') + (R.spies.length > 1 ? TV.L('все, кроме одного', 'everyone but one') : TV.L('все', 'everyone')) + TV.L('.', ' must agree.'), p);
           var row = el('div', 'sp-panel-row', null, p);
-          el('div', 'sp-panel-big', voted + ' из ' + v.voters.length, row);
-          el('div', 'sp-panel-note', 'проголосовали', row);
+          el('div', 'sp-panel-big', voted + TV.L(' из ', ' of ') + v.voters.length, row);
+          el('div', 'sp-panel-note', TV.L('проголосовали', 'voted'), row);
           this.voteClock = el('div', 'sp-panel-clock', '', row);
           this.ballots(p, v.voters, function (id) { return v.votes[id] !== undefined ? '✓' : ''; }, false);
         } else {
-          el('div', 'sp-panel-verdict ' + (v.passed ? 'is-yes' : 'is-no'), v.passed ? 'Единогласно: ' + name(v.target) + ' под подозрением!' : 'Не все согласны: ' + v.yes + ' за, ' + v.no + ' против', p);
-          this.ballots(p, v.voters, function (id) { return v.votes[id] === 'yes' ? 'за' : (v.votes[id] === 'no' ? 'против' : 'молчит'); }, true);
-          if (!v.passed) { el('div', 'sp-panel-text', 'Часы снова идут.', p); }
+          el('div', 'sp-panel-verdict ' + (v.passed ? 'is-yes' : 'is-no'), v.passed ? TV.L('Единогласно: ', 'Unanimous: ') + name(v.target) + TV.L(' под подозрением!', ' is under suspicion!') : TV.L('Не все согласны: ', 'Not everyone agrees: ') + v.yes + TV.L(' за, ', ' yes, ') + v.no + TV.L(' против', ' no'), p);
+          this.ballots(p, v.voters, function (id) { return v.votes[id] === 'yes' ? TV.L('за', 'yes') : (v.votes[id] === 'no' ? TV.L('против', 'no') : TV.L('молчит', 'silent')); }, true);
+          if (!v.passed) { el('div', 'sp-panel-text', TV.L('Часы снова идут.', 'The clock is running again.'), p); }
         }
       } else if (v.kind === 'fin') {
-        el('div', 'sp-file', 'Финальное голосование', p);
-        el('div', 'sp-panel-title', 'Время вышло! Кто шпион?', p);
+        el('div', 'sp-file', TV.L('Финальное голосование', 'Final vote'), p);
+        el('div', 'sp-panel-title', TV.L('Время вышло! Кто шпион?', 'Time is up! Who is the spy?'), p);
         if (!v.done) {
           for (i = 0; i < v.voters.length; i++) { if (v.votes[v.voters[i]] !== undefined) { voted++; } }
-          el('div', 'sp-panel-text', 'Каждый указывает на подозреваемого на своём телефоне.', p);
+          el('div', 'sp-panel-text', TV.L('Каждый указывает на подозреваемого на своём телефоне.', 'Everyone picks a suspect on their phone.'), p);
           var row2 = el('div', 'sp-panel-row', null, p);
-          el('div', 'sp-panel-big', voted + ' из ' + v.voters.length, row2);
-          el('div', 'sp-panel-note', 'проголосовали', row2);
+          el('div', 'sp-panel-big', voted + TV.L(' из ', ' of ') + v.voters.length, row2);
+          el('div', 'sp-panel-note', TV.L('проголосовали', 'voted'), row2);
           this.voteClock = el('div', 'sp-panel-clock', '', row2);
           this.ballots(p, v.voters, function (id) { return v.votes[id] !== undefined ? '✓' : ''; }, false);
         } else {
-          el('div', 'sp-panel-verdict ' + (v.top ? 'is-yes' : 'is-no'), v.top ? 'Больше всех голосов: ' + name(v.top) : 'Голоса разделились — никого не осудили', p);
+          el('div', 'sp-panel-verdict ' + (v.top ? 'is-yes' : 'is-no'), v.top ? TV.L('Больше всех голосов: ', 'Most votes: ') + name(v.top) : TV.L('Голоса разделились — никого не осудили', 'The vote is split — nobody is convicted'), p);
           var counts = [], k;
           for (k in v.count) { if (v.count.hasOwnProperty(k)) { counts.push([k, v.count[k]]); } }
           counts.sort(function (a, b) { return b[1] - a[1]; });
@@ -833,16 +833,16 @@
           }
         }
       } else if (v.kind === 'g2' || v.kind === 'g1' || v.kind === 'guessed') {
-        el('div', 'sp-file', 'Шпион раскрылся', p);
-        el('div', 'sp-panel-title', name(v.first || R.guesser) + ' — шпион!', p);
+        el('div', 'sp-file', TV.L('Шпион раскрылся', 'The spy reveals themselves'), p);
+        el('div', 'sp-panel-title', name(v.first || R.guesser) + TV.L(' — шпион!', ' is a spy!'), p);
         var said = R.guesses && R.guesses[R.guesser];
-        if (said) { el('div', 'sp-panel-verdict is-guess', 'Версия шпиона: «' + S.byId[said].name + '»', p); }
+        if (said) { el('div', 'sp-panel-verdict is-guess', TV.L('Версия шпиона: «', 'The spy guesses: “') + S.byId[said].name + TV.L('»', '”'), p); }
         if (v.kind === 'g2') {
-          el('div', 'sp-panel-text', 'Второй шпион тоже называет место на своём телефоне…', p);
+          el('div', 'sp-panel-text', TV.L('Второй шпион тоже называет место на своём телефоне…', 'The second spy is naming a place on their phone too…'), p);
           var row3 = el('div', 'sp-panel-row', null, p);
           this.voteClock = el('div', 'sp-panel-clock', '', row3);
         } else {
-          el('div', 'sp-panel-text', 'Сейчас узнаем, угадал ли шпион…', p);
+          el('div', 'sp-panel-text', TV.L('Сейчас узнаем, угадал ли шпион…', 'Let\'s see if the spy got it right…'), p);
         }
       }
       this.tick();
@@ -851,7 +851,7 @@
       var box = el('div', 'sp-ballots', null, parent);
       for (var i = 0; i < ids.length; i++) {
         var m = mark(ids[i]);
-        var c = el('div', 'sp-ballot' + (m === '✓' ? ' is-in' : '') + (final ? (m === 'за' ? ' is-yes' : ' is-no') : ''), null, box);
+        var c = el('div', 'sp-ballot' + (m === '✓' ? ' is-in' : '') + (final ? (m === TV.L('за', 'yes') ? ' is-yes' : ' is-no') : ''), null, box);
         el('span', 'sp-ballot-name', name(ids[i]), c);
         if (m) { el('b', '', m, c); }
       }
@@ -860,7 +860,7 @@
       if (!G || !G.R || !this.strip) { return; }
       var R = G.R, i;
       TV.clear(this.strip);
-      el('div', 'sp-strip-label', 'Агенты', this.strip);
+      el('div', 'sp-strip-label', TV.L('Агенты', 'Agents'), this.strip);
       for (i = 0; i < R.roster.length; i++) {
         var e = G.players[R.roster[i]];
         if (!e) { continue; }
@@ -869,7 +869,7 @@
         if (R.accused[e.id]) { el('b', 'sp-pchip-mark', '⚑', c); }
       }
       var late = present().filter(function (e) { return !inRound(e.id); });
-      for (i = 0; i < late.length; i++) { el('div', 'sp-pchip sp-pchip--late', late[i].name + ' · ждёт', this.strip); }
+      for (i = 0; i < late.length; i++) { el('div', 'sp-pchip sp-pchip--late', late[i].name + TV.L(' · ждёт', ' · waiting'), this.strip); }
       /* names are never squeezed: chips that do not fit are folded into «+N» */
       var chips = this.strip.querySelectorAll('.sp-pchip'), hidden = 0, more = null, k = chips.length;
       while (k > 1 && this.strip.scrollWidth > this.strip.clientWidth + 1) {
@@ -895,8 +895,8 @@
           grid.appendChild(b);
         })(list[i]);
       }
-      dlg = this.dlg = TV.dialog({ title: 'Кого подозреваем?', text: 'Остальные проголосуют на телефонах. Часы остановятся.', content: grid, wide: true,
-                        buttons: [{ label: 'Отмена' }] });
+      dlg = this.dlg = TV.dialog({ title: TV.L('Кого подозреваем?', 'Who do we suspect?'), text: TV.L('Остальные проголосуют на телефонах. Часы остановятся.', 'The others vote on their phones. The clock stops.'), content: grid, wide: true,
+                        buttons: [{ label: TV.L('Отмена', 'Cancel') }] });
       var firstBtn = grid.querySelector('.sp-suspect');
       if (firstBtn) { TV.focus(firstBtn, true); }
     },
@@ -905,15 +905,15 @@
       var wasRunning = !R.paused && !R.vote;
       if (wasRunning) { pauseClock(); this.tick(); }
       function resume() { if (wasRunning && G && G.phase === 'round' && !G.R.vote) { resumeClock(); } }
-      this.dlg = TV.dialog({ title: 'Пауза', text: R.vote ? 'Идёт голосование — оно продолжится.' : 'Часы стоят, пока открыто это окно.', onClose: resume, buttons: [
-        { label: 'Продолжить', primary: true, onPick: resume },
-        { label: 'Голосование сейчас', onPick: function () { if (G.phase === 'round' && !G.R.vote) { F.startFinal(); } } },
-        { label: 'Отменить раунд', onPick: function () {
-          self.dlg2 = TV.dialog({ title: 'Отменить раунд?', text: 'Очки за него никто не получит.', buttons: [
-            { label: 'Нет', primary: true, onPick: resume },
-            { label: 'Отменить', onPick: function () { F.voidRound('host'); } }], onClose: resume });
+      this.dlg = TV.dialog({ title: TV.L('Пауза', 'Pause'), text: R.vote ? TV.L('Идёт голосование — оно продолжится.', 'A vote is in progress — it will continue.') : TV.L('Часы стоят, пока открыто это окно.', 'The clock is stopped while this window is open.'), onClose: resume, buttons: [
+        { label: TV.L('Продолжить', 'Continue'), primary: true, onPick: resume },
+        { label: TV.L('Голосование сейчас', 'Vote now'), onPick: function () { if (G.phase === 'round' && !G.R.vote) { F.startFinal(); } } },
+        { label: TV.L('Отменить раунд', 'Cancel the round'), onPick: function () {
+          self.dlg2 = TV.dialog({ title: TV.L('Отменить раунд?', 'Cancel the round?'), text: TV.L('Очки за него никто не получит.', 'Nobody gets points for it.'), buttons: [
+            { label: TV.L('Нет', 'No'), primary: true, onPick: resume },
+            { label: TV.L('Отменить', 'Cancel it'), onPick: function () { F.voidRound('host'); } }], onClose: resume });
         } },
-        { label: 'К игрокам и настройкам', onPick: function () {
+        { label: TV.L('К игрокам и настройкам', 'To players and settings'), onPick: function () {
           resume();
           TV.back();
         } }
@@ -932,8 +932,8 @@
 
   /* ================================================================== reveal */
   var HEAD = {
-    caught: ['Шпион пойман', 'is-civ'], wrong: ['Осудили невиновного', 'is-spy'], escaped: ['Шпион ускользнул', 'is-spy'],
-    guessOk: ['Шпион угадал место', 'is-spy'], guessBad: ['Шпион промахнулся', 'is-civ'], void: ['Раунд не засчитан', '']
+    caught: [TV.L('Шпион пойман', 'Spy caught'), 'is-civ'], wrong: [TV.L('Осудили невиновного', 'Wrong suspect'), 'is-spy'], escaped: [TV.L('Шпион ускользнул', 'The spy got away'), 'is-spy'],
+    guessOk: [TV.L('Шпион угадал место', 'Place guessed'), 'is-spy'], guessBad: [TV.L('Шпион промахнулся', 'Spy missed'), 'is-civ'], void: [TV.L('Раунд не засчитан', 'Doesn\'t count'), '']
   };
   TV.screen('reveal', {
     render: function (root) {
@@ -941,15 +941,15 @@
       if (!G || !G.R || G.phase !== 'reveal') { TV.after(0, function () { TV.replace('lobby'); }); return; }
       var R = G.R, o = R.outcome, loc = S.byId[R.loc], i;
       root.classList.add('sp-reveal-screen');
-      var ui = TV.layout(root, { sub: 'Раунд ' + R.n + ' из ' + G.rounds + ' · вскрываем', hints: [['OK', 'дальше'], ['Назад', 'к счёту']] });
+      var ui = TV.layout(root, { sub: TV.L('Раунд ', 'Round ') + R.n + TV.L(' из ', ' of ') + G.rounds + TV.L(' · вскрываем', ' · the reveal'), hints: [['OK', TV.L('дальше', 'next')], [TV.L('Назад', 'Back'), TV.L('к счёту', 'to the score')]] });
       var key = o.kind === 'guess' ? (R.winner === 'spies' ? 'guessOk' : 'guessBad') : o.kind;
       var wrap = el('div', 'sp-reveal', null, ui.body);
 
       var doss = el('div', 'sp-dossier sp-reveal-doss tv-anim-rise', null, wrap);
-      el('div', 'sp-file', R.spies.length > 1 ? 'Шпионы' : 'Шпион', doss);
+      el('div', 'sp-file', R.spies.length > 1 ? TV.L('Шпионы', 'Spies') : TV.L('Шпион', 'The spy'), doss);
       var names = el('div', 'sp-reveal-spies', null, doss);
       for (i = 0; i < R.spies.length; i++) { el('div', 'sp-reveal-spy' + (R.spies.length > 1 ? ' is-two' : ''), name(R.spies[i]), names); }
-      el('div', 'sp-file tv-mt-2', 'Место', doss);
+      el('div', 'sp-file tv-mt-2', TV.L('Место', 'Place'), doss);
       el('div', 'sp-reveal-loc' + (loc.name.length > 18 ? ' is-long' : ''), loc.name, doss);
       this.stampEl = S.stamp(HEAD[key][0], 'sp-reveal-stamp ' + HEAD[key][1], doss);
 
@@ -964,21 +964,21 @@
         row.style.animationDelay = (300 + i * 80) + 'ms';
         var t = el('div', 'sp-role-text', null, row);
         el('div', 'sp-role-name', e.name, t);
-        el('div', 'sp-role-what', spy ? 'шпион' : (R.roles ? R.roles_[id] : 'местный'), t);
+        el('div', 'sp-role-what', spy ? TV.L('шпион', 'spy') : (R.roles ? R.roles_[id] : TV.L('местный', 'local')), t);
         el('div', 'sp-role-gain' + (g ? ' is-plus' : ''), g ? '+' + g : '0', row);
       }
       var btns = el('div', 'sp-reveal-btns', null, side);
-      btns.appendChild(TV.button(G.roundNo >= G.rounds ? 'Итоги игры' : 'Счёт', function () { self.next(); }, 'tv-btn--primary', { autofocus: true, id: 'next' }));
+      btns.appendChild(TV.button(G.roundNo >= G.rounds ? TV.L('Итоги игры', 'Final results') : TV.L('Счёт', 'Score'), function () { self.next(); }, 'tv-btn--primary', { autofocus: true, id: 'next' }));
       TV.after(250, function () { TV.sfx(R.winner === 'civ' ? 'good' : (R.winner ? 'win' : 'bad')); });
     },
     why: function (R, o) {
       var said = o.said && R.guesser ? o.said[R.guesser] : null;
       switch (o.kind) {
-        case 'caught': return o.how === 'acc' ? (o.by ? 'Точное обвинение: ' + name(o.by) + ' → ' + name(o.target) + '. Все согласились!' : 'Все согласились с ведущим — и не зря.') : 'Финальное голосование вычислило шпиона.';
-        case 'wrong': return 'Осудили: ' + name(o.target) + '. А это мирный игрок' + (R.roles ? ' — ' + R.roles_[o.target].toLowerCase() : '') + '.';
-        case 'escaped': return o.how === 'fin' ? 'Голоса разделились — шпион растворился в толпе.' : 'Время вышло, а шпиона так и не нашли.';
-        case 'guess': return 'Версия шпиона ' + name(R.guesser) + ': «' + (said ? S.byId[said].name : '?') + '»' + (R.winner === 'spies' ? (said === R.loc ? ' — в точку!' : '. Мимо, но второй шпион угадал.') : ' — мимо.');
-        default: return o.why === 'spy-left' ? 'Шпион покинул игру.' : 'Ведущий отменил раунд.';
+        case 'caught': return o.how === 'acc' ? (o.by ? TV.L('Точное обвинение: ', 'Spot on: ') + name(o.by) + ' → ' + name(o.target) + TV.L('. Все согласились!', '. Everyone agreed!') : TV.L('Все согласились с ведущим — и не зря.', 'Everyone agreed with the host — and rightly so.')) : TV.L('Финальное голосование вычислило шпиона.', 'The final vote found the spy.');
+        case 'wrong': return TV.L('Осудили: ', 'Convicted: ') + name(o.target) + TV.L('. А это мирный игрок', '. But they were a local') + (R.roles ? ' — ' + R.roles_[o.target].toLowerCase() : '') + '.';
+        case 'escaped': return o.how === 'fin' ? TV.L('Голоса разделились — шпион растворился в толпе.', 'The vote was split — the spy melted into the crowd.') : TV.L('Время вышло, а шпиона так и не нашли.', 'Time ran out and the spy was never found.');
+        case 'guess': return TV.L('Версия шпиона ', 'Spy ') + name(R.guesser) + TV.L(': «', ' guessed “') + (said ? S.byId[said].name : '?') + TV.L('»', '”') + (R.winner === 'spies' ? (said === R.loc ? TV.L(' — в точку!', ' — spot on!') : TV.L('. Мимо, но второй шпион угадал.', '. Wrong, but the second spy got it.')) : TV.L(' — мимо.', ' — wrong.'));
+        default: return o.why === 'spy-left' ? TV.L('Шпион покинул игру.', 'The spy left the game.') : TV.L('Ведущий отменил раунд.', 'The host cancelled the round.');
       }
     },
     onShow: function () { listener = this; S.decor('game'); },
@@ -1008,7 +1008,7 @@
       r.style.animationDelay = (i * 30) + 'ms';
       el('span', 'sp-trow-place', String(i + 1), r);
       el('span', 'sp-trow-name', e.name, r);
-      if (spies && spies.indexOf(e.id) >= 0) { el('span', 'sp-trow-tag', 'шпион', r); }
+      if (spies && spies.indexOf(e.id) >= 0) { el('span', 'sp-trow-tag', TV.L('шпион', 'spy'), r); }
       if (g) { el('span', 'sp-trow-gain', '+' + g, r); }
       el('span', 'sp-trow-score', String(e.score), r);
     }
@@ -1019,21 +1019,21 @@
       var self = this;
       if (!G || !G.started) { TV.after(0, function () { TV.replace('lobby'); }); return; }
       var R = G.R;
-      var ui = TV.layout(root, { sub: 'Счёт после раунда ' + G.roundNo + ' из ' + G.rounds, hints: [['◀ ▶', 'выбор'], ['OK', 'нажать'], ['Назад', 'к игрокам']] });
+      var ui = TV.layout(root, { sub: TV.L('Счёт после раунда ', 'Score after round ') + G.roundNo + TV.L(' из ', ' of ') + G.rounds, hints: [['◀ ▶', TV.L('выбор', 'select')], ['OK', TV.L('нажать', 'press')], [TV.L('Назад', 'Back'), TV.L('к игрокам', 'to players')]] });
       var wrap = el('div', 'sp-scores', null, ui.body);
-      el('div', 'sp-file', 'Сводка', wrap);
-      el('div', 'tv-h1 sp-scores-title', 'Таблица агентов', wrap);
+      el('div', 'sp-file', TV.L('Сводка', 'Summary'), wrap);
+      el('div', 'tv-h1 sp-scores-title', TV.L('Таблица агентов', 'Agent standings'), wrap);
       table(wrap, R ? R.gains : null, R ? R.spies : null, present().length <= 6);
       var btns = el('div', 'sp-scores-btns', null, wrap);
-      btns.appendChild(TV.button('Следующий раунд · ' + (G.roundNo + 1) + ' из ' + G.rounds, function () { self.go(); }, 'tv-btn--primary', { autofocus: true, id: 'next' }));
-      btns.appendChild(TV.button('Игроки и настройки', function () { TV.back(); }, '', { id: 'lobby' }));
+      btns.appendChild(TV.button(TV.L('Следующий раунд · ', 'Next round · ') + (G.roundNo + 1) + TV.L(' из ', ' of ') + G.rounds, function () { self.go(); }, 'tv-btn--primary', { autofocus: true, id: 'next' }));
+      btns.appendChild(TV.button(TV.L('Игроки и настройки', 'Players and settings'), function () { TV.back(); }, '', { id: 'lobby' }));
     },
     onShow: function () { listener = this; S.decor('game'); },
     onHide: function () { if (listener === this) { listener = null; } },
     go: function () {
       if (startRound()) { TV.replace('round'); }
     },
-    players: function (e, isNew) { if (isNew && e) { TV.toast(e.name + ' присоединился'); } }
+    players: function (e, isNew) { if (isNew && e) { TV.toast(e.name + TV.L(' присоединился', ' joined')); } }
   });
 
   /* ================================================================== final */
@@ -1042,7 +1042,7 @@
       var self = this;
       if (!G) { TV.after(0, function () { TV.replace('lobby'); }); return; }
       root.classList.add('sp-final-screen');
-      var ui = TV.layout(root, { sub: 'Итоги игры', hints: [['◀ ▶', 'выбор'], ['OK', 'нажать'], ['Назад', 'к игрокам']] });
+      var ui = TV.layout(root, { sub: TV.L('Итоги игры', 'Final results'), hints: [['◀ ▶', TV.L('выбор', 'select')], ['OK', TV.L('нажать', 'press')], [TV.L('Назад', 'Back'), TV.L('к игрокам', 'to players')]] });
       var rows = standings(), i;
       var wrap = el('div', 'sp-final', null, ui.body);
       var pod = el('div', 'sp-podium', null, wrap);
@@ -1051,7 +1051,7 @@
         var r = rows[order[i]];
         var col = el('div', 'sp-pod sp-pod--' + (order[i] + 1) + ' tv-anim-rise', null, pod);
         col.style.animationDelay = (order[i] === 0 ? 600 : (order[i] === 1 ? 300 : 0)) + 'ms';
-        if (order[i] === 0) { S.stamp('Агент года', 'sp-pod-stamp', col); }
+        if (order[i] === 0) { S.stamp(TV.L('Агент года', 'Agent of the year'), 'sp-pod-stamp', col); }
         el('div', 'sp-pod-name' + (r.name.length > 9 ? ' is-long' : ''), r.name, col);
         el('div', 'sp-pod-score', S.pts(r.score), col);
         var block = el('div', 'sp-pod-block', null, col);
@@ -1067,14 +1067,14 @@
           el('span', 'sp-trow-name', rows[i].name, line);
           el('span', 'sp-trow-score', String(rows[i].score), line);
         }
-        if (rows.length > upto) { el('div', 'sp-final-more', 'и ещё ' + (rows.length - upto) + ' ' + S.plural(rows.length - upto, 'агент', 'агента', 'агентов'), rest); }
+        if (rows.length > upto) { el('div', 'sp-final-more', TV.L('и ещё ', 'and ') + (rows.length - upto) + ' ' + S.plural(rows.length - upto, TV.L('агент', 'more agent'), TV.L('агента', 'more agents'), TV.L('агентов', 'more agents')), rest); }
       } else {
-        el('p', 'tv-lead sp-final-note', 'Сыграно раундов: ' + G.roundNo + '. Шпионы всё ещё среди нас.', right);
+        el('p', 'tv-lead sp-final-note', TV.L('Сыграно раундов: ', 'Rounds played: ') + G.roundNo + TV.L('. Шпионы всё ещё среди нас.', '. The spies are still among us.'), right);
       }
       var btns = el('div', 'sp-final-btns', null, right);
-      btns.appendChild(TV.button('Ещё раунд', function () { self.more(); }, 'tv-btn--primary', { autofocus: true, id: 'more' }));
-      btns.appendChild(TV.button('Новая игра', function () { self.again(); }, '', { id: 'again' }));
-      btns.appendChild(TV.button('В меню', function () { closeRoom(); TV.home(); }, '', { id: 'menu' }));
+      btns.appendChild(TV.button(TV.L('Ещё раунд', 'One more round'), function () { self.more(); }, 'tv-btn--primary', { autofocus: true, id: 'more' }));
+      btns.appendChild(TV.button(TV.L('Новая игра', 'New game'), function () { self.again(); }, '', { id: 'again' }));
+      btns.appendChild(TV.button(TV.L('В меню', 'Menu'), function () { closeRoom(); TV.home(); }, '', { id: 'menu' }));
       TV.after(900, function () { TV.sfx('win'); });
     },
     onShow: function () { listener = this; S.decor('game'); },

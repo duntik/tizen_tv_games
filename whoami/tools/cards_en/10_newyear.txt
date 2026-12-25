@@ -1,0 +1,71 @@
+# id: newyear
+# title: Christmas
+# about: You are something festive
+# kind: season
+## You are a magical winter character
+Father Christmas | comes down the chimney with a sack of presents
+Mrs Claus | lives at the North Pole and bakes cookies
+Rudolph | the reindeer with a shiny red nose
+Christmas elf | makes toys in the North Pole workshop
+Jack Frost | paints icy patterns on windows
+The Snow Queen | took Kay to her ice palace
+Frosty the Snowman | came to life with a magic hat
+The Snowman [Raymond Briggs] | flies through the night sky with a boy
+The Gingerbread Man | "Run, run, as fast as you can!"
+The Nutcracker | a wooden soldier who fights the Mouse King
+Sugar Plum Fairy | dances in the Land of Sweets
+## You are a hero of a Christmas film or story
+The Grinch | a green grump who stole Christmas
+Ebenezer Scrooge | "Bah, humbug!" — visited by three ghosts
+Tiny Tim | "God bless us, every one!"
+Kevin McCallister | left home alone at Christmas
+Buddy the Elf | a human raised by elves, loves syrup on spaghetti
+The Polar Express conductor | punches golden tickets on a train to the North Pole
+Jack Skellington | the Pumpkin King who discovered Christmas Town
+Arthur Christmas | Santa's younger son who delivers one last present
+Klaus | a postman who becomes a legend in a cold northern town
+Olaf | a snowman who loves warm hugs
+Elsa | her icy powers made an endless winter
+Kermit the Frog | a green Muppet who played Bob Cratchit
+## You are a Christmas thing or treat
+Christmas tree | decorated with lights and baubles
+Christmas star | shines on top of the tree
+Bauble | a shiny ball hanging on a branch
+Tinsel | sparkly strands on the tree
+Fairy lights | twinkle on the tree and windows
+Stocking | hung by the fireplace for presents
+Christmas cracker | pulled with a bang, has a paper crown inside
+Advent calendar | a little door to open every day in December
+Snow globe | shake it and a little winter storm starts inside the glass
+Wreath | a ring of green leaves on the front door
+Mistletoe | people kiss under it
+Sleigh | pulled by reindeer across the sky
+Present | wrapped in paper with a bow
+Christmas card | sent to friends with festive wishes
+Candy cane | a striped red and white sweet
+Mince pie | a little pastry with fruit filling
+Christmas pudding | set on fire with a sprig of holly on top
+Roast turkey | the centre of Christmas dinner
+Brussels sprouts | little green cabbages nobody fights over
+Gingerbread house | a little cottage you can eat
+Hot chocolate | a warm drink with marshmallows
+Fireworks | light up the sky at midnight on New Year's Eve
+Party popper | bang and a shower of streamers
+## You are winter, snow and all things wintry
+Snowflake | no two are the same
+Snowball | thrown in a winter fight
+Snowman | has a carrot nose and coal eyes
+Sledge | rides down a snowy hill
+Ice skates | blades for the rink
+Icicle | hangs from the roof and drips
+Woolly hat | knitted, with a bobble on top
+Mittens | gloves without separate fingers
+Fireplace | keeps the room warm, stockings hang there
+## You are a winter animal
+Reindeer | pulls Santa's sleigh
+Robin | a little bird with a red breast on Christmas cards
+Polar bear | lives on the Arctic ice, white fur
+Penguin | waddles on the Antarctic ice
+Arctic fox | turns white in winter
+Husky | pulls a sled through the snow
+Snowy owl | a white owl of the far north

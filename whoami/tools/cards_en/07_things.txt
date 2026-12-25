@@ -1,0 +1,73 @@
+# id: things
+# title: Things
+# about: You are an object
+# kind: normal
+Mobile phone | everyone has one in their pocket
+TV remote | always lost down the sofa
+Television | the family watches it in the evening
+Laptop | a computer you can fold
+Headphones | let you listen without disturbing anyone
+Camera | takes photos
+Alarm clock | wakes you up in the morning
+Umbrella | keeps you dry in the rain
+Toothbrush | used twice a day
+Toothpaste | squeezed out of a tube
+Hairbrush | untangles your hair
+Mirror | shows your reflection
+Pillow | you rest your head on it
+Blanket | keeps you warm in bed
+Sofa | the whole family sits on it
+Fridge | keeps food cold
+Kettle | boils water for tea
+Toaster | browns bread and pops it up
+Microwave | heats food in a couple of minutes
+Washing machine | spins clothes clean
+Vacuum cleaner | sucks up dust
+Iron | smooths out wrinkled clothes
+Frying pan | used to cook eggs
+Teapot | pours tea into cups
+Fork | has prongs, used with a knife
+Spoon | for eating soup
+Scissors | cut paper
+Pencil | can be rubbed out
+Rubber | removes pencil marks
+Ruler | for drawing straight lines
+Backpack | carried on your back to school
+Book | has pages to read
+Newspaper | full of the day's news
+Calendar | shows days and months
+Clock | has hands that go round
+Light bulb | screw it in and it glows; also means a bright idea
+Candle | has a flame and melts
+Key | opens a door
+Lock | needs a key
+Wallet | holds your money and cards
+Glasses | help you see better
+Sunglasses | protect your eyes from the sun
+Hat | worn on your head
+Scarf | wrapped around your neck in winter
+Gloves | keep your hands warm
+Wellies | rubber boots for puddles
+Trainers | sports shoes with laces
+Bicycle | two wheels and pedals
+Skateboard | a board with four wheels
+Football | round and kicked
+Balloon | filled with air, can pop
+Kite | flies on a string in the wind
+Rubik's Cube | a puzzle with coloured squares
+Teddy bear | a soft toy you hug
+Doll | a toy that looks like a person
+Lego | colourful plastic bricks
+Guitar | has six strings
+Piano | has black and white keys
+Drum | you hit it with sticks
+Broom | for sweeping, witches fly on it
+Crown | worn by kings and queens
+Treasure chest | pirates bury it
+Magic wand | a wizard waves it
+Telescope | for looking at stars
+Map | shows you the way
+Compass | always points north
+Ladder | for climbing up high
+Hammer | bangs in nails
+Rocket | flies into space

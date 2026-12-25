@@ -1,0 +1,71 @@
+# id: famous
+# title: Famous people
+# about: You are a famous real person
+# kind: normal
+## You are a writer or poet
+William Shakespeare | wrote Romeo and Juliet and Hamlet
+Charles Dickens | wrote Oliver Twist and A Christmas Carol
+J. K. Rowling | wrote the books about the boy wizard
+Roald Dahl | wrote Matilda and The BFG
+Agatha Christie | the queen of crime, created Poirot
+Mark Twain | wrote Tom Sawyer
+Jane Austen | wrote Pride and Prejudice
+Lewis Carroll | wrote about a girl in Wonderland
+Hans Christian Andersen | Danish storyteller, The Little Mermaid
+Leo Tolstoy | wrote War and Peace
+Arthur Conan Doyle | created the detective of Baker Street
+Beatrix Potter | wrote and drew Peter Rabbit
+## You are a composer or musician
+Wolfgang Amadeus Mozart | a child genius composer from Salzburg
+Ludwig van Beethoven | composed while going deaf, the Fifth Symphony
+Johann Sebastian Bach | a German organist and composer, many children
+Pyotr Tchaikovsky | composed Swan Lake and The Nutcracker
+Elvis Presley | the King of Rock and Roll
+The Beatles | four lads from Liverpool
+Freddie Mercury | sang Bohemian Rhapsody with Queen
+ABBA | Swedish band of Dancing Queen and Mamma Mia
+Louis Armstrong | trumpet player, "What a Wonderful World"
+## You are a painter
+Leonardo da Vinci | painted the Mona Lisa
+Vincent van Gogh | painted Sunflowers and The Starry Night
+Pablo Picasso | painted faces with both eyes on one side
+Michelangelo | painted the ceiling of the Sistine Chapel
+Claude Monet | painted water lilies again and again
+Salvador Dalí | melting clocks and a curly moustache
+## You are a scientist or inventor
+Albert Einstein | E = mc², wild white hair
+Isaac Newton | an apple fell on his head — gravity
+Marie Curie | won two Nobel Prizes, studied radioactivity
+Charles Darwin | sailed on the Beagle, wrote about evolution
+Thomas Edison | the light bulb and the phonograph
+Alexander Graham Bell | made the first telephone call
+Galileo Galilei | pointed a telescope at Jupiter's moons
+Nikola Tesla | alternating current and lightning in the lab
+Stephen Hawking | black holes, spoke with a computer voice
+The Wright Brothers | made the first powered aeroplane flight
+## You are an explorer or astronaut
+Yuri Gagarin | the first person in space
+Neil Armstrong | the first person to walk on the Moon
+Christopher Columbus | sailed west in 1492 and reached the Americas
+Marco Polo | travelled from Venice to China
+Roald Amundsen | reached the South Pole first
+Jacques Cousteau | explored the sea in a red woolly hat
+## You are a historical figure
+Cleopatra | the last queen of ancient Egypt
+Tutankhamun | a boy pharaoh with a golden mask
+Julius Caesar | "I came, I saw, I conquered"
+Joan of Arc | a French teenage heroine in armour
+King Arthur | the legendary king of the Round Table
+Queen Victoria | a British queen who reigned for 63 years
+Napoleon | a French emperor in a two-cornered hat, lost at Waterloo
+## You are an actor, entertainer or athlete
+Charlie Chaplin | silent film star with a bowler hat and a cane
+Marilyn Monroe | a 1950s blonde film star with a famous white dress
+Walt Disney | created the famous mouse
+Harry Houdini | escaped from chains and locked tanks
+Pelé | Brazilian footballer, three World Cups
+Muhammad Ali | "Float like a butterfly, sting like a bee"
+Usain Bolt | the fastest man in the world, lightning pose
+Serena Williams | won 23 Grand Slam tennis titles
+Lionel Messi | Argentine footballer, World Cup 2022
+Michael Jordan | basketball legend, number 23

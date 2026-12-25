@@ -72,12 +72,12 @@ def main():
             ctx = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
             ctx.add_init_script("window.SPY_TODAY = '2026-12-20';")
             tv = ctx.new_page(); watch(tv, "tv")
-            tv.goto("file://" + SRC + "?hub=" + HUB)
-            wait(lambda: "на связи" in hubchip(tv)); press(tv, "Enter")
+            tv.goto("file://" + SRC + "hub=" + HUB)
+            wait(lambda: T("на связи", "connected") in hubchip(tv)); press(tv, "Enter")
             code = wait(lambda: (lambda t: t if len(t) == 4 and "·" not in t else None)(tv.inner_text(".sp-code").strip()))
             sims = [Sim(code, n) for n in NAMES]
             check(wait(lambda: tv.locator(".sp-player").count() == 13), "13 players in the lobby")
-            check("первые 12" in tv.inner_text(".sp-lobby-head"), "lobby warns that only 12 play a round")
+            check(T("первые 12", "first 12") in tv.inner_text(".sp-lobby-head"), "lobby warns that only 12 play a round")
             layout(tv, "a1-lobby-13")
             explore(tv, "lobby with 13")
             # options: 2 spies, 24 places, all sets
@@ -108,12 +108,12 @@ def main():
             spy.send("answer", "guess"); wait(lambda: "more" in spy.opts())
             first = spy.opts()[:6]; spy.send("answer", "more")
             check(wait(lambda: spy.opts()[:6] != first and "more" in spy.opts()), "spy: «Ещё ▶» shows the next page")
-            check("из 4" in spy.view["text"], "24 places = 4 pages", spy.view["text"])
+            check(T("из 4", "of 4") in spy.view["text"], "24 places = 4 pages", spy.view["text"])
             spy.send("answer", "cancel")
             # time up -> final vote: everyone names the first spy, with paging
             tv.evaluate("Spy.party.state().R.endsAt = Date.now() + 1000")
             check(wait(lambda: (tv.evaluate("Spy.party.state().R.vote") or {}).get("kind") == "fin", 5), "final vote")
-            wait(lambda: all(s.view and s.view.get("title") == "Время вышло!" for s in playing))
+            wait(lambda: all(s.view and s.view.get("title") == T("Время вышло!", "Time is up!") for s in playing))
             check(all("more" in s.opts() for s in playing), "11 suspects -> paged list on every phone")
             layout(tv, "a4-final-vote-12")
             target = R["spies"][0]

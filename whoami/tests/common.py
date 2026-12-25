@@ -5,9 +5,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KIT = ROOT.parent / "kit"
 PARTY = ROOT.parent / "party"
-URL = (ROOT / "src" / "index.html").as_uri()
+# Language of the run: GAME_LANG=en (default: no ?lang in the address = the game's own default) or ru (?lang=ru).
+LANG = os.environ.get("GAME_LANG", "en")
+URL = (ROOT / "src" / "index.html").as_uri() + ("?lang=ru" if LANG == "ru" else "")
+
+
+def T(ru, en):
+    """the text the game shows in the language of this run"""
+    return en if LANG == "en" else ru
 SHOTS = ROOT / "shots"
-PORT = 8808
+PORT = 8962 if LANG == "en" else 8963
+FAKE_PORT = 8968 if LANG == "en" else 8967     # fake SPARQL endpoint (test_pack.py)
 HUB = "http://127.0.0.1:%d" % PORT
 # The New Year mode depends on the TV clock (1 Dec - 15 Jan). The older tests pin a summer day through the game's
 # test hook window.WHO_TODAY so they see the year-round UI whatever the real date; test_newyear.py covers the season.
@@ -155,7 +163,7 @@ def ok(page, data_id=None):
 
 def shot(page, name, wait=350):
     page.wait_for_timeout(wait)
-    page.screenshot(path=str(SHOTS / (name + ".png")))
+    page.screenshot(path=str(SHOTS / (LANG + "-" + name + ".png")))
 
 
 def small_text(page):

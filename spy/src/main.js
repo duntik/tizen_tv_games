@@ -2,13 +2,15 @@
 (function () {
   'use strict';
   var m = /[?&]hub=([^&#]+)/.exec(window.location.search || '');
-  TV.init({ id: 'spy', title: 'Шпион' });
+  TV.init({ id: 'spy', title: TV.L('Шпион', 'Spy') });
   var savedHub = TV.store.get('hub', null);
   if (m) { Party.configure({ url: decodeURIComponent(m[1]) }); }
   else if (savedHub) { Party.configure({ url: savedHub }); }
   Spy.loadCfg();
-  Spy.setData(SPY_DATA, 'bundled');
+  Spy.setData(Spy.forLang(SPY_DATA), 'bundled');
+  Party.configure({ lang: TV.lang });
   Party.pack(Spy.PACK, SPY_DATA, function (data, source) {
+    data = Spy.forLang(data);
     if (source !== 'bundled' && Spy.okData(data)) {
       Spy.setData(data, source);
       var cur = TV.current();
