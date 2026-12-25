@@ -95,6 +95,19 @@ class Ctx(object):
         return {"query": {"pages": [{"title": t, "imageinfo": [{"extmetadata": meta("<a>Author %s</a>" % t[5:], "CC BY-SA 4.0")}]} for t in titles]}}
 
 
+print("== Commons boilerplate in Artist (seen in the first real build)")
+for raw, want in [("See File history below for details.", "CC BY-SA 4.0"), ("See File history, below, for details.", "CC BY-SA 4.0"),
+                  ("See below.", "CC BY-SA 4.0"), ("File:Ferris Wheel - Port of Nagoya.JPG: derivative work", "CC BY-SA 4.0"),
+                  ("No machine-readable author provided. SKopp assumed (based on copyright claims).", "SKopp · CC BY-SA 4.0"),
+                  ("Original uploader was Dav5nyc at en.wikipedia", "Dav5nyc · CC BY-SA 4.0"),
+                  ("Aconcagua (talk) 17:55, 1 June 2009 (UTC)", "Aconcagua · CC BY-SA 4.0"),
+                  ("David C. Thomas (en:User:DavidThomas71)", "David C. Thomas · CC BY-SA 4.0"),
+                  ("Drawn by User:SKopp", "Drawn by SKopp · CC BY-SA 4.0"),
+                  ("Nightstallion et al., see File history for details", "Nightstallion et al. · CC BY-SA 4.0"),
+                  ('<a href="//commons.wikimedia.org/wiki/User:A.Savin" title="User:A.Savin">A.Savin</a>', "A.Savin · CC BY-SA 4.0")]:
+    got = hl.format_credit(meta(raw, "CC BY-SA 4.0"))
+    check(got == want, "%r -> %r" % (raw[:44], want), got)
+
 print("== fetch_credits / add_credits")
 files = ["Pic %d.jpg" % i for i in range(120)]
 ctx = Ctx()

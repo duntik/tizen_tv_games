@@ -351,8 +351,36 @@ def plain_text(text, limit=None):
     t = re.sub(r"\s+([,.;:!?)\]])", r"\1", t)
     t = re.sub(r"([(\[])\s+", r"\1", t)
     t = t.strip(" ,;:-")
+    return cut(t, limit)
+
+
+def cut(t, limit):
     if limit and len(t) > limit:
         t = t[:limit - 1].rstrip(" ,;:-·(") + "…"
+    return t
+
+
+# Boilerplate seen in real Commons "Artist" fields (first cloud build, Dec 2026), most common first.
+_NOT_AN_AUTHOR = re.compile(r"^(see (the )?(file history|below|source|file description|author)\b.*|file:.*)$", re.I)
+_ASSUMED = re.compile(r"^no machine-readable author provided\.\s*(.+?)\s+assumed\b.*$", re.I)
+_UPLOADER = re.compile(r"^original uploader was\s+(.+?)\s+at\s+\S+?\.wiki[a-z]*\b.*$", re.I)
+_SIGNATURE = re.compile(r"\s*\((talk|обсуждение|discussion)\)(\s*\d{1,2}:\d{2},.*?\(UTC\))?", re.I)
+_USER_PREFIX = re.compile(r"\b(?:[a-z]{2,3}:)?(?:User|Участник|Участница):\s*", re.I)
+_SEE_HISTORY = re.compile(r"[,;]?\s*\(?see (the )?file history\b.*$", re.I)       # "X et al., see File history …"
+_WIKI_ACCOUNT = re.compile(r"\s*\((?:[a-z]{2,3}:)?(?:User|Участник):[^)]*\)", re.I)
+
+
+def clean_artist(t):
+    """Plain-text Artist -> the name to show: Commons boilerplate removed, "" when it names nobody."""
+    t = _WIKI_ACCOUNT.sub("", t)
+    m = _ASSUMED.match(t) or _UPLOADER.match(t)
+    if m:
+        t = m.group(1)
+    t = _SIGNATURE.sub("", t)
+    t = _SEE_HISTORY.sub("", t)
+    t = _USER_PREFIX.sub("", t).strip(" ,;:-")
+    if _NOT_AN_AUTHOR.match(t) or _UNKNOWN.match(t):
+        return ""
     return t
 
 
@@ -364,9 +392,7 @@ def format_credit(meta):
     def val(key):
         cell = meta.get(key)
         return cell.get("value") if isinstance(cell, dict) else None
-    artist = plain_text(val("Artist"), CREDIT_ARTIST_MAX)
-    if _UNKNOWN.match(artist):
-        artist = ""
+    artist = cut(clean_artist(plain_text(val("Artist"))), CREDIT_ARTIST_MAX)
     licence = plain_text(val("LicenseShortName"), CREDIT_LICENCE_MAX) or plain_text(val("UsageTerms"), CREDIT_LICENCE_MAX)
     if artist and licence and artist.lower() == licence.lower():
         artist = ""
