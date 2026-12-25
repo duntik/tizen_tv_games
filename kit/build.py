@@ -197,13 +197,23 @@ def add_webapis(files, meta):
     files["index.html"] = (html[:m.start()] + WEBAPIS_TAG + html[m.start():]).encode("utf-8")
 
 
+def app_names(meta):
+    """<name> for config.xml: English first (the games start in English), Russian for a Russian TV.
+    game.json "name" is the Russian name; "name_en" (optional) the English one."""
+    ru = escape(meta["name"].strip())
+    en = escape(str(meta.get("name_en") or "").strip())
+    if not en or en == ru:
+        return ru
+    return en + '</name>\n    <name xml:lang="ru-RU">' + ru
+
+
 def build_tizen(game_dir, meta, files):
     files = dict(files)
     add_webapis(files, meta)
     template = (KIT / "config.template.xml").read_text(encoding="utf-8")
     config = (template
               .replace("{{APP_ID}}", meta["id"])
-              .replace("{{NAME}}", escape(meta["name"].strip()))
+              .replace("{{NAME}}", app_names(meta))
               .replace("{{VERSION}}", meta["version"]))
     if "{{" in config:
         fail("в config.template.xml остались незаполненные {{...}}")

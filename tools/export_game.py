@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Copy one game into its own repository, self-contained: the game + kit + party (phone page, hub) +
+the C# shell + build tools + a GitHub workflow that builds the .wgt and the .tpk.
+
+    python3 tools/export_game.py five-letters /home/claude/tizen_game_5letters [--packs DIR]
+
+DIR: content packs (*.json, e.g. the cloud-packs artifact); the ones this game uses are copied into
+<game>/packs-data/ and shipped inside the .tpk. Existing files in the target repo that the export does
+not produce (README edits, LICENSE, .git) are left alone; everything it produces is overwritten.
+"""
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKIP_DIRS = {"dist", "shots", "node_modules", "__pycache__", ".pytest_cache", "build"}
+SKIP_FILES = {".DS_Store", "kadr_config.json"}
+
+KIT_FILES = ["build.py", "tvkit.js", "tvkit.css", "icon.py", "config.template.xml", "README.md", "LG.md", "LG-INSTALL.md"]
+PARTY_FILES = ["party.js", "server.py", "README.md"]
+PARTY_DIRS = ["phone", "vendor"]
+
+WORKFLOW = """# Builds the game for Samsung TVs: {slug}/dist/*.wgt (web app) and dist/*.tpk (C# app with its own
+# game server inside: phones connect to the TV itself). On a published release both are attached to it.
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Web app (.wgt)
+        run: python3 kit/build.py {slug}
+      - name: C# app (.tpk)
+        run: |
+          python3 tools/build_shell.py {slug} --packs {slug}/packs-data
+          dotnet build build/shell/{slug}/TvShell.csproj -c Release
+          mkdir -p dist
+          cp "$(find build/shell/{slug}/bin/Release -name '*.tpk' | head -n1)" dist/{file}.tpk
+          cp {slug}/dist/*.wgt dist/{file}.wgt
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: {file}
+          path: dist/*
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
+        run: gh release upload "${{{{ github.event.release.tag_name }}}}" dist/* --clobber
+"""
+
+GITIGNORE = """__pycache__/
+*.pyc
+node_modules/
+build/
+dist/
+*/dist/
+*/shots/
+shots/
+packs/kadr_config.json
+"""
+
+README = """# {name_en} · {name_ru}
+
+{desc_en}
+
+A game for Samsung Smart TVs (Tizen). English and Russian; the TV starts in English and remembers the choice.
+Phones are the controllers: scan the QR code on the TV. The C# build (`.tpk`) carries its own game server,
+so the phones connect to the TV itself — no other computer and no internet needed.
+
+## Install
+- **`.tpk` (recommended):** download it from the latest release and install it with Apps2Samsung
+  (`apps2samsung-cli install {file}.tpk --tv <TV IP>`) or Tizen Studio.
+- **`.wgt`:** the same game as a web app; phones then need a Party Hub (`party/server.py`) on the home network.
+
+## Build
+```
+python3 kit/build.py {slug}                                   # {slug}/dist/*.wgt
+python3 tools/build_shell.py {slug} --packs {slug}/packs-data # build/shell/{slug}/ (C# project)
+dotnet build build/shell/{slug}/TvShell.csproj -c Release     # .tpk (needs .NET 8 + nuget.org)
+```
+GitHub Actions does both on every push (`.github/workflows/build.yml`) and attaches them to releases.
+
+## Layout
+`{slug}/` the game · `kit/` TV kit (screens, remote, languages) · `party/` phone page + Party Hub ·
+`shell/src/` C# shell (WebView + hub) · `tools/` build scripts.
+
+---
+
+## {name_ru}
+
+{desc_ru}
+
+Игра для телевизоров Samsung (Tizen), на английском и русском; при первом запуске — английский, выбор
+запоминается. Телефоны — пульты: отсканируйте QR на экране. Версия `.tpk` (C#) содержит свой игровой сервер,
+телефоны подключаются прямо к телевизору — ни компьютер, ни интернет не нужны.
+"""
+
+
+def copy_tree(src, dst):
+    for p in sorted(src.rglob("*")):
+        rel = p.relative_to(src)
+        if any(part in SKIP_DIRS or part.startswith(".") for part in rel.parts) or p.name in SKIP_FILES:
+            continue
+        if p.is_dir():
+            continue
+        out = dst / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, out)
+
+
+def pack_names(game_dir):
+    names = []
+    for py in sorted((game_dir / "packs").glob("*.py")) if (game_dir / "packs").is_dir() else []:
+        m = re.search(r'^NAME\s*=\s*["\']([a-z0-9_-]+)["\']', py.read_text(encoding="utf-8"), re.M)
+        if m:
+            names.append(m.group(1))
+    return names
+
+
+def main(argv):
+    packs = None
+    if "--packs" in argv:
+        i = argv.index("--packs")
+        packs = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    if len(argv) != 2:
+        sys.stderr.write(__doc__)
+        return 2
+    slug, target = argv[0], Path(argv[1])
+    game = ROOT / slug
+    meta = json.loads((game / "game.json").read_text(encoding="utf-8"))
+    target.mkdir(parents=True, exist_ok=True)
+
+    if (target / slug).exists():
+        shutil.rmtree(target / slug)
+    copy_tree(game, target / slug)
+    for name in KIT_FILES:
+        if (ROOT / "kit" / name).is_file():
+            (target / "kit").mkdir(exist_ok=True)
+            shutil.copy2(ROOT / "kit" / name, target / "kit" / name)
+    for name in PARTY_FILES:
+        (target / "party").mkdir(exist_ok=True)
+        shutil.copy2(ROOT / "party" / name, target / "party" / name)
+    for d in PARTY_DIRS:
+        if (target / "party" / d).exists():
+            shutil.rmtree(target / "party" / d)
+        copy_tree(ROOT / "party" / d, target / "party" / d)
+    (target / "cloud" / "client").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "cloud" / "client" / "party-ws.js", target / "cloud" / "client" / "party-ws.js")
+    if (target / "shell" / "src").exists():
+        shutil.rmtree(target / "shell" / "src")
+    copy_tree(ROOT / "shell" / "src", target / "shell" / "src")
+    (target / "tools").mkdir(exist_ok=True)
+    shutil.copy2(ROOT / "tools" / "build_shell.py", target / "tools" / "build_shell.py")
+
+    data = target / slug / "packs-data"
+    data.mkdir(exist_ok=True)
+    used = pack_names(game)
+    if packs:
+        for n in used:
+            f = packs / (n + ".json")
+            if f.is_file():
+                shutil.copy2(f, data / f.name)
+    (data / "README.md").write_text("Content packs shipped inside the .tpk (built by the Party Hub packs in ../packs/): %s\n"
+                                    % (", ".join(used) or "none"), encoding="utf-8")
+
+    file = re.sub(r"[^A-Za-z0-9]+", "", meta.get("name_en") or slug.title()) or slug
+    wf = target / ".github" / "workflows"
+    wf.mkdir(parents=True, exist_ok=True)
+    (wf / "build.yml").write_text(WORKFLOW.format(slug=slug, file=file), encoding="utf-8")
+    gi = target / ".gitignore"
+    if not gi.exists():
+        gi.write_text(GITIGNORE, encoding="utf-8")
+    readme = target / "README.md"
+    if not readme.exists() or len(readme.read_text(encoding="utf-8").strip().splitlines()) <= 2:
+        readme.write_text(README.format(
+            slug=slug, file=file, name_ru=meta["name"], name_en=meta.get("name_en", meta["name"]),
+            desc_en=meta.get("description_en", ""), desc_ru=meta.get("description", "")), encoding="utf-8")
+    print("OK  %s -> %s  (packs: %s)" % (slug, target, ", ".join(sorted(p.name for p in data.glob('*.json'))) or "none"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

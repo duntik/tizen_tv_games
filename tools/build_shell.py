@@ -52,7 +52,7 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
 <manifest package="{pkg}" version="{version}" api-version="7.0" xmlns="http://tizen.org/ns/packages">
   <profile name="tv" />
   <ui-application appid="{pkg}" exec="TvShell.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true" launch_mode="single">
-    <label>{name}</label>
+    <label>{name}</label>{name_ru}
     <icon>{icon}</icon>
   </ui-application>
   <privileges>
@@ -107,7 +107,9 @@ def build(name):
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "TvShell.csproj").write_text(CSPROJ, encoding="utf-8")
     (out / "tizen-manifest.xml").write_text(MANIFEST.format(
-        pkg=pkg, version=meta["version"], name=escape(meta["name"].strip() + LABEL_SUFFIX), icon=icon), encoding="utf-8")
+        pkg=pkg, version=meta["version"], icon=icon,
+        name=escape((meta.get("name_en") or meta["name"]).strip() + LABEL_SUFFIX),
+        name_ru=('\n    <label xml:lang="ru-ru">%s</label>' % escape(meta["name"].strip() + LABEL_SUFFIX)) if meta.get("name_en") else ""), encoding="utf-8")
     print("OK  %s  (%s «%s» %s, порт %d, файлов игры: %d)" % (out, pkg, meta["name"], meta["version"], PORTS[slug], len(files)))
     return out
 
