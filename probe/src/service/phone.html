@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка сервера на телевизоре</title>
+<style>
+  body { margin: 0; font: 16px/1.4 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #10131a; color: #eef1f6; }
+  .wrap { padding: 16px; max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 4px 0 4px; color: #6ee7a8; }
+  .sub { color: #9aa4b5; font-size: 14px; margin-bottom: 14px; }
+  .card { background: #1a1f2b; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .row { padding: 6px 0; border-bottom: 1px solid #262d3c; }
+  .row:last-child { border-bottom: 0; }
+  .ok { color: #6ee7a8; } .fail { color: #ff7b7b; } .info { color: #f6c86b; } .wait { color: #9aa4b5; }
+  .why { color: #c9cfdb; font-size: 13px; margin-top: 2px; }
+  .live { font-size: 20px; font-weight: 600; }
+  .tl { font-size: 13px; color: #c9cfdb; }
+  button { font: inherit; font-weight: 600; padding: 12px 14px; border: 0; border-radius: 10px; background: #3b82f6; color: #fff; margin: 4px 6px 4px 0; }
+  button.grey { background: #39404f; }
+  textarea { width: 100%; box-sizing: border-box; height: 240px; background: #0b0d12; color: #dfe5ee; border: 1px solid #2c3445; border-radius: 8px; font: 12px/1.35 Menlo, Consolas, monospace; }
+  ol { padding-left: 20px; margin: 6px 0; } li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✅ Телефон открыл страницу с телевизора</h1>
+  <div class="sub">Раз вы видите эту страницу, сервер на телевизоре работает и телефон до него достаёт. Ниже — подробные проверки.</div>
+
+  <div class="card"><b>Проверки</b><div id="results"></div></div>
+
+  <div class="card">
+    <div class="live" id="live">Связь с телевизором: …</div>
+    <div class="tl" id="timeline"></div>
+  </div>
+
+  <div class="card">
+    <b>Проверка фона — сделайте по шагам:</b>
+    <ol>
+      <li>На пульте нажмите <b>Home</b> (приложение свернётся). Подождите 30 секунд, смотрите на строку «Связь с телевизором».</li>
+      <li>Вернитесь в приложение «Проверка сервера» на телевизоре. Подождите 10 секунд.</li>
+      <li>Выйдите из приложения кнопкой <b>Back</b> (или откройте любое другое приложение). Подождите 30 секунд.</li>
+      <li>Нажмите «Полный отчёт» ниже и пришлите его (кнопка «Скопировать» или «Поделиться»). Отчёт хранится и на телевизоре: если связь пропала, откройте приложение снова и нажмите «Полный отчёт» ещё раз.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <button id="btnReport">Полный отчёт</button>
+    <button class="grey" id="btnCopy">Скопировать</button>
+    <button class="grey" id="btnShare">Поделиться</button>
+    <div class="why" id="copyMsg"></div>
+    <textarea id="report" placeholder="Здесь появится полный отчёт"></textarea>
+  </div>
+</div>
+<script src="/explain.js"></script>
+<script>
+(function () {
+  var ID = "p" + Math.random().toString(36).slice(2, 8);
+  var results = [];
+  var timeline = [];
+  var lastTick = 0, lastTickAt = 0, tickCount = 0, silentSince = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  function clock() { var d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return n < 10 ? "0" + n : n; }).join(":"); }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+
+  function setResult(id, title, ok, detail, code, message) {
+    var r = { id: id, title: title, ok: ok, detail: detail || "" };
+    if (code) { r.code = code; r.message = message || ""; }
+    var found = false;
+    for (var i = 0; i < results.length; i++) if (results[i].id === id) { results[i] = r; found = true; }
+    if (!found) results.push(r);
+    render();
+  }
+  function render() {
+    var h = "";
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      var cls = r.ok === true ? "ok" : (r.ok === false ? "fail" : (r.ok === "wait" ? "wait" : "info"));
+      var icon = r.ok === true ? "✅" : (r.ok === false ? "❌" : (r.ok === "wait" ? "⏳" : "ℹ️"));
+      h += '<div class="row"><span class="' + cls + '">' + icon + " " + esc(r.title) + "</span>" +
+           (r.detail ? " — " + esc(r.detail) : "") +
+           (r.code ? '<div class="why">Код ' + esc(r.code) + (r.message ? " (" + esc(r.message) + ")" : "") + ": " + esc(probeExplain(r.code)) + "</div>" : "") +
+           "</div>";
+    }
+    $("results").innerHTML = h;
+  }
+
+  function req(method, url, body, timeout, cb) {
+    var x = new XMLHttpRequest();
+    var t0 = Date.now(), done = false;
+    var fin = function (err, status, text) { if (done) return; done = true; cb(err, status, text, Date.now() - t0); };
+    try {
+      x.open(method, url, true);
+      x.timeout = timeout;
+      x.onload = function () { fin(x.status >= 400 ? "HTTP" + x.status : null, x.status, x.responseText); };
+      x.onerror = function () { fin("XHR0", 0, ""); };
+      x.ontimeout = function () { fin("TIMEOUT", 0, ""); };
+      if (body !== null) x.setRequestHeader("Content-Type", "application/json");
+      x.send(body);
+    } catch (e) { fin(e.name || "ERR", 0, String(e.message)); }
+  }
+
+  function sendReport() {
+    var ok = 0, bad = 0;
+    for (var i = 0; i < results.length; i++) { if (results[i].ok === true) ok++; if (results[i].ok === false) bad++; }
+    var body = JSON.stringify({ id: ID, ua: navigator.userAgent, summary: ok + " ок, " + bad + " ошибок",
+                                results: results, timeline: timeline.slice(-30) });
+    req("POST", "/phone-report", body, 5000, function () {});
+  }
+
+  // 1. status  2. latency  3. big POST  4. SSE  5. WebSocket
+  function step1() {
+    setResult("status", "Запрос состояния (GET /status)", "wait");
+    req("GET", "/status", null, 6000, function (err, st, text, t) {
+      if (err) return setResult("status", "Запрос состояния (GET /status)", false, t + " мс", err), step2();
+      var s = {};
+      try { s = JSON.parse(text); } catch (e) {}
+      setResult("status", "Запрос состояния (GET /status)", true, t + " мс, служба работает " + s.uptimeS + " с, Node " + (s.env && s.env.node));
+      step2();
+    });
+  }
+  function step2() {
+    var times = [], n = 0, errs = 0;
+    setResult("ping", "Задержка (10 запросов подряд)", "wait");
+    (function one() {
+      if (n >= 10) {
+        times.sort(function (a, b) { return a - b; });
+        var med = times.length ? times[Math.floor(times.length / 2)] : 0;
+        setResult("ping", "Задержка (10 запросов подряд)", errs === 0 ? true : false,
+                  "обычно " + med + " мс, худшее " + (times[times.length - 1] || 0) + " мс" + (errs ? ", ошибок " + errs : ""),
+                  errs ? "TIMEOUT" : null);
+        return step3();
+      }
+      n++;
+      req("GET", "/ping?n=" + n, null, 4000, function (err, st, text, t) { if (err) errs++; else times.push(t); one(); });
+    })();
+  }
+  function step3() {
+    var big = new Array(200 * 1024 + 1).join("x");
+    setResult("post", "Отправка 200 КБ (как рисунок в «Рисовалке»)", "wait");
+    req("POST", "/echo", JSON.stringify({ d: big }), 10000, function (err, st, text, t) {
+      var got = 0;
+      try { got = JSON.parse(text).bytes; } catch (e) {}
+      setResult("post", "Отправка 200 КБ (как рисунок в «Рисовалке»)", !err && got > 200000, err ? t + " мс" : got + " байт за " + t + " мс", err);
+      step4();
+    });
+  }
+  var es = null;
+  function step4() {
+    if (!window.EventSource) { setResult("sse", "Поток событий SSE (так работает наш сервер)", false, "", "NO_EVENTSOURCE"); return step5(); }
+    setResult("sse", "Поток событий SSE (так работает наш сервер)", "wait", "ждём 3 тика");
+    var got = 0, t0 = Date.now(), done = false;
+    es = new EventSource("/events");
+    es.addEventListener("tick", function (e) {
+      var d = {};
+      try { d = JSON.parse(e.data); } catch (x) {}
+      onTick(d);
+      got++;
+      if (got === 3 && !done) { done = true; setResult("sse", "Поток событий SSE (так работает наш сервер)", true, "3 тика за " + (Date.now() - t0) + " мс"); step5(); }
+    });
+    es.onerror = function () {
+      if (!done) { done = true; setResult("sse", "Поток событий SSE (так работает наш сервер)", false, "", "SSE_FAIL"); step5(); }
+    };
+    setTimeout(function () {
+      if (!done) { done = true; setResult("sse", "Поток событий SSE (так работает наш сервер)", false, "за 8 с пришло тиков: " + got, got ? "TIMEOUT" : "SSE_FAIL"); step5(); }
+    }, 8000);
+  }
+  function step5() {
+    if (!window.WebSocket) { setResult("ws", "WebSocket (не обязателен)", null, "", "NO_WEBSOCKET"); return finish(); }
+    setResult("ws", "WebSocket (не обязателен)", "wait");
+    var done = false, t0 = Date.now(), ws;
+    var fin = function (ok, detail, code) { if (done) return; done = true; setResult("ws", "WebSocket (не обязателен)", ok, detail, code); try { ws.close(); } catch (e) {} finish(); };
+    try {
+      ws = new WebSocket("ws://" + location.host + "/ws");
+      ws.onopen = function () { ws.send("привет"); };
+      ws.onmessage = function (e) { if (e.data.indexOf("echo") >= 0) fin(true, "эхо за " + (Date.now() - t0) + " мс"); };
+      ws.onerror = function () { fin(null, "", "WS_FAIL"); };
+      setTimeout(function () { fin(null, "нет ответа за 5 с", "WS_FAIL"); }, 5000);
+    } catch (e) { fin(null, "", "WS_FAIL"); }
+  }
+  function finish() {
+    sendReport();
+    setInterval(sendReport, 15000);
+    setInterval(watch, 1000);
+  }
+
+  // live connection line + timeline (silences = TV service frozen or gone)
+  function onTick(d) {
+    var now = Date.now();
+    if (silentSince) {
+      var s = Math.round((now - silentSince) / 1000);
+      timeline.push(clock() + " связь вернулась после " + s + " с тишины" + (d.gapMs > 2500 ? " (служба стояла " + Math.round(d.gapMs / 1000) + " с)" : ""));
+      silentSince = 0;
+      renderTimeline();
+      sendReport();
+    }
+    lastTick = d.tick || 0; lastTickAt = now; tickCount++;
+  }
+  function watch() {
+    var age = lastTickAt ? Math.round((Date.now() - lastTickAt) / 1000) : -1;
+    if (age >= 0 && age <= 2) { $("live").innerHTML = '<span class="ok">● Связь с телевизором есть</span> — тик ' + lastTick; }
+    else {
+      if (!silentSince && lastTickAt) { silentSince = lastTickAt; timeline.push(clock() + " тишина: тики перестали приходить"); renderTimeline(); }
+      $("live").innerHTML = '<span class="fail">● Нет связи ' + (age >= 0 ? age + " с" : "") + "</span>";
+      if (es && es.readyState === 2) { try { es.close(); } catch (e) {} reopen(); }
+    }
+  }
+  function reopen() {
+    es = new EventSource("/events");
+    es.addEventListener("tick", function (e) { var d = {}; try { d = JSON.parse(e.data); } catch (x) {} onTick(d); });
+  }
+  function renderTimeline() { $("timeline").innerHTML = timeline.slice(-12).map(esc).join("<br>"); }
+
+  $("btnReport").onclick = function () {
+    $("copyMsg").textContent = "Загружаю…";
+    req("GET", "/report.txt", null, 8000, function (err, st, text) {
+      if (err) { $("copyMsg").textContent = "Не получилось (" + err + "): " + probeExplain(err); return; }
+      $("report").value = text + "\n\n== Этот телефон ==\n" + navigator.userAgent + "\nсвязь: " + timeline.join("; ");
+      $("copyMsg").textContent = "Готово. Нажмите «Скопировать» или «Поделиться».";
+    });
+  };
+  $("btnCopy").onclick = function () {
+    var t = $("report");
+    if (!t.value) return ($("copyMsg").textContent = "Сначала нажмите «Полный отчёт».");
+    var ok = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t.value).then(function () { $("copyMsg").textContent = "Скопировано."; }, function () { fallback(); });
+      return;
+    }
+    fallback();
+    function fallback() {
+      t.focus(); t.select();
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      $("copyMsg").textContent = ok ? "Скопировано." : "Выделите текст в поле и скопируйте вручную.";
+    }
+  };
+  $("btnShare").onclick = function () {
+    var t = $("report").value;
+    if (!t) return ($("copyMsg").textContent = "Сначала нажмите «Полный отчёт».");
+    if (navigator.share) navigator.share({ title: "Отчёт HubProbe", text: t }).catch(function () {});
+    else $("copyMsg").textContent = "«Поделиться» здесь нет — используйте «Скопировать».";
+  };
+
+  render();
+  step1();
+})();
+</script>
+</body>
+</html>

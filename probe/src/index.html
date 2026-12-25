@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Проверка сервера</title>
+<link rel="stylesheet" href="probe.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title">Проверка: сервер на телевизоре</div>
+    <div class="meta" id="meta">…</div>
+  </header>
+  <main>
+    <section class="left">
+      <div class="box" id="checksBox">
+        <div class="h">Экран телевизора</div>
+        <div id="uiChecks"></div>
+        <div class="h">Служба (Node.js внутри телевизора)</div>
+        <div id="svcChecks"><div class="row wait">⏳ Ждём ответа службы…</div></div>
+      </div>
+    </section>
+    <section class="right">
+      <div class="box qrbox">
+        <div class="h">Телефон: отсканируйте</div>
+        <div id="qr" class="qr"><div class="wait">Адрес появится, когда служба откроет порт</div></div>
+        <div id="url" class="url"></div>
+      </div>
+      <div class="box">
+        <div class="h">Телефоны</div>
+        <div id="phones" class="small"><div class="wait">Пока никто не подключался</div></div>
+      </div>
+      <div class="box">
+        <div class="h">Служба живёт?</div>
+        <div id="alive" class="small">…</div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="btns" id="btns">
+      <div class="btn" data-act="report">Полный отчёт</div>
+      <div class="btn" data-act="rerun">Повторить</div>
+      <div class="btn" data-act="stop">Остановить службу</div>
+      <div class="btn" data-act="exit">Выйти (служба останется)</div>
+    </div>
+    <div class="hint">◀ ▶ выбор · OK нажать · ▲ ▼ листать · Back выход</div>
+  </footer>
+  <div id="reportView" class="report" hidden>
+    <div class="h">Полный отчёт (▲ ▼ листать, Back — закрыть)</div>
+    <pre id="reportText"></pre>
+  </div>
+</div>
+<script src="qrcode.js"></script>
+<script src="explain.js"></script>
+<script src="mode.js"></script>
+<script src="probe.js"></script>
+</body>
+</html>
