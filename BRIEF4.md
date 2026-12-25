@@ -45,7 +45,7 @@ Structure:
 7. **Build from source** — the three commands (kit/build.py, tools/build_shell.py, dotnet build).
 8. **Content and credits** — where words/facts/data come from and their licences (Wikidata CC0, word lists, TMDB
    attribution if used: "This product uses the TMDB API but is not endorsed or certified by TMDB.").
-9. **License** — leave a line `License: see LICENSE.` (the owner picks the licence).
+9. **License** — code: MIT (`LICENSE`, © 2026 duntik). Data keeps its own licence (list it in section 8).
 Then `---` and `## Русский` with the same sections in natural Russian (not a machine translation).
 Keep it under ~200 lines.
 

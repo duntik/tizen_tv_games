@@ -188,6 +188,7 @@ def main(argv):
     wf = target / ".github" / "workflows"
     wf.mkdir(parents=True, exist_ok=True)
     (wf / "build.yml").write_text(WORKFLOW.format(slug=slug, file=file), encoding="utf-8")
+    shutil.copy2(ROOT / "LICENSE", target / "LICENSE")   # MIT, the owner's choice for all games
     gi = target / ".gitignore"
     if not gi.exists():
         gi.write_text(GITIGNORE, encoding="utf-8")
