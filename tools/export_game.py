@@ -274,7 +274,10 @@ def main(argv):
     (data / "README.md").write_text("Content packs shipped inside the .tpk (built by the Party Hub packs in ../packs/): %s\n"
                                     % (", ".join(shipped) or "none"), encoding="utf-8")
 
-    file = re.sub(r"[^A-Za-z0-9]+", "", meta.get("name_en") or slug.title()) or slug
+    # release file name: the English name in CamelCase ("Higher or Lower" -> HigherOrLower)
+    words = re.split(r"[^A-Za-z0-9]+", meta.get("name_en") or slug)
+    file = "".join(w[:1].upper() + w[1:] for w in words) or slug
+    legacy = re.sub(r"[^A-Za-z0-9]+", "", meta.get("name_en") or slug)   # the name used before 1.0.0 exports
     wf = target / ".github" / "workflows"
     wf.mkdir(parents=True, exist_ok=True)
     (wf / "build.yml").write_text(WORKFLOW.format(slug=slug, file=file, name_en=meta.get("name_en", meta["name"])),
@@ -312,6 +315,15 @@ def main(argv):
         bad = check_links(md, target) if md.is_file() else []
         if bad:
             print("WARN %s: links to missing files: %s" % (md.relative_to(target), ", ".join(bad)))
+    if legacy != file:                                   # docs written with the old file name
+        for f in [readme, target / slug / "README.md", target / slug / "CHANGELOG.md"] + \
+                sorted((target / "catalog").glob("*")) + sorted((target / slug / "catalog").glob("*")):
+            if f.is_file():
+                t = f.read_text(encoding="utf-8")
+                t2 = t.replace(legacy + ".tpk", file + ".tpk").replace(legacy + ".wgt", file + ".wgt")
+                if t2 != t:
+                    f.write_text(t2, encoding="utf-8")
+                    print("NOTE %s: %s.tpk/.wgt -> %s" % (f.relative_to(target), legacy, file))
     lan = []
     for f in sorted(target.rglob("*")):
         if ".git" in f.parts or not f.is_file() or f.suffix not in TEXT_SUFFIXES:
