@@ -1,0 +1,39 @@
+# English finals (one clue each; CC0, written for this game).
+
+== Planets | science | en_f_planets
+- The planet famous for its bright rings, sixth from the Sun. => Saturn
+
+== Inventions | science | en_f_invent
+- In 1440s Mainz, Johannes Gutenberg made this machine famous in Europe. => Printing press ; Press // Movable-type printing press.
+
+== Literature | lit | en_f_lit
+- This boy's adventures on the Mississippi were written by Mark Twain. => Tom Sawyer ; Huckleberry Finn ; Huck Finn // Both books are accepted.
+
+== Geography | geo | en_f_geo
+- The only continent with no native ants, reptiles or permanent residents. => Antarctica
+
+== Animals | animals | en_f_animals
+- This black-and-white bear eats almost only bamboo. => Giant panda ; Panda
+
+== Art | art | en_f_art
+- The museum in Paris where the "Mona Lisa" hangs. => The Louvre ; Louvre
+
+== Music | music | en_f_music
+- The composer of the "Ode to Joy", now the anthem of Europe. => Beethoven ; Ludwig van Beethoven
+
+== Words | words | en_f_words
+- A sentence that uses every letter of the alphabet, like "The quick brown fox jumps over the lazy dog". => Pangram
+
+== History | history | en_f_history
+- The queen who reigned the United Kingdom for over seventy years until 2022. => Elizabeth II ; Queen Elizabeth II ; Elizabeth
+
+@festive
+
+== Christmas | ny | en_f_ny1
+- Santa's reindeer: Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner and this one. => Blitzen ; Blixem
+
+== New Year | ny | en_f_ny2
+- The month named after the Roman god of doorways who looks both ways. => January
+
+== Winter | ny | en_f_ny3
+- The shortest day of the year in the Northern Hemisphere. => Winter solstice ; Solstice ; 21 December ; December 21

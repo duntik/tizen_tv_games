@@ -14,7 +14,61 @@ XI = "http://www.w3.org/2001/XMLSchema#integer"
 
 
 def ent(q): return {"type": "uri", "value": E + q}
-def lit(s): return {"type": "literal", "xml:lang": "ru", "value": s}
+def lit(s, lang="ru"): return {"type": "literal", "xml:lang": lang, "value": s}
+
+
+# English labels (rdfs:label @en) of the canned items; a few are missing on purpose (no English label -> the fact is
+# not used in the English themes), Q9997 has a Cyrillic «English» label (rejected)
+EN = {
+    "Q142": "France", "Q183": "Germany", "Q38": "Italy", "Q29": "Spain", "Q36": "Poland", "Q211": "Latvia", "Q17": "Japan",
+    "Q148": "China", "Q668": "India", "Q869": "Thailand", "Q79": "Egypt", "Q114": "Kenya", "Q1028": "Morocco", "Q16": "Canada",
+    "Q96": "Mexico", "Q419": "Peru", "Q414": "Argentina", "Q408": "Australia", "Q27": "Ireland", "Q20": "Norway", "Q34": "Sweden",
+    "Q33": "Finland", "Q35": "Denmark", "Q41": "Greece", "Q43": "Turkey", "Q155": "Brazil", "Q298": "Chile", "Q739": "Colombia",
+    "Q664": "New Zealand", "Q252": "Indonesia", "Q258": "South Africa", "Q9997": "Фуландия", "Q32": "Luxembourg",
+    "Q90": "Paris", "Q64": "Berlin", "Q220": "Rome", "Q2807": "Madrid", "Q270": "Warsaw", "Q1773": "Riga", "Q1490": "Tokyo",
+    "Q956": "Beijing", "Q987": "New Delhi", "Q1861": "Bangkok", "Q85": "Cairo", "Q3870": "Nairobi", "Q3551": "Rabat",
+    "Q1930": "Ottawa", "Q1489": "Mexico City", "Q2868": "Lima", "Q1486": "Buenos Aires", "Q3114": "Canberra", "Q1761": "Dublin",
+    "Q585": "Oslo", "Q1754": "Stockholm", "Q1757": "Helsinki", "Q1748": "Copenhagen", "Q1524": "Athens", "Q3640": "Ankara",
+    "Q2844": "Brasília", "Q2887": "Santiago", "Q2841": "Bogotá", "Q23661": "Wellington", "Q3630": "Jakarta", "Q3926": "Pretoria",
+    "Q5465": "Cape Town", "Q1842": "Luxembourg",
+    "Q1": "War and Peace", "Q2": "Crime and Punishment", "Q3": "The Master and Margarita", "Q4": "Don Quixote", "Q5": "Hamlet",
+    "Q6": "Fathers and Sons", "Q7": "Nineteen Eighty-Four", "Q9": "And Quiet Flows the Don", "Q10": "Dead Souls",
+    "Q11": "Eugene Onegin", "Q12": "Oblomov", "Q13": "The Twelve Chairs",
+    "Q7243": "Leo Tolstoy", "Q991": "Fyodor Dostoevsky", "Q835": "Mikhail Bulgakov", "Q5682": "Miguel de Cervantes",
+    "Q692": "William Shakespeare", "Q42831": "Ivan Turgenev", "Q3335": "George Orwell", "Q42398": "Mikhail Sholokhov",
+    "Q43718": "Nikolai Gogol", "Q7200": "Alexander Pushkin", "Q189526": "Ivan Goncharov", "Q190379": "Ilf", "Q207036": "Petrov",
+    "Q47703": "The Godfather", "Q44578": "Titanic", "Q83495": "The Matrix", "Q184843": "Blade Runner", "Q25188": "Inception",
+    "Q103474": "2001: A Space Odyssey", "Q4176": "Solaris", "Q207482": "The Diamond Arm", "Q132689": "Casablanca",
+    "Q162255": "Avatar", "Q190050": "Spirited Away",
+    "Q56094": "Francis Ford Coppola", "Q42574": "James Cameron", "Q9545711": "Lana Wachowski", "Q56005": "Ridley Scott",
+    "Q25191": "Christopher Nolan", "Q2001": "Stanley Kubrick", "Q853": "Andrei Tarkovsky", "Q312603": "Eldar Ryazanov",
+    "Q319093": "Leonid Gaidai", "Q51492": "Michael Curtiz", "Q55400": "Hayao Miyazaki",
+    "Q556": "hydrogen", "Q560": "helium", "Q568": "lithium", "Q623": "carbon", "Q627": "nitrogen", "Q629": "oxygen", "Q650": "fluorine",
+    "Q658": "sodium", "Q663": "aluminium", "Q670": "silicon", "Q677": "iron", "Q731": "copper", "Q758": "zinc", "Q1090": "silver",
+    "Q897": "gold", "Q925": "mercury", "Q708": "lead", "Q1098": "uranium", "Q1103": "tin", "Q682": "phosphorus",
+    "Q150": "French", "Q188": "German", "Q652": "Italian", "Q1321": "Spanish", "Q809": "Polish", "Q9078": "Latvian",
+    "Q5287": "Japanese", "Q256": "Turkish", "Q9129": "Greek", "Q9027": "Swedish", "Q5146": "Portuguese", "Q1412": "Finnish",
+    "Q8146": "Japanese yen", "Q39099": "renminbi", "Q80524": "Indian rupee", "Q123213": "złoty", "Q122922": "Swedish krona",
+    "Q1104069": "Canadian dollar", "Q4730": "Mexican peso", "Q173117": "Brazilian real", "Q172872": "Turkish lira",
+    "Q177882": "baht", "Q199462": "Egyptian pound",
+    "Q200": "Eugene Onegin", "Q201": "Carmen", "Q202": "Aida", "Q203": "La traviata", "Q204": "The Magic Flute",
+    "Q205": "Boris Godunov", "Q206": "Prince Igor", "Q207": "The Barber of Seville", "Q208": "Madama Butterfly",
+    "Q209": "Ruslan and Lyudmila",
+    "Q7315": "Pyotr Ilyich Tchaikovsky", "Q1676": "Georges Bizet", "Q7317": "Giuseppe Verdi", "Q254": "Wolfgang Amadeus Mozart",
+    "Q132682": "Modest Mussorgsky", "Q81111": "Alexander Borodin", "Q9726": "Gioachino Rossini", "Q7311": "Giacomo Puccini",
+    "Q150651": "Mikhail Glinka",
+    "Q12418": "Mona Lisa", "Q45585": "The Starry Night", "Q471379": "The Scream", "Q151047": "The Birth of Venus",
+    "Q219831": "The Night Watch", "Q185372": "Girl with a Pearl Earring", "Q1063": "Black Square", "Q1064": "Morning in a Pine Forest",
+    "Q1065": "The Ninth Wave", "Q1066": "The Persistence of Memory", "Q1067": "Self-Portrait",
+    "Q762": "Leonardo da Vinci", "Q5582": "Vincent van Gogh", "Q41406": "Edvard Munch", "Q5669": "Sandro Botticelli",
+    "Q5598": "Rembrandt", "Q41264": "Johannes Vermeer", "Q130777": "Kazimir Malevich", "Q326767": "Ivan Shishkin",
+    "Q186178": "Ivan Aivazovsky", "Q5577": "Salvador Dalí",
+    "Q130736": "Kangchenjunga", "Q583": "Mont Blanc", "Q3375": "Zugspitze", "Q216": "Teide", "Q39231": "Mount Fuji",
+    "Q855": "Mount Kosciuszko", "Q856": "Mount Logan", "Q37581": "Mount Olympus", "Q2033": "Mount Kenya", "Q41472": "Aconcagua",
+    "Q12": "Mount Ararat", "Q513": "Mount Everest", "Q43512": "K2", "Q7296": "Mount Elbrus", "Q1374": "Matterhorn",
+    "Q5451": "Himalayas", "Q5463": "Karakoram", "Q1286": "Alps", "Q5788": "Caucasus Mountains", "Q5456": "Andes",
+    "Q4": "Japanese Alps", "Q6": "Altai Mountains",
+}
 def num(n): return {"type": "literal", "datatype": XI, "value": str(n)}
 
 
@@ -22,6 +76,10 @@ def rows(data, extra=None):
     out = []
     for r in data:
         b = {"item": ent(r[0]), "itemLabel": lit(r[1]), "value": ent(r[2]), "valueLabel": lit(r[3]), "sl": num(r[4])}
+        if r[0] in EN:
+            b["itemLabelEn"] = lit(EN[r[0]], "en")
+        if r[2] in EN:
+            b["valueLabelEn"] = lit(EN[r[2]], "en")
         if extra:
             for k, i in extra.items():
                 if len(r) > i and r[i] is not None:
@@ -129,6 +187,8 @@ def answer_sparql(q):
         out = []
         for r in ELEMENTS:
             out.append({"item": ent(r[0]), "itemLabel": lit(r[1]), "symbol": {"type": "literal", "value": r[2]}, "num": num(r[3]), "sl": num(r[4])})
+            if r[0] in EN:
+                out[-1]["itemLabelEn"] = lit(EN[r[0]], "en")
         return out
     if "wdt:P37" in q:
         return rows(LANGS)
@@ -268,6 +328,32 @@ def siq_v5():
            '<round name="Финал" type="final"><themes><theme name="Океаны"><questions>%s</questions></theme></themes></round>'
            '</rounds></package>') % (V5NS, th1, th2, r2, fin)
     return xml
+
+
+def siq_v5_en():
+    """an English package (the English game offers only packages without Cyrillic)"""
+    th1 = "".join([
+        _q5(100, "The capital of France.", ["Paris"]),
+        _q5(200, "The capital of Italy.", ["Rome"], comment="The Eternal City."),
+        _q5(300, "The capital of Japan.", ["Tokyo"], qtype="secret", theme="Kittens", cost=250),
+        _q5(400, "The capital of Peru.", ["Lima"], qtype="stake"),
+        _q5(500, "The capital of Canada.", ["Ottawa"]),
+    ])
+    th2 = "".join([
+        _q5(100, "How many legs does a cat have?", ["Four", "4"]),
+        _q5(200, "A baby cat.", ["Kitten"]),
+        _q5(300, "A big striped cat.", ["Tiger"], qtype="noRisk"),
+        _q5(400, "The cat breed with no tail from the Isle of Man.", ["Manx"]),
+        _q5(500, "A hairless cat breed.", ["Sphynx"]),
+    ])
+    fin = _q5(0, "The largest ocean.", ["Pacific", "Pacific Ocean"])
+    return ('<?xml version="1.0" encoding="utf-8"?>'
+            '<package name="English test pack" version="5" id="e5" date="01.12.2026" difficulty="5" xmlns="%s">'
+            '<info><authors><author>Test Author</author></authors></info><rounds>'
+            '<round name="Warm-up"><themes><theme name="Capitals"><questions>%s</questions></theme>'
+            '<theme name="Cats"><questions>%s</questions></theme></themes></round>'
+            '<round name="Final" type="final"><themes><theme name="Oceans"><questions>%s</questions></theme></themes></round>'
+            '</rounds></package>') % (V5NS, th1, th2, fin)
 
 
 def siq_v4():

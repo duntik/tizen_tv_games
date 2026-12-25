@@ -5,25 +5,51 @@
 (function (root) {
   'use strict';
 
-  var CATS = [
-    { id: 'soviet', title: 'Советское кино', sub: 'Комедии и сказки, на которых выросли родители' },
-    { id: 'cartoons', title: 'Мультфильмы', sub: 'Наши и зарубежные — от «Союзмультфильма» до Pixar' },
-    { id: 'hollywood', title: 'Голливуд', sub: 'Большое кино из США' },
-    { id: 'series', title: 'Сериалы', sub: 'Наши и зарубежные сериалы' },
-    { id: 'kids', title: 'Детское', sub: 'Фильмы для всей семьи' },
-    { id: 'russian', title: 'Российское кино', sub: 'Новые российские фильмы' },
-    { id: 'newyear', title: 'Новогоднее кино', sub: 'Праздничное кино — сюрприз', season: true }
+  /* language: 'ru' or 'en' (Kadr.setLang; the game calls it with TV.lang before anything else). Category and mode
+     names exist in both; `only` hides a category in the other language (Soviet/Russian cinema has no English set,
+     British films are offered in English only). */
+  var LANG = 'ru';
+  var ALL_CATS = [
+    { id: 'soviet', only: 'ru', ru: ['Советское кино', 'Комедии и сказки, на которых выросли родители'], en: ['Soviet films', 'Classics from the USSR'] },
+    { id: 'cartoons', ru: ['Мультфильмы', 'Наши и зарубежные — от «Союзмультфильма» до Pixar'], en: ['Animation', 'Disney, Pixar, DreamWorks, Aardman and more'] },
+    { id: 'hollywood', ru: ['Голливуд', 'Большое кино из США'], en: ['Hollywood', 'Big American films'] },
+    { id: 'british', only: 'en', ru: ['Британское кино', 'Фильмы и сериалы из Великобритании'], en: ['British', 'Films and TV from the UK'] },
+    { id: 'series', ru: ['Сериалы', 'Наши и зарубежные сериалы'], en: ['TV series', 'Sitcoms and family favourites'] },
+    { id: 'kids', ru: ['Детское', 'Фильмы для всей семьи'], en: ['Family', 'Films for all ages'] },
+    { id: 'russian', only: 'ru', ru: ['Российское кино', 'Новые российские фильмы'], en: ['Russian films', 'Modern Russian cinema'] },
+    { id: 'newyear', season: true, ru: ['Новогоднее кино', 'Праздничное кино — сюрприз'], en: ['Christmas films', 'Festive films — a surprise'] }
   ];
-
+  var CATS = [];
+  var MODE_TEXT = {
+    frame: { ru: ['Угадай фильм', 'Кадр проявляется из пикселей — кто узнает раньше?'], en: ['Guess the film', 'The frame sharpens from big pixels — who gets it first?'] },
+    tiles: { ru: ['По кусочкам', 'Кадр открывается квадратик за квадратиком'], en: ['Piece by piece', 'The frame opens one square at a time'] },
+    year: { ru: ['Год выпуска', 'Кадр и название — назови год. Ближе всех — побеждает'], en: ['Release year', 'A frame and a title — name the year. Closest wins'] },
+    plot: { ru: ['По описанию', 'Сюжет в двух словах — узнай фильм'], en: ['From the plot', 'The story in one line — name the film'] }
+  };
   var MODES = {
-    frame: { title: 'Угадай фильм', sub: 'Кадр проявляется из пикселей — кто узнает раньше?', img: true, sec: 20 },
-    tiles: { title: 'По кусочкам', sub: 'Кадр открывается квадратик за квадратиком', img: true, sec: 20 },
-    year: { title: 'Год выпуска', sub: 'Кадр и название — назови год. Ближе всех — побеждает', img: false, sec: 25 },
-    plot: { title: 'По описанию', sub: 'Сюжет в двух словах — узнай фильм', img: false, sec: 20 }
+    frame: { title: '', sub: '', img: true, sec: 20 },
+    tiles: { title: '', sub: '', img: true, sec: 20 },
+    year: { title: '', sub: '', img: false, sec: 25 },
+    plot: { title: '', sub: '', img: false, sec: 20 }
   };
   var MODE_ORDER = ['frame', 'tiles', 'year', 'plot'];
-  var LEVELS = { easy: 'лёгкая', normal: 'средняя', hard: 'сложная', all: 'любая' };
+  var LEVEL_TEXT = { ru: { easy: 'лёгкая', normal: 'средняя', hard: 'сложная', all: 'любая' },
+    en: { easy: 'easy', normal: 'medium', hard: 'hard', all: 'any' } };
+  var LEVELS = {};
   var LEVEL_ORDER = ['easy', 'normal', 'hard', 'all'];
+  function setLang(l) {
+    LANG = l === 'en' ? 'en' : 'ru';
+    CATS.length = 0;
+    for (var i = 0; i < ALL_CATS.length; i++) {
+      var c = ALL_CATS[i];
+      c.title = c[LANG][0]; c.sub = c[LANG][1];
+      if (!c.only || c.only === LANG) { CATS.push(c); }
+    }
+    for (var m in MODES) { if (MODES.hasOwnProperty(m)) { MODES[m].title = MODE_TEXT[m][LANG][0]; MODES[m].sub = MODE_TEXT[m][LANG][1]; } }
+    for (var k in LEVEL_TEXT.ru) { if (LEVEL_TEXT.ru.hasOwnProperty(k)) { LEVELS[k] = LEVEL_TEXT[LANG][k]; } }
+    return LANG;
+  }
+  setLang('ru');
   var TYPE_SEC = 30;
 
   /* the pixel reveal: columns of the tiny picture at each step, one step every 3 s of a 20 s round (7 steps) */
@@ -31,6 +57,7 @@
   var TILE_COLS = 5, TILE_ROWS = 4;
 
   function plural(n, one, few, many) {
+    if (LANG === 'en' && arguments.length > 4) { return Math.abs(n) === 1 ? arguments[4] : arguments[5]; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
@@ -42,7 +69,7 @@
 
   /* ----------------------------------------------------------- titles */
   function norm(s) {
-    s = String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/&/g, ' и ');
+    s = String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/&/g, LANG === 'en' ? ' and ' : ' и ');
     s = s.replace(/[«»"'`’“”„!?.,:;()\[\]{}\-–—\/\\#№*]+/g, ' ');
     s = s.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
     s = s.replace(/^(the|a|an) /, '');
@@ -51,7 +78,7 @@
   /* «Пираты Карибского моря: Проклятие…» → also «Пираты Карибского моря»; «Ирония судьбы, или С лёгким паром!» → «Ирония судьбы» */
   function shortForms(t) {
     var out = [], m;
-    var cuts = [/^(.+?)\s*[:.]\s+\S/, /^(.+?)\s+[—–-]\s+\S/, /^(.+?),\s+или\s+/i, /^(.+?)\s+или\s+/i];
+    var cuts = [/^(.+?)\s*[:.]\s+\S/, /^(.+?)\s+[—–-]\s+\S/, /^(.+?),\s+или\s+/i, /^(.+?)\s+или\s+/i, /^(.+?),\s+or\s+/i];
     for (var i = 0; i < cuts.length; i++) {
       m = cuts[i].exec(t);
       if (m && norm(m[1]).length >= 4) { out.push(m[1]); }
@@ -241,22 +268,27 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  /* check a pack (hub or cache) before using it: returns the usable items */
-  function cleanItems(data) {
-    var out = [], seen = {};
+  /* check a pack (hub or cache) before using it: returns the usable items in the current language.
+     English: the title is `te` (English title from TMDB en-US / the English bundled set), accepted answers `ae`,
+     plot line `de`; an item without an English title is not used in English. */
+  function cleanItems(data, lang) {
+    var out = [], seen = {}, en = (lang || LANG) === 'en';
     if (!data || !(data.items instanceof Array)) { return out; }
     for (var i = 0; i < data.items.length; i++) {
       var it = data.items[i];
-      if (!it || typeof it.id !== 'string' || typeof it.t !== 'string' || !/[а-яё]/i.test(it.t) || it.t.length > 90) { continue; }
+      if (!it || typeof it.id !== 'string') { continue; }
+      var t = en ? it.te : it.t;
+      if (typeof t !== 'string' || t.length > 90 || (en ? (!/[a-z]/i.test(t) || /[а-яё]/i.test(t)) : !/[а-яё]/i.test(t))) { continue; }
       if (typeof it.y !== 'number' || it.y < 1895 || it.y > 2100 || seen[it.id]) { continue; }
       if (!(it.cats instanceof Array) || !it.cats.length) { continue; }
       var img = [];
       if (it.img instanceof Array) {
         for (var k = 0; k < it.img.length; k++) { if (typeof it.img[k] === 'string' && /^\/[A-Za-z0-9_.-]+\.(jpg|jpeg|png)$/i.test(it.img[k])) { img.push(it.img[k]); } }
       }
+      var alt = en ? it.ae : it.alt, d = en ? it.de : it.d;
       seen[it.id] = true;
-      out.push({ id: it.id, k: it.k === 'tv' ? 'tv' : 'movie', t: it.t, o: typeof it.o === 'string' ? it.o : '', alt: it.alt instanceof Array ? it.alt : [],
-        y: it.y, v: typeof it.v === 'number' ? it.v : 0, cats: it.cats, img: img, d: typeof it.d === 'string' ? it.d : '' });
+      out.push({ id: it.id, k: it.k === 'tv' ? 'tv' : 'movie', t: t, o: typeof it.o === 'string' && it.o !== t ? it.o : '', alt: alt instanceof Array ? alt : [],
+        y: it.y, v: typeof it.v === 'number' ? it.v : 0, cats: it.cats, img: img, d: typeof d === 'string' ? d : '' });
     }
     return out;
   }
@@ -264,6 +296,7 @@
   var Kadr = {
     CATS: CATS, MODES: MODES, MODE_ORDER: MODE_ORDER, LEVELS: LEVELS, LEVEL_ORDER: LEVEL_ORDER, TYPE_SEC: TYPE_SEC,
     PIXEL_COLS: PIXEL_COLS, TILE_COLS: TILE_COLS, TILE_ROWS: TILE_ROWS,
+    setLang: setLang, lang: function () { return LANG; }, ALL_CATS: ALL_CATS,
     plural: plural, inSeason: inSeason, catById: catById, norm: norm, variants: variants, lev: lev, matchAnswer: matchAnswer,
     usable: usable, pool: pool, pickRounds: pickRounds, distractors: distractors, options: options, related: related,
     speedPoints: speedPoints, yearPoints: yearPoints, settle: settle, pixelStep: pixelStep, tilesOpen: tilesOpen,

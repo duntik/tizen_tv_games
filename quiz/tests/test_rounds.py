@@ -117,8 +117,8 @@ def run(pw):
 
     # ------------------------------------------------------------------ lobby
     print("\n[1] lobby with four phones, «Раунды» option, fixed plan of every new round type")
-    tv.goto("file://" + SRC + "?hub=" + HUB)
-    check(wait(lambda: "на связи" in hubchip(tv)), "home: hub detected")
+    tv.goto("file://" + SRC + "?hub=" + HUB + LANGQ)
+    check(wait(lambda: L("на связи", "connected") in hubchip(tv)), "home: hub detected")
     check(wait(lambda: tv.evaluate("Quiz.info.photos") > 5), "picture pack from the hub loaded", tv.evaluate("Quiz.info"))
     wait(lambda: fid(tv) == "phones"); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "lobby"), "lobby")
@@ -130,8 +130,8 @@ def run(pw):
     labels = []
     for _ in range(3):
         labels.append(tv.inner_text('[data-id="rounds"] .tv-btn-note').strip()); press(tv, "Enter")
-    check(labels == ["микс раундов", "классика", "только вопросы"], "«Раунды» cycles микс / классика / только вопросы", labels)
-    check(tv.inner_text('[data-id="rounds"] .tv-btn-note').strip() == "микс раундов", "back to «микс раундов»")
+    check(labels == [L("микс раундов", "mixed rounds"), L("классика", "classic"), L("только вопросы", "questions only")], "«Раунды» cycles микс / классика / только вопросы", labels)
+    check(tv.inner_text('[data-id="rounds"] .tv-btn-note').strip() == L("микс раундов", "mixed rounds"), "back to «микс раундов»")
     tvshot("50-lobby-rounds")
     explore(tv, "lobby (7 options)")
     tv.evaluate("Quiz.testKinds = %s" % json.dumps(KINDS))
@@ -175,7 +175,7 @@ def run(pw):
                 check(0 < cols <= 10, "pixel effect: a tiny canvas scaled up (%d columns), no blur filter" % cols)
                 check(tv.evaluate("getComputedStyle(document.querySelector('.qz-img-px')).imageRendering") == "pixelated", "pixel effect: image-rendering pixelated")
                 cr = tv.inner_text(".qz-img-credit")
-                check(cr.startswith("Фото: ") and "Wikimedia Commons" in cr and q["image"]["licence"] in cr, "photo: attribution line under the picture", cr)
+                check(cr.startswith(L("Фото: ", "Photo: ")) and "Wikimedia Commons" in cr and q["image"]["licence"] in cr, "photo: attribution line under the picture", cr)
                 tvshot("51-image-read"); 
             if qi == 10:
                 tr = tv.evaluate("document.querySelector('.qz-img-zoom').style.transform")
@@ -208,8 +208,8 @@ def run(pw):
             for k in range(3):
                 check(wait(lambda: phase() == "answer" and S()["t"] == k, 12), "tf %d: statement on screen" % (k + 1))
                 item = S()["q"]["items"][k]
-                right = "Правда" if item["truth"] else "Ложь"
-                wrong = "Ложь" if item["truth"] else "Правда"
+                right = L("Правда", "True") if item["truth"] else L("Ложь", "False")
+                wrong = L("Ложь", "False") if item["truth"] else L("Правда", "True")
                 b0 = scores()
                 if k == 0:
                     tvshot("52-tf-open"); shot(A, "p52-tf")
@@ -289,14 +289,14 @@ def run(pw):
                 tap_text(A, q["opts"][k]); wait(lambda: A.locator(".opts .btn", has_text="✓ " + q["opts"][k]).count() == 1, 6)
             check(A.locator(".opts .btn", has_text="✓").count() == len(right), "multi: chosen options are marked ✓ on the phone")
             shot(A, "p56-multi-picked")
-            tap_text(A, "Готово")
+            tap_text(A, L("Готово", "Done"))
             tap_text(B, q["opts"][right[0]]); wait(lambda: B.locator(".opts .btn", has_text="✓").count() == 1, 6)
             tap_text(B, q["opts"][wrong[0]]); wait(lambda: B.locator(".opts .btn", has_text="✓").count() == 2, 6)
             tap_text(B, q["opts"][wrong[0]]); wait(lambda: B.locator(".opts .btn", has_text="✓").count() == 1, 6)   # toggled off again
             tap_text(B, q["opts"][wrong[1]]); wait(lambda: B.locator(".opts .btn", has_text="✓").count() == 2, 6)
-            tap_text(B, "Готово")
+            tap_text(B, L("Готово", "Done"))
             tap_text(C, q["opts"][wrong[0]]); wait(lambda: C.locator(".opts .btn", has_text="✓").count() == 1, 6)
-            tap_text(C, "Готово")
+            tap_text(C, L("Готово", "Done"))
             tap_text(D, q["opts"][right[0]])      # never presses «Готово»: the time-up takes what was chosen
             check(wait_phase("reveal", timeout=40), "multi: reveal at the time-up")
             g = {n: score(n) - before[n] for n in NAMES}
@@ -337,18 +337,18 @@ def run(pw):
             wait(lambda: A.locator("#view input.input").count() == 1)
             shot(A, "p58-letters")
             A.fill("#view input.input", ans.lower().replace("е", "ё", 0)); A.locator("#view form .btn.primary").tap()
-            check(wait(lambda: "Верно" in A.inner_text("#view")), "letters: an exact answer is accepted at once")
+            check(wait(lambda: anyof(A.inner_text("#view"), "Верно", "Right", "Correct")), "letters: an exact answer is accepted at once")
             typo = ans[:-1] + ("ы" if ans[-1] != "ы" else "а") if len(ans) >= 5 else ans
             B.fill("#view input.input", "  " + typo.upper() + " "); B.locator("#view form .btn.primary").tap()
             if len(ans) >= 5:
-                check(wait(lambda: "Верно" in B.inner_text("#view")), "letters: one typo is forgiven (%s → %s)" % (typo, ans))
+                check(wait(lambda: anyof(B.inner_text("#view"), "Верно", "Right", "Correct")), "letters: one typo is forgiven (%s → %s)" % (typo, ans))
             C.fill("#view input.input", "совсем не то"); C.locator("#view form .btn.primary").tap()
-            check(wait(lambda: "Попыток осталось: 4" in C.inner_text("#view")), "letters: a wrong guess leaves 4 tries", C.inner_text("#view")[:200])
+            check(wait(lambda: L("Попыток осталось: 4", "Tries left: 4") in C.inner_text("#view")), "letters: a wrong guess leaves 4 tries", C.inner_text("#view")[:200])
             check(wait(lambda: S()["shown"] >= 1, 20), "letters: letters open over time")
             tvshot("58-letters-open"); shot(C, "p58-letters-wrong")
             for _ in range(4):
                 C.fill("#view input.input", "мимо"); C.locator("#view form .btn.primary").tap(); C.wait_for_timeout(250)
-            check(wait(lambda: "Попытки закончились" in C.inner_text("#view")), "letters: five wrong tries end the round for the player")
+            check(wait(lambda: L("Попытки закончились", "No tries left") in C.inner_text("#view")), "letters: five wrong tries end the round for the player")
             D.fill("#view input.input", ans); D.locator("#view form .btn.primary").tap()
             check(wait_phase("reveal"), "letters: reveal when everyone is done")
             g = {n: score(n) - before[n] for n in NAMES}
@@ -363,7 +363,7 @@ def run(pw):
             wait(lambda: all(p.locator(".buzz:not(:disabled)").count() == 1 for p in phones))
             B.locator(".buzz").tap()
             check(wait_phase("judge"), "buzzer: Борис pressed first")
-            check(wait(lambda: "10 секунд" in B.inner_text("#view")), "buzzer: the phone tells the answer time", B.inner_text("#view")[:200])
+            check(wait(lambda: L("10 секунд", "10 seconds") in B.inner_text("#view")), "buzzer: the phone tells the answer time", B.inner_text("#view")[:200])
             check(wait(lambda: B.locator("#timer:not([hidden])").count() == 1), "buzzer: countdown bar on that phone")
             tv.wait_for_timeout(1300)
             check(tv.evaluate("Quiz.party._show.timer.classList.contains('qz-timer--judge') && !Quiz.party._show.timer.classList.contains('is-hidden')"), "buzzer: big answer countdown on the TV")
@@ -388,19 +388,19 @@ def run(pw):
             check(wait(lambda: all(p.locator(".opts .btn").count() >= 2 for p in phones)), "stake: phones show the stake choice")
             shot(A, "p60-stake-choice")
             caps = {n: max(300, sc[n]) for n in NAMES}
-            check(("Ва-банк · " + fmt(caps["Аня"])) in A.inner_text(".opts"), "stake: «Ва-банк» = all the points", A.inner_text(".opts"))
-            tap_text(A, "Ва-банк")
-            tap_text(B, "Своя ставка")
+            check((L("Ва-банк · ", "All in · ") + fmt(caps["Аня"])) in A.inner_text(".opts"), "stake: «Ва-банк» = all the points", A.inner_text(".opts"))
+            tap_text(A, L("Ва-банк", "All in"))
+            tap_text(B, L("Своя ставка", "My own stake"))
             check(wait(lambda: B.locator(".pad .btn").count() == 12), "stake: «Своя ставка» opens a keypad")
             own = min(120, caps["Борис"])
             for ch in str(own): B.locator(".pad .btn", has_text=ch).first.tap()
             shot(B, "p60-stake-own")
             B.locator(".pad .btn.go").tap()
             tv.wait_for_timeout(500)
-            check("ставки 2 из 4" in tv.inner_text(".qz-strip-label").lower(), "stake: TV shows who has staked", tv.inner_text(".qz-strip-label"))
+            check(L("ставки 2 из 4", "stakes 2 of 4") in tv.inner_text(".qz-strip-label").lower(), "stake: TV shows who has staked", tv.inner_text(".qz-strip-label"))
             check(fmt(caps["Аня"]) not in tv.inner_text(".qz-strip") and str(own) not in tv.inner_text(".qz-strip"), "stake: no amounts on the TV before the reveal")
             tvshot("60-stake")
-            tap_text(C, "Своя ставка")
+            tap_text(C, L("Своя ставка", "My own stake"))
             wait(lambda: C.locator(".pad .btn").count() == 12)
             for ch in "99999": C.locator(".pad .btn", has_text=ch).first.tap()      # more than allowed: the phone refuses
             C.locator(".pad .btn.go").tap(); C.wait_for_timeout(300)
@@ -408,7 +408,7 @@ def run(pw):
             for _ in range(5): C.locator(".pad .btn", has_text="⌫").first.tap() if C.locator(".pad .btn", has_text="⌫").count() else None
             C.locator(".pad .btn", has_text="0").first.tap() if C.inner_text(".numshow").strip() in ("", "0") else None
             tv.wait_for_timeout(200)
-            tap_text(D, "Половина") if D.locator(".opts .btn", has_text="Половина").count() else tap_text(D, "Ва-банк")
+            tap_text(D, L("Половина", "Half")) if D.locator(".opts .btn", has_text=L("Половина", "Half")).count() else tap_text(D, L("Ва-банк", "All in"))
             check(wait_phase("read", timeout=25), "stake: the question after all stakes (or the timer)")
             press(tv, "Enter"); check(wait_phase("answer"), "stake: answers")
             q = S()["q"]
@@ -418,7 +418,7 @@ def run(pw):
             g = {n: score(n) - sc[n] for n in NAMES}
             check(g["Аня"] == caps["Аня"], "stake: ва-банк won doubles the score (or +300)", (g, caps))
             check(g["Борис"] == -min(own, sc["Борис"]), "stake: a lost typed stake is burnt", (g, own))
-            check("Ставки:" in tv.inner_text(".qz-expl"), "stake: amounts shown at the reveal", tv.inner_text(".qz-expl"))
+            check(L("Ставки:", "Stakes:") in tv.inner_text(".qz-expl"), "stake: amounts shown at the reveal", tv.inner_text(".qz-expl"))
             tv.wait_for_timeout(500); tvshot("60-stake-reveal"); shot(A, "p60-stake-won")
             press(tv, "Enter"); wait_phase("scores"); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "final", 15), "final screen after the mixed game")
@@ -430,7 +430,7 @@ def run(pw):
 def fmt(n):
     s = str(abs(int(n))); out = ""
     while len(s) > 3:
-        out = "\u00a0" + s[-3:] + out; s = s[:-3]
+        out = L("\u00a0", ",") + s[-3:] + out; s = s[:-3]
     return s + out
 
 

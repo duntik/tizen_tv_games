@@ -129,4 +129,51 @@ eq(K.cleanItems(null), [], 'cleanItems: null pack');
 check(K.inSeason(new Date(2026, 11, 1)) && K.inSeason(new Date(2027, 0, 15)) && !K.inSeason(new Date(2027, 0, 16)) && !K.inSeason(new Date(2026, 10, 30)), 'season: 1 Dec .. 15 Jan');
 eq([K.plural(1, 'а', 'б', 'в'), K.plural(3, 'а', 'б', 'в'), K.plural(11, 'а', 'б', 'в'), K.plural(22, 'а', 'б', 'в')], ['а', 'б', 'в', 'б'], 'plural');
 
+/* ------------------------------------------------------------- English */
+eval(fs.readFileSync(path.join(__dirname, '..', 'src', 'films-en.js'), 'utf8') + ';global.BE = KADR_BUNDLED_EN;');
+eq(K.cleanItems(BE).length, 0, 'English set is skipped by the Russian game (no Russian titles)');
+eq(K.setLang('en'), 'en', 'setLang en');
+eq(K.CATS.map(function (c) { return c.id; }), ['cartoons', 'hollywood', 'british', 'series', 'kids', 'newyear'], 'English categories: no Soviet / Russian, British added');
+check(!K.catById('soviet') && K.catById('british').title === 'British', 'catById knows only the categories of the language');
+eq([K.MODES.frame.title, K.LEVELS.normal], ['Guess the film', 'medium'], 'English mode and level names');
+var en = K.cleanItems(BE);
+eq(en.length, BE.items.length, 'every English bundled item passes cleanItems');
+check(en.length >= 100, 'English bundled set has 100+ films (' + en.length + ')');
+check(en.every(function (it) { return /[a-z]/i.test(it.t) && !/[а-яё]/i.test(it.t + it.d); }), 'English titles and plots have no Cyrillic');
+var enT = {};
+en.forEach(function (it) { enT[K.norm(it.t) + it.y] = 1; });
+eq(Object.keys(enT).length, en.length, 'English title+year pairs are unique');
+check(en.every(function (it) { return it.d && it.d.length >= 40 && it.d.length <= 170; }), 'every English film has a one-line plot (40..170 chars)');
+var perE = {};
+en.forEach(function (it) { it.cats.forEach(function (c) { perE[c] = (perE[c] || 0) + 1; }); });
+check(K.CATS.every(function (c) { return perE[c.id] >= 15; }), 'each English category has 15+ films offline: ' + JSON.stringify(perE));
+check(en.every(function (it) { return it.cats.every(function (c) { return K.catById(c); }); }), 'English films use only English categories');
+var leaksE = [];
+en.forEach(function (it) {
+  var tw = K.norm(it.t).split(' ').filter(function (w) { return w.length >= 4; }), dw = K.norm(it.d).split(' ');
+  tw.forEach(function (w) { var p = w.slice(0, Math.max(4, w.length - 2)); dw.forEach(function (d) { if (d.indexOf(p) === 0) { leaksE.push(it.t + ': ' + d); } }); });
+});
+eq(leaksE, [], 'no English plot line contains a word of its own title');
+check(!en.some(function (it) { return K.catById('newyear').sub.indexOf(it.t) >= 0; }) && /surprise/.test(K.catById('newyear').sub), 'Christmas category description names no film');
+var hpE = en.filter(function (i) { return /^Harry Potter/.test(i.t); })[0];
+check(K.matchAnswer('harry potter and the philosophers stone', hpE) && K.matchAnswer('Harry Potter', hpE) && K.matchAnswer('Harry Poter and the Sorcerers Stone', hpE), 'typed English: full title, accepted answer, a typo');
+var gs = en.filter(function (i) { return i.t === 'Gavin & Stacey'; })[0];
+check(K.matchAnswer('gavin and stacey', gs), 'typed English: & = and');
+var potc = en.filter(function (i) { return /^Pirates/.test(i.t); })[0];
+check(K.matchAnswer('pirates of the caribbean', potc) && !K.matchAnswer('the caribbean', potc), 'typed English: short form before the colon');
+var poolE = K.pool(en, ['british'], 'plot', 'all');
+check(poolE.length === perE.british, 'English pool by category');
+var oE = K.options(en[0], K.pool(en, en[0].cats, 'plot', 'all'), en, K.rng('en'));
+check(oE.ids.length === 4 && oE.ids[oE.correct] === en[0].id, 'English options');
+var pk = K.cleanItems({ version: 1, items: [
+  { id: 'm9', t: 'Один дома', te: 'Home Alone', ae: ['Home Alone 1'], de: 'English plot', d: 'Русский сюжет', y: 1990, cats: ['hollywood'], img: [] },
+  { id: 'm8', t: 'Бриллиантовая рука', y: 1968, cats: ['soviet'], img: [] },
+  { id: 'm7', t: 'Кин-дза-дза!', te: 'Кин-дза-дза!', y: 1986, cats: ['soviet'], img: [] },
+  { id: 'm6', t: '', te: 'Paddington', y: 2014, cats: ['british'], img: [] }
+] });
+eq(pk.map(function (i) { return i.t + '|' + i.d + '|' + i.alt.join(','); }), ['Home Alone|English plot|Home Alone 1', 'Paddington||'], 'English pack items: te/de/ae used, items without an English title dropped');
+eq([K.plural(1, 'а', 'б', 'в', 'point', 'points'), K.plural(2, 'а', 'б', 'в', 'point', 'points')], ['point', 'points'], 'English plural');
+K.setLang('ru');
+eq(K.cleanItems({ version: 1, items: [{ id: 'm6', t: '', te: 'Paddington', y: 2014, cats: ['british'], img: [] }] }).length, 0, 'back in Russian: English-only items skipped');
+
 console.log('\n' + n + ' checks passed');

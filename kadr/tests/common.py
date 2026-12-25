@@ -5,10 +5,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KIT = ROOT.parent / "kit"
 PARTY = ROOT.parent / "party"
-URL = (ROOT / "src" / "index.html").as_uri()
+# Language of the run: GAME_LANG=en (default — what a fresh TV shows) or GAME_LANG=ru (the page gets '?lang=ru').
+LANG = os.environ.get("GAME_LANG", "en")
+EN = LANG == "en"
+URL = (ROOT / "src" / "index.html").as_uri() + ("" if EN else "?lang=ru")
 SHOTS = ROOT / "shots"
-PORT = 8815
-TMDB_PORT = 8816
+PORT = 8940
+TMDB_PORT = 8941
+CLOSED_PORT = 8949
+
+
+def L(ru, en):
+    """The expected text for the language of this run."""
+    return en if EN else ru
+
+
+def anyof(text, *opts):
+    """Text shown by the hub's phone page itself: accept it in either language (the phone page follows the room)."""
+    return any(o in (text or "") for o in opts)
+
+
+def shot_name(name):
+    """Screenshots of both languages: English ones get an '-en' suffix."""
+    return name + ("-en" if EN else "")
 TMDB = "http://127.0.0.1:%d" % TMDB_PORT
 HUB = "http://127.0.0.1:%d" % PORT
 # The New Year mode depends on the TV clock (1 Dec - 15 Jan). Tests pin the day through the game's test hook
@@ -157,7 +176,7 @@ def ok(page, data_id=None):
 
 def shot(page, name, wait=350):
     page.wait_for_timeout(wait)
-    page.screenshot(path=str(SHOTS / (name + ".png")))
+    page.screenshot(path=str(SHOTS / (shot_name(name) + ".png")))
 
 
 def small_text(page):
@@ -210,7 +229,7 @@ def write_config(path, key="testkey", extra=None):
 
 
 def start_hub(build=True, key="testkey", data_dir=None, extra=None):
-    """Hub on 127.0.0.1:8815 with temporary state; packs from kadr/packs, built against the fake TMDB."""
+    """Hub on 127.0.0.1:8940 with temporary state; packs from kadr/packs, built against the fake TMDB."""
     tmp = tempfile.mkdtemp(prefix="kadr-hub-")
     env = dict(os.environ)
     env["TMDB_API_BASE"] = TMDB + "/3"   # belt and braces: never the real TMDB from tests
@@ -275,11 +294,39 @@ def tmdb_stats():
         return json.load(r)
 
 
+RESTORE_JS = """(function () { try { var s = sessionStorage.getItem('__restore'); if (!s) return;
+  sessionStorage.removeItem('__restore'); var o = JSON.parse(s);
+  for (var k in o) { if (localStorage.getItem(k) !== o[k]) localStorage.setItem(k, o[k]); } } catch (e) {} })();"""
+
+
+def reload_keep(page, url=None):
+    """Reload (or open url) like an app restart, keeping localStorage. Headless Chromium on file:// sometimes shows
+    the new document an older committed copy of localStorage right after large writes (cached packs), which a real
+    restart of the TV app would not do — so the test hands the current storage to the next document itself, through
+    a one-shot init script (window.name marks it as applied)."""
+    import json as _json, random as _random
+    snap = page.evaluate("() => JSON.stringify(Object.assign({}, localStorage))")
+    token = "keep%d" % _random.randrange(10 ** 9)
+    page.add_init_script("""(function () { try { if ((window.name || '').indexOf(%s) >= 0) return;
+      var o = JSON.parse(%s); for (var k in o) { if (localStorage.getItem(k) !== o[k]) localStorage.setItem(k, o[k]); }
+      window.name = (window.name || '') + ' ' + %s; } catch (e) {} })();""" % (_json.dumps(token), _json.dumps(snap), _json.dumps(token)))
+    if url:
+        page.goto(url)
+    else:
+        page.reload()
+
+
+def goto_keep(page, url):
+    """Like reload_keep, for a restart with another address."""
+    reload_keep(page, url)
+
+
 def tv_page(browser, day="2026-07-01", hub=True, storage=None, clock=None):
     """The TV page from file://, hub URL pointed at the test hub (or at a closed port), day pinned."""
     ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
     page = ctx.new_page()
-    url = HUB if hub else "http://127.0.0.1:%d" % (PORT + 40)
+    page.add_init_script(RESTORE_JS)
+    url = HUB if hub else "http://127.0.0.1:%d" % CLOSED_PORT
     init = "window.KADR_TODAY = %s; localStorage.setItem('PARTY_URL', %s);" % (json.dumps(day), json.dumps(url))
     if storage:
         for k, v in storage.items():

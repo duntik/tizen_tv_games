@@ -56,7 +56,7 @@ def run(pw, hub):
         return tv.evaluate("Quiz.party._show && Quiz.party._show.s ? Quiz.party._show.s.phase : null")
 
     def rnd():
-        return tv.evaluate("(function(){var s=Quiz.party._show.s;return {i:s.i,kind:s.kind,right:s.q.right,answer:s.q.answer,phase:s.phase,text:s.q.text,opts:s.q.opts}})()")
+        return tv.evaluate("(function(){var s=Quiz.party._show.s;return {i:s.i,kind:s.kind,right:s.q.right,answer:s.q.answer,min:s.q.min,max:s.q.max,phase:s.phase,text:s.q.text,opts:s.q.opts}})()")
 
     def G():
         return tv.evaluate("Quiz.party.state()")
@@ -97,8 +97,8 @@ def run(pw, hub):
 
     # ------------------------------------------------------------------ lobby
     print("\n[1] home -> lobby, players join")
-    tv.goto("file://" + SRC + "?hub=" + HUB)
-    check(wait(lambda: "на связи" in hubchip(tv)), "home: hub detected")
+    tv.goto("file://" + SRC + "?hub=" + HUB + LANGQ)
+    check(wait(lambda: L("на связи", "connected") in hubchip(tv)), "home: hub detected")
     check(wait(lambda: tv.evaluate("Quiz.info.source") == "hub" and tv.evaluate("Quiz.info.pack") > 50), "question pack loaded from the hub", tv.evaluate("Quiz.info"))
     check(wait(lambda: fid(tv) == "phones"), "home: focus moves to the phone mode when the hub is there")
     tvshot("10-home-hub")
@@ -110,7 +110,7 @@ def run(pw, hub):
     tvshot("11-lobby-empty")
     tv.locator(".qz-qr").screenshot(path=os.path.join(TMP, "qr.png"))
     dec = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True)
-    check(dec.stdout.strip() == "%s/?r=%s" % (HUB, code), "the QR code decodes to the join URL", dec.stdout + dec.stderr)
+    check(dec.stdout.strip() == "%s/?r=%s&l=%s" % (HUB, code, LANG), "the QR code decodes to the join URL", dec.stdout + dec.stderr)
     check(tv.evaluate("document.querySelector('.qz-qr').getBoundingClientRect().width") >= 360, "QR is at least 360 px wide")
     check(tv.evaluate("TV.focused().hasAttribute('data-disabled')") is False and fid(tv) != "start", "empty lobby: «Начать» is not available")
 
@@ -139,11 +139,11 @@ def run(pw, hub):
 
     # options: short game, 15 seconds
     check(goto_id(tv, "len"), "focus the length option"); press(tv, "Enter", 2)
-    check("8 вопросов" in tv.inner_text('[data-id="len"]'), "length cycles to 8 questions")
+    check(L("8 вопросов", "8 questions") in tv.inner_text('[data-id="len"]'), "length cycles to 8 questions")
     check(goto_id(tv, "secs"), "focus the time option"); press(tv, "Enter", 2)
-    check("15 секунд" in tv.inner_text('[data-id="secs"]'), "time cycles to 15 seconds")
+    check(L("15 секунд", "15 seconds") in tv.inner_text('[data-id="secs"]'), "time cycles to 15 seconds")
     check(goto_id(tv, "rounds"), "focus the rounds option"); press(tv, "Enter")
-    check("классика" in tv.inner_text('[data-id="rounds"]'), "rounds: «классика» (the 0.2 plan) for this test")
+    check(L("классика", "classic") in tv.inner_text('[data-id="rounds"]'), "rounds: «классика» (the 0.2 plan) for this test")
     check(goto_id(tv, "cats"), "focus the categories option"); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "cats"), "categories screen opens")
     explore(tv, "cats")
@@ -181,7 +181,7 @@ def run(pw, hub):
                 ph.locator(".pad .btn.go").tap()
             own(B, 150)
             tv.wait_for_timeout(500); tvshot("27-stake")
-            check("ставки 2 из 4" in tv.inner_text(".qz-strip-label").lower(), "stake: TV shows who has staked (2 of 4)", tv.inner_text(".qz-strip-label"))
+            check(L("ставки 2 из 4", "stakes 2 of 4") in tv.inner_text(".qz-strip-label").lower(), "stake: TV shows who has staked (2 of 4)", tv.inner_text(".qz-strip-label"))
             own(C, 50); own(D, 50)
             check(wait_phase("read"), "stake: all in -> the question appears")
             press(tv, "Enter")
@@ -208,13 +208,13 @@ def run(pw, hub):
             if qi == 3:
                 # late joiner in the middle of a question
                 join(D, code, "Гость")
-                check(wait(lambda: "Игра уже идёт" in D.inner_text("#view")), "late joiner waits for the next question")
+                check(wait(lambda: L("Игра уже идёт", "A game is on") in D.inner_text("#view")), "late joiner waits for the next question")
                 shot(D, "p23-late-joiner")
             tap_option(A, right); tv.wait_for_timeout(250)
             if qi == 0:
                 tv.wait_for_timeout(300); tvshot("20-answer-one-in"); shot(A, "p20-choice-answered")
                 check(tv.evaluate("Quiz.party._show.bar.getBoundingClientRect().height") >= 10, "the countdown bar is visible")
-                check("ответы 1 из 3" in tv.inner_text(".qz-strip-label").lower(), "TV counts answers without revealing them", tv.inner_text(".qz-strip-label"))
+                check(L("ответы 1 из 3", "answers 1 of 3") in tv.inner_text(".qz-strip-label").lower(), "TV counts answers without revealing them", tv.inner_text(".qz-strip-label"))
                 check(tv.locator(".qz-pchip.is-in").count() == 1, "one player chip is marked as answered")
                 check(tv.locator(".qz-ans.is-good").count() == 0, "nothing is revealed while answers come in")
             tap_option(B, right); tv.wait_for_timeout(150)
@@ -235,11 +235,11 @@ def run(pw, hub):
                 check(c == -min(50, stake_before["Виктория"]), "stake: a wrong answer burns the stake (%d)" % c)
             check(tv.locator(".qz-ans.is-good").count() == 1 and tv.locator(".qz-ans.is-dim").count() == 3, "TV marks the right answer")
             check(tv.inner_text(".qz-ans.is-good .qz-votes-n").strip() in ("2", "3"), "TV shows how the answers were distributed")
-            check(wait(lambda: "Верно" in A.inner_text(".result")), "phone of a correct player says «Верно!»")
+            check(wait(lambda: anyof(A.inner_text(".result"), "Верно", "Correct", "Right")), "phone of a correct player says «Верно!»")
             if qi != 6:
-                check(wait(lambda: "Неверно" in C.inner_text(".result")), "phone of a wrong player says «Неверно»")
+                check(wait(lambda: anyof(C.inner_text(".result"), "Неверно", "Wrong")), "phone of a wrong player says «Неверно»")
             else:
-                check(wait(lambda: "Нет ответа" in C.inner_text(".result") or "Время" in C.inner_text("#view")), "phone without an answer says so", C.inner_text("#view"))
+                check(wait(lambda: anyof(C.inner_text(".result"), "Нет ответа", "No answer") or anyof(C.inner_text("#view"), "Время", "Time")), "phone without an answer says so", C.inner_text("#view"))
             if qi in (0, 7):
                 tvshot("2%d-reveal" % qi); shot(A, "p2%d-reveal-good" % qi); shot(C, "p2%d-reveal-bad" % qi)
 
@@ -249,7 +249,10 @@ def run(pw, hub):
             before = {n: score(n) for n in NAMES}
             wait(lambda: A.locator(".pad .btn").count() == 12)
             shot(A, "p22-number"); tvshot("22-number-open")
-            type_number(A, ans); type_number(B, ans + 3); type_number(C, ans + 40 if ans + 40 <= 2000 else ans - 40)
+            lo, hi = r.get("min", 0), r.get("max", 999999)
+            gb = ans + 3 if ans + 3 <= hi else ans - 3
+            gc = ans + 40 if ans + 40 <= min(hi, 2000) else (ans - 40 if ans - 40 >= lo else (hi if hi - ans > ans - lo else lo))
+            type_number(A, ans); type_number(B, gb); type_number(C, gc)
             check(wait_phase("reveal"), "number round: reveal when all are in")
             tv.wait_for_timeout(600)
             a, b, c = [score(n) - before[n] for n in NAMES]
@@ -266,7 +269,7 @@ def run(pw, hub):
             B.locator(".buzz").tap()
             check(wait_phase("judge"), "buzzer round: first press stops the clock")
             check("Борис" in tv.inner_text(".qz-banner"), "buzzer round: TV names who answers")
-            check(wait(lambda: "Твой ответ" in B.inner_text("#view")), "buzzer round: the phone of the fastest player says so")
+            check(wait(lambda: L("Твой ответ", "Your answer") in B.inner_text("#view")), "buzzer round: the phone of the fastest player says so")
             tv.wait_for_timeout(300)
             tvshot("25-judge"); shot(B, "p25-your-turn")
             explore(tv, "buzzer judge")
@@ -291,7 +294,7 @@ def run(pw, hub):
             tv.wait_for_timeout(1700); tvshot("2%d-scores" % qi); shot(A, "p2%d-place" % qi)
             check(not overflow(tv), "scoreboard: nothing outside the stage", overflow(tv))
         if qi == 0:
-            check("1-м месте" in A.inner_text("#view"), "phone shows the player's place", A.inner_text("#view"))
+            check(L("1-м месте", "1st place") in A.inner_text("#view"), "phone shows the player's place", A.inner_text("#view"))
         if qi == 3:
             check(len(G()["players"]) == 4, "late joiner is in the game from the next question")
         press(tv, "Enter")
@@ -301,7 +304,7 @@ def run(pw, hub):
     tvshot("28-final-podium")
     check(tv.inner_text(".qz-pod--1 .qz-pod-name").strip() == "Аня", "podium: the winner is on top")
     check(tv.locator(".qz-pod:not(.is-hidden)").count() == 3, "podium: three places revealed")
-    check(wait(lambda: "Победа" in A.inner_text("#view")), "winner's phone says «Победа!»")
+    check(wait(lambda: L("Победа", "You win") in A.inner_text("#view")), "winner's phone says «Победа!»")
     shot(A, "p28-final-winner"); shot(C, "p28-final-other")
     explore(tv, "final")
     check(not overflow(tv), "final: nothing outside the stage", overflow(tv))
@@ -318,7 +321,7 @@ def run(pw, hub):
     check(wait(lambda: tv.locator(".qz-player").count() == 4), "players are still there")
     check(all(p["score"] == 0 for p in G()["players"].values()), "scores are reset for the new game")
     check(goto_id(tv, "mode"), "focus the mode option"); press(tv, "Enter")
-    check("2 команды" in tv.inner_text('[data-id="mode"]'), "mode cycles to two teams")
+    check(L("2 команды", "2 teams") in tv.inner_text('[data-id="mode"]'), "mode cycles to two teams")
     check(wait(lambda: all(p.locator(".opts .btn").count() == 2 for p in phones)), "phones get the team picker")
     shot(A, "p30-team-picker")
     teams0 = {p["name"]: p["team"] for p in G()["players"].values()}
@@ -354,17 +357,17 @@ def run(pw, hub):
         want = round(sum(p["score"] for p in members) / len(members) + 1e-9) if members else 0
         check(abs(g["teamScores"][t] - want) <= 1, "team %d score is the average of its members (%s vs %s)" % (t, g["teamScores"][t], want))
     press(tv, "Enter"); check(wait_phase("scores"), "team scoreboard"); tv.wait_for_timeout(1700); tvshot("31-team-scores"); shot(A, "p31-team-place")
-    check("Команда" in A.inner_text("#view"), "phone shows the team's place")
+    check(L("Команда", "Team") in A.inner_text("#view"), "phone shows the team's place")
 
     # TV restarts here
     saved = G()
-    tv.reload()
-    check(wait(lambda: "Продолжить игру" in tv.inner_text('[data-id="phones"]')), "after a TV restart the home screen offers to continue", tv.inner_text('[data-id="phones"]'))
+    reload_keep(tv)
+    check(wait(lambda: L("Продолжить игру", "Continue the game") in tv.inner_text('[data-id="phones"]')), "after a TV restart the home screen offers to continue", tv.inner_text('[data-id="phones"]'))
     tvshot("32-home-resume")
     wait(lambda: fid(tv) == "phones"); goto_id(tv, "phones"); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "lobby" and tv.inner_text(".qz-code").strip() == code), "TV restart: same room is resumed")
     check(wait(lambda: tv.locator(".qz-player").count() == 4), "TV restart: players are back")
-    check(wait(lambda: "Продолжить · вопрос 2" in tv.inner_text('[data-id="start"]')), "TV restart: lobby offers to continue from question 2", tv.inner_text('[data-id="start"]'))
+    check(wait(lambda: L("Продолжить · вопрос 2", "Continue · question 2") in tv.inner_text('[data-id="start"]')), "TV restart: lobby offers to continue from question 2", tv.inner_text('[data-id="start"]'))
     tv.wait_for_timeout(400); tvshot("32-lobby-resumed")
     g2 = G()
     check({p["name"]: p["score"] for p in g2["players"].values()} == {p["name"]: p["score"] for p in saved["players"].values()}, "TV restart: scores survived")
@@ -386,7 +389,7 @@ def run(pw, hub):
     check(wait(lambda: screen(tv) == "final"), "pause menu: «Закончить и показать итоги»")
     tv.wait_for_timeout(2400); tvshot("34-final-teams")
     check(tv.locator(".qz-pod").count() == 2, "team final: two teams on the podium")
-    check(wait(lambda: "Команда" in B.inner_text("#view")), "team final: phones show the team result")
+    check(wait(lambda: L("Команда", "Team") in B.inner_text("#view")), "team final: phones show the team result")
 
     # a player leaves for good; menu closes the room
     press(tv, "Escape")
@@ -410,10 +413,10 @@ def run(pw, hub):
     join(A, code2, "Аня")
     check(wait(lambda: tv.locator(".qz-player").count() == 1), "player in the new room")
     stop_hub(HUBP[0])
-    check(wait(lambda: "на связи" not in hubchip(tv), 20), "TV shows that the hub is gone", hubchip(tv))
+    check(wait(lambda: L("на связи", "connected") not in hubchip(tv), 20), "TV shows that the hub is gone", hubchip(tv))
     tv.wait_for_timeout(300); tvshot("36-lobby-hub-down")
     HUBP[0] = start_hub(TMP)
-    check(wait(lambda: "на связи" in hubchip(tv), 30), "TV reconnects when the hub is back", hubchip(tv))
+    check(wait(lambda: L("на связи", "connected") in hubchip(tv), 30), "TV reconnects when the hub is back", hubchip(tv))
     check(tv.inner_text(".qz-code").strip() == code2, "same room after the hub restart")
     check(wait(lambda: tv.locator(".qz-player:not(.is-off)").count() == 1, 15), "the player is back online after the hub restart")
     browser.close()

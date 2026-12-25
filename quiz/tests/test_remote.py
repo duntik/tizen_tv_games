@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
 
-URL = "file://" + SRC + "?hub=" + HUB          # nothing listens on the hub port in this test
+URL = "file://" + SRC + "?hub=" + HUB + LANGQ          # nothing listens on the hub port in this test
 requests = []
 
 
@@ -43,9 +43,9 @@ def main():
 
         print("\n[1] home without a hub")
         tv.goto(URL)
-        check(wait(lambda: "недоступен" in hubchip(tv)), "home says the hub is unavailable")
+        check(wait(lambda: L("недоступен", "unavailable") in hubchip(tv)), "home says the hub is unavailable")
         check(fid(tv) == "hotseat", "focus starts on the remote-only mode")
-        check("Недоступно" in tv.inner_text('[data-id="phones"]'), "phone mode is marked unavailable with a one-line reason", tv.inner_text('[data-id="phones"]'))
+        check(L("Недоступно", "Unavailable") in tv.inner_text('[data-id="phones"]'), "phone mode is marked unavailable with a one-line reason", tv.inner_text('[data-id="phones"]'))
         tvshot(tv, "01-home-no-hub")
         explore(tv, "home")
         check(goto_id(tv, "phones"), "the unavailable tile can still be focused"); press(tv, "Enter")
@@ -65,7 +65,7 @@ def main():
         goto_id(tv, "settings"); press(tv, "Enter"); check(wait(lambda: screen(tv) == "settings"), "settings open")
         tvshot(tv, "05-settings"); explore(tv, "settings")
         check(goto_id(tv, "sound"), "focus sound"); press(tv, "Enter")
-        check("выключен" in tv.inner_text('[data-id="sound"]') and tv.evaluate("TV.sound()") is False, "sound can be switched off")
+        check(L("выключен", "off") in tv.inner_text('[data-id="sound"]') and tv.evaluate("TV.sound()") is False, "sound can be switched off")
         press(tv, "Enter"); check(tv.evaluate("TV.sound()") is True, "…and on again")
         goto_id(tv, "pace"); press(tv, "Enter"); check("OK" in tv.inner_text('[data-id="pace"]'), "pace option toggles")
         press(tv, "Enter")
@@ -79,14 +79,14 @@ def main():
         check(screen(tv) == "hubaddr", "an invalid address is not saved")
         tvshot(tv, "06-hub-address-invalid")
         for _ in range(10): goto_id(tv, "k⌫"); press(tv, "Enter", pause=0)
-        for ch in "127.0.0.1:8805":
+        for ch in "127.0.0.1:%d" % PORT:
             if ch.isdigit(): press(tv, ch, pause=0)
             else: goto_id(tv, "k" + ch); press(tv, "Enter", pause=0)
-        check(tv.inner_text(".qz-addr-display").strip() == "127.0.0.1:8805", "full address typed with digits and on-screen keys")
+        check(tv.inner_text(".qz-addr-display").strip() == "127.0.0.1:%d" % PORT, "full address typed with digits and on-screen keys")
         tvshot(tv, "06-hub-address")
         goto_id(tv, "save"); press(tv, "Enter")
         check(wait(lambda: screen(tv) == "settings"), "a valid address is saved and the editor closes")
-        check(tv.evaluate("TV.store.get('hub')") == "http://127.0.0.1:8805", "address is stored")
+        check(tv.evaluate("TV.store.get('hub')") == "http://127.0.0.1:%d" % PORT, "address is stored")
         press(tv, "Escape"); wait(lambda: screen(tv) == "home")
 
         print("\n[3] hot-seat: two teams, four questions each")
@@ -101,7 +101,7 @@ def main():
         check(tv.evaluate("Quiz.cfg.cats.slice().sort().join()") == "film,music", "two categories picked")
         tvshot(tv, "08-categories")
         press(tv, "Escape"); wait(lambda: screen(tv) == "hsetup")
-        check(tv.inner_text('[data-id="cats"]').strip().endswith("2 из %d" % tv.evaluate("Quiz.CATS.length")), "setup shows the category choice")
+        check(tv.inner_text('[data-id="cats"]').strip().endswith(L("2 из %d", "2 of %d") % tv.evaluate("Quiz.CATS.length")), "setup shows the category choice")
         goto_id(tv, "start"); press(tv, "Enter"); check(wait(lambda: screen(tv) == "hgame"), "game starts")
         cats = tv.evaluate("Quiz._hot.st.qs.map(function(q){return q.cat})")
         check(len(cats) == 8 and set(cats) <= {"film", "music"}, "8 questions, only from the chosen categories", cats)
@@ -125,7 +125,7 @@ def main():
             if hot(tv)["phase"] == "reveal" and hot(tv)["i"] == i: press(tv, "Enter")
         check(wait(lambda: screen(tv) == "final"), "final screen after the last question")
         tv.wait_for_timeout(2500); tvshot(tv, "12-hotseat-final")
-        check(tv.inner_text(".qz-pod--1 .qz-pod-name").strip() == "Красные", "the team with the right answers wins")
+        check(tv.inner_text(".qz-pod--1 .qz-pod-name").strip() == L("Красные", "Red"), "the team with the right answers wins")
         explore(tv, "hot-seat final")
         goto_id(tv, "fb1"); press(tv, "Enter"); check(wait(lambda: screen(tv) == "home"), "«В меню» goes home")
 
@@ -140,11 +140,11 @@ def main():
         tv.wait_for_timeout(500); tvshot(tv, "13-solo-result-win")
         best = tv.evaluate("TV.store.get('stats').soloBest4")
         check(best and best >= 400 + 60, "solo win: 4 correct answers with streak bonus (%s)" % best)
-        check("новый рекорд" in tv.inner_text(".tv-result").lower() and "ни одной ошибки" in tv.inner_text(".tv-result").lower(), "solo win: record and verdict shown", tv.inner_text(".tv-result"))
+        check(L("новый рекорд", "new record") in tv.inner_text(".tv-result").lower() and L("ни одной ошибки", "not a single mistake") in tv.inner_text(".tv-result").lower(), "solo win: record and verdict shown", tv.inner_text(".tv-result"))
         explore(tv, "solo result")
-        tv.reload(); wait(lambda: screen(tv) == "home")
+        reload_keep(tv); wait(lambda: screen(tv) == "home")
         check(tv.evaluate("TV.store.get('stats').soloBest4") == best, "the record survives a reload")
-        check("Сыграно игр" in tv.inner_text(".qz-home-stats"), "home shows statistics")
+        check(L("Сыграно игр", "Games played") in tv.inner_text(".qz-home-stats"), "home shows statistics")
         goto_id(tv, "hotseat"); press(tv, "Enter"); wait(lambda: screen(tv) == "hsetup"); goto_id(tv, "start"); press(tv, "Enter")
         wait(lambda: screen(tv) == "hgame")
         # Back in the middle: ask, continue, then really leave
@@ -160,11 +160,11 @@ def main():
         wait(lambda: hot(tv)["phase"] == "ask" and hot(tv)["i"] == 3)
         print("     (waiting 15 s for the timer to run out)")
         check(wait(lambda: hot(tv)["phase"] == "reveal", 20), "no answer: the timer ends the question")
-        check("Время вышло" in tv.inner_text(".qz-expl"), "time-out is announced with the right answer", tv.inner_text(".qz-expl"))
+        check(L("Время вышло", "Time is up") in tv.inner_text(".qz-expl"), "time-out is announced with the right answer", tv.inner_text(".qz-expl"))
         tvshot(tv, "15-timeout")
         press(tv, "Enter"); check(wait(lambda: screen(tv) == "final"), "lost game: result screen")
         tv.wait_for_timeout(400); tvshot(tv, "16-solo-result-lost")
-        check(tv.inner_text(".tv-result-score").strip().startswith("0") and "рекорд" not in tv.inner_text(".tv-result .tv-eyebrow").lower(), "lost game: 0 points, no record")
+        check(tv.inner_text(".tv-result-score").strip().startswith("0") and L("рекорд", "record") not in tv.inner_text(".tv-result .tv-eyebrow").lower(), "lost game: 0 points, no record")
         check(tv.evaluate("TV.store.get('stats').soloBest4") == best, "the record is not overwritten by a worse game")
         press(tv, "Escape"); check(wait(lambda: screen(tv) == "home"), "Back from the result goes home")
         goto_id(tv, "hotseat"); press(tv, "Enter"); wait(lambda: screen(tv) == "hsetup"); goto_id(tv, "start"); press(tv, "Enter"); wait(lambda: screen(tv) == "hgame")
@@ -191,11 +191,11 @@ def main():
             press(tv, str((h["right"] if i < 7 else (h["right"] + 1) % 4) + 1)); wait(lambda: hot(tv)["phase"] == "reveal"); press(tv, "Enter")
         check(wait(lambda: screen(tv) == "final"), "daily: result screen")
         tv.wait_for_timeout(400); tvshot(tv, "18-daily-result")
-        daily = tv.evaluate("TV.store.get('daily')")
+        daily = tv.evaluate("TV.store.get(Quiz.DAILY_KEY)")
         check(daily["right"] == 7 and daily["day"] == tv.evaluate("TV.dayNumber()") and daily["streak"] == 1, "daily result stored", daily)
-        tv.reload(); wait(lambda: screen(tv) == "home")
-        check("сыгран" in tv.inner_text('[data-id="daily"]'), "after a reload the home screen shows today's result", tv.inner_text('[data-id="daily"]'))
-        check(tv.evaluate("TV.store.get('stats').dailyBest") == daily["score"], "daily record persisted")
+        reload_keep(tv); wait(lambda: screen(tv) == "home")
+        check(L("сыгран", "played") in tv.inner_text('[data-id="daily"]'), "after a reload the home screen shows today's result", tv.inner_text('[data-id="daily"]'))
+        check(tv.evaluate("TV.store.get('stats').dailyBest") == daily["score"], "daily record persisted", [tv.evaluate("TV.store.get('stats')"), daily])
         goto_id(tv, "daily"); press(tv, "Enter"); tv.wait_for_timeout(200)
         check(tv.evaluate("TV.dialogOpen()"), "a second attempt is offered as practice")
         tvshot(tv, "19-daily-again")
@@ -204,7 +204,7 @@ def main():
             wait(lambda: hot(tv)["phase"] == "ask" and hot(tv)["i"] == i)
             press(tv, str(hot(tv)["right"] + 1)); wait(lambda: hot(tv)["phase"] == "reveal"); press(tv, "Enter")
         wait(lambda: screen(tv) == "final")
-        check(tv.evaluate("TV.store.get('daily').score") == daily["score"], "the practice run does not replace the first result")
+        check(tv.evaluate("TV.store.get(Quiz.DAILY_KEY).score") == daily["score"], "the practice run does not replace the first result")
         press(tv, "Enter"); check(wait(lambda: screen(tv) == "home"), "daily result: «В меню»")
 
         print("\n[6] questions do not repeat until the pool is exhausted")
@@ -220,7 +220,7 @@ def main():
         res3 = tv.evaluate("(function(){ var n = 0, i; for (i = 0; i < Quiz.pool.choice.length; i++) if (Quiz.pool.choice[i].category === 'food') n++; var a = Quiz.pick('choice', n + 8, {cats: ['food']}); var f = 0; for (i = 0; i < a.length; i++) if (a[i].category === 'food') f++; return [a.length, f, n]; })()")
         check(res3[0] == res3[2] + 8 and res3[1] == res3[2], "a category that is too small is topped up from the others instead of repeating", res3)
         tv.evaluate("Quiz.markSeen('h01'); Quiz.markSeen('g02')")
-        tv.reload(); wait(lambda: screen(tv) == "home")
+        reload_keep(tv); wait(lambda: screen(tv) == "home")
         check(tv.evaluate("Quiz.seenCount()") >= 2, "the seen list survives a reload")
         goto_id(tv, "settings"); press(tv, "Enter"); goto_id(tv, "seen"); press(tv, "Enter"); tv.wait_for_timeout(200)
         tvshot(tv, "20-forget-dialog")

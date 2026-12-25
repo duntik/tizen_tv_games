@@ -250,3 +250,51 @@ def drawings():
         rng.shuffle(rest)
         out.append(("ii%d" % (i + 1), "Что означает этот значок на технике?", svg(ICONS[k][0]), ICONS[k][1], (close + rest)[:3], "tech", 1, None))
     return out
+
+
+# ------------------------------------------------------------------ English (the English game)
+SIGN_NAMES_EN = {
+    "no_entry": "No entry", "no_traffic": "No vehicles", "give_way": "Give way",
+    "no_stopping": "No stopping", "no_parking": "No waiting", "speed60": "Speed limit 60", "stop": "Stop",
+}
+ICON_NAMES_EN = {"power": "Power on / off", "play": "Play", "pause": "Pause", "stop": "Stop", "mute": "Sound off",
+                 "wifi": "Wi-Fi network", "eject": "Eject"}
+
+
+def drawings_en():
+    """{qid: (text, right, [wrong×3], explanation)} for the drawings that make sense in English (UK road signs only)."""
+    out = {}
+    for i, (h, m, wrong) in enumerate([(3, 0, ["9:00", "12:15", "4:00"]), (9, 30, ["6:45", "10:30", "9:00"]),
+                                      (6, 15, ["3:30", "6:45", "9:30"]), (12, 45, ["9:00", "1:45", "11:45"]),
+                                      (4, 20, ["5:20", "4:40", "3:20"]), (10, 10, ["2:50", "11:10", "10:50"])]):
+        out["ic%d" % (i + 1)] = ("What time does this clock show?", "%d:%02d" % (h, m), wrong, "The short hand shows the hours, the long one the minutes.")
+    for i, (n, what) in enumerate([(7, "stars"), (9, "triangles"), (11, "circles"), (8, "stars"), (12, "triangles")]):
+        out["in%d" % (i + 1)] = ("How many %s are in the picture?" % what, str(n), [str(n - 1), str(n + 1), str(n + 2)], None)
+    names = {5: "Five", 6: "Six", 7: "Seven", 8: "Eight"}
+    for i, n in enumerate([5, 6, 7, 8]):
+        out["ip%d" % (i + 1)] = ("How many sides does this shape have?", names[n], [names[k] for k in (5, 6, 7, 8) if k != n], None)
+    for i, (a, b) in enumerate([(3, 5), (6, 4), (2, 6)]):
+        s = a + b
+        out["id%d" % (i + 1)] = ("What is the total on the two dice?", str(s), [str(s - 1), str(s + 1), str(s + 2)], None)
+    keys = list(SIGN_NAMES)
+    close = {"no_stopping": ["No waiting"], "no_parking": ["No stopping"], "no_entry": ["No vehicles"], "no_traffic": ["No entry"],
+             "speed60": ["Minimum speed 60"], "give_way": ["Stop"], "stop": ["Give way"]}
+    for i, k in enumerate(keys):
+        if k not in SIGN_NAMES_EN:
+            continue                       # priority-road signs are not used in the UK
+        rng = random.Random("sign-en" + k)
+        rest = [SIGN_NAMES_EN[o] for o in SIGN_NAMES_EN if o != k and SIGN_NAMES_EN[o] not in close[k]]
+        rng.shuffle(rest)
+        out["is%d" % (i + 1)] = ("What does this road sign mean?", SIGN_NAMES_EN[k], (close[k] + rest)[:3], None)
+    for i, n in enumerate([1, 2, 3]):
+        pct = {1: "25 %", 2: "50 %", 3: "75 %"}[n]
+        out["ib%d" % (i + 1)] = ("About how much charge is left?", pct, [p for p in ("25 %", "50 %", "75 %", "100 %") if p != pct], None)
+    keys = list(ICONS)
+    for i, k in enumerate(keys):
+        rng = random.Random("icon-en" + k)
+        cl = {"play": ["Pause"], "pause": ["Play"], "stop": ["Pause"], "power": ["Restart"], "mute": ["Maximum volume"],
+              "wifi": ["Mobile signal"], "eject": ["Play"]}[k]
+        rest = [ICON_NAMES_EN[o] for o in keys if o != k and ICON_NAMES_EN[o] not in cl]
+        rng.shuffle(rest)
+        out["ii%d" % (i + 1)] = ("What does this symbol on a device mean?", ICON_NAMES_EN[k], (cl + rest)[:3], None)
+    return out

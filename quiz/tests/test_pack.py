@@ -113,6 +113,21 @@ fw.Handler.fail = set()
 r4 = build(os.path.join(TMP, "q4.json"), min_items="5000")
 check(r4.returncode == 1, "fewer questions than MIN_ITEMS -> exit 1, the hub keeps the previous copy", r4.stdout[-300:])
 
+print("[5b] English questions from the English labels of the same facts (items_en)")
+import re as _re
+ien = data.get("items_en") or []
+eby = {it["id"]: it for it in ien}
+check(len(ien) >= 40, "English questions built: %d" % len(ien), data.get("counts_en"))
+check(not [p for p in pack._problems(ien, lang="en")], "English items pass the English checks")
+check(not any(_re.search("[А-Яа-яЁё]", it["text"] + " ".join(it.get("options", []))) for it in ien), "no Cyrillic in English questions")
+fr = eby.get("cap:Q142")
+check(fr and fr["text"] == "What is the capital of France?" and fr["options"][fr["correct"]] == "Paris", "English capital question", fr)
+check("cap:Q258" not in eby and "cap:Q9999" not in eby, "English: two capitals / Q-id label rejected as in Russian")
+check(all(not it["id"].split(":")[1].endswith("7") or it["id"].split(":")[1] in fw.REAL_EN for it in ien if it["id"].startswith(("cap:", "author:"))), "facts without an English label are not asked in English")
+check(any(it["type"] == "number" and it["unit"] == "year" for it in ien), "English year questions (unit «year»)")
+junk_en = [dict(fr, text="Столица?"), dict(fr, id="x1", options=["Париж", "Lyon", "Nice", "Lille"])]
+check(len(pack._problems(junk_en, lang="en")) == 2, "English checks catch Cyrillic text and options")
+
 print("[6] the bundled set has exactly the same shape and passes the same validator")
 src = open(os.path.join(ROOT, "src", "questions.js"), encoding="utf-8").read()
 bundled = json.loads(src[src.index("{"):src.rindex("}") + 1])
@@ -162,6 +177,15 @@ check(all("extmetadata" in p.get("iiprop", [""])[0] and "LicenseShortName" in p.
       "Commons API asked for extmetadata (licence, author)")
 keys = set(k.split(":")[1] for k in iby)
 check(keys >= {"lm", "lmc", "an", "bd", "pa", "pt", "dog", "cat", "mt", "mi", "tc", "dish"}, "every template produced questions", sorted(keys))
+
+print("[7b] picture pack in English (items_en)")
+iten = idata.get("items_en") or []
+check(len(iten) >= 10 and not ipack._problems(iten, "en"), "English picture questions: %d, well formed" % len(iten), idata.get("counts_en"))
+check(not any(_re.search("[А-Яа-яЁё]", it["text"] + " ".join(it["options"])) for it in iten), "English picture questions: no Cyrillic")
+eif = [it for it in iten if it["id"] == "img:lm:Q243"]
+check(eif and eif[0]["text"] == "What is this landmark?" and eif[0]["options"][eif[0]["correct"]] == "Eiffel Tower", "English landmark question", eif[:1])
+check(all(it["image"]["licence"] != "общественное достояние" for it in iten), "English licence names (public domain)")
+check(not any(it["id"].endswith((":Q151047", ":Q99003")) for it in iten), "English family filter (Venus, tick)")
 
 print("[8] picture pack: licences, attribution, family filter, ambiguity")
 check("img:lm:Q131444" not in iby, "a non-free (fair use) file is skipped")
@@ -234,5 +258,19 @@ check(all(isinstance(t["truth"], bool) for t in ex["tf"]) and 0.3 < sum(t["truth
 check(all(len(o["items"]) == 4 and len(o["values"]) == 4 for o in ex["order"]), "«По порядку»: 4 items with values")
 check(all(2 <= len(m["correct"]) <= 4 and len(m["options"]) == 6 for m in ex["multi"]), "«Несколько верных»: 6 options, 2–4 right")
 check(all(len(c["clues"]) == 3 for c in ex["clues"]), "«По подсказкам»: three clues")
+print("[11] the English bundled set")
+src = open(os.path.join(ROOT, "src", "questions-en.js"), encoding="utf-8").read()
+ben = json.loads(src[src.index("{"):src.rindex("}") + 1])["items"]
+check(not pack._problems(ben, lang="en"), "English bundled questions pass the pack's English checks", pack._problems(ben, lang="en")[:3])
+check(sum(1 for it in ben if it["type"] == "choice") >= 250 and set(it["category"] for it in ben) == set(pack.CATEGORIES), "English bundled: 250+ choice questions in every category")
+check(not set(it["id"] for it in ben) & set(it["id"] for it in bundled["items"]), "English and Russian ids never collide")
+src = open(os.path.join(ROOT, "src", "extra-en.js"), encoding="utf-8").read()
+exe = json.loads(src[src.index("{"):src.rindex("}") + 1])
+check(all(len(exe[k]) >= 15 for k in ("tf", "order", "odd", "clues", "multi", "letters")), "English round content: %s" % {k: len(exe[k]) for k in need})
+check(not _re.search("[А-Яа-яЁё]", json.dumps(exe, ensure_ascii=False) + json.dumps(ben, ensure_ascii=False)), "no Cyrillic in the English bundled files")
+check(sum(1 for it in bim if it.get("en")) >= 120 and all(len(it["en"]["options"]) == 4 and not _re.search("[А-Яа-яЁё]", it["en"]["text"] + "".join(it["en"]["options"])) for it in bim if it.get("en")),
+      "bundled pictures carry English text and options (%d)" % sum(1 for it in bim if it.get("en")))
+fl = [it for it in bim if it["id"] == "if-fr"][0]
+check(fl["en"]["options"][fl["correct"]] == "France", "the English flag options keep the right answer at the same place")
 isrv.shutdown()
 sys.exit(summary())

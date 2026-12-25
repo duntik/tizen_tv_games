@@ -2,7 +2,7 @@
 
 Jeopardy-style quiz for the Samsung TV in the classic Russian format: a blue board, themes on the left and prices to
 the right, phones as buzzers, a host who judges answers said aloud, «Кот в мешке», «Аукцион» and a final with stakes.
-id `SvoyaIgra1`, version 0.1.0.
+id `SvoyaIgra1`, version 0.2.0 (English + Russian).
 
 ```
 game.json  src/  packs/  tools/  tests/  shots/  dist/SvoyaIgra1.wgt
@@ -19,6 +19,43 @@ packs/svoya_siq.py        hub pack: the owner's own SIGame .siq packages from pa
 
 Build: `python3 ../kit/build.py .` → `dist/SvoyaIgra1.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
 Tests: `sh tests/run_all.sh` (needs `npm install` in `tests/` once: acorn for ES5, jsqr + pngjs for the QR check).
+
+## Languages (0.2.0, December 2026)
+
+English and Russian (kit 1.3 `TV.lang`: English on a fresh TV, the choice stored for all games in
+`localStorage['tv.lang']`, `?lang=ru` for tests). English name: **Quiz Board** (wordmark «Quiz Board»; the show
+format stays, the word «Jeopardy» is not used). Switch: the kit's `TV.langButton()` on the home screen (under «How to
+play / Settings») and the «Language» row in Settings.
+- All TV texts, dialogs, hints, how-to, settings, toasts, results and every phone view the game sends are in both
+  languages (`A.L(ru, en)` in app/play/screens; engine texts — team names Red/Blue/…, round names, auction buttons,
+  number format `1,500` — through `Svoya.setLang`). English ordinals for places («You are 2nd»).
+- **English content was written for English-speaking players, not translated** (`tools/themes_en/*.txt` →
+  `src/data-en.js`, built by `tools/build_data.py` with the same checks plus «no Cyrillic»): 34 regular themes + 12
+  Christmas themes × 5 = 230 clues + 9 regular and 3 Christmas finals = **242 questions**. UK-friendly themes: World
+  Capitals, Around the UK, Flags in Words, Wonders of the World, Islands, Planet Records, Ancient World, Inventors,
+  Space, Chemistry Around Us, The Human Body, Numbers, Pixar and Disney, Fairy Tales, Children's Books, Harry Potter,
+  Famous Writers, Film Quotes, Classical Music, Pop and Rock, Musical Instruments, Painters, Animals, Birds, Under the
+  Sea, Cats and Dogs, Dinosaurs, Food Around the World, Sweet Things, Sport, Olympics, Board Games, One Word, Colours;
+  Christmas: films, traditions, winter tales, the festive table, New Year around the world, snow and ice, winter
+  animals, songs, Christmas around the world, presents, winter sports, festive numbers. Examples: «The capital of
+  Wales.» → Cardiff; «The famous Scottish loch said to be home to a monster.» → Loch Ness; «In Scotland, New Year's
+  Eve is called this.» → Hogmanay. Least sure (worth a glance): the tallest dog breed (Great Dane or Irish Wolfhound,
+  both accepted), «A snowflake almost always has six sides», «The Snowman (1982) flies the boy to Father Christmas».
+- Sources in English: «Our themes» and **Encyclopedia** (Wikidata, English); **the ЧГК base is not offered in English**
+  (not requested at all); **SIGame packages are offered only if they contain no Cyrillic** (a package whose every theme is
+  English); the source choice is stored per language (`prefs.sources` / `prefs.sources_en`).
+- Pack `svoya_wikidata` (same pack, version 1): the queries return Russian and English labels (`OPTIONAL` blocks); the
+  same 12 templates have English question texts and titles («World Capitals», «Who Wrote It?», «Films: Release Year»…);
+  the English themes/finals are built from facts with English labels by the same rules and go to `themes_en`,
+  `finals_en`, `title_en` in the same JSON. English answers: «French language» → also «French», currencies the last
+  word, people the surname. `validate()` checks both languages. **Still not executed against the real Wikidata.**
+- Tests: every browser test runs in both languages (`GAME_LANG=en|ru`), `test_sources` has an English branch (an English
+  .siq package from `tests/fakes.py` is offered, the Russian ones and ЧГК are not, an English Wikidata game);
+  `test_lang.py` covers default, switching from home and from Settings, persistence over a restart, `?lang=`
+  override, English phone views and team names. Hub test port: 8942. Last results (25 Dec 2026): ES5 9, engine 90,
+  pack 55; English: remote 97, newyear 31, sources 13, many 32, party 183; Russian: remote 97, newyear 31, sources 27,
+  many 32, party 184; lang 24 — all passing (English party failed once, «cannot reach cell c-4-4», while two test
+  suites ran in parallel; it passed when run again alone). English screenshots end in `-en.png`.
 
 ## How the game plays
 

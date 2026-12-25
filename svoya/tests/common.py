@@ -4,7 +4,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = os.path.dirname(ROOT)
 SRC = os.path.join(ROOT, "src", "index.html")
 SHOTS = os.path.join(ROOT, "shots")
-PORT = 8810
+PORT = 8942
+# Language of the run: GAME_LANG=en (default — what a fresh TV shows) or ru (the page gets '?lang=ru').
+LANG = os.environ.get("GAME_LANG", "en")
+EN = LANG == "en"
+
+
+def L(ru, en):
+    """The expected text for the language of this run."""
+    return en if EN else ru
+
+
+def anyof(text, *opts):
+    """Text of the hub's own phone page: accepted in either language."""
+    return any(o.lower() in (text or "").lower() for o in opts)
+
+
+def shot_name(name):
+    return name + ("-en" if EN else "")
 HUB = "http://127.0.0.1:%d" % PORT
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 results, errors = [], []
@@ -80,12 +97,12 @@ def watch(page, name):
             errors.append((name, "HTTP %d %s" % (r.status, r.url)))
     page.on("console", on_console)
     page.on("response", on_response)
-    page.on("pageerror", lambda e: errors.append((name, "PAGEERROR " + str(e))))
+    page.on("pageerror", lambda e: errors.append((name, "PAGEERROR " + str(e) + " @ " + (getattr(e, "stack", "") or "")[:300])))
 
 
 def shot(page, name, pause=350):
     page.wait_for_timeout(pause)
-    page.screenshot(path=os.path.join(SHOTS, name + ".png"))
+    page.screenshot(path=os.path.join(SHOTS, shot_name(name) + ".png"))
 
 
 JS_TAG = """() => {
@@ -241,12 +258,33 @@ def overflow(page):
 # ------------------------------------------------------------------ «Своя игра» helpers
 IPHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
               user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
-URL = "file://" + SRC
+URL = "file://" + SRC + ("" if EN else "?lang=ru")
+RESTORE_JS = """(function () { try { var s = sessionStorage.getItem('__restore'); if (!s) return;
+  sessionStorage.removeItem('__restore'); var o = JSON.parse(s);
+  for (var k in o) { if (localStorage.getItem(k) !== o[k]) localStorage.setItem(k, o[k]); } } catch (e) {} })();"""
+
+
+def reload_keep(page, url=None):
+    """Reload (or open url) like an app restart, keeping localStorage. Headless Chromium on file:// sometimes shows
+    the new document an older committed copy of localStorage right after large writes (cached packs), which a real
+    restart of the TV app would not do — so the test hands the current storage to the next document itself, through
+    a one-shot init script (window.name marks it as applied)."""
+    import json as _json, random as _random
+    snap = page.evaluate("() => JSON.stringify(Object.assign({}, localStorage))")
+    token = "keep%d" % _random.randrange(10 ** 9)
+    page.add_init_script("""(function () { try { if ((window.name || '').indexOf(%s) >= 0) return;
+      var o = JSON.parse(%s); for (var k in o) { if (localStorage.getItem(k) !== o[k]) localStorage.setItem(k, o[k]); }
+      window.name = (window.name || '') + ' ' + %s; } catch (e) {} })();""" % (_json.dumps(token), _json.dumps(snap), _json.dumps(token)))
+    if url:
+        page.goto(url)
+    else:
+        page.reload()
 
 
 def tv_page(browser, today="2026-07-10", hub=HUB, name="tv", storage=None):
     ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
     page = ctx.new_page()
+    page.add_init_script(RESTORE_JS)
     watch(page, name)
     page.add_init_script("window.PARTY_URL = %s; window.SVOYA_TODAY = %s;" % (json.dumps(hub), json.dumps(today)))
     page.goto(URL)
@@ -295,12 +333,13 @@ def tap_opt(p, text, timeout=6):
     raise AssertionError("no enabled option «%s» on: %s" % (text, ptext(p)[:200]))
 
 
-def buzz_ready(p, label="Жми"):
+def buzz_ready(p, label=None):
     """the buzzer is enabled and shows `label` («Жми!» after the signal, «Жди сигнала» while reading)"""
+    label = label or L("Жми", "Press")
     return p.evaluate("(l) => { const b = document.querySelector('.buzz'); return !!b && !b.disabled && b.textContent.toLowerCase().indexOf(l.toLowerCase()) >= 0; }", label)
 
 
-def tap_buzz(p, timeout=5, label="Жми"):
+def tap_buzz(p, timeout=5, label=None):
     end = time.time() + timeout
     while time.time() < end:
         if buzz_ready(p, label):
@@ -312,7 +351,7 @@ def tap_buzz(p, timeout=5, label="Жми"):
 
 def pshot(p, name):
     p.wait_for_timeout(300)
-    p.screenshot(path=os.path.join(SHOTS, name + ".png"))
+    p.screenshot(path=os.path.join(SHOTS, shot_name(name) + ".png"))
 
 
 def focus_text(page):
@@ -336,7 +375,7 @@ def go_ok(tv, data_id):
     tv.wait_for_timeout(150)
 
 
-def make_packs(tmp):
+def make_packs(tmp, english=False):
     """Build the three packs from local fakes into <tmp>/data, so that a hub started with --no-build serves them."""
     import fakes
     data = os.path.join(tmp, "data")
@@ -345,6 +384,8 @@ def make_packs(tmp):
     os.makedirs(folder, exist_ok=True)
     fakes.make_siq(os.path.join(folder, "a_v5.siq"), fakes.siq_v5())
     fakes.make_siq(os.path.join(folder, "b_v4.siq"), fakes.siq_v4())
+    if english:
+        fakes.make_siq(os.path.join(folder, "c_en.siq"), fakes.siq_v5_en())
     srv, url = fakes.start()
     env = dict(os.environ, SVOYA_WD_MIN_THEMES="8", SVOYA_CHGK_URL=url, SVOYA_CHGK_MIN_THEMES="3", SVOYA_SIQ_DIR=folder, SVOYA_FAST="1")
     try:

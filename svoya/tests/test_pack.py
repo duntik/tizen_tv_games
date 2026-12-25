@@ -80,6 +80,26 @@ def main():
             check(len(data["finals"]) >= 3, "wikidata: %d finals" % len(data["finals"]))
             res = node_check(os.path.join(tmp, "svoya_wikidata.json"), "wikidata")
             check(res.get("ok") and res.get("board") == 5, "engine normalizes the pack and builds a board", res)
+            # English themes from the same facts (English labels)
+            te = data.get("themes_en") or []
+            qe = [q for t in te for q in t["qs"]]
+            import re as _re
+            check(len(te) >= 10 and all(len(t["qs"]) == 5 for t in te), "wikidata English: %d themes of 5" % len(te))
+            textse = " | ".join(q["q"] + " => " + q["a"] for q in qe)
+            check(not _re.search("[А-Яа-яЁё]", textse + " ".join(t["title"] for t in te)), "English themes have no Cyrillic")
+            check("Фуландия" not in textse and "South Africa" not in textse and "Twelve Chairs" not in textse, "English: Cyrillic label, two capitals, two authors rejected")
+            cape = [t for t in te if t["grp"] == "capital"]
+            check(cape and cape[0]["title"] == "World Capitals" and cape[0]["qs"][0]["q"].startswith("The capital of "), "English capital theme shape", cape[:1])
+            allqe = qe + [f["q"] for f in data.get("finals_en", [])]
+            check(any(q.get("alt") and q["a"].endswith(" " + q["alt"][0]) for q in allqe if " " in q["a"]), "English person answers accept the surname")
+            check(any(q["a"] == "Hydrogen" or q["a"] == "Helium" for q in allqe), "English element answers are capitalised")
+            check(len(data.get("finals_en", [])) >= 3 and data.get("title_en") == "Encyclopedia", "English finals and title")
+            ids = [t["id"] for t in th + te]
+            check(len(ids) == len(set(ids)), "theme ids unique across languages")
+            js = os.path.join(tmp, "svoya_wikidata_en.json")
+            json.dump({"version": 1, "source": "wikidata", "title": data["title_en"], "themes": te, "finals": data["finals_en"]}, open(js, "w"))
+            res = node_check(js, "wikidata")
+            check(res.get("ok") and res.get("board") == 5, "engine builds a board from the English themes", res)
 
         print("svoya_chgk")
         code, out, data = build("svoya_chgk", tmp, env={"SVOYA_CHGK_URL": url, "SVOYA_CHGK_MIN_THEMES": "3"})

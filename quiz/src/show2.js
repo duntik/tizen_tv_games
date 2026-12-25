@@ -4,7 +4,7 @@
    this is that screen and this.s is the current round, exactly as in phones.js. */
 (function () {
   'use strict';
-  var Q = Quiz, D = Q.showDef, P = Q.P, el = TV.el;
+  var Q = Quiz, D = Q.showDef, P = Q.P, el = TV.el, L = Quiz.L;
   function G() { return P.G(); }
   function room() { return P.room(); }
   function send(id, v) { room().send(id, v); }
@@ -19,7 +19,7 @@
     h.style.fontSize = (size || Q.qSize(text)) + 'px';
     this.timer = el('div', 'qz-timer is-hidden', null, top);
     this.num = el('div', 'tv-num tv-num--m', '', this.timer);
-    this.numLabel = el('div', 'tv-small tv-dim', 'секунд', this.timer);
+    this.numLabel = el('div', 'tv-small tv-dim', L('секунд', 'seconds'), this.timer);
     this.bar = el('div', 'tv-progress tv-progress--thick qz-bar is-hidden', [el('div', 'tv-progress-bar')], panel);
     return h;
   };
@@ -65,7 +65,7 @@
     if (s.img === 'fail') { this.skipImage(); return; }
     TV.clear(this.body);
     var box = el('div', 'qz-intro tv-anim-fade', null, this.body);
-    el('div', 'qz-intro-cat', 'Загружаем картинку…', box);
+    el('div', 'qz-intro-cat', L('Загружаем картинку…', 'Loading the picture…'), box);
     var poll = TV.every(250, function () {
       if (s.img === 'ok') { poll.stop(); self.read(); }
       else if (s.img === 'fail' || Date.now() - t0 > 9500) { poll.stop(); self.skipImage(); }
@@ -73,7 +73,7 @@
   };
   D.skipImage = function () {
     var s = this.s, raw = Q.pick('choice', 1, { cats: Q.cfg.cats, diff: Q.cfg.diff })[0];
-    TV.toast('Картинка не загрузилась — вместо неё обычный вопрос', 3200);
+    TV.toast(L('Картинка не загрузилась — вместо неё обычный вопрос', 'The picture did not load — an ordinary question instead'), 3200);
     if (!raw) { this.scores(); return; }
     s.kind = 'choice';
     s.q = Q.prepare(raw);
@@ -117,7 +117,7 @@
       pic.style.visibility = 'hidden';
       this.pixelStep(0);
     }
-    this.setHints([['OK', 'показать ответы']]);
+    this.setHints([['OK', L('показать ответы', 'show the answers')]]);
     this.paintStrip();
     this.wait(Math.max(2200, Q.readTime(q.text) - 800), function () { self.answer(); });
   };
@@ -169,7 +169,7 @@
     if (G().teams) { for (i = 1; i < on.length; i++) { if (on[i].team !== a.team) { b = on[i]; break; } } }
     b = b || on[1];
     s.duel = [a.id, b.id];
-    s.duelNames = a.name + ' против ' + b.name;
+    s.duelNames = a.name + L(' против ', ' vs ') + b.name;
     s.bets = {};
     return true;
   };
@@ -177,9 +177,9 @@
     var s = this.s, a = G().players[s.duel[0]], b = G().players[s.duel[1]];
     this.banner.className = 'qz-banner qz-banner--duel tv-anim-pop';
     TV.clear(this.banner);
-    el('span', '', 'Дуэль:', this.banner);
+    el('span', '', L('Дуэль:', 'Duel:'), this.banner);
     el('b', '', a.name, this.banner);
-    el('span', '', 'против', this.banner);
+    el('span', '', L('против', 'vs'), this.banner);
     el('b', '', b.name, this.banner);
     this.betNote = el('span', 'qz-banner-note', '', this.banner);
     this.strip.hidden = true;            /* the banner says who duels; the strip would not fit under it */
@@ -193,11 +193,11 @@
     var A = G().players[s.duel[0]], B = G().players[s.duel[1]];
     this.toEach(function (e) {
       if (s.duel.indexOf(e.id) >= 0) {
-        return { type: 'choice', id: s.view, header: self.header() + ' · дуэль', score: P.scoreText(e), title: 'Дуэль: ' + s.duelNames,
+        return { type: 'choice', id: s.view, header: self.header() + L(' · дуэль', ' · duel'), score: P.scoreText(e), title: L('Дуэль: ', 'Duel: ') + s.duelNames,
                  text: q.text, options: opts, timer: { seconds: secs } };
       }
-      return { type: 'choice', id: s.betView, header: self.header() + ' · дуэль', score: P.scoreText(e), title: 'Ставка на дуэль',
-               text: 'Кто ответит верно и быстрее? Угадаешь — +' + Q.DUEL_BET + '.',
+      return { type: 'choice', id: s.betView, header: self.header() + L(' · дуэль', ' · duel'), score: P.scoreText(e), title: L('Ставка на дуэль', 'Bet on the duel'),
+               text: L('Кто ответит верно и быстрее? Угадаешь — +', 'Who answers right and faster? A right bet: +') + Q.DUEL_BET + '.',
                options: [{ id: 'd0', text: A.name, color: 'red' }, { id: 'd1', text: B.name, color: 'blue' }], timer: { seconds: secs } };
     });
     this.paintStrip();
@@ -264,18 +264,18 @@
     var W = win >= 0 ? G().players[s.duel[win]] : null;
     this.banner.className = 'qz-banner tv-anim-pop' + (W ? ' is-win' : '');
     TV.clear(this.banner);
-    if (W) { el('b', '', W.name, this.banner); el('span', '', ' выигрывает дуэль: +' + Q.DUEL_WIN + (right.length > 1 ? '. Второй тоже прав: +' + Q.DUEL_SECOND : ''), this.banner); }
-    else { el('span', '', 'Оба мимо — в дуэли нет победителя. Верный ответ: ', this.banner); el('b', '', q.opts[q.right], this.banner); }
+    if (W) { el('b', '', W.name, this.banner); el('span', '', L(' выигрывает дуэль: +', ' wins the duel: +') + Q.DUEL_WIN + (right.length > 1 ? L('. Второй тоже прав: +', '. The other was right too: +') + Q.DUEL_SECOND : ''), this.banner); }
+    else { el('span', '', L('Оба мимо — в дуэли нет победителя. Верный ответ: ', 'Both wrong — no winner in the duel. The right answer: '), this.banner); el('b', '', q.opts[q.right], this.banner); }
     this.showExpl(q.expl);
     this.paintStrip(s.gains);
     TV.sfx(W ? 'good' : 'bad');
     this.toEach(function (p) {
       var g = s.gains[p.id] || 0;
       if (s.duel.indexOf(p.id) >= 0) {
-        upd(p.id, { reveal: { correct: 'o' + q.right, text: g ? '+' + g : 'Верный ответ: ' + q.opts[q.right] }, score: P.scoreText(p) });
+        upd(p.id, { reveal: { correct: 'o' + q.right, text: g ? '+' + g : L('Верный ответ: ', 'Right answer: ') + q.opts[q.right] }, score: P.scoreText(p) });
       } else {
         upd(p.id, { reveal: { correct: win >= 0 ? 'd' + win : [], result: g ? 'good' : (s.bets[p.id] === undefined ? 'neutral' : 'bad'),
-                              title: g ? 'Угадал! +' + g : (W ? 'Победил ' + W.name : 'Никто не победил'), text: 'Верный ответ: ' + q.opts[q.right] },
+                              title: g ? L('Угадал! +', 'Right bet! +') + g : (W ? L('Победил ', 'Winner: ') + W.name : L('Никто не победил', 'Nobody won')), text: L('Верный ответ: ', 'Right answer: ') + q.opts[q.right] },
                     score: P.scoreText(p) });
       }
       return null;
@@ -290,11 +290,11 @@
       var all = this.active(), nb = 0, mb = 0, k;
       for (k = 0; k < all.length; k++) { if (s.duel.indexOf(all[k].id) < 0) { mb++; if (s.bets[all[k].id] !== undefined) { nb++; } } }
       var answered = (s.answers[s.duel[0]] ? 1 : 0) + (s.answers[s.duel[1]] ? 1 : 0);
-      this.betNote.textContent = s.phase === 'answer' ? '· ответили ' + answered + ' из 2' + (mb ? ' · ставки ' + nb + ' из ' + mb : '') : '';
+      this.betNote.textContent = s.phase === 'answer' ? L('· ответили ', '· answered ') + answered + L(' из 2', ' of 2') + (mb ? L(' · ставки ', ' · bets ') + nb + L(' из ', ' of ') + mb : '') : '';
     }
     if (!s || s.kind !== 'duel' || gains || !s.duel || (s.phase !== 'answer' && s.phase !== 'read')) { return basePaint.call(this, gains); }
     TV.clear(this.strip);
-    el('div', 'qz-strip-label', 'Дуэль', this.strip);
+    el('div', 'qz-strip-label', L('Дуэль', 'Duel'), this.strip);
     for (var i = 0; i < 2; i++) {
       var e = G().players[s.duel[i]];
       if (!e) { continue; }
@@ -304,7 +304,7 @@
     }
     var list = this.active(), n = 0, m = 0;
     for (i = 0; i < list.length; i++) { if (s.duel.indexOf(list[i].id) < 0) { m++; if (s.bets[list[i].id] !== undefined) { n++; } } }
-    if (m) { el('div', 'qz-strip-label qz-strip-label--right', 'Ставки зрителей ' + n + ' из ' + m, this.strip); }
+    if (m) { el('div', 'qz-strip-label qz-strip-label--right', L('Ставки зрителей ', 'Bets ') + n + L(' из ', ' of ') + m, this.strip); }
   };
 
   /* ========================================================= «Правда или ложь» */
@@ -317,10 +317,10 @@
     Q.decor('question');
     TV.clear(this.body);
     var panel = el('div', 'qz-q qz-tf', null, this.body);
-    this.qTop(panel, 'Правда или ложь · ' + (s.t + 1) + ' из ' + s.q.items.length + ' · ' + Q.catName(item.cat), item.text, Math.min(72, Q.qSize(item.text) + 4));
+    this.qTop(panel, L('Правда или ложь · ', 'True or false · ') + (s.t + 1) + L(' из ', ' of ') + s.q.items.length + ' · ' + Q.catName(item.cat), item.text, Math.min(72, Q.qSize(item.text) + 4));
     var row = el('div', 'qz-tf-row', null, panel);
     this.tfCards = [];
-    var names = [['Правда', 'is-true'], ['Ложь', 'is-false']];
+    var names = [[L('Правда', 'True'), 'is-true'], [L('Ложь', 'False'), 'is-false']];
     for (var i = 0; i < 2; i++) {
       var c = el('div', 'qz-tf-card ' + names[i][1] + ' tv-anim-rise', null, row);
       c.style.animationDelay = (i * 80) + 'ms';
@@ -332,9 +332,9 @@
     this.setHints([]);
     this.showTimer(true);
     this.toEach(function (e) {
-      return { type: 'choice', id: s.view, header: self.header() + ' · ' + (s.t + 1) + ' из ' + s.q.items.length, score: P.scoreText(e),
-               title: 'Правда или ложь?', text: item.text,
-               options: [{ id: 't', text: 'Правда', color: 'green' }, { id: 'f', text: 'Ложь', color: 'red' }], timer: { seconds: secs } };
+      return { type: 'choice', id: s.view, header: self.header() + ' · ' + (s.t + 1) + L(' из ', ' of ') + s.q.items.length, score: P.scoreText(e),
+               title: L('Правда или ложь?', 'True or false?'), text: item.text,
+               options: [{ id: 't', text: L('Правда', 'True'), color: 'green' }, { id: 'f', text: L('Ложь', 'False'), color: 'red' }], timer: { seconds: secs } };
     });
     this.paintStrip();
     this.countdown(secs, function () { self.tfReveal(); });
@@ -369,17 +369,17 @@
       c.classList.remove('tv-anim-rise');
       c.classList.add(isRight ? 'is-right' : 'is-dim');
       if (isRight) { c.classList.add('tv-anim-pop'); }
-      c.votes.textContent = votes[i].length ? votes[i].length + ' ' + Q.plural(votes[i].length, 'голос', 'голоса', 'голосов') : '';
+      c.votes.textContent = votes[i].length ? votes[i].length + ' ' + Q.plural(votes[i].length, L('голос', 'vote'), L('голоса', 'votes'), L('голосов', 'votes')) : '';
     }
-    this.showExpl((item.truth ? 'Правда. ' : 'Ложь. ') + (item.expl || ''));
+    this.showExpl((item.truth ? L('Правда. ', 'True. ') : L('Ложь. ', 'False. ')) + (item.expl || ''));
     this.paintStrip(got);
     TV.sfx(votes[item.truth ? 0 : 1].length ? 'good' : 'bad');
     this.toEach(function (p) {
-      upd(p.id, { reveal: { correct: right, text: got[p.id] ? '+' + got[p.id] : (item.truth ? 'Это правда' : 'Это ложь') }, score: P.scoreText(p) });
+      upd(p.id, { reveal: { correct: right, text: got[p.id] ? '+' + got[p.id] : (item.truth ? L('Это правда', 'It is true') : L('Это ложь', 'It is false')) }, score: P.scoreText(p) });
       return null;
     });
     var last = s.t + 1 >= s.q.items.length;
-    this.setHints([['OK', last ? 'к таблице' : 'следующее утверждение']]);
+    this.setHints([['OK', last ? L('к таблице', 'to the scoreboard') : L('следующее утверждение', 'next statement')]]);
     this.wait(3200 + (item.expl ? 1800 : 0), function () {
       if (!last) { s.t++; self.tfStep(); return; }
       s.phase = 'reveal';
@@ -395,7 +395,7 @@
     Q.decor('question');
     TV.clear(this.body);
     var panel = el('div', 'qz-q qz-order', null, this.body);
-    this.qTop(panel, this.eyebrow(), 'Расставь по порядку: ' + q.text.charAt(0).toLowerCase() + q.text.slice(1), 60);
+    this.qTop(panel, this.eyebrow(), L('Расставь по порядку: ', 'Put in order: ') + q.text.charAt(0).toLowerCase() + q.text.slice(1), 60);
     var row = this.orderRow = el('div', 'qz-order-row', null, panel);
     this.orderCards = [];
     for (i = 0; i < 4; i++) {
@@ -411,7 +411,7 @@
     }
     this.guesses = el('div', 'qz-order-res', null, panel);
     this.expl = el('div', 'qz-expl is-hidden', '', panel);
-    this.setHints([['OK', 'открыть ответы']]);
+    this.setHints([['OK', L('открыть ответы', 'show the answers')]]);
     this.paintStrip();
     this.wait(3200, function () { self.orderOpen(); });
   };
@@ -423,8 +423,8 @@
     this.setHints([]);
     this.showTimer(true);
     this.toEach(function (e) {
-      return { type: 'order', id: s.view, header: self.header() + ' · по порядку', score: P.scoreText(e),
-               title: 'По порядку', text: q.text + ' — двигай стрелками и жми «Готово»', items: items, timer: { seconds: secs } };
+      return { type: 'order', id: s.view, header: self.header() + L(' · по порядку', ' · in order'), score: P.scoreText(e),
+               title: L('По порядку', 'In order'), text: q.text + L(' — двигай стрелками и жми «Готово»', ' — move with the arrows and press Done'), items: items, timer: { seconds: secs } };
     });
     this.paintStrip();
     this.countdown(secs, function () { self.orderReveal(); });
@@ -468,18 +468,18 @@
       var g = el('div', 'qz-guess tv-anim-rise' + (rows[i].gain ? ' is-won' : ''), null, this.guesses);
       g.style.animationDelay = (300 + i * 80) + 'ms';
       el('span', 'qz-guess-name', rows[i].e.name, g);
-      el('span', 'qz-guess-val', rows[i].hits + ' из 4', g);
-      el('span', 'qz-guess-gain', rows[i].gain ? '+' + rows[i].gain : 'мимо', g);
+      el('span', 'qz-guess-val', rows[i].hits + L(' из 4', ' of 4'), g);
+      el('span', 'qz-guess-gain', rows[i].gain ? '+' + rows[i].gain : L('мимо', 'wrong'), g);
     }
-    if (!rows.length) { el('div', 'qz-guess qz-guess--none', 'Никто не успел', this.guesses); }
-    else if (rows.length > 5) { el('div', 'tv-small tv-dim', 'и ещё ' + (rows.length - 5), this.guesses); }
+    if (!rows.length) { el('div', 'qz-guess qz-guess--none', L('Никто не успел', 'Nobody made it'), this.guesses); }
+    else if (rows.length > 5) { el('div', 'tv-small tv-dim', L('и ещё ', '+') + (rows.length - 5), this.guesses); }
     this.paintStrip(s.gains);
     TV.sfx(rows.length && rows[0].gain ? 'good' : 'bad');
     this.toEach(function (p) {
       var r2 = Q.orderPoints(s.answers[p.id] ? s.answers[p.id].value : null, q.order);
       upd(p.id, { reveal: { correct: q.order, result: r2.hits === 4 ? 'good' : (r2.hits ? 'neutral' : 'bad'),
-                            title: r2.hits === 4 ? 'Всё на местах!' : (s.answers[p.id] ? 'На месте: ' + r2.hits + ' из 4' : 'Нет ответа'),
-                            text: r2.points ? '+' + r2.points : 'Правильный порядок — на экране' }, score: P.scoreText(p) });
+                            title: r2.hits === 4 ? L('Всё на местах!', 'All in place!') : (s.answers[p.id] ? L('На месте: ', 'In place: ') + r2.hits + L(' из 4', ' of 4') : L('Нет ответа', 'No answer')),
+                            text: r2.points ? '+' + r2.points : L('Правильный порядок — на экране', 'The right order is on the TV') }, score: P.scoreText(p) });
       return null;
     });
     this.afterReveal(1500);
@@ -500,8 +500,8 @@
     for (i = 0; i < 3; i++) {
       var c = el('div', 'qz-clue' + (i ? ' is-wait' : ' tv-anim-rise'), null, list);
       el('b', 'qz-clue-n', String(i + 1), c);
-      c.txt = el('span', 'qz-clue-text', i ? 'Подсказка ' + (i + 1) + ' — через ' + (Q.CLUE_SECS * i) + ' с · ' + Q.CLUE_PRIZES[i] + ' очков' : q.clues[0], c);
-      c.prize = el('span', 'qz-clue-prize', i ? '' : Q.CLUE_PRIZES[0] + ' очков', c);
+      c.txt = el('span', 'qz-clue-text', i ? L('Подсказка ', 'Clue ') + (i + 1) + L(' — через ', ' — in ') + (Q.CLUE_SECS * i) + L(' с · ', ' s · ') + Q.CLUE_PRIZES[i] + L(' очков', ' points') : q.clues[0], c);
+      c.prize = el('span', 'qz-clue-prize', i ? '' : Q.CLUE_PRIZES[0] + L(' очков', ' points'), c);
       this.clueEls.push(c);
     }
     var zone = el('div', 'qz-zone', null, panel);
@@ -516,8 +516,8 @@
     this.setHints([]);
     this.showTimer(true);
     this.toEach(function (e) {
-      return { type: 'choice', id: s.view, header: self.header() + ' · по подсказкам', score: P.scoreText(e),
-               title: q.text + ' · ' + Q.CLUE_PRIZES[0] + ' очков', text: 'Подсказка 1: ' + q.clues[0], options: opts, timer: { seconds: secs } };
+      return { type: 'choice', id: s.view, header: self.header() + L(' · по подсказкам', ' · clue by clue'), score: P.scoreText(e),
+               title: q.text + ' · ' + Q.CLUE_PRIZES[0] + L(' очков', ' points'), text: L('Подсказка 1: ', 'Clue 1: ') + q.clues[0], options: opts, timer: { seconds: secs } };
     });
     this.paintStrip();
     for (i = 1; i < 3; i++) { (function (k) { TV.after(k * Q.CLUE_SECS * 1000, function () { self.clueShow(k); }); })(i); }
@@ -530,12 +530,12 @@
     c.classList.remove('is-wait');
     c.classList.add('tv-anim-rise');
     c.txt.textContent = q.clues[k];
-    c.prize.textContent = Q.CLUE_PRIZES[k] + ' очков';
+    c.prize.textContent = Q.CLUE_PRIZES[k] + L(' очков', ' points');
     for (var i = 0; i <= k; i++) { this.clueEls[i].classList.toggle('is-old', i < k); text.push((i + 1) + ': ' + q.clues[i]); }
     TV.sfx('ok');
     var list = this.active(), ids = [];
     for (i = 0; i < list.length; i++) { if (!s.answers[list[i].id]) { ids.push(list[i].id); } }
-    if (ids.length) { upd(ids, { title: q.text + ' · ' + Q.CLUE_PRIZES[k] + ' очков', text: 'Подсказки ' + text.join(' · ') }); }
+    if (ids.length) { upd(ids, { title: q.text + ' · ' + Q.CLUE_PRIZES[k] + L(' очков', ' points'), text: L('Подсказки ', 'Clues ') + text.join(' · ') }); }
   };
   D.ev_clues = function (e, ev) {
     var self = this, s = this.s;
@@ -552,7 +552,7 @@
     if (s.cd) { s.cd.stop(); }
     s.phase = 'reveal';
     this.showTimer(false);
-    for (i = 0; i < 3; i++) { this.clueEls[i].classList.remove('is-wait', 'is-old'); this.clueEls[i].txt.textContent = q.clues[i]; this.clueEls[i].prize.textContent = Q.CLUE_PRIZES[i] + ' очков'; }
+    for (i = 0; i < 3; i++) { this.clueEls[i].classList.remove('is-wait', 'is-old'); this.clueEls[i].txt.textContent = q.clues[i]; this.clueEls[i].prize.textContent = Q.CLUE_PRIZES[i] + L(' очков', ' points'); }
     for (i = 0; i < list.length; i++) {
       e = list[i]; a = s.answers[e.id];
       var pick = a ? +String(a.value).charAt(1) : -1;
@@ -573,7 +573,7 @@
     TV.sfx(any ? 'good' : 'bad');
     this.toEach(function (p) {
       var g = s.gains[p.id], ans = s.answers[p.id];
-      upd(p.id, { reveal: { correct: 'o' + q.right, text: g ? '+' + g + ' · после ' + (ans.stage + 1) + '-й подсказки' : 'Ответ: ' + q.opts[q.right] }, score: P.scoreText(p) });
+      upd(p.id, { reveal: { correct: 'o' + q.right, text: g ? '+' + g + (Q.EN ? ' · after clue ' + (ans.stage + 1) : ' · после ' + (ans.stage + 1) + '-й подсказки') : L('Ответ: ', 'Answer: ') + q.opts[q.right] }, score: P.scoreText(p) });
       return null;
     });
     this.afterReveal();
@@ -588,7 +588,7 @@
     Q.decor('question');
     TV.clear(this.body);
     var panel = el('div', 'qz-q qz-multi', null, this.body);
-    this.qTop(panel, this.eyebrow() + ' · верных от 2 до 4', q.text, 64);
+    this.qTop(panel, this.eyebrow() + L(' · верных от 2 до 4', ' · 2 to 4 are right'), q.text, 64);
     var zone = el('div', 'qz-zone', null, panel);
     var grid = el('div', 'qz-answers qz-answers--six', null, zone);
     this.tiles = [];
@@ -599,7 +599,7 @@
       this.tiles.push(t);
     }
     this.expl = el('div', 'qz-expl is-hidden', '', panel);
-    this.setHints([['OK', 'открыть ответы']]);
+    this.setHints([['OK', L('открыть ответы', 'show the answers')]]);
     this.paintStrip();
     this.wait(Math.max(2600, Q.readTime(q.text) - 1000), function () { self.multiOpen(); });
   };
@@ -611,9 +611,9 @@
       var on = sel.indexOf(i) >= 0;
       opts.push({ id: 'o' + i, text: (on ? '✓ ' : '') + q.opts[i], color: on ? 'green' : 'gray' });
     }
-    opts.push({ id: 'done', text: 'Готово (' + sel.length + ')', color: 'purple' });
-    return { type: 'choice', id: s.mview[e.id], header: this.header() + ' · несколько верных', score: P.scoreText(e),
-             title: 'Отметь все верные', text: q.text, options: opts, timer: { seconds: left } };
+    opts.push({ id: 'done', text: L('Готово (', 'Done (') + sel.length + ')', color: 'purple' });
+    return { type: 'choice', id: s.mview[e.id], header: this.header() + L(' · несколько верных', ' · several right'), score: P.scoreText(e),
+             title: L('Отметь все верные', 'Tick all the right ones'), text: q.text, options: opts, timer: { seconds: left } };
   };
   D.multiOpen = function () {
     var self = this, s = this.s, i, secs = s.secs + 10;
@@ -635,8 +635,8 @@
     var sel = s.sel[e.id] || (s.sel[e.id] = []);
     if (ev.value === 'done') {
       s.answers[e.id] = { value: sel.slice(0), ms: ev.ms || 0, at: ev.at };
-      send(e.id, { type: 'message', header: this.header() + ' · несколько верных', score: P.scoreText(e), icon: '✓',
-                   title: 'Ответ принят', text: 'Выбрано: ' + sel.length + '. Смотри на экран.' });
+      send(e.id, { type: 'message', header: this.header() + L(' · несколько верных', ' · several right'), score: P.scoreText(e), icon: '✓',
+                   title: L('Ответ принят', 'Answer received'), text: L('Выбрано: ', 'Chosen: ') + sel.length + L('. Смотри на экран.', '. Watch the TV.') });
       TV.sfx('move');
       this.paintStrip();
       if (this.doneAll(s.answers)) { s.cd.stop(); TV.after(500, function () { self.multiReveal(); }); }
@@ -675,15 +675,15 @@
     }
     var names = [];
     for (i = 0; i < q.right.length; i++) { names.push(q.opts[q.right[i]]); }
-    this.showExpl('Верные: ' + names.join(', ') + '.');
+    this.showExpl(L('Верные: ', 'Right: ') + names.join(', ') + '.');
     this.paintStrip(s.gains);
     TV.sfx(best ? 'good' : 'bad');
     this.toEach(function (p) {
       var x = s.result[p.id] || { good: 0, bad: 0, points: 0 };
-      send(p.id, { type: 'message', header: 'Несколько верных', score: P.scoreText(p),
+      send(p.id, { type: 'message', header: L('Несколько верных', 'Several right'), score: P.scoreText(p),
                    state: x.exact ? 'good' : (x.points ? 'neutral' : 'bad'), icon: x.exact ? '✓' : (x.points ? '+' : '✕'),
-                   title: x.exact ? 'Всё точно! +' + x.points : (x.points ? '+' + x.points + ': верных ' + x.good + (x.bad ? ', лишних ' + x.bad : '') : 'Мимо'),
-                   text: 'Верные: ' + names.join(', ') });
+                   title: x.exact ? L('Всё точно! +', 'All exact! +') + x.points : (x.points ? '+' + x.points + L(': верных ', ': right ') + x.good + (x.bad ? L(', лишних ', ', wrong ') + x.bad : '') : L('Мимо', 'Wrong')),
+                   text: L('Верные: ', 'Right: ') + names.join(', ') });
       return null;
     });
     this.afterReveal();
@@ -701,14 +701,14 @@
     Q.decor('question');
     TV.clear(this.body);
     var panel = el('div', 'qz-q qz-letters', null, this.body);
-    this.qTop(panel, this.eyebrow() + ' · ' + q.answer.length + ' ' + Q.plural(q.answer.length, 'буква', 'буквы', 'букв'), q.text, Math.min(72, Q.qSize(q.text)));
+    this.qTop(panel, this.eyebrow() + ' · ' + q.answer.length + ' ' + Q.plural(q.answer.length, L('буква', 'letter'), L('буквы', 'letters'), L('букв', 'letters')), q.text, Math.min(72, Q.qSize(q.text)));
     var row = el('div', 'qz-letter-row' + (q.answer.length > 10 ? ' is-long' : ''), null, panel);
     this.letterEls = [];
     for (i = 0; i < q.answer.length; i++) { this.letterEls.push(el('div', 'qz-letter tv-anim-rise', '', row)); this.letterEls[i].style.animationDelay = (i * 40) + 'ms'; }
-    this.prizeEl = el('div', 'qz-letter-prize', 'Сейчас за ответ: ' + Q.letterPoints(0, s.steps) + ' очков', panel);
+    this.prizeEl = el('div', 'qz-letter-prize', L('Сейчас за ответ: ', 'Worth now: ') + Q.letterPoints(0, s.steps) + L(' очков', ' points'), panel);
     this.guesses = el('div', 'qz-order-res', null, panel);
     this.expl = el('div', 'qz-expl is-hidden', '', panel);
-    this.setHints([['OK', 'начать']]);
+    this.setHints([['OK', L('начать', 'start')]]);
     this.paintStrip();
     this.wait(Math.max(2400, Q.readTime(q.text) - 1200), function () { self.lettersOpen(); });
   };
@@ -719,8 +719,8 @@
     this.setHints([]);
     this.showTimer(true);
     this.toEach(function (e) {
-      return { type: 'text', id: s.view, header: self.header() + ' · буквы', score: P.scoreText(e), title: 'Буквы · ' + q.answer.length + ' ' + Q.plural(q.answer.length, 'буква', 'буквы', 'букв'),
-               text: q.text, placeholder: 'Ответ', max: 30, button: 'Проверить', repeat: true, clear: true, timer: { seconds: secs } };
+      return { type: 'text', id: s.view, header: self.header() + L(' · буквы', ' · letters'), score: P.scoreText(e), title: L('Буквы · ', 'Letters · ') + q.answer.length + ' ' + Q.plural(q.answer.length, L('буква', 'letter'), L('буквы', 'letters'), L('букв', 'letters')),
+               text: q.text, placeholder: L('Ответ', 'Answer'), max: 30, button: L('Проверить', 'Check'), repeat: true, clear: true, timer: { seconds: secs } };
     });
     this.paintStrip();
     s.letterTimer = TV.every(Math.round(every * 1000), function () {
@@ -729,7 +729,7 @@
       s.shown++;
       self.letterEls[at].textContent = q.answer.charAt(at).toUpperCase();
       self.letterEls[at].classList.add('is-open', 'tv-anim-pop');
-      self.prizeEl.textContent = 'Сейчас за ответ: ' + Q.letterPoints(s.shown, s.steps) + ' очков';
+      self.prizeEl.textContent = L('Сейчас за ответ: ', 'Worth now: ') + Q.letterPoints(s.shown, s.steps) + L(' очков', ' points');
       TV.sfx('tick');
     });
     this.countdown(secs, function () { self.lettersReveal(); });
@@ -741,15 +741,15 @@
     if (Q.fuzzy(ev.value, q.answer, q.alts)) {
       var g = Q.letterPoints(s.shown, s.steps);
       s.answers[e.id] = { ok: true, gain: g, ms: ev.ms || 0, at: ev.at, shown: s.shown };
-      send(e.id, { type: 'message', header: this.header() + ' · буквы', score: P.scoreText(e), state: 'good',
-                   title: 'Верно! +' + g, text: 'Ответ засчитан. Ждём остальных.' });
+      send(e.id, { type: 'message', header: this.header() + L(' · буквы', ' · letters'), score: P.scoreText(e), state: 'good',
+                   title: L('Верно! +', 'Right! +') + g, text: L('Ответ засчитан. Ждём остальных.', 'Answer accepted. Waiting for the others.') });
       TV.sfx('good');
     } else if (s.tries[e.id] >= Q.LETTERS_TRIES) {
       s.answers[e.id] = { ok: false, gain: 0, at: ev.at };
-      send(e.id, { type: 'message', header: this.header() + ' · буквы', score: P.scoreText(e), state: 'bad',
-                   title: 'Попытки закончились', text: 'Ответ покажем на экране.' });
+      send(e.id, { type: 'message', header: this.header() + L(' · буквы', ' · letters'), score: P.scoreText(e), state: 'bad',
+                   title: L('Попытки закончились', 'No tries left'), text: L('Ответ покажем на экране.', 'The answer will be shown on the TV.') });
     } else {
-      upd(e.id, { text: q.text + ' · не то. Попыток осталось: ' + (Q.LETTERS_TRIES - s.tries[e.id]) });
+      upd(e.id, { text: q.text + L(' · не то. Попыток осталось: ', ' · not it. Tries left: ') + (Q.LETTERS_TRIES - s.tries[e.id]) });
       return true;
     }
     this.paintStrip();
@@ -772,28 +772,28 @@
     }
     this.finishRound(false);
     for (i = 0; i < q.answer.length; i++) {
-      var L = this.letterEls[i];
-      if (!L.classList.contains('is-open')) { L.textContent = q.answer.charAt(i).toUpperCase(); L.classList.add('is-late'); }
-      L.classList.add('is-done');
+      var LE = this.letterEls[i];
+      if (!LE.classList.contains('is-open')) { LE.textContent = q.answer.charAt(i).toUpperCase(); LE.classList.add('is-late'); }
+      LE.classList.add('is-done');
     }
-    this.prizeEl.textContent = 'Ответ: ' + q.answer;
+    this.prizeEl.textContent = L('Ответ: ', 'Answer: ') + q.answer;
     rows.sort(function (x, y) { return x.a.at - y.a.at; });
     TV.clear(this.guesses);
     for (i = 0; i < rows.length && i < 5; i++) {
       var g = el('div', 'qz-guess is-won tv-anim-rise', null, this.guesses);
       g.style.animationDelay = (i * 80) + 'ms';
       el('span', 'qz-guess-name', rows[i].e.name, g);
-      el('span', 'qz-guess-val', rows[i].a.shown ? 'открыто ' + rows[i].a.shown : 'без подсказок', g);
+      el('span', 'qz-guess-val', rows[i].a.shown ? L('открыто ', 'opened ') + rows[i].a.shown : L('без подсказок', 'no letters opened'), g);
       el('span', 'qz-guess-gain', '+' + rows[i].a.gain, g);
     }
-    if (!rows.length) { el('div', 'qz-guess qz-guess--none', 'Никто не угадал', this.guesses); }
-    else if (rows.length > 5) { el('div', 'tv-small tv-dim', 'и ещё ' + (rows.length - 5), this.guesses); }
+    if (!rows.length) { el('div', 'qz-guess qz-guess--none', L('Никто не угадал', 'Nobody got it'), this.guesses); }
+    else if (rows.length > 5) { el('div', 'tv-small tv-dim', L('и ещё ', '+') + (rows.length - 5), this.guesses); }
     this.paintStrip(s.gains);
     TV.sfx(rows.length ? 'good' : 'bad');
     this.toEach(function (p) {
       var x = s.answers[p.id];
       if (x && x.ok) { return null; }
-      return { type: 'message', header: 'Буквы', score: P.scoreText(p), state: 'bad', title: x ? 'Не угадал' : 'Время вышло', text: 'Ответ: ' + q.answer };
+      return { type: 'message', header: L('Буквы', 'Letters'), score: P.scoreText(p), state: 'bad', title: x ? L('Не угадал', 'Not this time') : L('Время вышло', 'Time is up'), text: L('Ответ: ', 'Answer: ') + q.answer };
     });
     this.afterReveal(500);
   };

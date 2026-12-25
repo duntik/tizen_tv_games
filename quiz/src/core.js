@@ -3,9 +3,15 @@ var Quiz = (function () {
   'use strict';
 
   var Q = {};
+  /* language (kit 1.3: TV.lang, English by default) */
+  var EN = TV.lang === 'en';
+  function L(ru, en) { return EN ? en : ru; }
+  Q.EN = EN;
+  Q.L = L;
+  Q.DAILY_KEY = EN ? 'daily_en' : 'daily';      /* the daily ten differ by language */
 
   Q.GAME = 'quiz';
-  Q.TITLE = 'Квиз';
+  Q.TITLE = L('Квиз', 'Quiz');
   Q.PACK = 'quiz_questions';
   Q.PACK_VERSION = 1;
   Q.IMG_PACK = 'quiz_images';
@@ -14,25 +20,25 @@ var Quiz = (function () {
   Q.IMG_BASE = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
 
   Q.CATS = [
-    { id: 'history', name: 'История', mark: 'Ис' },
-    { id: 'geo', name: 'География', mark: 'Ге' },
-    { id: 'science', name: 'Наука', mark: 'На' },
-    { id: 'film', name: 'Кино и сериалы', mark: 'Ки' },
-    { id: 'music', name: 'Музыка', mark: '♪' },
-    { id: 'lit', name: 'Литература', mark: 'Ли' },
-    { id: 'sport', name: 'Спорт', mark: 'Сп' },
-    { id: 'tech', name: 'Техника', mark: 'Те', long: 'Техника и технологии' },
-    { id: 'food', name: 'Еда', mark: 'Ед' },
-    { id: 'animals', name: 'Животные', mark: 'Жи' },
-    { id: 'misc', name: 'Обо всём', mark: '?!' }
+    { id: 'history', name: L('История', 'History'), mark: L('Ис', 'Hi') },
+    { id: 'geo', name: L('География', 'Geography'), mark: L('Ге', 'Ge') },
+    { id: 'science', name: L('Наука', 'Science'), mark: L('На', 'Sc') },
+    { id: 'film', name: L('Кино и сериалы', 'Film & TV'), mark: L('Ки', 'Fi') },
+    { id: 'music', name: L('Музыка', 'Music'), mark: '♪' },
+    { id: 'lit', name: L('Литература', 'Books'), mark: L('Ли', 'Bo') },
+    { id: 'sport', name: L('Спорт', 'Sport'), mark: L('Сп', 'Sp') },
+    { id: 'tech', name: L('Техника', 'Tech'), mark: L('Те', 'Te'), long: L('Техника и технологии', 'Technology') },
+    { id: 'food', name: L('Еда', 'Food'), mark: L('Ед', 'Fo') },
+    { id: 'animals', name: L('Животные', 'Animals'), mark: L('Жи', 'An') },
+    { id: 'misc', name: L('Обо всём', 'Anything goes'), mark: '?!' }
   ];
   /* the seasonal category: in Q.CATS (the list players see) only while the festive mode is visible */
-  Q.FEST = { id: 'newyear', name: 'Новый год', mark: '\u2744', long: 'Новый год и Рождество' };
+  Q.FEST = { id: 'newyear', name: L('Новый год', 'Christmas'), mark: '\u2744', long: L('Новый год и Рождество', 'Christmas & New Year') };
   Q.BASE_CATS = Q.CATS.slice(0);
   Q.catName = function (id) {
     if (id === Q.FEST.id) { return Q.FEST.name; }
     for (var i = 0; i < Q.BASE_CATS.length; i++) { if (Q.BASE_CATS[i].id === id) { return Q.BASE_CATS[i].name; } }
-    return 'Обо всём';
+    return L('Обо всём', 'Anything goes');
   };
   function knownCat(id) {
     if (id === Q.FEST.id) { return true; }
@@ -41,29 +47,29 @@ var Quiz = (function () {
   }
 
   Q.LENGTHS = [
-    { id: 's', n: 8, name: 'Короткая', note: '8 вопросов · около 6 минут' },
-    { id: 'm', n: 12, name: 'Обычная', note: '12 вопросов · около 9 минут' },
-    { id: 'l', n: 18, name: 'Длинная', note: '18 вопросов · около 14 минут' }
+    { id: 's', n: 8, name: L('Короткая', 'Short'), note: L('8 вопросов · около 6 минут', '8 questions · about 6 minutes') },
+    { id: 'm', n: 12, name: L('Обычная', 'Normal'), note: L('12 вопросов · около 9 минут', '12 questions · about 9 minutes') },
+    { id: 'l', n: 18, name: L('Длинная', 'Long'), note: L('18 вопросов · около 14 минут', '18 questions · about 14 minutes') }
   ];
   Q.DIFFS = [
-    { id: 'any', name: 'любая', levels: [1, 2, 3] },
-    { id: 'easy', name: 'полегче', levels: [1, 2] },
-    { id: 'hard', name: 'посложнее', levels: [2, 3] }
+    { id: 'any', name: L('любая', 'any'), levels: [1, 2, 3] },
+    { id: 'easy', name: L('полегче', 'easier'), levels: [1, 2] },
+    { id: 'hard', name: L('посложнее', 'harder'), levels: [2, 3] }
   ];
   Q.SECS = [15, 20, 30];
   Q.BUZZ_SECS = [10, 20, 30];          /* «Кто быстрее»: time for the one who pressed first */
   /* round mixes of a phone game: classic = choice + «Ближе всех» / «Кто быстрее» + «Ставка» (0.2);
      mix = every round type; off = plain questions only */
   Q.ROUND_SETS = [
-    { id: 'mix', name: 'микс раундов' },
-    { id: 'classic', name: 'классика' },
-    { id: 'off', name: 'только вопросы' }
+    { id: 'mix', name: L('микс раундов', 'mixed rounds') },
+    { id: 'classic', name: L('классика', 'classic') },
+    { id: 'off', name: L('только вопросы', 'questions only') }
   ];
   Q.TEAMS = [
-    { color: 'red', name: 'Красные' },
-    { color: 'blue', name: 'Синие' },
-    { color: 'yellow', name: 'Жёлтые' },
-    { color: 'green', name: 'Зелёные' }
+    { color: 'red', name: L('Красные', 'Red') },
+    { color: 'blue', name: L('Синие', 'Blue') },
+    { color: 'yellow', name: L('Жёлтые', 'Yellow') },
+    { color: 'green', name: L('Зелёные', 'Green') }
   ];
   /* colours of the four answers: the same on the TV tiles and on the phone buttons */
   Q.ANSWER_COLORS = ['red', 'blue', 'yellow', 'green'];
@@ -138,7 +144,7 @@ var Quiz = (function () {
     }
     Q.mode = m;
   };
-  Q.title = function () { return Q.mode === 'fest' ? 'Новогодний квиз' : Q.TITLE; };
+  Q.title = function () { return Q.mode === 'fest' ? L('Новогодний квиз', 'Christmas quiz') : Q.TITLE; };
   /* questions a game may use: the seasonal ones only while the festive mode is visible */
   Q.usable = function (q) { return q.category !== Q.FEST.id || Q.festVisible(); };
   Q.poolSize = function (type) {
@@ -158,26 +164,28 @@ var Quiz = (function () {
     return key ? next[key] : next;
   };
   Q.catsLabel = function (cats) {
-    if (!cats || !cats.length || cats.length === Q.CATS.length) { return 'все'; }
+    if (!cats || !cats.length || cats.length === Q.CATS.length) { return L('все', 'all'); }
     if (cats.length === 1) { return Q.catName(cats[0]); }
-    return cats.length + ' из ' + Q.CATS.length;
+    return cats.length + L(' из ', ' of ') + Q.CATS.length;
   };
 
   /* Russian plural: plural(5, 'вопрос', 'вопроса', 'вопросов') */
   Q.plural = function (n, one, few, many) {
+    if (EN) { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
     if (b === 1) { return one; }
     return many;
   };
-  Q.pts = function (n) { return n + ' ' + Q.plural(n, 'очко', 'очка', 'очков'); };
+  Q.pts = function (n) { return n + ' ' + Q.plural(n, L('очко', 'point'), L('очка', 'points'), L('очков', 'points')); };
   Q.fmt = function (n) {            /* 12 500 */
     var s = String(Math.abs(Math.round(n))), out = '';
-    while (s.length > 3) { out = '\u00a0' + s.slice(-3) + out; s = s.slice(0, -3); }
+    while (s.length > 3) { out = (EN ? ',' : '\u00a0') + s.slice(-3) + out; s = s.slice(0, -3); }
     return (n < 0 ? '−' : '') + s + out;
   };
-  Q.place = function (n) { return n + '-е место'; };
+  Q.ordinal = function (n) { var t = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'); return n + t; };
+  Q.place = function (n) { return EN ? Q.ordinal(n) + ' place' : n + '-е место'; };
 
   /* ---------------------------------------------------------------- pool */
   Q.TYPES = ['choice', 'number', 'image', 'tf', 'order', 'odd', 'clues', 'multi', 'letters'];
@@ -285,10 +293,25 @@ var Quiz = (function () {
   Q.sane = sane;
   Q.saneExtra = saneExtra;
 
-  function addItems(items, own, seenIds, type) {
-    var n = 0, i, q;
+  /* English: bundled English files are plain English items ('plain'); items of the hub packs and the bundled pictures
+     carry their English text in «en» ({text, options, explanation, unit}) — without it an item is not used in English. */
+  function loc(it, plain) {
+    if (!EN || plain || !it) { return it; }
+    var e = it.en;
+    if (!e || typeof e !== 'object' || !isStr(e.text)) { return null; }
+    var o = {}, k;
+    for (k in it) { if (it.hasOwnProperty(k) && k !== 'en') { o[k] = it[k]; } }
+    for (k in e) { if (e.hasOwnProperty(k)) { o[k] = e[k]; } }
+    if (!isStr(e.explanation)) { delete o.explanation; }
+    return o;
+  }
+  Q.loc = loc;
+  function addItems(items, own, seenIds, type, plain) {
+    var n = 0, i, q, it;
     for (i = 0; i < (items || []).length; i++) {
-      q = type ? saneExtra(type, items[i]) : sane(items[i]);
+      it = loc(items[i], plain);
+      if (!it) { continue; }
+      q = type ? saneExtra(type, it) : sane(it);
       if (!q || seenIds[q.id]) { continue; }
       seenIds[q.id] = 1;
       q.own = own;
@@ -302,13 +325,15 @@ var Quiz = (function () {
   Q.loadData = function (cb) {
     var ids = {}, t, k;
     Q.pool = emptyPool();
-    Q.info.own = addItems(QUIZ_BUNDLED.items, true, ids);
+    var own = EN && typeof QUIZ_BUNDLED_EN !== 'undefined' ? QUIZ_BUNDLED_EN : QUIZ_BUNDLED;
+    var extra = EN ? (typeof QUIZ_EXTRA_EN !== 'undefined' ? QUIZ_EXTRA_EN : null) : (typeof QUIZ_EXTRA !== 'undefined' ? QUIZ_EXTRA : null);
+    Q.info.own = addItems(own.items, true, ids, null, true);
     Q.info.images = typeof QUIZ_IMAGES !== 'undefined' ? addItems(QUIZ_IMAGES.items, true, ids) : 0;
     Q.info.extra = 0;
-    if (typeof QUIZ_EXTRA !== 'undefined') {
+    if (extra) {
       for (k = 0; k < Q.TYPES.length; k++) {
         t = Q.TYPES[k];
-        if (QUIZ_EXTRA[t]) { Q.info.extra += addItems(QUIZ_EXTRA[t], true, ids, t); }
+        if (extra[t]) { Q.info.extra += addItems(extra[t], true, ids, t, true); }
       }
     }
     Q.info.pack = 0; Q.info.photos = 0;
@@ -317,8 +342,10 @@ var Quiz = (function () {
     function fin() { left--; if (left === 0 && cb) { cb(); } }
     try {
       Party.pack(Q.PACK, QUIZ_BUNDLED, function (data, source) {
-        if (source !== 'bundled' && data && data.items) {
-          Q.info.pack = addItems(data.items, false, ids);
+        /* English: the pack's English questions (items_en, plain English items) */
+        var list = data ? (EN ? data.items_en : data.items) : null;
+        if (source !== 'bundled' && list) {
+          Q.info.pack = addItems(list, false, ids, null, EN);
           if (Q.info.pack > 0) { Q.info.source = source; }
         }
         fin();
@@ -327,8 +354,9 @@ var Quiz = (function () {
     try {
       /* the picture pack: photos from Wikimedia Commons (licence + author per file); bundled pictures are in already */
       Party.pack(Q.IMG_PACK, { version: Q.IMG_PACK_VERSION, items: [] }, function (data, source) {
-        if (source !== 'bundled' && data && data.items) {
-          Q.info.photos = addItems(data.items, false, ids);
+        var plist = data ? (EN ? data.items_en : data.items) : null;
+        if (source !== 'bundled' && plist) {
+          Q.info.photos = addItems(plist, false, ids, null, EN);
           if (Q.info.photos > 0) { Q.info.photoSource = source; }
         }
         fin();
@@ -484,7 +512,7 @@ var Quiz = (function () {
   /* «Фото: автор, лицензия, Wikimedia Commons» — shown on every photo question and its reveal */
   Q.credit = function (im) {
     if (!im || im.kind !== 'photo') { return ''; }
-    return 'Фото: ' + (im.author ? im.author + ', ' : '') + im.licence + ', Wikimedia Commons';
+    return L('Фото: ', 'Photo: ') + (im.author ? im.author + ', ' : '') + im.licence + ', Wikimedia Commons';
   };
 
   /* --------------------------------------------------------------- scoring */
@@ -543,7 +571,7 @@ var Quiz = (function () {
   };
   /* fuzzy match of a typed answer: case, ё/е, spaces, hyphens and quotes do not matter; one typo is forgiven
      in words of 5+ letters, two in words of 9+ */
-  Q.norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, ''); };
+  Q.norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, L('е', 'e')).replace(/[^a-zа-я0-9]/g, ''); };
   function lev(a, b) {
     var i, j, prev = [], cur;
     for (j = 0; j <= b.length; j++) { prev.push(j); }

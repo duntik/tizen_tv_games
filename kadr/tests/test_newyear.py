@@ -42,7 +42,7 @@ def main():
             tv.goto(URL); wait_for(tv, "KADR.pack().frames > 100")
             tv.wait_for_timeout(300)
             tile = tv.evaluate("() => document.querySelector('[data-id=\"mode-ny\"]').innerText")
-            check("Праздничная подборка — сюрприз" in tile, "tile description: «Праздничная подборка — сюрприз»")
+            check(L("Праздничная подборка — сюрприз", "A festive selection — a surprise") in tile, "tile description: «Праздничная подборка — сюрприз»")
             titles = ny_titles(tv)
             check(len(titles) >= 20 and not any(t in tile for t in titles), "tile names no film (%d New Year films kept secret)" % len(titles))
             check(focus_id(tv) == "mode-frame", "the frame mode keeps the focus; New Year tile is an extra")
@@ -51,7 +51,7 @@ def main():
 
             print("== festive lobby and categories")
             ok(tv, "mode-ny"); tv.wait_for_timeout(500)
-            check(screen(tv) == "lobby" and "новогодний кинозал" in tv_text(tv).lower(), "festive lobby")
+            check(screen(tv) == "lobby" and L("новогодний кинозал", "christmas cinema") in tv_text(tv).lower(), "festive lobby")
             stage = tv.evaluate("""() => { const s = document.querySelector('.tv-stage'), l = document.querySelector('.ny-layer');
               return {ny: s.classList.contains('is-ny'), flakes: document.querySelectorAll('.ny-layer .ny-flake').length,
                       garland: !!document.querySelector('.ny-garland'), pe: l ? getComputedStyle(l).pointerEvents : null,
@@ -63,12 +63,12 @@ def main():
             anim = tv.evaluate("() => { const f = document.querySelector('.ny-flake'); const k = getComputedStyle(f).animationName; return k; }")
             check(anim.startswith("ny-fall"), "flakes fall with a transform animation")
             shot(tv, "51-lobby-newyear"); look_ok(tv, "lobby ny"); explore(tv, "lobby ny")
-            check("Новогоднее кино" in tv.evaluate("() => document.querySelector('[data-id=\"opt-cats\"]').innerText"), "festive lobby: «Новогоднее кино» chosen")
+            check(L("Новогоднее кино", "Christmas films") in tv.evaluate("() => document.querySelector('[data-id=\"opt-cats\"]').innerText"), "festive lobby: «Новогоднее кино» chosen")
             ok(tv, "opt-cats"); tv.wait_for_timeout(300)
             cats = tv.evaluate("() => Array.from(document.querySelectorAll('.cat-tile')).map(t => t.innerText)")
-            check(len(cats) == 7 and any("Новогоднее кино" in c for c in cats), "in season: 7 categories, New Year included")
-            nyc = [c for c in cats if "Новогоднее кино" in c][0]
-            check("сюрприз" in nyc and not any(t in nyc for t in titles), "category description without examples")
+            check(len(cats) == L(7, 6) and any(L("Новогоднее кино", "Christmas films") in c for c in cats), "in season: 7 categories, New Year included")
+            nyc = [c for c in cats if L("Новогоднее кино", "Christmas films") in c][0]
+            check(L("сюрприз", "surprise") in nyc and not any(t in nyc for t in titles), "category description without examples")
             shot(tv, "52-cats-newyear"); look_ok(tv, "cats ny")
             tv.keyboard.press("Escape"); tv.wait_for_timeout(300)
 
@@ -113,7 +113,7 @@ def main():
             attach(tv, tolerate_hub=True)
             tv.goto(URL); tv.wait_for_timeout(3200)
             ok(tv, "mode-ny"); tv.wait_for_timeout(500)
-            check("По описанию" in tv.evaluate("() => document.querySelector('[data-id=\"opt-mode\"]').innerText"), "no frames: the festive lobby switches to «По описанию»")
+            check(L("По описанию", "From the plot") in tv.evaluate("() => document.querySelector('[data-id=\"opt-mode\"]').innerText"), "no frames: the festive lobby switches to «По описанию»")
             ok(tv, "start"); wait_for(tv, "G && G.phase === 'q'")
             check(st(tv, "G.cfg.mode === 'plot' && G.seq.every(id => KADR.plot().filter(i => i.id === id)[0].cats.indexOf('newyear') >= 0)"), "festive plot game: New Year films")
             shot(tv, "56-plot-newyear-offline"); look_ok(tv, "plot ny")

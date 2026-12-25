@@ -100,6 +100,36 @@ ELEMENTS = [("Q556", "водород", "H", 1), ("Q560", "гелий", "He", 2),
             ("Q708", "свинец", "Pb", 82), ("Q1098", "уран", "U", 92), ("Q99999", "Q99999", "Xx", 99)]
 
 
+# English labels (@en): a few real ones; the rest are a plain transliteration of the Russian label (enough for the
+# tests); items whose Q-number ends in 7 have no English label (not used in English), Q9997 has a Cyrillic one.
+REAL_EN = {"Q142": "France", "Q90": "Paris", "Q183": "Germany", "Q64": "Berlin", "Q17": "Japan", "Q1490": "Tokyo",
+           "Q16": "Canada", "Q1930": "Ottawa", "Q408": "Australia", "Q3114": "Canberra"}
+TR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя", ["a", "b", "v", "g", "d", "e", "yo", "zh", "z", "i", "y", "k", "l", "m", "n", "o", "p",
+                                                     "r", "s", "t", "u", "f", "kh", "ts", "ch", "sh", "shch", "", "y", "", "e", "yu", "ya"]))
+
+
+def en_label(qid, ru):
+    if qid in REAL_EN:
+        return REAL_EN[qid]
+    if qid.endswith("7"):
+        return None
+    if qid == "Q9997":
+        return "Фу"
+    out = "".join((TR.get(c.lower(), c).capitalize() if c.isupper() else TR.get(c, c)) for c in ru)
+    return out
+
+
+def add_en(rows):
+    for r in rows:
+        for k, lab in (("item", "itemLabel"), ("value", "valueLabel")):
+            if k in r and lab in r:
+                qid = r[k]["value"].rsplit("/", 1)[-1]
+                e = en_label(qid, r[lab]["value"])
+                if e:
+                    r[lab + "En"] = {"type": "literal", "xml:lang": "en", "value": e}
+    return rows
+
+
 def answer(query):
     if "wdt:P36" in query: rows = rows_cap()
     elif "wdt:P50" in query: rows = people(AUTHORS)
@@ -110,6 +140,7 @@ def answer(query):
     elif "wdt:P170" in query: rows = people(PAINTINGS)
     elif "wdt:P1435" in query: rows = people(SITES)
     else: rows = []
+    rows = add_en(rows)
     names = sorted(set(k for r in rows for k in r))
     return {"head": {"vars": names}, "results": {"bindings": rows}}
 

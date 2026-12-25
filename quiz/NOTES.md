@@ -6,7 +6,7 @@ Nothing here has been run on a real TV; everything below was verified in desktop
 ## Files
 
 ```
-game.json                  PartyQuizT / Квиз / 0.3.0
+game.json                  PartyQuizT / Квиз / 0.4.0
 src/index.html             entry
 src/core.js                settings, question pool, picking without repeats, scoring, round plan
 src/ui.js                  home, how to play, settings, hub address, categories, final (podium / result)
@@ -30,6 +30,54 @@ tests/                     test_remote.py, test_party.py, test_rounds.py, test_m
 shots/                     screenshots of every screen and state (TV: NN-*.png, phones: pNN-*.png)
 dist/PartyQuizT.wgt        build
 ```
+
+## Languages (0.4.0, December 2026)
+
+English and Russian (kit 1.3 `TV.lang`: English on a fresh TV, stored for all games in `localStorage['tv.lang']`,
+`?lang=ru` for tests). English name **Quiz** (wordmark «QUIZ»). Switch: the kit's `TV.langButton()` in the header of
+the home screen (right of the hub chip; ▲ from the tiles) and the «Language» row in Settings (second row).
+- Every TV text (home, how to play, settings, hub address, categories, lobby, show, scoreboards, podium, hot-seat,
+  dialogs, toasts, key hints) and every phone view the game sends is in both languages (`L(ru, en)`; `Quiz.L`).
+  English ordinals for places («You are 2nd»), English plurals, «Christmas mode» instead of «Новогодний режим».
+- **English content, written for an English-speaking (UK-friendly) family — not translated**:
+  - `tools/questions_en.py` → `src/questions-en.js` (`QUIZ_BUNDLED_EN`, ids `eh01`…): **287 choice + 26 number**
+    questions — history 27, geography 28, science 26, film & TV 24, music 23, books 22, sport 24, tech 25, food 22,
+    animals 23, anything goes 25, Christmas 44 (+6 number). Russia-specific trivia replaced by UK/international
+    (Hadrian's Wall, Ben Nevis, Wimbledon, the Ashes, Hogmanay, Boxing Day, Bonfire Night, Paddington, Doctor Who,
+    Wallace & Gromit…). Examples: «Which battle in 1066 brought William the Conqueror to the English throne?» →
+    Battle of Hastings; «In Bluey, what is the name of Bluey's little sister?» → Bingo; «Which country gives London the
+    big Christmas tree in Trafalgar Square every year?» → Norway.
+  - `tools/rounds_en.py` → `src/extra-en.js` (`QUIZ_EXTRA_EN`): True or false 48, In order 21, Odd one out 22, Clue by
+    clue 19, Several right 20, Letters 28 (e.g. «Vikings wore horned helmets in battle.» → false; «From north to south:
+    Inverness, Edinburgh, Manchester, London»; Letters «Scottish name for New Year's Eve» → HOGMANAY).
+  - Pictures (`src/images.js`): every bundled picture carries `en: {text, options}` — flags and outlines with the
+    English country names of geo's country list (`name_en`), clocks, counting, shapes, dice, battery, device icons and
+    the road signs used in the UK (the two «priority road» signs, unknown in the UK, are Russian only): 133 of 135.
+  - Built by `tools/build_questions.py` → `tools/build_en.py` with the same checks + «no Cyrillic»; Russian files are
+    byte-identical to 0.3.0.
+- Hub packs, same packs and versions: `quiz_questions` and `quiz_images` ask Wikidata for Russian and English labels
+  (`OPTIONAL` label blocks) and build the same templates twice: `items` (Russian, as before) and **`items_en`** (English
+  texts: «What is the capital of {item}?», «Who directed the film “{item}” ({year})?», «What is this landmark?»…, from
+  facts with English labels only, wrong options = English labels of the same template, units «year»; licence «public
+  domain»). `validate()` checks both lists (English: Latin, no Cyrillic). The English family filter adds English stems
+  (execution, battle, nude, beer…). **Still not executed against the real Wikidata / Commons.**
+- In English the TV reads `QUIZ_BUNDLED_EN`, `QUIZ_EXTRA_EN`, `items_en` of the packs and the `en` part of the bundled
+  pictures; items without English are not used. «Daily ten» uses the English bundled set and keeps its own result
+  (`daily_en`); the «seen» memory is shared (ids never collide).
+- Tests (0.4.0): `sh tests/run_all.sh` runs every browser test in English (default) and Russian (`GAME_LANG=ru` →
+  `&lang=ru` in the address) plus `tests/test_lang.py` (default English, switch from the home header and from
+  Settings, persistence over a restart, `?lang=` override, English phone view, an English hot-seat question, no
+  Cyrillic on the English menus). Hub port now **8944**. Last results (25 Dec 2026): engine 67, pack 121; English:
+  remote 200, newyear 244, rounds 213 (the «one typo» check only runs for answers of 5+ letters), many 36, party 288;
+  Russian: remote 200, newyear 244, rounds 214, many 36, party 288; lang 19 — all passing (party EN once failed on
+  the number round before the test chose guesses inside the question's min/max; one RU run showed a long stake note
+  running into the points strip — fixed with a smaller `.qz-expl.is-long`). English screenshots end in `-en.png`.
+  Test note: `reload_keep()` in tests/common.py carries localStorage over a reload, because headless Chromium on
+  file:// sometimes shows the reloaded page an older committed copy right after large writes (the cached packs).
+- Least sure in the English set (believed right): Roger Moore as the Bond with most official films (7), Norway's
+  Trafalgar Square tree «every year» (since 1947), the Christmas-tree tradition «said to» come from Germany, «Silent
+  Night» first sung in Oberndorf, Austria in 1818, Rovaniemi as «Santa's hometown», the first text message «Merry
+  Christmas» (1992), a goldfish's memory (months), «Steamboat Willie» as Mickey's first appearance (first released).
 
 ## Data
 

@@ -3,7 +3,7 @@
   'use strict';
   /* the hub address: ?hub=http://host:port (testing), else the saved setting, else party.js default */
   var m = /[?&]hub=([^&#]+)/.exec(window.location.search || '');
-  TV.init({ id: 'quiz', title: 'Квиз' });
+  TV.init({ id: 'quiz', title: Quiz.TITLE });
   var savedHub = TV.store.get('hub', null);
   if (m) { Party.configure({ url: decodeURIComponent(m[1]) }); }
   else if (savedHub) { Party.configure({ url: savedHub }); }

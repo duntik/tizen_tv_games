@@ -4,7 +4,15 @@ var SV = (function () {
   'use strict';
   var A = {};
 
-  TV.init({ id: 'svoya', title: 'Своя игра' });
+  var EN = TV.lang === 'en';
+  A.EN = EN;
+  A.L = function (ru, en) { return EN ? en : ru; };
+  var L = A.L;
+  A.q = function (t) { return EN ? '\u201c' + t + '\u201d' : '\u00ab' + t + '\u00bb'; };
+  A.ordinal = function (n) { var t = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'); return n + t; };
+  Svoya.setLang(TV.lang);
+  A.TITLE = L('Своя игра', 'Quiz Board');
+  TV.init({ id: 'svoya', title: A.TITLE });
 
   A.el = function (tag, cls, content, parent) { return TV.el(tag, cls, content, parent); };
   A.now = function () { return Date.now(); };
@@ -31,13 +39,49 @@ var SV = (function () {
   /* key -> normalized set (Svoya.normalize). 'bundled' always exists. */
   A.sets = {};
   A.setSource = {};
-  A.sets.bundled = Svoya.normalize(window.SVOYA_DATA, 'bundled');
+  A.sets.bundled = Svoya.normalize(EN ? window.SVOYA_DATA_EN : window.SVOYA_DATA, 'bundled');
   A.setSource.bundled = 'bundled';
-  A.PACKS = [
+  /* English: the ЧГК database is Russian only — the source is not offered; Wikidata has English themes in the same
+     pack (themes_en / finals_en); SIGame packages are offered only when they are in English (no Cyrillic). */
+  A.PACKS = EN ? [
+    { key: 'wikidata', pack: 'svoya_wikidata', title: 'Encyclopedia', about: 'Themes from Wikidata, built on the home server' },
+    { key: 'siq', pack: 'svoya_siq', title: 'SIGame packages', about: 'Your own English .siq packages from the home server' }
+  ] : [
     { key: 'wikidata', pack: 'svoya_wikidata', title: 'Энциклопедия', about: 'Темы из Wikidata, собранные на домашнем сервере' },
     { key: 'chgk', pack: 'svoya_chgk', title: 'База ЧГК: «Своя игра»', about: 'Темы турниров из базы вопросов db.chgk.info' },
     { key: 'siq', pack: 'svoya_siq', title: 'Пакеты SIGame', about: 'Ваши пакеты .siq с домашнего сервера' }
   ];
+  var CYR = /[\u0400-\u04FF]/;
+  function hasCyr(s) { return CYR.test(String(s || '')); }
+  /* the language view of a pack: English Wikidata themes; English-only SIGame packages */
+  A.forLang = function (data, key) {
+    if (!data || !EN) { return data; }
+    if (key === 'wikidata') {
+      return { version: data.version, source: data.source, title: data.title_en || 'Encyclopedia',
+        themes: data.themes_en instanceof Array ? data.themes_en : [], finals: data.finals_en instanceof Array ? data.finals_en : [] };
+    }
+    if (key === 'siq') {
+      var themes = [], finals = [], pk = [], i, keep = {};
+      var list = data.themes instanceof Array ? data.themes : [];
+      for (i = 0; i < list.length; i++) {
+        var t = list[i], txt = t ? t.title : '';
+        var qs = t && t.qs instanceof Array ? t.qs : [];
+        for (var k = 0; k < qs.length; k++) { txt += ' ' + (qs[k] && qs[k].q) + ' ' + (qs[k] && qs[k].a); }
+        if (t && !hasCyr(txt)) { themes.push(t); keep[t.id] = 1; }
+      }
+      var fl = data.finals instanceof Array ? data.finals : [];
+      for (i = 0; i < fl.length; i++) { if (fl[i] && fl[i].q && !hasCyr(fl[i].title + ' ' + fl[i].q.q + ' ' + fl[i].q.a)) { finals.push(fl[i]); keep[fl[i].id] = 1; } }
+      var pl = data.packages instanceof Array ? data.packages : [];
+      for (i = 0; i < pl.length; i++) {
+        var p = pl[i], all = true;
+        if (!p || hasCyr(p.title) || !(p.rounds instanceof Array)) { continue; }
+        for (var r = 0; r < p.rounds.length && all; r++) { var ids = p.rounds[r].themes || []; for (var j = 0; j < ids.length; j++) { if (!keep[ids[j]]) { all = false; } } }
+        if (all) { pk.push(p); }
+      }
+      return { version: data.version, source: data.source, title: data.title, themes: themes, finals: finals, packages: pk };
+    }
+    return data;
+  };
   A.packsLoaded = 0;
   A.loadPacks = function () {
     if (!window.Party) { return; }
@@ -45,7 +89,7 @@ var SV = (function () {
       (function (P) {
         Party.pack(P.pack, null, function (data, source) {
           A.packsLoaded++;
-          var set = data ? Svoya.normalize(data, P.key) : null;
+          var set = data ? Svoya.normalize(A.forLang(data, P.key), P.key) : null;
           if (set) { set.title = P.title; A.sets[P.key] = set; A.setSource[P.key] = source; }
           var d = A.currentDef();
           if (d && d.onData) { d.onData(); }
@@ -55,13 +99,19 @@ var SV = (function () {
   };
 
   /* ==================================================================== prefs */
+  /* question sources are chosen per language (the English game has no ЧГК) */
+  var SRC_KEY = EN ? 'sources_en' : 'sources';
   function loadPrefs() {
     var p = TV.store.get('prefs', null) || {};
-    var src = p.sources instanceof Array && p.sources.length ? p.sources : ['bundled'];
+    var src = p[SRC_KEY] instanceof Array && p[SRC_KEY].length ? p[SRC_KEY] : ['bundled'];
     return { cfg: Svoya.cfgWith(p.cfg), sources: src, pkg: typeof p.pkg === 'string' ? p.pkg : '', teams: p.teams >= 2 && p.teams <= 8 ? p.teams : 3 };
   }
   A.prefs = loadPrefs();
-  A.savePrefs = function () { TV.store.set('prefs', A.prefs); };
+  A.savePrefs = function () {
+    var p = TV.store.get('prefs', null) || {};
+    p.cfg = A.prefs.cfg; p.pkg = A.prefs.pkg; p.teams = A.prefs.teams; p[SRC_KEY] = A.prefs.sources;
+    TV.store.set('prefs', p);
+  };
 
   /* the sets chosen for the next game that are actually available */
   A.chosenSets = function () {
@@ -78,9 +128,9 @@ var SV = (function () {
   };
   A.sourcesLine = function () {
     var pkg = A.findPackage(A.prefs.pkg);
-    if (pkg) { return 'Пакет «' + pkg.title + '»'; }
+    if (pkg) { return L('Пакет «' + pkg.title + '»', 'Package \u201c' + pkg.title + '\u201d'); }
     var list = A.chosenSets(), names = [];
-    for (var i = 0; i < list.length; i++) { names.push(list[i].key === 'bundled' ? 'наши темы' : list[i].key === 'wikidata' ? 'энциклопедия' : list[i].key === 'chgk' ? 'база ЧГК' : 'SIGame'); }
+    for (var i = 0; i < list.length; i++) { names.push(list[i].key === 'bundled' ? L('наши темы', 'our themes') : list[i].key === 'wikidata' ? L('энциклопедия', 'encyclopedia') : list[i].key === 'chgk' ? 'база ЧГК' : 'SIGame'); }
     var s = names.join(' + ');
     return s.charAt(0).toUpperCase() + s.slice(1);
   };
@@ -105,7 +155,7 @@ var SV = (function () {
   A.resetStats = function () { TV.store.remove('stats'); A.stats = loadStats(); };
 
   /* ========================================================== New Year mode */
-  A.NY_MODES = { auto: 'авто', on: 'всегда', off: 'выключен' };
+  A.NY_MODES = EN ? { auto: 'auto', on: 'always', off: 'off' } : { auto: 'авто', on: 'всегда', off: 'выключен' };
   A.NY_NEXT = { auto: 'on', on: 'off', off: 'auto' };
   A.nyMode = function () { var m = TV.store.get('nymode', 'auto'); return A.NY_MODES[m] ? m : 'auto'; };
   A.today = function () {
@@ -209,7 +259,7 @@ var SV = (function () {
   A.sent = {};
   A.openRoom = function () {
     var hub = A.hub;
-    hub.room = Party.host({ game: 'svoya', title: 'Своя игра' }, {
+    hub.room = Party.host({ game: 'svoya', title: A.TITLE }, {
       onReady: function (info) {
         hub.joinUrl = info.joinUrl;
         var saved = TV.store.get('game', null), was = hub.code;
@@ -219,7 +269,7 @@ var SV = (function () {
           /* the hub lost the room: the players got new ids, the running game cannot continue */
           A.leaveGame();
           TV.home();
-          TV.toast('Комната пересоздана — войдите заново по новому коду');
+          TV.toast(L('Комната пересоздана — войдите заново по новому коду', 'The room was recreated — join again with the new code'));
         }
         A.sent = {};
         A.changed();
@@ -244,11 +294,11 @@ var SV = (function () {
     return !!(p && p.online !== false && !p.gone);
   };
   A.hubLabel = function () {
-    if (A.hub.state === 'checking') { return 'Ищем хаб…'; }
-    if (!A.phonesUsable()) { return 'Хаб не отвечает'; }
+    if (A.hub.state === 'checking') { return L('Ищем хаб…', 'Looking for the hub…'); }
+    if (!A.phonesUsable()) { return L('Хаб не отвечает', 'Hub not answering'); }
     var n = 0, list = A.roomPlayers();
     for (var i = 0; i < list.length; i++) { if (list[i].online !== false) { n++; } }
-    return n ? 'Телефонов: ' + n : 'Хаб на связи';
+    return n ? L('Телефонов: ', 'Phones: ') + n : L('Хаб на связи', 'Hub connected');
   };
   A.hubChip = function () { var c = A.el('div', 'tv-chip hub-chip', A.hubLabel()); c.setAttribute('data-hubchip', ''); return c; };
   A.paintHubChips = function (root) {

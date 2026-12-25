@@ -1,0 +1,86 @@
+# English Christmas / New Year themes (CC0, written for this game). Shown only in the festive mode.
+@festive
+
+== Christmas Films | ny | en_ny_films
+- The boy left behind when his family flies to Paris at Christmas. => Kevin ; Kevin McCallister
+- The green character who tries to steal Christmas from Whoville. => The Grinch ; Grinch
+- In "Elf", Buddy travels from the North Pole to this city. => New York ; New York City
+- The snowman in the 1982 animated film flies the boy to meet this person. => Father Christmas ; Santa ; Santa Claus
+- In "It's a Wonderful Life", an angel named Clarence wants to earn these. => Wings ; His wings
+
+== Christmas Traditions | ny | en_ny_trad
+- The evergreen tree people decorate at Christmas is usually this kind of tree. => Fir ; Spruce ; Pine
+- Children hang these up on Christmas Eve for presents. => Stockings ; Stocking
+- The plant you kiss under at Christmas. => Mistletoe
+- The paper hat comes out of this when two people pull it. => Christmas cracker ; Cracker
+- The day after Christmas Day in the UK. => Boxing Day
+
+== Winter Tales | ny | en_ny_tales
+- The ballet in which a toy comes alive on Christmas Eve. => The Nutcracker ; Nutcracker
+- The miser visited by three ghosts in Dickens's tale. => Ebenezer Scrooge ; Scrooge
+- The queen in Andersen's tale who carries Kai away. => The Snow Queen ; Snow Queen
+- The reindeer with a red nose. => Rudolph
+- In "The Lion, the Witch and the Wardrobe", the witch makes it always winter but never this. => Christmas
+
+== The Festive Table | ny | en_ny_table
+- The large bird roasted for a traditional British Christmas dinner. => Turkey
+- Small sausages wrapped in bacon at Christmas dinner. => Pigs in blankets
+- The rich fruit pudding set alight and served on Christmas Day. => Christmas pudding ; Plum pudding
+- The small sweet pies filled with dried fruit and spices. => Mince pies ; Mince pie
+- The chocolate cake shaped like a log. => Yule log ; Bûche de Noël ; Buche de Noel
+
+== New Year Around the World | ny | en_ny_world
+- In Scotland, New Year's Eve is called this. => Hogmanay
+- The song sung at midnight, written down by Robert Burns. => Auld Lang Syne
+- The New York square where a ball drops at midnight. => Times Square
+- In Spain, people eat this many grapes at midnight. => Twelve ; 12
+- The first person to enter your home after midnight in Scotland is the "first ..." => First-footer ; First foot ; Footer
+
+== Snow and Ice | ny | en_ny_snow
+- Frozen water falling from clouds in flakes. => Snow
+- A big cold-weather storm with strong wind and snow. => Blizzard
+- A snowflake almost always has this many sides or points. => Six ; 6
+- A huge floating mass of ice that sank the Titanic. => Iceberg
+- The dome-shaped snow house of the Arctic. => Igloo
+
+== Winter Animals | ny | en_ny_animals
+- Santa's sleigh is pulled by these animals. => Reindeer
+- This white bear lives in the Arctic. => Polar bear
+- Hedgehogs, bears and dormice sleep through the winter — this long sleep is called this. => Hibernation
+- This Arctic fox changes its coat to this colour in winter. => White
+- The bird that is a symbol of Christmas cards in Britain, with a red breast. => Robin
+
+== Christmas Songs | ny | en_ny_songs
+- "Dashing through the snow, in a one-horse open sleigh…" is from this song. => Jingle Bells
+- Bing Crosby dreamed of this kind of Christmas. => White Christmas ; A White Christmas
+- In "The Twelve Days of Christmas", what does my true love send on the first day? => A partridge in a pear tree ; Partridge in a pear tree ; Partridge
+- "Silent Night" was first sung in this country in 1818. => Austria
+- "Frosty the ..." — finish the song title. => Snowman
+
+== Christmas Around the World | ny | en_ny_world2
+- In the Netherlands, Sinterklaas arrives by boat from this country. => Spain
+- The Italian Christmas witch who brings presents on 6 January. => La Befana ; Befana
+- In Australia, Christmas falls in this season. => Summer
+- The Christmas tree tradition is usually traced back to this country. => Germany
+- The famous Christmas market city in France, near the German border. => Strasbourg
+
+== Presents | ny | en_ny_presents
+- You tie this around a present to make a bow. => Ribbon
+- The magical workers who make toys at the North Pole. => Elves ; Elf
+- Children write these to Santa. => Letters ; Letter ; Wish lists
+- Santa comes down this to deliver presents. => Chimney
+- In the nativity story, the wise men brought gold, frankincense and this. => Myrrh
+
+== Winter Sports | ny | en_ny_sport
+- You slide down a snowy hill on this. => Sledge ; Sled ; Sleigh ; Toboggan
+- The sport of sweeping a stone across the ice. => Curling
+- Skating on ice in a team with sticks and a puck. => Ice hockey ; Hockey
+- The sport in which you ski and shoot at targets. => Biathlon
+- A snowboard trick in a U-shaped course happens in this. => Halfpipe ; Half-pipe
+
+== Festive Numbers | ny | en_ny_numbers
+- The number of days of Christmas in the song. => Twelve ; 12
+- Christmas Day is on this date in December. => 25 ; 25th ; Twenty-fifth
+- The number of reindeer in the poem "A Visit from St. Nicholas". => Eight ; 8
+- An Advent wreath usually holds this many candles. => Four ; 4
+- The number of points on a typical Christmas star on top of the tree. => Five ; 5

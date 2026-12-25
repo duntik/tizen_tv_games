@@ -39,7 +39,7 @@ def main():
             c = st(tv, "G.R.correct")
             for i, p in enumerate(phones[:7]):
                 tap_opt(p, c if i % 2 == 0 else (c + 1) % 4)
-            check(wait(lambda: "ответили 7 из 8" in tv_text(tv).lower()), "7 of 8 answered")
+            check(wait(lambda: L("ответили 7 из 8", "answered 7 of 8") in tv_text(tv).lower()), "7 of 8 answered")
             shot(tv, "61-q-8"); look_ok(tv, "q 8")
             check(not overlaps(tv, ".side-ans-row .who", ".opt:last-child"), "answer chips below the options")
             tap_opt(phones[7], c)
@@ -47,7 +47,7 @@ def main():
             tv.wait_for_timeout(300)
             shot(tv, "62-reveal-8"); look_ok(tv, "reveal 8")
             check(not overlaps(tv, ".res-row, .res-more", ".next-btn"), "result rows never run under «Дальше»")
-            check("и ещё" in tv_text(tv), "«и ещё N» for the rest")
+            check(L("и ещё", "more —") in tv_text(tv), "«и ещё N» for the rest")
             for k in range(60):
                 if screen(tv) == "result":
                     break

@@ -1,0 +1,88 @@
+# English themes of «Своя игра» / Jeopardy-style game, written for this game (CC0).
+# Same format as tools/themes/:  == Title | category | id
+#                                - clue => answer ; variant ; variant // note for the host
+# Five clues per theme, from easy (100) to hard (500). Written for an English-speaking family audience.
+
+== World Capitals | geo | en_capitals
+- The capital of Italy, known as the Eternal City. => Rome
+- The capital of Japan, one of the biggest cities on the planet. => Tokyo
+- The capital of Canada — not Toronto and not Montreal. => Ottawa
+- The capital of Australia — not Sydney and not Melbourne. => Canberra // It was built as a compromise between Sydney and Melbourne.
+- The capital of New Zealand, the southernmost capital of a country. => Wellington // The largest city is Auckland.
+
+== Around the UK | geo | en_uk
+- The longest river in the United Kingdom. => River Severn ; Severn
+- The highest mountain in Great Britain, in the Scottish Highlands. => Ben Nevis
+- The capital city of Wales. => Cardiff
+- The famous Scottish loch said to be home to a monster. => Loch Ness ; Ness
+- England's largest national park, home to Scafell Pike. => Lake District // Scafell Pike is the highest mountain in England.
+
+== Flags in Words | geo | en_flags
+- The flag of this country has a red maple leaf. => Canada
+- The flag of this country is a red circle on a white field. => Japan
+- The only national flag in the world that is not a rectangle. => Nepal // Two triangles, one above the other.
+- A green cedar tree is shown on the flag of this country. => Lebanon
+- Its red-and-white flag is often confused with Indonesia's, but white is on top. => Poland // Indonesia has red on top.
+
+== Wonders of the World | geo | en_wonders
+- The Eiffel Tower stands in this city. => Paris
+- High in the Andes, Machu Picchu is in this South American country. => Peru
+- The white marble mausoleum in the Indian city of Agra. => Taj Mahal
+- The nickname of the great bell in London's clock tower — and of the tower itself. => Big Ben // The tower is officially the Elizabeth Tower.
+- The only one of the Seven Wonders of the Ancient World still standing. => Great Pyramid of Giza ; Great Pyramid ; Pyramids of Giza ; Pyramid
+
+== Islands | geo | en_islands
+- The largest island in the world. => Greenland
+- Lemurs live wild only on this big island off Africa. => Madagascar
+- This Pacific island is famous for its giant stone heads called moai. => Easter Island ; Rapa Nui
+- Napoleon spent his last years on this remote Atlantic island. => Saint Helena ; St Helena
+- The largest island in the Mediterranean Sea. => Sicily
+
+== Planet Records | geo | en_records
+- The largest ocean on Earth. => Pacific Ocean ; Pacific
+- The highest mountain above sea level. => Mount Everest ; Everest
+- The largest hot desert in the world. => Sahara
+- The deepest lake in the world, in Siberia. => Lake Baikal ; Baikal
+- The longest mountain range on land, along the west of South America. => Andes
+
+== Ancient World | history | en_ancient
+- The ancient wonder built for pharaohs near Cairo. => Pyramids ; The pyramids ; Pyramids of Giza
+- Ancient Greek sporting festival held at Olympia. => Olympic Games ; Olympics
+- The Roman wall built across northern England. => Hadrian's Wall ; Hadrians Wall
+- The volcano that buried Pompeii in AD 79. => Vesuvius ; Mount Vesuvius
+- The ancient writing system of Egypt, made of pictures. => Hieroglyphs ; Hieroglyphics
+
+== Inventors | science | en_inventors
+- He is remembered for inventing the telephone in 1876. => Alexander Graham Bell ; Bell
+- The Wright brothers flew the first powered one of these in 1903. => Aeroplane ; Airplane ; Plane
+- The Scottish engineer who first showed television in 1926. => John Logie Baird ; Baird
+- The British scientist who discovered penicillin. => Alexander Fleming ; Fleming
+- He invented the World Wide Web in 1989. => Tim Berners-Lee ; Berners-Lee
+
+== Space | science | en_space
+- The planet we live on. => Earth
+- The closest star to Earth. => The Sun ; Sun
+- The red planet. => Mars
+- The first person to walk on the Moon. => Neil Armstrong ; Armstrong
+- The largest planet in the Solar System. => Jupiter
+
+== Chemistry Around Us | science | en_chem
+- H2O is the formula for this. => Water
+- The gas we need to breathe. => Oxygen
+- The chemical symbol Au stands for this metal. => Gold
+- The gas that makes up most of the air we breathe. => Nitrogen // About 78 per cent of the air.
+- The lightest chemical element. => Hydrogen
+
+== The Human Body | science | en_body
+- The organ that pumps blood around the body. => Heart
+- The largest organ of the human body. => Skin
+- The longest bone in the human body, in the thigh. => Femur ; Thigh bone
+- Adults normally have this many teeth. => 32 ; Thirty-two
+- These tiny bones in the ear are the smallest in the body. => Ossicles ; Stapes ; Stirrup // The stirrup (stapes) is the smallest of the three.
+
+== Numbers | science | en_maths
+- The number of sides on a hexagon. => Six ; 6
+- The number of degrees in a right angle. => 90 ; Ninety
+- The only even prime number. => Two ; 2
+- The number of minutes in a whole day. => 1440
+- Roman numeral C stands for this number. => 100 ; One hundred ; Hundred

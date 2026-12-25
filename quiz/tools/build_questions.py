@@ -143,6 +143,7 @@ def read_js_json(path, var):
     return json.loads(txt[i:txt.rindex(";")])
 countries = read_js_json(os.path.join(GEO, "data-countries.js"), "GEO_COUNTRIES")["items"]
 NAME = {c["iso"]: c["name"] for c in countries}
+NAME_EN = {c["iso"]: c["name_en"] for c in countries}
 REGION = {c["iso"]: c["region"] for c in countries}
 geo = read_js_json(os.path.join(GEO, "data-geo.js"), "GEO")
 
@@ -167,7 +168,13 @@ def country_options(qid, iso, pool_isos, use_look):
         wrong.append(NAME[w])
     if len(wrong) < 3: problems.append(qid + ": too few wrong countries")
     opts = wrong[:3]; pos = zlib.crc32(qid.encode()) % 4; opts.insert(pos, NAME[iso])
+    by_name = {NAME[k]: k for k in NAME}
+    opts_en = [NAME_EN[by_name[o]] for o in opts]          # the same countries, English names
+    COUNTRY_EN[qid] = opts_en
     return opts, pos
+
+
+COUNTRY_EN = {}
 
 
 flag_isos = [iso for iso, _ in IS.FLAGS]
@@ -180,7 +187,8 @@ for iso, diff in IS.FLAGS:
     opts, pos = country_options(qid, iso, list(NAME), True)
     images["items"].append({"id": qid, "type": "image", "text": "Флаг какой страны?", "options": opts, "correct": pos,
                             "category": "geo", "difficulty": diff, "fx": ["pixel", "zoom", "none"],
-                            "image": {"kind": "flag", "src": "img/flags/%s.svg" % iso.lower(), "w": 640, "h": 480}})
+                            "image": {"kind": "flag", "src": "img/flags/%s.svg" % iso.lower(), "w": 640, "h": 480},
+                            "en": {"text": "Which country's flag is this?", "options": COUNTRY_EN[qid]}})
 shape_isos = [iso for iso, _ in IS.SHAPES]
 for iso, diff in IS.SHAPES:
     qid = "ish-" + iso.lower()
@@ -192,13 +200,21 @@ for iso, diff in IS.SHAPES:
     opts, pos = country_options(qid, iso, shape_isos + flag_isos, False)
     images["items"].append({"id": qid, "type": "image", "text": "Очертания какой страны на экране?", "options": opts, "correct": pos,
                             "category": "geo", "difficulty": diff, "fx": ["zoom", "none"], "dark": True,
-                            "image": {"kind": "svg", "svg": markup, "w": w + 40, "h": h + 40}})
+                            "image": {"kind": "svg", "svg": markup, "w": w + 40, "h": h + 40},
+                            "en": {"text": "Which country has this outline?", "options": COUNTRY_EN[qid]}})
+DRAW_EN = IS.drawings_en()
 for qid, text, markup, right, wrong, cat, diff, expl in IS.drawings():
     opts = list(wrong); pos = zlib.crc32(qid.encode()) % 4; opts.insert(pos, right)
     if len(set(opts)) != 4: problems.append(qid + ": duplicate options")
     it = {"id": qid, "type": "image", "text": text, "options": opts, "correct": pos, "category": cat, "difficulty": diff,
           "fx": ["none"], "image": {"kind": "svg", "svg": markup, "w": IS.W, "h": IS.H}}
     if expl: it["explanation"] = expl
+    if qid in DRAW_EN:
+        et, er, ew, ee = DRAW_EN[qid]
+        eo = list(ew); eo.insert(pos, er)
+        if len(set(eo)) != 4 or len(ew) != 3: problems.append(qid + ": English options")
+        it["en"] = {"text": et, "options": eo}
+        if ee: it["en"]["explanation"] = ee
     images["items"].append(it)
 
 _ids = [it["id"] for it in images["items"]]
@@ -218,3 +234,5 @@ with open(os.path.join(ROOT, "src", "images.js"), "w", encoding="utf-8") as f:
     f.write("var QUIZ_IMAGES = " + json.dumps(images, ensure_ascii=False, separators=(",", ":")).replace('},{"id"', '},\n{"id"') + ";\n")
 print("extra:", {k: len(v) for k, v in extra.items() if isinstance(v, list)})
 print("images:", len(images["items"]), "(flags %d, shapes %d, drawings %d)" % (len(IS.FLAGS), len(IS.SHAPES), len(IS.drawings())))
+
+import build_en      # noqa: E402  the English bundled files (questions-en.js, extra-en.js)

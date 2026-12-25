@@ -1,0 +1,85 @@
+# English themes, everyday life and nature (CC0, written for this game).
+
+== Animals | animals | en_animals
+- The largest land animal. => Elephant ; African elephant
+- The tallest animal in the world. => Giraffe
+- This Australian animal carries its baby in a pouch and hops. => Kangaroo
+- The fastest land animal. => Cheetah
+- The only mammal that can truly fly. => Bat
+
+== Birds | animals | en_birds
+- This bird is the symbol of peace. => Dove ; Pigeon
+- The largest bird in the world, which cannot fly. => Ostrich
+- The bird that can fly backwards. => Hummingbird
+- The black-and-white birds that live in the Antarctic. => Penguins ; Penguin
+- The British garden bird with an orange-red breast. => Robin ; European robin
+
+== Under the Sea | animals | en_sea
+- The largest animal that has ever lived. => Blue whale
+- This sea creature has eight arms. => Octopus
+- A shark's skeleton is made of this, not bone. => Cartilage
+- Clownfish live among the stinging tentacles of these. => Sea anemones ; Anemones ; Anemone
+- The seahorse father, not the mother, does this. => Carries the eggs ; Gives birth ; Carries the babies
+
+== Cats and Dogs | animals | en_pets
+- A baby dog. => Puppy
+- The dog breed of the Queen's famous corgis comes from this country. => Wales
+- The cat breed with no tail, from the Isle of Man. => Manx
+- The tallest dog breed, a "gentle giant". => Great Dane ; Irish Wolfhound // Both are accepted: the Great Dane is usually tallest at the shoulder.
+- The large spotted dog breed from the film "101 Dalmatians". => Dalmatian
+
+== Dinosaurs | animals | en_dinos
+- The "tyrant lizard king". => Tyrannosaurus rex ; T. rex ; T-rex ; Tyrannosaurus
+- The dinosaur with three horns on its face. => Triceratops
+- The dinosaur with plates on its back and spikes on its tail. => Stegosaurus
+- A scientist who studies fossils. => Palaeontologist ; Paleontologist
+- Dinosaurs died out about this many million years ago. => 66 ; 65 ; Sixty-six
+
+== Food Around the World | food | en_food
+- Pizza comes from this country. => Italy
+- Sushi comes from this country. => Japan
+- The Scottish dish of sheep's offal cooked with oats. => Haggis
+- The Spanish rice dish named after the pan it is cooked in. => Paella
+- A Cornish pasty is a type of this. => Pie ; Pastry ; Pasty
+
+== Sweet Things | food | en_sweets
+- Chocolate is made from the beans of this tree. => Cacao ; Cocoa
+- Bees make this sweet food. => Honey
+- The day before Ash Wednesday, when British families eat pancakes. => Shrove Tuesday ; Pancake Day
+- Marzipan is made mostly from these nuts. => Almonds ; Almond
+- Pavlova, the meringue dessert, is named after a famous Russian woman in this profession. => Ballerina ; Ballet dancer ; Dancer
+
+== Sport | sport | en_sport
+- The number of players in a football team on the pitch. => Eleven ; 11
+- The tennis tournament played on grass in London. => Wimbledon
+- In golf, one stroke under par on a hole. => Birdie
+- The sport with the Six Nations Championship. => Rugby ; Rugby union
+- In tennis, a score of zero is called this. => Love
+
+== Olympics | sport | en_olympics
+- The Olympic rings are this many. => Five ; 5
+- The 2012 Summer Olympics were held in this city. => London
+- Olympic gold medals are mostly made of this metal. => Silver // Only a thin gold coating.
+- The long-distance race named after a Greek town. => Marathon
+- The country where the modern Olympics began in 1896. => Greece
+
+== Board Games | misc | en_games
+- In chess, this piece can only move diagonally. => Bishop
+- The board game in which you buy streets and build hotels. => Monopoly
+- The word game where you score points with letter tiles. => Scrabble
+- In chess, this move involves the king and a rook. => Castling
+- The most famous square on a Monopoly board where you collect £200 as you pass. => Go
+
+== One Word | words | en_oneword
+- A word for a group of lions. => Pride
+- A word that reads the same backwards, like "level". => Palindrome
+- A person who studies the stars and planets. => Astronomer
+- The fear of spiders. => Arachnophobia
+- A person who can use both hands equally well. => Ambidextrous
+
+== Colours | misc | en_colours
+- Mix blue and yellow to get this colour. => Green
+- The colour of a ripe banana. => Yellow
+- The colour of a London double-decker bus. => Red
+- The colour you get by mixing red and white. => Pink
+- The deep blue pigment once made from lapis lazuli. => Ultramarine

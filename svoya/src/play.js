@@ -1,7 +1,7 @@
 /* «Своя игра» — the game: controller (timers, verdicts, specials, final), phone views, the game screen. */
 (function (A) {
   'use strict';
-  var S = Svoya, el = A.el;
+  var S = Svoya, el = A.el, L = A.L;
   var READ_PENALTY = 1000;          /* a press before the signal locks that player for 1 s */
   var AUCTION_SEC = 20, REMOVE_SEC = 20, STAKE_SEC = 30, FINAL_SEC = 45, GRACE = 1500;
 
@@ -30,8 +30,8 @@
     } else {
       for (i = 0; i < A.prefs.teams; i++) { players.push({ id: 't' + (i + 1), name: S.TEAM_NAMES[i] }); }
     }
-    if (players.length < S.MIN_PLAYERS) { TV.toast('Нужно хотя бы ' + S.MIN_PLAYERS + ' игрока'); return false; }
-    if (players.length > S.MAX_PLAYERS) { TV.toast('Не больше ' + S.MAX_PLAYERS + ' игроков — лишних удалите в лобби'); return false; }
+    if (players.length < S.MIN_PLAYERS) { TV.toast(L('Нужно хотя бы ', 'At least ') + S.MIN_PLAYERS + L(' игрока', ' players are needed')); return false; }
+    if (players.length > S.MAX_PLAYERS) { TV.toast(L('Не больше ', 'No more than ') + S.MAX_PLAYERS + L(' игроков — лишних удалите в лобби', ' players — remove the extra ones in the lobby')); return false; }
     var pkg = cfg.festive ? null : A.findPackage(A.prefs.pkg), built;
     if (pkg) {
       built = S.buildPackage(pkg);
@@ -40,10 +40,10 @@
       var sets = A.chosenSets().slice();
       if (cfg.festive && sets.indexOf(A.sets.bundled) < 0) { sets.unshift(A.sets.bundled); }
       built = S.buildMixed(sets, cfg, { rng: Math.random, used: A.used() });
-      if (typeof built === 'string') { TV.dialog({ title: 'Не хватает вопросов', text: built + '. Добавьте наборы вопросов или выберите короткую игру.' }); return false; }
-      built.title = cfg.festive ? 'Новогодняя игра' : '';
+      if (typeof built === 'string') { TV.dialog({ title: L('Не хватает вопросов', 'Not enough questions'), text: built + L('. Добавьте наборы вопросов или выберите короткую игру.', '. Add question sets or choose a short game.') }); return false; }
+      built.title = cfg.festive ? L('Новогодняя игра', 'Christmas game') : '';
     }
-    if (!built.rounds.length) { TV.dialog({ title: 'Пакет пустой', text: 'В пакете не нашлось текстовых вопросов.' }); return false; }
+    if (!built.rounds.length) { TV.dialog({ title: L('Пакет пустой', 'The package is empty'), text: L('В пакете не нашлось текстовых вопросов.', 'The package has no text questions.') }); return false; }
     var g = S.newGame(cfg, players, built, Math.random);
     if (mode === 'phones' && A.lobbyHost && A.hub.room && A.hub.room.player(A.lobbyHost)) { g.hostId = A.lobbyHost; }
     g.started = A.now();
@@ -90,8 +90,8 @@
     var g = A.G;
     if (g && A.inGame && g.cfg.mode === 'phones' && g.phase !== 'over' && p.id !== g.hostId) {
       if (!g.P[p.id]) {
-        if (S.active(g).length >= S.MAX_PLAYERS) { TV.toast(p.name + ' не поместился: максимум ' + S.MAX_PLAYERS + ' игроков'); }
-        else { S.addPlayer(g, p); TV.toast(p.name + ' в игре'); }
+        if (S.active(g).length >= S.MAX_PLAYERS) { TV.toast(p.name + L(' не поместился: максимум ', ' did not fit: the maximum is ') + S.MAX_PLAYERS + L(' игроков', ' players')); }
+        else { S.addPlayer(g, p); TV.toast(p.name + L(' в игре', ' has joined')); }
       } else if (g.P[p.id].gone) { g.P[p.id].gone = false; }
       else if (g.P[p.id].name !== p.name) { g.P[p.id].name = p.name; }
     }
@@ -339,10 +339,10 @@
   /* ============================================================ phone views */
   function header() {
     var g = A.G;
-    if (!g) { return 'Своя игра'; }
-    if (g.phase === 'final') { return 'Финал'; }
-    if (g.phase === 'over') { return 'Итоги'; }
-    return (g.cfg.festive ? '❄ ' : '') + 'Раунд ' + (g.round + 1);
+    if (!g) { return L('Своя игра', 'Quiz Board'); }
+    if (g.phase === 'final') { return L('Финал', 'Final'); }
+    if (g.phase === 'over') { return L('Итоги', 'Results'); }
+    return (g.cfg.festive ? '❄ ' : '') + L('Раунд ', 'Round ') + (g.round + 1);
   }
   function msg(key, title, text, state, icon) {
     var v = { _key: key, type: 'message', title: title };
@@ -351,20 +351,20 @@
     if (icon) { v.icon = icon; }
     return v;
   }
-  function answerLine(q) { return 'Ответ: ' + q.a + (q.alt && q.alt.length ? ' (также: ' + q.alt.slice(0, 3).join(', ') + ')' : ''); }
+  function answerLine(q) { return L('Ответ: ', 'Answer: ') + q.a + (q.alt && q.alt.length ? L(' (также: ', ' (also: ') + q.alt.slice(0, 3).join(', ') + ')' : ''); }
   function place(pid) { var st = S.standings(A.G); return st.indexOf(pid) + 1; }
   function secLeft(t) { return Math.max(1, Math.ceil((t - A.now()) / 1000)); }
 
   A.viewFor = function (pid) {
     var g = A.G, v;
     if (!g || !A.inGame || g.cfg.mode !== 'phones') {
-      if (pid === A.lobbyHost) { v = msg('lhost', 'Ты ведущий', 'На твоём телефоне будут ответы и кнопки «Верно / Неверно». Игроки жмут свои кнопки, а ты решаешь.', null, '★'); }
-      else { v = { _key: 'lobby', type: 'lobby', text: 'Смотри на телевизор — скоро начнём' }; }
-      v.header = 'Своя игра';
+      if (pid === A.lobbyHost) { v = msg('lhost', L('Ты ведущий', 'You are the host'), L('На твоём телефоне будут ответы и кнопки «Верно / Неверно». Игроки жмут свои кнопки, а ты решаешь.', 'Your phone will show the answers and Right / Wrong buttons. Players press their buttons, and you decide.'), null, '★'); }
+      else { v = { _key: 'lobby', type: 'lobby', text: L('Смотри на телевизор — скоро начнём', 'Watch the TV — we start soon') }; }
+      v.header = L('Своя игра', 'Quiz Board');
       return v;
     }
     if (pid === g.hostId) { v = hostView(pid); }
-    else if (!g.P[pid] || g.P[pid].gone) { v = msg('out', 'Игра идёт', 'Ты подключишься со следующей игры.'); }
+    else if (!g.P[pid] || g.P[pid].gone) { v = msg('out', L('Игра идёт', 'A game is on'), L('Ты подключишься со следующей игры.', 'You will join from the next game.')); }
     else { v = playerView(pid); }
     v.header = header();
     if (g.P[pid] && pid !== g.hostId) { v.score = S.fmt(g.P[pid].score); }
@@ -375,13 +375,13 @@
     var g = A.G, me = g.P[pid], C = g.cur, cell, seq = g.seq, v;
     if (g.phase === 'board') {
       if (pid === g.picker) {
-        if (!g.cfg.pickPhone) { return msg('bdp' + seq, 'Твой выбор!', 'Назови тему и цену — ведущий откроет вопрос.', null, '★'); }
+        if (!g.cfg.pickPhone) { return msg('bdp' + seq, L('Твой выбор!', 'Your pick!'), L('Назови тему и цену — ведущий откроет вопрос.', 'Say a theme and a price — the host will open the question.'), null, '★'); }
         var R = S.board(g);
         if (live.pickRow !== null && R.rows[live.pickRow]) {
           var row = R.rows[live.pickRow], opts = [];
           for (var c = 0; c < row.cells.length; c++) { if (!row.cells[c].done) { opts.push({ id: c, text: S.fmt(row.cells[c].price), color: 'blue' }); } }
-          opts.push({ id: 'back', text: '◀ Другая тема', color: 'gray' });
-          return { _key: 'pp' + seq + '-' + live.pickN, type: 'choice', title: row.title, text: 'Выбери цену', options: opts };
+          opts.push({ id: 'back', text: L('◀ Другая тема', '◀ Other theme'), color: 'gray' });
+          return { _key: 'pp' + seq + '-' + live.pickN, type: 'choice', title: row.title, text: L('Выбери цену', 'Choose a price'), options: opts };
         }
         var th = [];
         for (var r = 0; r < R.rows.length; r++) {
@@ -389,9 +389,9 @@
           for (var k = 0; k < R.rows[r].cells.length; k++) { if (!R.rows[r].cells[k].done) { left++; } }
           if (left) { th.push({ id: r, text: R.rows[r].title, color: 'blue' }); }
         }
-        return { _key: 'pt' + seq + '-' + live.pickN, type: 'choice', title: 'Твой выбор!', text: 'Выбери тему', options: th.slice(0, 8) };
+        return { _key: 'pt' + seq + '-' + live.pickN, type: 'choice', title: L('Твой выбор!', 'Your pick!'), text: L('Выбери тему', 'Choose a theme'), options: th.slice(0, 8) };
       }
-      return msg('bd' + seq + '-' + g.picker, 'Выбирает ' + name(g.picker), 'Смотри на табло');
+      return msg('bd' + seq + '-' + g.picker, L('Выбирает ', 'Choosing: ') + name(g.picker), L('Смотри на табло', 'Watch the board'));
     }
     if (g.phase === 'q' && C) {
       cell = S.curCell(g);
@@ -400,128 +400,128 @@
         if (pid === C.by) {
           var t = S.catTargets(g), o = [];
           for (var i = 0; i < t.length; i++) { o.push({ id: t[i], text: name(t[i]), color: g.P[t[i]].cname }); }
-          return { _key: 'cat' + seq, type: 'choice', title: 'Кот в мешке!', text: 'Кому отдаёшь вопрос?', options: o };
+          return { _key: 'cat' + seq, type: 'choice', title: L('Кот в мешке!', 'Cat in the bag!'), text: L('Кому отдаёшь вопрос?', 'Who gets the question?'), options: o };
         }
-        return msg('catw' + seq, 'Кот в мешке!', name(C.by) + ' выбирает, кому отдать вопрос.', null, '?');
+        return msg('catw' + seq, L('Кот в мешке!', 'Cat in the bag!'), name(C.by) + L(' выбирает, кому отдать вопрос.', ' is choosing who gets the question.'), null, '?');
       }
       if (C.stage === 'auction') {
         var A_ = C.auc;
         if (S.auctionTurn(g) === pid) {
           var ao = S.auctionOptions(g), list = [];
           for (var j = 0; j < ao.length; j++) { list.push({ id: ao[j].id, text: ao[j].text, color: ao[j].id === 'pass' ? 'gray' : ao[j].id === 'allin' ? 'red' : 'green' }); }
-          return { _key: 'au' + seq + '-' + A_.log.length, type: 'choice', title: 'Аукцион · твой ход',
-            text: A_.leader ? 'Ставка ' + S.fmt(A_.bid) + ' — ' + name(A_.leader) + '. У тебя ' + S.fmt(me.score) + '.' : 'Номинал ' + S.fmt(A_.nominal) + '. У тебя ' + S.fmt(me.score) + '.',
+          return { _key: 'au' + seq + '-' + A_.log.length, type: 'choice', title: L('Аукцион · твой ход', 'Auction · your turn'),
+            text: A_.leader ? L('Ставка ', 'Bid ') + S.fmt(A_.bid) + ' — ' + name(A_.leader) + L('. У тебя ', '. You have ') + S.fmt(me.score) + '.' : L('Номинал ', 'Face value ') + S.fmt(A_.nominal) + L('. У тебя ', '. You have ') + S.fmt(me.score) + '.',
             options: list, timer: { seconds: Math.max(3, secLeft(live.turnEnd)) } };
         }
-        return msg('auw' + seq + '-' + A_.log.length, 'Аукцион', A_.leader ? 'Ставка ' + S.fmt(A_.bid) + ' — ' + name(A_.leader) + (A_.passed[pid] ? '. Ты спасовал(а).' : '') : 'Торги начинает ' + name(S.auctionTurn(g)), null, '$');
+        return msg('auw' + seq + '-' + A_.log.length, L('Аукцион', 'Auction'), A_.leader ? L('Ставка ', 'Bid ') + S.fmt(A_.bid) + ' — ' + name(A_.leader) + (A_.passed[pid] ? L('. Ты спасовал(а).', '. You passed.') : '') : L('Торги начинает ', 'Bidding starts with ') + name(S.auctionTurn(g)), null, '$');
       }
       if (C.stage === 'read') {
-        if (C.tried[pid]) { return msg('tr' + seq, 'Ты уже отвечал(а)', 'Ждём остальных.'); }
+        if (C.tried[pid]) { return msg('tr' + seq, L('Ты уже отвечал(а)', 'You have already answered'), L('Ждём остальных.', 'Waiting for the others.')); }
         if (g.cfg.early === 'block') {
-          return { _key: 'rd' + seq + '-' + live.att, type: 'buzzer', title: title, text: cell.q, locked: true, lock_text: 'Слушай вопрос…' };
+          return { _key: 'rd' + seq + '-' + live.att, type: 'buzzer', title: title, text: cell.q, locked: true, lock_text: L('Слушай вопрос…', 'Listen to the question…') };
         }
-        if (live.fs[pid]) { return { _key: 'fs' + seq + '-' + (live.fsn[pid] || 0), type: 'buzzer', title: 'Фальстарт — пауза 1 секунда', text: cell.q, locked: true, lock_text: 'Рано!' }; }
-        return { _key: 'rd' + seq + '-' + live.att + '-' + (live.fsn[pid] || 0), type: 'buzzer', title: title + ' · жми после сигнала', text: cell.q,
-          button: 'Жди сигнала', done_text: 'Рано!' };
+        if (live.fs[pid]) { return { _key: 'fs' + seq + '-' + (live.fsn[pid] || 0), type: 'buzzer', title: L('Фальстарт — пауза 1 секунда', 'False start — 1 second pause'), text: cell.q, locked: true, lock_text: L('Рано!', 'Too early!') }; }
+        return { _key: 'rd' + seq + '-' + live.att + '-' + (live.fsn[pid] || 0), type: 'buzzer', title: title + L(' · жми после сигнала', ' · press after the signal'), text: cell.q,
+          button: L('Жди сигнала', 'Wait for the signal'), done_text: L('Рано!', 'Too early!') };
       }
       if (C.stage === 'open') {
-        if (C.tried[pid]) { return msg('tr' + seq + '-' + live.att, 'Ты уже отвечал(а)', 'Ждём остальных.'); }
-        if (!S.canBuzz(g, pid)) { return msg('nb' + seq, title, 'Ждём…'); }
+        if (C.tried[pid]) { return msg('tr' + seq + '-' + live.att, L('Ты уже отвечал(а)', 'You have already answered'), L('Ждём остальных.', 'Waiting for the others.')); }
+        if (!S.canBuzz(g, pid)) { return msg('nb' + seq, title, L('Ждём…', 'Waiting…')); }
         var fsk = live.fs[pid] ? 'L' : '';
-        var bv = { _key: 'op' + seq + '-' + live.att + '-' + (live.fsn[pid] || 0) + fsk, type: 'buzzer', title: title, text: cell.q, button: 'Жми!', done_text: 'Нажато!',
+        var bv = { _key: 'op' + seq + '-' + live.att + '-' + (live.fsn[pid] || 0) + fsk, type: 'buzzer', title: title, text: cell.q, button: L('Жми!', 'Press!'), done_text: L('Нажато!', 'Pressed!'),
           timer: { seconds: Math.max(1, secLeft(live.buzzEnd)) } };
-        if (fsk) { bv.locked = true; bv.lock_text = 'Рано!'; bv.title = 'Фальстарт — пауза 1 секунда'; }
+        if (fsk) { bv.locked = true; bv.lock_text = L('Рано!', 'Too early!'); bv.title = L('Фальстарт — пауза 1 секунда', 'False start — 1 second pause'); }
         return bv;
       }
       if (C.stage === 'answer') {
-        if (C.ans === pid) { return msg('an' + seq + '-' + live.att + '-' + pid, 'Отвечай!', (S.solo(g) ? title + '. ' : '') + 'Скажи ответ вслух.', null, '!'); }
-        return msg('ao' + seq + '-' + live.att + '-' + C.ans, 'Отвечает ' + name(C.ans), C.kind === 'cat' ? 'Кот в мешке: ' + title : title);
+        if (C.ans === pid) { return msg('an' + seq + '-' + live.att + '-' + pid, L('Отвечай!', 'Your answer!'), (S.solo(g) ? title + '. ' : '') + L('Скажи ответ вслух.', 'Say the answer out loud.'), null, '!'); }
+        return msg('ao' + seq + '-' + live.att + '-' + C.ans, L('Отвечает ', 'Answering: ') + name(C.ans), C.kind === 'cat' ? L('Кот в мешке: ', 'Cat in the bag: ') + title : title);
       }
       if (C.stage === 'shown') {
         var mine = C.tried[pid], q = cell;
         var txt = (q.c ? q.c : '');
-        if (mine === 'good') { return msg('sh' + seq, 'Верно! +' + S.fmt(C.last && C.last.pid === pid ? C.last.delta : S.stake(g)), answerLine(q).replace(/^Ответ: /, ''), 'good'); }
-        if (mine === 'bad') { return msg('sh' + seq, 'Неверно', answerLine(q) + (txt ? '. ' + txt : ''), 'bad'); }
+        if (mine === 'good') { return msg('sh' + seq, L('Верно! +', 'Right! +') + S.fmt(C.last && C.last.pid === pid ? C.last.delta : S.stake(g)), answerLine(q).replace(/^Ответ: /, ''), 'good'); }
+        if (mine === 'bad') { return msg('sh' + seq, L('Неверно', 'Wrong'), answerLine(q) + (txt ? '. ' + txt : ''), 'bad'); }
         return msg('sh' + seq, answerLine(q), txt);
       }
     }
     if (g.phase === 'break') {
-      return msg('br' + g.round, 'Конец раунда', 'Ты на ' + place(pid) + '-м месте: ' + S.fmt(me.score) + '.', null, String(place(pid)));
+      return msg('br' + g.round, L('Конец раунда', 'End of the round'), (A.EN ? 'You are ' + A.ordinal(place(pid)) + ': ' : 'Ты на ' + place(pid) + '-м месте: ') + S.fmt(me.score) + '.', null, String(place(pid)));
     }
     if (g.phase === 'final' && g.fin) {
       var F = g.fin, inF = F.who.indexOf(pid) >= 0, ft = S.finalTheme(g);
       if (!inF) {
-        if (F.stage === 'done' && F.verdict) { return msg('fo-done', 'Финал сыгран', 'Смотри итоги на телевизоре.'); }
-        return msg('fo', 'Финал', 'В финал проходят игроки со счётом больше нуля. Болей за финалистов!');
+        if (F.stage === 'done' && F.verdict) { return msg('fo-done', L('Финал сыгран', 'The final is over'), L('Смотри итоги на телевизоре.', 'See the results on the TV.')); }
+        return msg('fo', L('Финал', 'Final'), L('В финал проходят игроки со счётом больше нуля. Болей за финалистов!', 'Players with a score above zero go to the final. Cheer for the finalists!'));
       }
       if (F.stage === 'remove') {
         if (S.finalTurn(g) === pid) {
           var fo = [];
           for (var x = 0; x < F.left.length; x++) { fo.push({ id: F.left[x], text: g.finals[F.left[x]].title, color: 'gray' }); }
-          return { _key: 'fr' + F.removed.length, type: 'choice', title: 'Финал · твой ход', text: 'Убери тему, которую не хочешь играть', options: fo,
+          return { _key: 'fr' + F.removed.length, type: 'choice', title: L('Финал · твой ход', 'Final · your turn'), text: L('Убери тему, которую не хочешь играть', 'Remove a theme you do not want to play'), options: fo,
             timer: { seconds: Math.max(3, secLeft(live.turnEnd)) } };
         }
-        return msg('frw' + F.removed.length, 'Финал', 'Темы убирает ' + name(S.finalTurn(g)) + '.');
+        return msg('frw' + F.removed.length, L('Финал', 'Final'), L('Темы убирает ', 'Removing themes: ') + name(S.finalTurn(g)) + '.');
       }
       if (F.stage === 'stake') {
         if (F.stakes[pid] === undefined) {
-          return { _key: 'fk', type: 'number', title: 'Тема финала: ' + ft.title, text: 'Твоя ставка — от 1 до ' + S.fmt(me.score), min: 1, max: Math.max(1, me.score), unit: 'очк.',
-            button: 'Ставлю', timer: { seconds: Math.max(3, secLeft(live.stakeEnd)) } };
+          return { _key: 'fk', type: 'number', title: L('Тема финала: ', 'Final theme: ') + ft.title, text: L('Твоя ставка — от 1 до ', 'Your stake — from 1 to ') + S.fmt(me.score), min: 1, max: Math.max(1, me.score), unit: L('очк.', 'pts'),
+            button: L('Ставлю', 'Stake'), timer: { seconds: Math.max(3, secLeft(live.stakeEnd)) } };
         }
-        return msg('fkd', 'Ставка принята', 'Ставка: ' + S.fmt(F.stakes[pid]) + '. Ждём остальных.', null, '✓');
+        return msg('fkd', L('Ставка принята', 'Stake accepted'), L('Ставка: ', 'Stake: ') + S.fmt(F.stakes[pid]) + L('. Ждём остальных.', '. Waiting for the others.'), null, '✓');
       }
       if (F.stage === 'answer') {
         if (F.answers[pid] === undefined) {
-          return { _key: 'fa', type: 'text', title: ft.title + ' · ставка ' + S.fmt(F.stakes[pid]), text: ft.q.q, max: 60, placeholder: 'Твой ответ',
-            button: 'Отправить', timer: { seconds: Math.max(3, secLeft(live.finalEnd)) } };
+          return { _key: 'fa', type: 'text', title: ft.title + L(' · ставка ', ' · stake ') + S.fmt(F.stakes[pid]), text: ft.q.q, max: 60, placeholder: L('Твой ответ', 'Your answer'),
+            button: L('Отправить', 'Send'), timer: { seconds: Math.max(3, secLeft(live.finalEnd)) } };
         }
-        return msg('fad', 'Ответ принят', '«' + F.answers[pid] + '»', null, '✓');
+        return msg('fad', L('Ответ принят', 'Answer received'), A.q(F.answers[pid]), null, '✓');
       }
       if (F.stage === 'judge' || F.stage === 'done') {
         var vd = F.verdict[pid];
-        if (vd) { return msg('fv' + vd, vd === 'good' ? 'Верно!' : 'Неверно', (vd === 'good' ? '+' : '−') + S.fmt(F.stakes[pid]) + '. ' + answerLine(ft.q), vd); }
-        return msg('fj', 'Проверяем ответы', 'Ведущий смотрит, что вы написали.');
+        if (vd) { return msg('fv' + vd, vd === 'good' ? L('Верно!', 'Right!') : L('Неверно', 'Wrong'), (vd === 'good' ? '+' : '−') + S.fmt(F.stakes[pid]) + '. ' + answerLine(ft.q), vd); }
+        return msg('fj', L('Проверяем ответы', 'Checking the answers'), L('Ведущий смотрит, что вы написали.', 'The host is looking at what you wrote.'));
       }
     }
     if (g.phase === 'over') {
       var pl = place(pid);
-      return msg('over', pl === 1 ? 'Победа!' : 'Игра окончена', pl + '-е место: ' + S.fmt(me.score) + '.', pl === 1 ? 'good' : null, String(pl));
+      return msg('over', pl === 1 ? L('Победа!', 'You win!') : L('Игра окончена', 'Game over'), (A.EN ? A.ordinal(pl) + ' place: ' : pl + '-е место: ') + S.fmt(me.score) + '.', pl === 1 ? 'good' : null, String(pl));
     }
-    return msg('wait', 'Своя игра', 'Смотри на телевизор.');
+    return msg('wait', L('Своя игра', 'Quiz Board'), L('Смотри на телевизор.', 'Watch the TV.'));
   }
 
   /* the host's phone: answers + judging buttons, a remote in the pocket */
   function hostView() {
     var g = A.G, C = g.cur, seq = g.seq;
     function ch(key, title, text, options) { return { _key: key, type: 'choice', title: title, text: text, options: options }; }
-    if (g.phase === 'board') { return msg('hb' + seq + '-' + g.picker, 'Ты ведущий', 'Выбирает ' + name(g.picker) + '. Вопрос откроется на телевизоре.', null, '★'); }
+    if (g.phase === 'board') { return msg('hb' + seq + '-' + g.picker, L('Ты ведущий', 'You are the host'), L('Выбирает ', 'Choosing: ') + name(g.picker) + L('. Вопрос откроется на телевизоре.', '. The question will open on the TV.'), null, '★'); }
     if (g.phase === 'q' && C) {
       var cell = S.curCell(g), title = S.curTheme(g) + ' · ' + S.fmt(S.stake(g)), ans = answerLine(cell);
       if (C.stage === 'cat') {
         var t = S.catTargets(g), o = [];
         for (var i = 0; i < t.length; i++) { o.push({ id: t[i], text: name(t[i]), color: g.P[t[i]].cname }); }
-        return ch('hc' + seq, 'Кот в мешке', name(C.by) + ' отдаёт вопрос. ' + ans, o);
+        return ch('hc' + seq, L('Кот в мешке', 'Cat in the bag'), name(C.by) + L(' отдаёт вопрос. ', ' is giving the question away. ') + ans, o);
       }
-      if (C.stage === 'auction') { return ch('hau' + seq + '-' + C.auc.log.length, 'Аукцион', (C.auc.leader ? 'Ставка ' + S.fmt(C.auc.bid) + ' — ' + name(C.auc.leader) + '. ' : '') + ans, [{ id: 'sold', text: 'Продано!', color: 'yellow' }]); }
-      if (C.stage === 'read') { return ch('hr' + seq + '-' + live.att, title, cell.q + ' — ' + ans, [{ id: 'open', text: 'Можно жать!', color: 'green' }, { id: 'close', text: 'Показать ответ', color: 'gray' }]); }
-      if (C.stage === 'open') { return ch('ho' + seq + '-' + live.att, title, ans, [{ id: 'close', text: 'Никто — показать ответ', color: 'gray' }]); }
-      if (C.stage === 'answer') { return ch('ha' + seq + '-' + live.att + '-' + C.ans, 'Отвечает ' + name(C.ans), ans, [{ id: 'right', text: 'Верно', color: 'green' }, { id: 'wrong', text: 'Неверно', color: 'red' }]); }
-      if (C.stage === 'shown') { return ch('hs' + seq, title, ans, [{ id: 'next', text: 'Дальше', color: 'blue' }]); }
+      if (C.stage === 'auction') { return ch('hau' + seq + '-' + C.auc.log.length, L('Аукцион', 'Auction'), (C.auc.leader ? L('Ставка ', 'Bid ') + S.fmt(C.auc.bid) + ' — ' + name(C.auc.leader) + '. ' : '') + ans, [{ id: 'sold', text: L('Продано!', 'Sold!'), color: 'yellow' }]); }
+      if (C.stage === 'read') { return ch('hr' + seq + '-' + live.att, title, cell.q + ' — ' + ans, [{ id: 'open', text: L('Можно жать!', 'Buzzers open!'), color: 'green' }, { id: 'close', text: L('Показать ответ', 'Show the answer'), color: 'gray' }]); }
+      if (C.stage === 'open') { return ch('ho' + seq + '-' + live.att, title, ans, [{ id: 'close', text: L('Никто — показать ответ', 'Nobody — show the answer'), color: 'gray' }]); }
+      if (C.stage === 'answer') { return ch('ha' + seq + '-' + live.att + '-' + C.ans, L('Отвечает ', 'Answering: ') + name(C.ans), ans, [{ id: 'right', text: L('Верно', 'Right'), color: 'green' }, { id: 'wrong', text: L('Неверно', 'Wrong'), color: 'red' }]); }
+      if (C.stage === 'shown') { return ch('hs' + seq, title, ans, [{ id: 'next', text: L('Дальше', 'Next'), color: 'blue' }]); }
     }
-    if (g.phase === 'break') { return ch('hbr' + g.round, 'Конец раунда', 'Счёт на телевизоре.', [{ id: 'next', text: S.hasNextRound(g) ? 'Следующий раунд' : g.cfg.final && g.finals.length ? 'К финалу' : 'Итоги', color: 'blue' }]); }
+    if (g.phase === 'break') { return ch('hbr' + g.round, L('Конец раунда', 'End of the round'), L('Счёт на телевизоре.', 'The scores are on the TV.'), [{ id: 'next', text: S.hasNextRound(g) ? L('Следующий раунд', 'Next round') : g.cfg.final && g.finals.length ? L('К финалу', 'To the final') : L('Итоги', 'Results'), color: 'blue' }]); }
     if (g.phase === 'final' && g.fin) {
       var F = g.fin, ft = S.finalTheme(g);
-      if (F.stage === 'remove') { return msg('hfr' + F.removed.length, 'Финал', 'Темы убирает ' + name(S.finalTurn(g)) + '.'); }
-      if (F.stage === 'stake') { return ch('hfk', 'Финал: ставки', 'Тема: ' + ft.title + '. ' + answerLine(ft.q), [{ id: 'ask', text: 'Все поставили — вопрос', color: 'blue' }]); }
-      if (F.stage === 'answer') { return ch('hfa', 'Финал: пишут ответы', answerLine(ft.q), [{ id: 'judge', text: 'Проверять ответы', color: 'blue' }]); }
+      if (F.stage === 'remove') { return msg('hfr' + F.removed.length, L('Финал', 'Final'), L('Темы убирает ', 'Removing themes: ') + name(S.finalTurn(g)) + '.'); }
+      if (F.stage === 'stake') { return ch('hfk', L('Финал: ставки', 'Final: stakes'), L('Тема: ', 'Theme: ') + ft.title + '. ' + answerLine(ft.q), [{ id: 'ask', text: L('Все поставили — вопрос', 'Everyone has staked — the question'), color: 'blue' }]); }
+      if (F.stage === 'answer') { return ch('hfa', L('Финал: пишут ответы', 'Final: answers being written'), answerLine(ft.q), [{ id: 'judge', text: L('Проверять ответы', 'Check the answers'), color: 'blue' }]); }
       if (F.stage === 'judge') {
         var w = S.finalJudgeWho(g), typed = F.answers[w];
-        return ch('hfj' + F.judged, name(w) + ' · ставка ' + S.fmt(F.stakes[w]), (typed !== undefined ? 'Написал(а): «' + typed + '». ' : 'Ответа нет. ') + answerLine(ft.q),
-          [{ id: 'right', text: 'Верно', color: 'green' }, { id: 'wrong', text: 'Неверно', color: 'red' }]);
+        return ch('hfj' + F.judged, name(w) + L(' · ставка ', ' · stake ') + S.fmt(F.stakes[w]), (typed !== undefined ? L('Написал(а): ', 'Wrote: ') + A.q(typed) + '. ' : L('Ответа нет. ', 'No answer. ')) + answerLine(ft.q),
+          [{ id: 'right', text: L('Верно', 'Right'), color: 'green' }, { id: 'wrong', text: L('Неверно', 'Wrong'), color: 'red' }]);
       }
-      if (F.stage === 'done') { return ch('hfd', 'Финал сыгран', 'Все ответы проверены.', [{ id: 'end', text: 'Итоги', color: 'blue' }]); }
+      if (F.stage === 'done') { return ch('hfd', L('Финал сыгран', 'The final is over'), L('Все ответы проверены.', 'All answers are checked.'), [{ id: 'end', text: L('Итоги', 'Results'), color: 'blue' }]); }
     }
-    return msg('hw', 'Ты ведущий', 'Смотри на телевизор.', null, '★');
+    return msg('hw', L('Ты ведущий', 'You are the host'), L('Смотри на телевизор.', 'Watch the TV.'), null, '★');
   }
 
   A.onPhoneEvent = function (player, ev) {
@@ -589,9 +589,9 @@
     d.className += state;
     el('div', 'sv-plate-name', p.name, d);
     el('div', 'sv-plate-score' + (p.score < 0 ? ' is-neg' : ''), S.fmt(p.score), d);
-    if (g.phase === 'board' && g.picker === pid) { el('div', 'sv-plate-tag', 'выбирает', d); }
-    else if (C && C.ans === pid) { el('div', 'sv-plate-tag', 'отвечает', d); }
-    else if (g.cfg.mode === 'phones' && !A.online(pid)) { el('div', 'sv-plate-tag is-dim', 'нет связи', d); }
+    if (g.phase === 'board' && g.picker === pid) { el('div', 'sv-plate-tag', L('выбирает', 'picking'), d); }
+    else if (C && C.ans === pid) { el('div', 'sv-plate-tag', L('отвечает', 'answering'), d); }
+    else if (g.cfg.mode === 'phones' && !A.online(pid)) { el('div', 'sv-plate-tag is-dim', L('нет связи', 'offline'), d); }
     return d;
   }
   function scoreBar(parent) {
@@ -635,31 +635,31 @@
 
   function hintsFor() {
     var g = A.G, C = g && g.cur;
-    if (!g) { return [['Назад', 'меню']]; }
-    if (g.phase === 'board') { return [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть вопрос'], ['Назад', 'меню']]; }
+    if (!g) { return [[L('Назад', 'Back'), L('меню', 'menu')]]; }
+    if (g.phase === 'board') { return [['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('открыть вопрос', 'open the question')], [L('Назад', 'Back'), L('меню', 'menu')]]; }
     if (g.phase === 'q' && C) {
-      if (C.stage === 'read') { return [['OK', g.cfg.mode === 'remote' ? 'кто отвечает' : 'можно жать'], ['C', 'показать ответ', 'yellow'], ['Назад', 'меню']]; }
-      if (C.stage === 'open') { return g.cfg.mode === 'remote' ? [['1–' + S.active(g).length, 'кто отвечает'], ['C', 'никто', 'yellow'], ['Назад', 'меню']] : [['C', 'никто — ответ', 'yellow'], ['Назад', 'меню']]; }
-      if (C.stage === 'answer') { return [['B', 'верно', 'green'], ['A', 'неверно', 'red'], ['C', 'показать ответ', 'yellow'], ['Назад', 'меню']]; }
-      if (C.stage === 'shown') { return [['OK', 'дальше'], ['Назад', 'меню']]; }
-      if (C.stage === 'cat') { return [['◀ ▶', 'кому'], ['OK', 'отдать'], ['Назад', 'меню']]; }
-      if (C.stage === 'auction') { return [['◀ ▶', 'ставка'], ['OK', 'выбрать'], ['Назад', 'меню']]; }
+      if (C.stage === 'read') { return [['OK', g.cfg.mode === 'remote' ? L('кто отвечает', 'who answers') : L('можно жать', 'open the buzzers')], ['C', L('показать ответ', 'show the answer'), 'yellow'], [L('Назад', 'Back'), L('меню', 'menu')]]; }
+      if (C.stage === 'open') { return g.cfg.mode === 'remote' ? [['1–' + S.active(g).length, L('кто отвечает', 'who answers')], ['C', L('никто', 'nobody'), 'yellow'], [L('Назад', 'Back'), L('меню', 'menu')]] : [['C', L('никто — ответ', 'nobody — the answer'), 'yellow'], [L('Назад', 'Back'), L('меню', 'menu')]]; }
+      if (C.stage === 'answer') { return [['B', L('верно', 'right'), 'green'], ['A', L('неверно', 'wrong'), 'red'], ['C', L('показать ответ', 'show the answer'), 'yellow'], [L('Назад', 'Back'), L('меню', 'menu')]]; }
+      if (C.stage === 'shown') { return [['OK', L('дальше', 'next')], [L('Назад', 'Back'), L('меню', 'menu')]]; }
+      if (C.stage === 'cat') { return [['◀ ▶', L('кому', 'to whom')], ['OK', L('отдать', 'give')], [L('Назад', 'Back'), L('меню', 'menu')]]; }
+      if (C.stage === 'auction') { return [['◀ ▶', L('ставка', 'bid')], ['OK', L('выбрать', 'choose')], [L('Назад', 'Back'), L('меню', 'menu')]]; }
     }
     if (g.phase === 'final' && g.fin) {
       var F = g.fin;
-      if (F.stage === 'remove') { return [['◀ ▶ ▲ ▼', 'тема'], ['OK', 'убрать'], ['Назад', 'меню']]; }
-      if (F.stage === 'stake' && g.cfg.mode === 'remote') { return [['◀ ▶', 'ставка'], ['OK', 'дальше'], ['Назад', 'меню']]; }
-      if (F.stage === 'judge') { return [['B', 'верно', 'green'], ['A', 'неверно', 'red'], ['Назад', 'меню']]; }
+      if (F.stage === 'remove') { return [['◀ ▶ ▲ ▼', L('тема', 'theme')], ['OK', L('убрать', 'remove')], [L('Назад', 'Back'), L('меню', 'menu')]]; }
+      if (F.stage === 'stake' && g.cfg.mode === 'remote') { return [['◀ ▶', L('ставка', 'bid')], ['OK', L('дальше', 'next')], [L('Назад', 'Back'), L('меню', 'menu')]]; }
+      if (F.stage === 'judge') { return [['B', L('верно', 'right'), 'green'], ['A', L('неверно', 'wrong'), 'red'], [L('Назад', 'Back'), L('меню', 'menu')]]; }
     }
-    return [['OK', 'дальше'], ['Назад', 'меню']];
+    return [['OK', L('дальше', 'next')], [L('Назад', 'Back'), L('меню', 'menu')]];
   }
 
   A.screen('game', {
     render: function (root) {
       var g = A.G;
       root.classList.add('sv-game');
-      if (!g) { var u = TV.layout(root, { hints: [['Назад', 'меню']] }); el('div', 'tv-lead', 'Игра не идёт.', u.body); return; }
-      var sub = g.phase === 'final' ? 'Финал' : (S.board(g) ? S.board(g).name : '');
+      if (!g) { var u = TV.layout(root, { hints: [[L('Назад', 'Back'), L('меню', 'menu')]] }); el('div', 'tv-lead', L('Игра не идёт.', 'No game is running.'), u.body); return; }
+      var sub = g.phase === 'final' ? L('Финал', 'Final') : (S.board(g) ? S.board(g).name : '');
       var right = el('div', 'tv-row sv-head-right');
       if (g.cfg.mode === 'phones') { right.appendChild(A.hubChip()); }
       var ui = TV.layout(root, { sub: sub, right: right, hints: hintsFor() });
@@ -671,7 +671,7 @@
       else if (g.phase === 'q' && g.cur) { this.drawQuestion(body); }
       else if (g.phase === 'break') { this.drawBreak(body); }
       else if (g.phase === 'final' && g.fin) { this.drawFinal(body); }
-      else { el('div', 'tv-lead', 'Игра окончена.', body); }
+      else { el('div', 'tv-lead', L('Игра окончена.', 'The game is over.'), body); }
       if (g.phase !== 'break') { scoreBar(body); }
       this.key = this.stateKey();
       paintClocks();
@@ -728,7 +728,7 @@
       if (pk) {
         var chip = el('span', 'sv-who-chip', pk.name, who);
         chip.style.setProperty('--c', pk.color);
-        el('span', 'sv-who-text', g.cfg.mode === 'phones' && g.cfg.pickPhone ? ' выбирает вопрос — на своём телефоне или пультом' : ' выбирает вопрос — открой его пультом', who);
+        el('span', 'sv-who-text', g.cfg.mode === 'phones' && g.cfg.pickPhone ? L(' выбирает вопрос — на своём телефоне или пультом', ' picks a question — on their phone or with the remote') : L(' выбирает вопрос — открой его пультом', ' picks a question — open it with the remote'), who);
       }
     },
 
@@ -737,7 +737,7 @@
       var g = A.G, C = g.cur, cell = S.curCell(g), self = this;
       var panel = el('div', 'sv-q sv-q--' + C.stage + (C.kind !== 'plain' ? ' sv-q--' + C.kind : ''), null, body);
       var top = el('div', 'sv-q-top', null, panel);
-      var kinds = { cat: 'Кот в мешке', auction: 'Аукцион', norisk: 'Вопрос без риска' };
+      var kinds = { cat: L('Кот в мешке', 'Cat in the bag'), auction: L('Аукцион', 'Auction'), norisk: L('Вопрос без риска', 'No-risk question') };
       if (C.stage === 'cat') {
         this.drawCat(panel);
         return;
@@ -763,62 +763,62 @@
         var who = el('div', 'sv-answering' + (live.timeUp ? ' is-late' : ''), null, panel), p = g.P[C.ans];
         who.style.setProperty('--c', p.color);
         el('span', 'sv-answering-name', p.name, who);
-        el('span', 'sv-answering-text', live.timeUp ? 'время вышло!' : (C.kind === 'cat' ? 'получил(а) кота и отвечает' : C.kind === 'auction' ? 'купил(а) вопрос и отвечает' : 'отвечает'), who);
+        el('span', 'sv-answering-text', live.timeUp ? L('время вышло!', 'time is up!') : (C.kind === 'cat' ? L('получил(а) кота и отвечает', 'got the cat and answers') : C.kind === 'auction' ? L('купил(а) вопрос и отвечает', 'bought the question and answers') : L('отвечает', 'answering')), who);
         clock(who, 'ansEnd', g.cfg.answerSec + (S.solo(g) ? S.readMs(cell.q) / 1000 : 0), '');
       }
       var foot = el('div', 'sv-q-foot' + (C.stage === 'open' && g.cfg.mode === 'remote' ? ' sv-q-foot--wrap' : ''), null, panel);
       if (C.stage === 'read') {
         if (g.cfg.mode === 'phones') {
-          if (live.readEnd) { clock(foot, 'readEnd', S.readMs(cell.q) / 1000, 'до сигнала'); }
-          el('div', 'sv-q-status', g.cfg.early === 'penalty' ? 'Читаем вопрос. Нажмёшь до сигнала — пауза 1 секунда.' : 'Читаем вопрос. Кнопки пока закрыты.', foot);
-          foot.appendChild(btn('Можно жать!', function () { openBuzz(); }, 'tv-btn--primary sv-go', 'open', true));
+          if (live.readEnd) { clock(foot, 'readEnd', S.readMs(cell.q) / 1000, L('до сигнала', 'before the signal')); }
+          el('div', 'sv-q-status', g.cfg.early === 'penalty' ? L('Читаем вопрос. Нажмёшь до сигнала — пауза 1 секунда.', 'Reading the question. Press before the signal and you wait 1 second.') : L('Читаем вопрос. Кнопки пока закрыты.', 'Reading the question. The buttons are still closed.'), foot);
+          foot.appendChild(btn(L('Можно жать!', 'Buzzers open!'), function () { openBuzz(); }, 'tv-btn--primary sv-go', 'open', true));
         } else {
-          el('div', 'sv-q-status', 'Ведущий читает вопрос. Знаешь ответ — поднимай руку!', foot);
-          foot.appendChild(btn('Кто отвечает?', function () { openBuzz(); }, 'tv-btn--primary sv-go', 'open', true));
+          el('div', 'sv-q-status', L('Ведущий читает вопрос. Знаешь ответ — поднимай руку!', 'The host reads the question. Know the answer? Raise your hand!'), foot);
+          foot.appendChild(btn(L('Кто отвечает?', 'Who answers?'), function () { openBuzz(); }, 'tv-btn--primary sv-go', 'open', true));
         }
-        foot.appendChild(btn('Показать ответ', function () { A.revealNow(); }, 'tv-btn--small', 'reveal'));
+        foot.appendChild(btn(L('Показать ответ', 'Show the answer'), function () { A.revealNow(); }, 'tv-btn--small', 'reveal'));
       } else if (C.stage === 'open') {
         if (g.cfg.mode === 'phones') {
           clock(foot, 'buzzEnd', g.cfg.buzzSec, '');
           var n = S.eligible(g, onlineFn).length;
-          this.statusText = function () { return 'Жмите кнопку! Могут ответить: ' + S.eligible(A.G, onlineFn).length; };
-          var s = el('div', 'sv-q-status sv-q-status--go', 'Жмите кнопку! Могут ответить: ' + n, foot);
+          this.statusText = function () { return L('Жмите кнопку! Могут ответить: ', 'Press your button! Can answer: ') + S.eligible(A.G, onlineFn).length; };
+          var s = el('div', 'sv-q-status sv-q-status--go', L('Жмите кнопку! Могут ответить: ', 'Press your button! Can answer: ') + n, foot);
           s.setAttribute('data-status', '');
-          foot.appendChild(btn('Никто — показать ответ', function () { A.revealNow(); }, 'tv-btn--small', 'reveal', true));
+          foot.appendChild(btn(L('Никто — показать ответ', 'Nobody — show the answer'), function () { A.revealNow(); }, 'tv-btn--small', 'reveal', true));
         } else {
-          el('div', 'sv-q-status sv-q-status--short', 'Кто отвечает?', foot);
+          el('div', 'sv-q-status sv-q-status--short', L('Кто отвечает?', 'Who answers?'), foot);
           var row = el('div', 'sv-pick-row', null, foot), el1 = S.eligible(g), act = S.active(g);
           for (var i = 0; i < act.length; i++) {
             if (C.tried[act[i]]) { continue; }
             (function (pid, idx) { row.appendChild(playerBtn(pid, function () { A.buzzAs(pid); }, 'who-' + pid, el1[0] === pid, idx + 1)); })(act[i], i);
           }
-          row.appendChild(btn('Никто', function () { A.revealNow(); }, 'tv-btn--small', 'reveal'));
+          row.appendChild(btn(L('Никто', 'Nobody'), function () { A.revealNow(); }, 'tv-btn--small', 'reveal'));
         }
       } else if (C.stage === 'answer') {
         var bt = el('div', 'sv-verdict', null, foot);
-        bt.appendChild(btn('Верно', function () { verdict(true); }, 'sv-yes', 'yes', true));
-        bt.appendChild(btn('Неверно', function () { verdict(false); }, 'sv-no', 'no'));
-        if (!C.peek) { bt.appendChild(btn('Показать ответ', function () { A.peek(); }, 'tv-btn--small', 'peek')); }
+        bt.appendChild(btn(L('Верно', 'Right'), function () { verdict(true); }, 'sv-yes', 'yes', true));
+        bt.appendChild(btn(L('Неверно', 'Wrong'), function () { verdict(false); }, 'sv-no', 'no'));
+        if (!C.peek) { bt.appendChild(btn(L('Показать ответ', 'Show the answer'), function () { A.peek(); }, 'tv-btn--small', 'peek')); }
         if (C.peek) {
           var pk = el('div', 'sv-peek tv-anim-pop', null, foot);
-          el('span', 'sv-peek-label', 'Ответ:', pk);
+          el('span', 'sv-peek-label', L('Ответ:', 'Answer:'), pk);
           el('span', 'sv-peek-text', cell.a, pk);
         } else {
-          el('div', 'sv-q-note', hostPhone() ? 'Ведущий решает на телефоне — или пультом.' : 'Ведущий слушает ответ и решает. Открыть ответ — C: тогда при ошибке вопрос закроется.', foot);
+          el('div', 'sv-q-note', hostPhone() ? L('Ведущий решает на телефоне — или пультом.', 'The host decides on the phone — or with the remote.') : L('Ведущий слушает ответ и решает. Открыть ответ — C: тогда при ошибке вопрос закроется.', 'The host listens and decides. C shows the answer: then a wrong answer closes the question.'), foot);
         }
       } else if (C.stage === 'shown') {
         var res = el('div', 'sv-q-status', '', foot);
-        if (C.last && C.last.right) { res.textContent = g.P[C.last.pid].name + ': +' + S.fmt(C.last.delta) + '. Следующий вопрос выбирает ' + g.P[C.last.pid].name + '.'; }
-        else { res.textContent = 'Никто не ответил верно. Выбирает ' + (g.P[g.picker] ? g.P[g.picker].name : '—') + '.'; }
-        foot.appendChild(btn('Дальше', function () { A.nextFromShown(); }, 'tv-btn--primary', 'next', true));
+        if (C.last && C.last.right) { res.textContent = g.P[C.last.pid].name + ': +' + S.fmt(C.last.delta) + L('. Следующий вопрос выбирает ', '. The next question is picked by ') + g.P[C.last.pid].name + '.'; }
+        else { res.textContent = L('Никто не ответил верно. Выбирает ', 'Nobody got it right. Picking: ') + (g.P[g.picker] ? g.P[g.picker].name : '—') + '.'; }
+        foot.appendChild(btn(L('Дальше', 'Next'), function () { A.nextFromShown(); }, 'tv-btn--primary', 'next', true));
       }
       void self;
     },
     drawAnswer: function (panel, small) {
       var cell = S.curCell(A.G), box = el('div', 'sv-answer' + (small ? ' is-small' : '') + ' tv-anim-pop', null, panel);
-      el('div', 'sv-answer-label', 'Правильный ответ', box);
+      el('div', 'sv-answer-label', L('Правильный ответ', 'The right answer'), box);
       el('div', 'sv-answer-text', cell.a, box);
-      if (cell.alt && cell.alt.length && !small) { el('div', 'sv-answer-alt', 'Засчитываем: ' + cell.alt.slice(0, 4).join(', '), box); }
+      if (cell.alt && cell.alt.length && !small) { el('div', 'sv-answer-alt', L('Засчитываем: ', 'Accepted: ') + cell.alt.slice(0, 4).join(', '), box); }
       if (cell.c && !small) { el('div', 'sv-answer-c', cell.c, box); }
     },
     drawCat: function (panel) {
@@ -826,8 +826,8 @@
       var mid = el('div', 'sv-special', null, panel);
       A.art('sv-special-art tv-anim-pop', A.ART.cat, mid);
       var col = el('div', 'sv-special-col', null, mid);
-      el('div', 'sv-special-title', 'Кот в мешке!', col);
-      el('div', 'sv-special-text', 'Тема: «' + cell.ct + '», ' + S.fmt(cell.price) + '. ' + name(C.by) + ' отдаёт вопрос другому игроку — тот обязан ответить.', col);
+      el('div', 'sv-special-title', L('Кот в мешке!', 'Cat in the bag!'), col);
+      el('div', 'sv-special-text', L('Тема: «', 'Theme: “') + cell.ct + '», ' + S.fmt(cell.price) + '. ' + name(C.by) + L(' отдаёт вопрос другому игроку — тот обязан ответить.', ' gives the question to another player, who must answer.'), col);
       var row = el('div', 'sv-pick-row', null, col), t = S.catTargets(g);
       for (var i = 0; i < t.length; i++) {
         (function (pid, idx) { row.appendChild(playerBtn(pid, function () { A.giveCat(pid); }, 'cat-' + pid, idx === 0)); })(t[i], i);
@@ -838,8 +838,8 @@
       var mid = el('div', 'sv-special', null, panel);
       A.art('sv-special-art tv-anim-pop', A.ART.gavel, mid);
       var col = el('div', 'sv-special-col', null, mid);
-      el('div', 'sv-special-title', 'Аукцион!', col);
-      el('div', 'sv-special-text', 'Тема «' + S.curTheme(g) + '», номинал ' + S.fmt(AU.nominal) + '. Кто поставит больше — тот и отвечает.', col);
+      el('div', 'sv-special-title', L('Аукцион!', 'Auction!'), col);
+      el('div', 'sv-special-text', L('Тема «', 'Theme “') + S.curTheme(g) + L('», номинал ', '”, face value ') + S.fmt(AU.nominal) + L('. Кто поставит больше — тот и отвечает.', '. The highest bidder answers.'), col);
       var tbl = el('div', 'sv-bids', null, col);
       for (var i = 0; i < AU.order.length; i++) {
         var pid = AU.order[i], p = g.P[pid];
@@ -848,11 +848,11 @@
         r.style.setProperty('--c', p.color);
         el('span', 'sv-bid-name', p.name, r);
         el('span', 'sv-bid-score', S.fmt(p.score), r);
-        el('span', 'sv-bid-state', AU.leader === pid ? 'ставка ' + S.fmt(AU.bid) + (AU.allin ? ' (ва-банк)' : '') : AU.passed[pid] ? 'пас' : pid === turn ? 'думает…' : '', r);
+        el('span', 'sv-bid-state', AU.leader === pid ? L('ставка ', 'bid ') + S.fmt(AU.bid) + (AU.allin ? L(' (ва-банк)', ' (all in)') : '') : AU.passed[pid] ? L('пас', 'pass') : pid === turn ? L('думает…', 'thinking…') : '', r);
       }
       var acts = el('div', 'sv-pick-row', null, col);
       if (turn) {
-        var lab = el('div', 'sv-turn-label', 'Ход: ' + g.P[turn].name, acts);
+        var lab = el('div', 'sv-turn-label', L('Ход: ', 'Turn: ') + g.P[turn].name, acts);
         lab.style.setProperty('--c', g.P[turn].color);
         if (g.cfg.mode === 'phones') { clock(lab, 'turnEnd', AUCTION_SEC, '').className += ' sv-clock--inline'; }
         var opts = S.auctionOptions(g);
@@ -860,15 +860,15 @@
           (function (o, idx) { acts.appendChild(btn(o.text, function () { A.auctionPick(o.id); }, 'tv-btn--small' + (o.id === 'pass' ? '' : ' tv-btn--primary'), 'au-' + o.id, idx === 0)); })(opts[j], j);
         }
       }
-      if (AU.leader) { acts.appendChild(btn('Продано!', function () { A.auctionSold(); }, 'tv-btn--small', 'sold')); }
+      if (AU.leader) { acts.appendChild(btn(L('Продано!', 'Sold!'), function () { A.auctionSold(); }, 'tv-btn--small', 'sold')); }
 
     },
 
     /* ------------------------------------------------------------- break */
     drawBreak: function (body) {
       var g = A.G, box = el('div', 'sv-break', null, body);
-      el('div', 'tv-eyebrow', S.board(g).name + ' сыгран', box);
-      el('h1', 'sv-break-title', S.hasNextRound(g) ? 'Перерыв! Цены удваиваются' : (g.cfg.final && g.finals.length ? 'Впереди финал' : 'Последний раунд сыгран'), box);
+      el('div', 'tv-eyebrow', S.board(g).name + L(' сыгран', ' is over'), box);
+      el('h1', 'sv-break-title', S.hasNextRound(g) ? L('Перерыв! Цены удваиваются', 'Break! Prices double') : (g.cfg.final && g.finals.length ? L('Впереди финал', 'The final is next') : L('Последний раунд сыгран', 'The last round is over')), box);
       var st = S.standings(g), list = el('div', 'sv-standings' + (st.length > 4 ? ' is-two' : ''), null, box);
       for (var i = 0; i < st.length; i++) {
         var p = g.P[st[i]], r = el('div', 'sv-stand', null, list);
@@ -877,10 +877,10 @@
         el('span', 'sv-stand-name', p.name, r);
         el('span', 'sv-stand-score' + (p.score < 0 ? ' is-neg' : ''), S.fmt(p.score), r);
       }
-      var label = S.hasNextRound(g) ? g.rounds[g.round + 1].name : g.cfg.final && g.finals.length ? 'К финалу' : 'Итоги';
+      var label = S.hasNextRound(g) ? g.rounds[g.round + 1].name : g.cfg.final && g.finals.length ? L('К финалу', 'To the final') : L('Итоги', 'Results');
       if (!S.hasNextRound(g) && g.cfg.final && g.finals.length) {
         var fin = S.finalists(g);
-        el('div', 'tv-lead sv-break-note', fin.length ? 'В финал проходят все, у кого больше нуля: ' + fin.length + ' ' + S.plural(fin.length, 'игрок', 'игрока', 'игроков') + '.' : 'Ни у кого нет плюса — финала не будет.', box);
+        el('div', 'tv-lead sv-break-note', fin.length ? L('В финал проходят все, у кого больше нуля: ', 'Everyone above zero goes to the final: ') + fin.length + ' ' + S.plural(fin.length, L('игрок', 'player'), L('игрока', 'players'), L('игроков', 'players')) + '.' : L('Ни у кого нет плюса — финала не будет.', 'Nobody is above zero — there is no final.'), box);
       }
       box.appendChild(btn(label, function () { A.afterBreak(); }, 'tv-btn--primary tv-btn--big', 'next', true));
     },
@@ -889,10 +889,10 @@
     drawFinal: function (body) {
       var g = A.G, F = g.fin, ft = S.finalTheme(g), panel = el('div', 'sv-q sv-final', null, body), i;
       var top = el('div', 'sv-q-top', null, panel);
-      el('div', 'sv-q-theme', 'Финал', top);
+      el('div', 'sv-q-theme', L('Финал', 'Final'), top);
       if (F.stage === 'remove') {
         var turn = S.finalTurn(g);
-        el('div', 'sv-q-kind', 'Убирает: ' + g.P[turn].name, top);
+        el('div', 'sv-q-kind', L('Убирает: ', 'Removing: ') + g.P[turn].name, top);
         var grid = el('div', 'sv-fthemes n' + g.finals.length, null, panel);
         grid.setAttribute('data-fin-list', '');
         var firstLeft = true;
@@ -904,36 +904,36 @@
           }
         }
         var foot = el('div', 'sv-q-foot', null, panel);
-        el('div', 'sv-q-status', g.cfg.mode === 'phones' ? g.P[turn].name + ' убирает тему на телефоне — или назови её ведущему.' : g.P[turn].name + ' называет тему, которую убрать.', foot);
+        el('div', 'sv-q-status', g.cfg.mode === 'phones' ? g.P[turn].name + L(' убирает тему на телефоне — или назови её ведущему.', ' removes a theme on their phone — or tells the host.') : g.P[turn].name + L(' называет тему, которую убрать.', ' names a theme to remove.'), foot);
         if (g.cfg.mode === 'phones') { clock(foot, 'turnEnd', REMOVE_SEC, ''); }
         return;
       }
       el('div', 'sv-q-kind sv-q-kind--theme', ft.title, top);
       if (F.stage === 'stake') {
-        el('div', 'sv-q-text is-m', 'Тема финала — «' + ft.title + '». Делайте ставки: от 1 до всей суммы на счету.', panel);
-        if (g.cfg.mode === 'phones') { this.finStatus(panel, F.stakes, 'ставка сделана'); }
+        el('div', 'sv-q-text is-m', L('Тема финала — «', 'The final theme is “') + ft.title + L('». Делайте ставки: от 1 до всей суммы на счету.', '”. Place your stakes: from 1 up to your whole score.'), panel);
+        if (g.cfg.mode === 'phones') { this.finStatus(panel, F.stakes, L('ставка сделана', 'stake placed')); }
         var foot2 = el('div', 'sv-q-foot', null, panel);
         if (g.cfg.mode === 'phones') {
-          el('div', 'sv-q-status', 'Ставки делают на телефонах. Сумму видит только тот, кто ставит.', foot2);
+          el('div', 'sv-q-status', L('Ставки делают на телефонах. Сумму видит только тот, кто ставит.', 'Stakes are placed on phones. Only the player sees the amount.'), foot2);
           clock(foot2, 'stakeEnd', STAKE_SEC, '');
-          foot2.appendChild(btn('Все поставили — вопрос', function () { finalAsk(); }, 'tv-btn--primary', 'ask', true));
+          foot2.appendChild(btn(L('Все поставили — вопрос', 'Everyone has staked — the question'), function () { finalAsk(); }, 'tv-btn--primary', 'ask', true));
         } else { this.stakeEditor(foot2); }
         return;
       }
       if (F.stage === 'answer') {
         var len = ft.q.q.length;
         el('div', 'sv-q-text' + (len > 130 ? ' is-l' : len > 70 ? ' is-m' : ''), ft.q.q, panel);
-        if (g.cfg.mode === 'phones') { this.finStatus(panel, F.answers, 'ответ написан'); }
+        if (g.cfg.mode === 'phones') { this.finStatus(panel, F.answers, L('ответ написан', 'answer written')); }
         var foot3 = el('div', 'sv-q-foot', null, panel);
         if (g.cfg.mode === 'phones') {
-          el('div', 'sv-q-status', 'Пишите ответ на телефоне — у вас ' + FINAL_SEC + ' секунд.', foot3);
+          el('div', 'sv-q-status', L('Пишите ответ на телефоне — у вас ', 'Type your answer on your phone — you have ') + FINAL_SEC + L(' секунд.', ' seconds.'), foot3);
           clock(foot3, 'finalEnd', FINAL_SEC, '');
         } else {
-          el('div', 'sv-q-status', 'Пишите ответы на бумажке! Потом ведущий проверит.', foot3);
+          el('div', 'sv-q-status', L('Пишите ответы на бумажке! Потом ведущий проверит.', 'Write your answers on paper! The host will check them.'), foot3);
           live.finalEnd = live.finalEnd || A.now() + FINAL_SEC * 1000;
           clock(foot3, 'finalEnd', FINAL_SEC, '');
         }
-        foot3.appendChild(btn('Проверять ответы', function () { finalJudge(); }, 'tv-btn--primary', 'judge', true));
+        foot3.appendChild(btn(L('Проверять ответы', 'Check the answers'), function () { finalJudge(); }, 'tv-btn--primary', 'judge', true));
         return;
       }
       if (F.stage === 'judge') {
@@ -942,33 +942,33 @@
         var jrow = el('div', 'sv-judge-row', null, panel);
         var card = el('div', 'sv-fcard tv-anim-pop', null, jrow);
         card.style.setProperty('--c', p.color);
-        el('div', 'sv-fcard-name', p.name + ' · ставка ' + S.fmt(F.stakes[w]), card);
+        el('div', 'sv-fcard-name', p.name + L(' · ставка ', ' · stake ') + S.fmt(F.stakes[w]), card);
         if (g.cfg.mode === 'phones') {
-          el('div', 'sv-fcard-typed' + (typed && typed.length > 24 ? ' is-long' : ''), typed !== undefined && typed !== '' ? '«' + typed + '»' : 'нет ответа', card);
+          el('div', 'sv-fcard-typed' + (typed && typed.length > 24 ? ' is-long' : ''), typed !== undefined && typed !== '' ? A.q(typed) : L('нет ответа', 'no answer'), card);
           var m = typed ? S.match(typed, ft.q) : 'no';
-          el('div', 'sv-fcard-hint is-' + m, m === 'yes' ? 'Похоже на правильный ответ' : m === 'close' ? 'Почти — решает ведущий' : 'Не совпадает с ответом', card);
+          el('div', 'sv-fcard-hint is-' + m, m === 'yes' ? L('Похоже на правильный ответ', 'Looks like the right answer') : m === 'close' ? L('Почти — решает ведущий', 'Close — the host decides') : L('Не совпадает с ответом', 'Does not match the answer'), card);
         } else {
-          el('div', 'sv-fcard-typed', 'Покажите бумажку!', card);
+          el('div', 'sv-fcard-typed', L('Покажите бумажку!', 'Show your paper!'), card);
         }
         var ab = el('div', 'sv-answer sv-answer--judge', null, jrow);
-        el('div', 'sv-answer-label', 'Правильный ответ', ab);
+        el('div', 'sv-answer-label', L('Правильный ответ', 'The right answer'), ab);
         el('div', 'sv-answer-text', ft.q.a, ab);
         var foot4 = el('div', 'sv-q-foot', null, panel), vb = el('div', 'sv-verdict', null, foot4);
         var auto = g.cfg.mode === 'phones' && typed && S.match(typed, ft.q) !== 'no';
-        vb.appendChild(btn('Верно', function () { A.finalVerdict(true); }, 'sv-yes', 'fyes', !!auto));
-        vb.appendChild(btn('Неверно', function () { A.finalVerdict(false); }, 'sv-no', 'fno', !auto));
-        el('div', 'sv-q-status', 'Проверено ' + F.judged + ' из ' + F.order.length, foot4);
+        vb.appendChild(btn(L('Верно', 'Right'), function () { A.finalVerdict(true); }, 'sv-yes', 'fyes', !!auto));
+        vb.appendChild(btn(L('Неверно', 'Wrong'), function () { A.finalVerdict(false); }, 'sv-no', 'fno', !auto));
+        el('div', 'sv-q-status', L('Проверено ', 'Checked ') + F.judged + L(' из ', ' of ') + F.order.length, foot4);
         return;
       }
       if (F.stage === 'done') {
         this.drawAnswerFinal(panel, ft);
         var foot5 = el('div', 'sv-q-foot', null, panel);
-        foot5.appendChild(btn('Итоги игры', function () { A.finalDone(); }, 'tv-btn--primary tv-btn--big', 'end', true));
+        foot5.appendChild(btn(L('Итоги игры', 'Game results'), function () { A.finalDone(); }, 'tv-btn--primary tv-btn--big', 'end', true));
       }
     },
     drawAnswerFinal: function (panel, ft) {
       var box = el('div', 'sv-answer tv-anim-pop', null, panel);
-      el('div', 'sv-answer-label', 'Правильный ответ', box);
+      el('div', 'sv-answer-label', L('Правильный ответ', 'The right answer'), box);
       el('div', 'sv-answer-text', ft.q.a, box);
       if (ft.q.c) { el('div', 'sv-answer-c', ft.q.c, box); }
     },
@@ -979,7 +979,7 @@
         var r = el('div', 'sv-fst' + (ok ? ' is-ok' : '') + (!A.online(pid) ? ' is-offline' : ''), null, list);
         r.style.setProperty('--c', p.color);
         el('span', 'sv-fst-name', p.name, r);
-        el('span', 'sv-fst-state', ok ? '✓' : A.online(pid) ? 'думает…' : 'нет связи', r);
+        el('span', 'sv-fst-state', ok ? '✓' : A.online(pid) ? L('думает…', 'thinking…') : L('нет связи', 'offline'), r);
         void doneText;
       }
     },
@@ -988,20 +988,20 @@
       var g = A.G, F = g.fin, pid = null, i;
       for (i = 0; i < F.who.length; i++) { if (F.stakes[F.who[i]] === undefined) { pid = F.who[i]; break; } }
       if (!pid) {
-        el('div', 'sv-q-status', 'Ставки записаны.', parent);
-        parent.appendChild(btn('Вопрос!', function () { finalAsk(); }, 'tv-btn--primary', 'ask', true));
+        el('div', 'sv-q-status', L('Ставки записаны.', 'Stakes recorded.'), parent);
+        parent.appendChild(btn(L('Вопрос!', 'The question!'), function () { finalAsk(); }, 'tv-btn--primary', 'ask', true));
         return;
       }
       var p = g.P[pid], step = p.score >= 2000 ? 100 : 50;
       if (live.stakeFor !== pid) { live.stakeFor = pid; live.stakeVal = Math.min(p.score, Math.max(1, Math.round(p.score / 2 / step) * step || 1)); }
       var row = el('div', 'sv-stake', null, parent);
-      var who = el('div', 'sv-stake-who', p.name + ' ставит', row);
+      var who = el('div', 'sv-stake-who', p.name + L(' ставит', ' stakes'), row);
       who.style.setProperty('--c', p.color);
       row.appendChild(btn('−' + step, function () { live.stakeVal = Math.max(1, live.stakeVal - step); TV.refresh(); }, 'tv-btn--small', 'st-minus'));
       el('div', 'sv-stake-val', S.fmt(live.stakeVal), row);
       row.appendChild(btn('+' + step, function () { live.stakeVal = Math.min(p.score, live.stakeVal + step); TV.refresh(); }, 'tv-btn--small', 'st-plus'));
-      row.appendChild(btn('Ва-банк', function () { live.stakeVal = p.score; TV.refresh(); }, 'tv-btn--small', 'st-all'));
-      parent.appendChild(btn('Записать ставку', function () { S.setStake(g, pid, live.stakeVal); live.stakeFor = null; A.changed(); TV.refresh(); }, 'tv-btn--primary', 'st-ok', true));
+      row.appendChild(btn(L('Ва-банк', 'All in'), function () { live.stakeVal = p.score; TV.refresh(); }, 'tv-btn--small', 'st-all'));
+      parent.appendChild(btn(L('Записать ставку', 'Record the stake'), function () { S.setStake(g, pid, live.stakeVal); live.stakeFor = null; A.changed(); TV.refresh(); }, 'tv-btn--primary', 'st-ok', true));
     },
 
     onKey: function (key) {
@@ -1034,18 +1034,18 @@
   function pauseMenu() {
     var g = A.G;
     TV.dialog({
-      title: 'Пауза', text: g.cfg.mode === 'phones' ? 'Комната ' + A.hub.code + ' — игроки могут переподключиться в любой момент.' : '',
+      title: L('Пауза', 'Paused'), text: g.cfg.mode === 'phones' ? L('Комната ', 'Room ') + A.hub.code + L(' — игроки могут переподключиться в любой момент.', ' — players can reconnect at any time.') : '',
       column: true,
       buttons: [
-        { label: 'Продолжить', primary: true },
-        { label: 'Поправить счёт', onPick: function () { TV.go('scores'); } },
-        { label: g.phase === 'final' ? 'Закончить игру' : 'Закончить раунд', onPick: function () {
-          TV.dialog({ title: g.phase === 'final' ? 'Закончить игру?' : 'Закончить раунд?', text: g.phase === 'final' ? 'Итоги покажем по текущему счёту.' : 'Оставшиеся вопросы раунда сгорят.',
-            buttons: [{ label: 'Нет', primary: true }, { label: 'Да', onPick: function () { if (g.phase === 'final') { finishGame(); } else { A.endRoundNow(); } } }] });
+        { label: L('Продолжить', 'Continue'), primary: true },
+        { label: L('Поправить счёт', 'Fix the score'), onPick: function () { TV.go('scores'); } },
+        { label: g.phase === 'final' ? L('Закончить игру', 'End the game') : L('Закончить раунд', 'End the round'), onPick: function () {
+          TV.dialog({ title: g.phase === 'final' ? L('Закончить игру?', 'End the game?') : L('Закончить раунд?', 'End the round?'), text: g.phase === 'final' ? L('Итоги покажем по текущему счёту.', 'The results will use the current scores.') : L('Оставшиеся вопросы раунда сгорят.', 'The remaining questions of the round will be lost.'),
+            buttons: [{ label: L('Нет', 'No'), primary: true }, { label: L('Да', 'Yes'), onPick: function () { if (g.phase === 'final') { finishGame(); } else { A.endRoundNow(); } } }] });
         } },
-        { label: 'Выйти в меню', onPick: function () {
-          TV.dialog({ title: 'Выйти в меню?', text: 'Игра сохранится — её можно будет продолжить с главного экрана.',
-            buttons: [{ label: 'Остаться', primary: true }, { label: 'Выйти', onPick: function () { A.suspendGame(); TV.home(); } }] });
+        { label: L('Выйти в меню', 'Back to the menu'), onPick: function () {
+          TV.dialog({ title: L('Выйти в меню?', 'Back to the menu?'), text: L('Игра сохранится — её можно будет продолжить с главного экрана.', 'The game is saved — you can continue it from the home screen.'),
+            buttons: [{ label: L('Остаться', 'Stay'), primary: true }, { label: L('Выйти', 'Leave'), onPick: function () { A.suspendGame(); TV.home(); } }] });
         } }
       ]
     });
@@ -1054,10 +1054,10 @@
   /* --------------------------------------------------------- score fix */
   A.screen('scores', {
     render: function (root) {
-      var g = A.G, ui = TV.layout(root, { sub: 'Поправить счёт', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'к игре']] });
+      var g = A.G, ui = TV.layout(root, { sub: L('Поправить счёт', 'Fix the score'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('к игре', 'back to the game')]] });
       if (!g) { return; }
       var step = 100 * ((g.phase === 'final' ? g.rounds.length - 1 : g.round) + 1), act = S.active(g);
-      el('div', 'tv-lead', 'Если ведущий ошибся — поправьте счёт. Шаг: ' + S.fmt(step) + '.', ui.body);
+      el('div', 'tv-lead', L('Если ведущий ошибся — поправьте счёт. Шаг: ', 'If the host made a mistake, fix the score. Step: ') + S.fmt(step) + '.', ui.body);
       var list = el('div', 'sv-fix tv-mt-2', null, ui.body);
       for (var i = 0; i < act.length; i++) {
         (function (pid, idx) {
@@ -1069,7 +1069,7 @@
           row.appendChild(btn('+' + step, function () { A.adjust(pid, step); TV.refresh(); }, 'tv-btn--small', 'p-' + pid));
         })(act[i], i);
       }
-      ui.body.appendChild(btn('Готово', function () { TV.back(); }, 'tv-btn--primary sv-fix-done', 'done'));
+      ui.body.appendChild(btn(L('Готово', 'Done'), function () { TV.back(); }, 'tv-btn--primary sv-fix-done', 'done'));
     }
   });
 })(SV);

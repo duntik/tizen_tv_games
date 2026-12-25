@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Кадр» with phones: real hub on 127.0.0.1:8815 (temporary state, pack built from the fake TMDB on 8816), the TV page
+"""«Кадр» with phones: real hub on 127.0.0.1:8940 (temporary state, pack built from the fake TMDB on 8941), the TV page
 from file:// driven by keyboard only, 3-4 emulated iPhones (touch).
 
     python3 tests/test_party.py
@@ -55,7 +55,7 @@ def ptext(p):
 
 def pshot(p, name):
     p.wait_for_timeout(300)
-    p.screenshot(path=str(SHOTS / (name + ".png")))
+    p.screenshot(path=str(SHOTS / (shot_name(name) + ".png")))
 
 
 def phone_opts(p):
@@ -111,11 +111,11 @@ def main():
             check(re.match(r"^[A-Z0-9]{4}$", CODE[0] or "") is not None, "room code: %s" % CODE[0])
             tv.locator(".qr-img").screenshot(path=os.path.join(TMP, "qr.png"))
             dec = subprocess.run(["node", str(Path(__file__).parent / "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True)
-            check(dec.stdout.strip() == "%s/?r=%s" % (HUB, CODE[0]), "QR decodes to the join URL (%s)" % dec.stdout.strip())
+            check(dec.stdout.strip() == "%s/?r=%s&l=%s" % (HUB, CODE[0], LANG), "QR decodes to the join URL (%s)" % dec.stdout.strip())
             check(tv.evaluate("() => document.querySelector('.qr-img').getBoundingClientRect().width") >= 330, "QR at least 330 px")
             A = join(b, "Аня"); B = join(b, "Борис"); C = join(b, "Вика")
             check(wait(lambda: tv.evaluate("() => document.querySelectorAll('.lobby-players .pl').length") == 3), "three players in the lobby")
-            check(wait(lambda: "Начать · 3 телефона" in tv_text(tv)), "start button: «Начать · 3 телефона»")
+            check(wait(lambda: L("Начать · 3 телефона", "Start · 3 phones") in tv_text(tv)), "start button: «Начать · 3 телефона»")
             pshot(A, "p01-phone-lobby")
             shot(tv, "30-lobby-players"); look_ok(tv, "lobby players"); explore(tv, "lobby players")
             while json.loads(tv.evaluate("() => localStorage.getItem('tv.kadr.prefs')"))["rounds"] != 5:
@@ -137,7 +137,7 @@ def main():
             tap_opt(A, c)
             time.sleep(0.4)
             tap_opt(B, (c + 1) % 4)
-            check(wait(lambda: "ответили 2 из 3" in tv_text(tv).lower()), "TV: «Ответили 2 из 3»")
+            check(wait(lambda: L("ответили 2 из 3", "answered 2 of 3") in tv_text(tv).lower()), "TV: «Ответили 2 из 3»")
             shot(tv, "31-party-q-answers"); look_ok(tv, "party q"); explore(tv, "party q")
             time.sleep(1.2)
             tap_opt(C, c)
@@ -145,8 +145,8 @@ def main():
             check(st(tv, "Date.now() - G.R.t0") < 15000, "everybody answered: revealed early")
             pa, pb, pc = (st(tv, "G.P[%s].score" % json.dumps(pid_of(tv, n))) for n in ("Аня", "Борис", "Вика"))
             check(pa > pc > 0 and pb == 0, "speed ranking: Аня %d > Вика %d > Борис %d" % (pa, pc, pb))
-            check(wait(lambda: "Верно" in ptext(A) and "+%d" % pa in ptext(A)), "phone A: «Верно» with its points")
-            check(wait(lambda: "Неверно" in ptext(B)), "phone B: «Неверно»")
+            check(wait(lambda: anyof(ptext(A), "Верно", "Correct", "Right") and "+%d" % pa in ptext(A)), "phone A: «Верно» with its points")
+            check(wait(lambda: anyof(ptext(B), "Неверно", "Wrong", "Incorrect")), "phone B: «Неверно»")
             check(tv.evaluate("() => document.querySelectorAll('.res-row').length") == 3, "TV reveal: a row per player")
             check(tv.evaluate("() => document.querySelectorAll('.opt-right .opt-dot').length") == 2, "TV reveal: dots show who picked the right one")
             shot(tv, "32-party-reveal"); look_ok(tv, "party reveal")
@@ -162,7 +162,7 @@ def main():
             check(wait(lambda: st(tv, "Object.keys(G.R.ans).length === 1")), "B's answer after the reload counts")
             check(focus_id(tv) == "open", "TV: «Открыть ответ» focused")
             tv.keyboard.press("Enter"); wait_for(tv, "G.phase === 'reveal'", 4)
-            check(wait(lambda: "Нет ответа" in ptext(A)), "phone A without an answer: «Нет ответа»")
+            check(wait(lambda: anyof(ptext(A), "Нет ответа", "No answer")), "phone A without an answer: «Нет ответа»")
 
             print("== frame 3: a late joiner")
             tv.keyboard.press("Enter"); wait_for(tv, "G.n === 2 && G.phase === 'q'")
@@ -193,7 +193,7 @@ def main():
             tv.keyboard.press("Enter"); wait_for(tv, "G.n === 4 && G.phase === 'q'")
             scores = st(tv, "JSON.stringify(G.order.map(id => G.P[id].score))")
             check(tv.evaluate("() => KADR.hub().code") == CODE[0], "still the same room before the reload")
-            tv.reload()
+            reload_keep(tv)
             wait_for(tv, "KADR.pack().frames > 100 && KADR.hub().code")
             tv.wait_for_timeout(400)
             check(tv.evaluate("() => KADR.hub().code") == CODE[0], "same room after the TV reload (%s → %s)" % (CODE[0], tv.evaluate("() => KADR.hub().code")))
@@ -206,9 +206,9 @@ def main():
                 tap_opt(p, c)
             wait_for(tv, "G.phase === 'reveal'", 15)
             tv.keyboard.press("Enter"); tv.wait_for_timeout(700)
-            check(screen(tv) == "result" and "победитель" in tv_text(tv).lower(), "result: winner")
+            check(screen(tv) == "result" and L("победитель", "winner") in tv_text(tv).lower(), "result: winner")
             shot(tv, "33-party-result"); look_ok(tv, "party result"); explore(tv, "party result")
-            check(wait(lambda: "место" in ptext(A) or "Первое" in ptext(A)), "phones: final place")
+            check(wait(lambda: anyof(ptext(A), *L(["место", "Первое"], ["place"]))), "phones: final place")
             pshot(A, "p06-phone-final")
 
             print("== «Хардкор»: typed answers")
@@ -216,16 +216,16 @@ def main():
             end_game(tv)
             ok(tv, "mode-frame"); tv.wait_for_timeout(400)
             ok(tv, "opt-answer"); tv.wait_for_timeout(200)
-            check("хардкор" in tv.evaluate("() => document.querySelector('[data-id=\"opt-answer\"]').innerText"), "lobby: answers = хардкор")
+            check(L("хардкор", "hardcore") in tv.evaluate("() => document.querySelector('[data-id=\"opt-answer\"]').innerText"), "lobby: answers = хардкор")
             ok(tv, "start"); wait_for(tv, "G && G.phase === 'q'")
             check(st(tv, "G.cfg.answer === 'type' && G.R.dur === 30000"), "typed rounds last 30 s")
-            check(tv.evaluate("() => document.querySelectorAll('.opt').length") == 0 and "Пишите название" in tv_text(tv), "TV shows no options in Хардкор")
+            check(tv.evaluate("() => document.querySelectorAll('.opt').length") == 0 and L("Пишите название", "Type the title") in tv_text(tv), "TV shows no options in Хардкор")
             title = st(tv, "KADR.items().filter(i => i.id === G.R.id)[0].t")
             typo = title[:-1] + ("а" if title[-1] != "а" else "о") if len(title) > 5 else title
             A.wait_for_selector("form.stack input.input", timeout=6000)
             pshot(A, "p07-phone-type")
             type_answer(A, typo.lower())
-            type_answer(B, "Совсем другой фильм")
+            type_answer(B, L("Совсем другой фильм", "A completely different film"))
             type_answer(D, title)
             wait_for(tv, "G.phase === 'reveal'", 8)
             pa = pid_of(tv, "Аня"); pb = pid_of(tv, "Борис")
@@ -233,7 +233,7 @@ def main():
             shot(tv, "34-hardcore-reveal"); look_ok(tv, "hardcore reveal"); explore(tv, "hardcore reveal")
             ok(tv, "typed-" + pb); tv.wait_for_timeout(300)
             check(st(tv, "G.R.res[%s].ok && G.R.res[%s].pts > 0" % (json.dumps(pb), json.dumps(pb))), "host override: OK on Борис's answer counts it")
-            check(wait(lambda: "Верно" in ptext(B)), "B's phone updates to «Верно»")
+            check(wait(lambda: anyof(ptext(B), "Верно", "Correct")), "B's phone updates to «Верно»")
             ok(tv, "typed-" + pb); tv.wait_for_timeout(300)
             check(st(tv, "!G.R.res[%s].ok && G.P[%s].score === 0" % (json.dumps(pb), json.dumps(pb))), "and back")
             pshot(A, "p08-phone-type-right")
@@ -249,7 +249,7 @@ def main():
             wait_for(tv, "G.phase === 'reveal'", 8)
             sa, sb, sd = (st(tv, "G.R.res[%s].pts" % json.dumps(pid_of(tv, n))) for n in ("Аня", "Борис", "Дима"))
             check(sa == 1200 and sb == 560 and sd == 0, "year points: exact + closest bonus 1200, ±3 → 560, ±30 → 0 (%d %d %d)" % (sa, sb, sd))
-            check(wait(lambda: "Правильный ответ: %d" % y in ptext(B)), "phone shows the right year")
+            check(wait(lambda: anyof(ptext(B), "Правильный ответ: %d" % y, "Correct answer: %d" % y, "Right answer: %d" % y, "Answer: %d" % y)), "phone shows the right year")
             shot(tv, "35-year-party-reveal"); look_ok(tv, "year party")
             pshot(B, "p10-phone-year-reveal")
             end_game(tv)

@@ -1,15 +1,15 @@
 /* «Квиз» — remote-only modes: hot-seat for 1–4 players or teams, and the daily ten. */
 (function () {
   'use strict';
-  var Q = Quiz;
+  var Q = Quiz, L = Quiz.L;
   var el = TV.el;
 
   var PER = [4, 6, 8, 10];
   var DAILY_N = 10;
   var DAILY_SECS = 20;
   var SEATS = [
-    { name: 'Красные', color: 'red' }, { name: 'Синие', color: 'blue' },
-    { name: 'Жёлтые', color: 'yellow' }, { name: 'Зелёные', color: 'green' }
+    { name: L('Красные', 'Red'), color: 'red' }, { name: L('Синие', 'Blue'), color: 'blue' },
+    { name: L('Жёлтые', 'Yellow'), color: 'yellow' }, { name: L('Зелёные', 'Green'), color: 'green' }
   ];
 
   /* ------------------------------------------------------------------ setup */
@@ -17,24 +17,24 @@
     render: function (root) {
       var self = this;
       var fest = Q.mode === 'fest';
-      var ui = TV.layout(root, { sub: fest ? 'Новогодний квиз' : 'С одним пультом', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: fest ? L('Новогодний квиз', 'Christmas quiz') : L('С одним пультом', 'One remote'), hints: [['▲ ▼', L('выбор', 'move')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var wrap = el('div', 'qz-hsetup', null, ui.body);
       var left = el('div', 'qz-hsetup-left', null, wrap);
-      el('div', 'tv-eyebrow', 'Без телефонов', left);
-      el('h1', 'tv-h1 tv-mt-1', 'Пульт по кругу', left);
-      el('p', 'tv-lead tv-mt-2', fest ? 'Игроки или команды отвечают по очереди и передают пульт. Вопросы про Новый год, Рождество и зиму — попроще.'
-        : 'Игроки или команды отвечают по очереди и передают пульт. Вопросы те же, что и в игре с телефонами.', left);
+      el('div', 'tv-eyebrow', L('Без телефонов', 'Without phones'), left);
+      el('h1', 'tv-h1 tv-mt-1', L('Пульт по кругу', 'Pass the remote'), left);
+      el('p', 'tv-lead tv-mt-2', fest ? L('Игроки или команды отвечают по очереди и передают пульт. Вопросы про Новый год, Рождество и зиму — попроще.', 'Players or teams take turns and pass the remote. Questions about Christmas, New Year and winter — the easier kind.')
+        : L('Игроки или команды отвечают по очереди и передают пульт. Вопросы те же, что и в игре с телефонами.', 'Players or teams take turns and pass the remote. The same questions as in the phone game.'), left);
       this.seats = el('div', 'qz-seats tv-mt-3', null, left);
 
       var list = el('div', 'qz-hsetup-list', null, wrap);
-      this.oPlayers = Q.optionRow('Игроков или команд', '', function () { Q.cfg.hsPlayers = Q.cfg.hsPlayers % 4 + 1; Q.saveCfg(); self.paint(); }, 'players');
-      this.oPer = Q.optionRow('Вопросов каждому', '', function () { Q.cfg.hsLen = Q.cycle(PER, Q.cfg.hsLen); Q.saveCfg(); self.paint(); }, 'per');
-      this.oCats = Q.optionRow('Темы', '', function () { TV.go('cats'); }, 'cats');
-      this.oDiff = Q.optionRow('Сложность', '', function () { Q.cfg.diff = Q.cycle(Q.DIFFS, Q.cfg.diff, 'id'); Q.saveCfg(); self.paint(); }, 'diff');
-      this.oSecs = Q.optionRow('Время на ответ', '', function () { Q.cfg.secs = Q.cycle(Q.SECS, Q.cfg.secs); Q.saveCfg(); self.paint(); }, 'secs');
+      this.oPlayers = Q.optionRow(L('Игроков или команд', 'Players or teams'), '', function () { Q.cfg.hsPlayers = Q.cfg.hsPlayers % 4 + 1; Q.saveCfg(); self.paint(); }, 'players');
+      this.oPer = Q.optionRow(L('Вопросов каждому', 'Questions each'), '', function () { Q.cfg.hsLen = Q.cycle(PER, Q.cfg.hsLen); Q.saveCfg(); self.paint(); }, 'per');
+      this.oCats = Q.optionRow(L('Темы', 'Topics'), '', function () { TV.go('cats'); }, 'cats');
+      this.oDiff = Q.optionRow(L('Сложность', 'Difficulty'), '', function () { Q.cfg.diff = Q.cycle(Q.DIFFS, Q.cfg.diff, 'id'); Q.saveCfg(); self.paint(); }, 'diff');
+      this.oSecs = Q.optionRow(L('Время на ответ', 'Time to answer'), '', function () { Q.cfg.secs = Q.cycle(Q.SECS, Q.cfg.secs); Q.saveCfg(); self.paint(); }, 'secs');
       list.appendChild(this.oPlayers); list.appendChild(this.oPer); list.appendChild(this.oCats);
       list.appendChild(this.oDiff); list.appendChild(this.oSecs);
-      var start = TV.button('Начать игру', function () {
+      var start = TV.button(L('Начать игру', 'Start the game'), function () {
         TV.go('hgame', { players: Q.cfg.hsPlayers, per: Q.cfg.hsLen });
       }, 'tv-btn--primary tv-btn--wide qz-hstart', { autofocus: true, id: 'start' });
       list.appendChild(start);
@@ -43,17 +43,17 @@
     onShow: function () { Q.decor('game'); this.paint(); },
     paint: function () {
       var n = Q.cfg.hsPlayers;
-      this.oPlayers.note.textContent = n === 1 ? 'один игрок' : String(n);
+      this.oPlayers.note.textContent = n === 1 ? L('один игрок', 'one player') : String(n);
       this.oPer.note.textContent = String(Q.cfg.hsLen);
       this.oCats.note.textContent = Q.catsLabel(Q.cfg.cats);
       this.oDiff.note.textContent = Q.byId(Q.DIFFS, Q.cfg.diff).name;
-      this.oSecs.note.textContent = Q.cfg.secs + ' секунд';
+      this.oSecs.note.textContent = Q.cfg.secs + L(' секунд', ' seconds');
       TV.clear(this.seats);
       for (var i = 0; i < 4; i++) {
         var s = el('div', 'qz-seat' + (i < n ? '' : ' is-dim'), null, this.seats);
         var dot = el('i', '', null, s);
         dot.style.background = Q.color(SEATS[i].color);
-        el('span', '', n === 1 ? (i === 0 ? 'Ты' : '—') : SEATS[i].name, s);
+        el('span', '', n === 1 ? (i === 0 ? L('Ты', 'You') : '—') : SEATS[i].name, s);
       }
     }
   });
@@ -72,26 +72,26 @@
       var st = this.st = { daily: daily, n: n, total: raw.length, i: 0, qs: [], players: [], locked: true,
                            secs: daily ? DAILY_SECS : Q.cfg.secs, timer: null, results: [] };
       for (i = 0; i < raw.length; i++) { st.qs.push(Q.prepare(raw[i], rnd)); }
-      for (i = 0; i < n; i++) { st.players.push({ name: n === 1 ? 'Ты' : SEATS[i].name, color: Q.color(SEATS[i].color), score: 0, streak: 0, right: 0, best: 0 }); }
+      for (i = 0; i < n; i++) { st.players.push({ name: n === 1 ? L('Ты', 'You') : SEATS[i].name, color: Q.color(SEATS[i].color), score: 0, streak: 0, right: 0, best: 0 }); }
 
       root.classList.add('qz-show');
       Q._hot = this;
-      this.ui = TV.layout(root, { sub: daily ? 'Вопросы дня · выпуск ' + (TV.dayNumber() + 1) : (Q.mode === 'fest' ? 'Новогодний квиз' : 'С одним пультом'), hints: [['Назад', 'меню']] });
+      this.ui = TV.layout(root, { sub: daily ? L('Вопросы дня · выпуск ', 'Daily ten · edition ') + (TV.dayNumber() + 1) : (Q.mode === 'fest' ? L('Новогодний квиз', 'Christmas quiz') : L('С одним пультом', 'One remote')), hints: [[L('Назад', 'Back'), L('меню', 'menu')]] });
       this.chips = [];
       for (i = 0; i < n; i++) {
         var c = el('div', 'tv-chip qz-seatchip', null, this.ui.right);
         if (n > 1) { var dot = el('i', '', null, c); dot.style.background = st.players[i].color; }
-        c.appendChild(document.createTextNode(n === 1 ? 'Счёт' : st.players[i].name));
+        c.appendChild(document.createTextNode(n === 1 ? L('Счёт', 'Score') : st.players[i].name));
         c.val = el('b', '', '0', c);
         this.chips.push(c);
       }
       this.body = this.ui.body;
-      if (!st.total) { TV.after(0, function () { TV.toast('Не нашлось вопросов'); TV.back(); }); return; }
+      if (!st.total) { TV.after(0, function () { TV.toast(L('Не нашлось вопросов', 'No questions found')); TV.back(); }); return; }
       if (n > 1) { this.handover(); } else { this.ask(); }
     },
 
     setHints: function (list) {
-      var fresh = TV.hints(list.concat([['Назад', 'меню']]));
+      var fresh = TV.hints(list.concat([[L('Назад', 'Back'), L('меню', 'menu')]]));
       this.ui.hints.parentNode.replaceChild(fresh, this.ui.hints);
       this.ui.hints = fresh;
     },
@@ -112,14 +112,14 @@
       this.paintChips();
       TV.clear(this.body);
       var box = el('div', 'qz-intro tv-anim-rise', null, this.body);
-      el('div', 'tv-eyebrow', 'Вопрос ' + (st.i + 1) + ' из ' + st.total + ' · ' + Q.catName(st.qs[st.i].cat), box);
-      var t = el('div', 'qz-intro-title', 'Отвечают ' + p.name, box);
+      el('div', 'tv-eyebrow', L('Вопрос ', 'Question ') + (st.i + 1) + L(' из ', ' of ') + st.total + ' · ' + Q.catName(st.qs[st.i].cat), box);
+      var t = el('div', 'qz-intro-title', L('Отвечают ', 'Answering: ') + p.name, box);
       t.style.color = p.color;
-      el('div', 'qz-intro-cat', 'Передайте пульт и нажмите OK', box);
+      el('div', 'qz-intro-cat', L('Передайте пульт и нажмите OK', 'Pass the remote and press OK'), box);
       var row = el('div', 'tv-row tv-row--center tv-mt-3', null, box);
-      row.appendChild(TV.button('Готовы', function () { self.ask(); }, 'tv-btn--primary tv-btn--big', { autofocus: true, id: 'ready' }));
+      row.appendChild(TV.button(L('Готовы', 'Ready'), function () { self.ask(); }, 'tv-btn--primary tv-btn--big', { autofocus: true, id: 'ready' }));
       TV.focus('[data-id="ready"]', true);
-      this.setHints([['OK', 'показать вопрос']]);
+      this.setHints([['OK', L('показать вопрос', 'show the question')]]);
     },
 
     ask: function () {
@@ -134,12 +134,12 @@
       var panel = el('div', 'qz-q', null, this.body);
       var top = el('div', 'qz-q-top', null, panel);
       var tw = el('div', 'qz-q-textwrap', null, top);
-      el('div', 'tv-eyebrow', 'Вопрос ' + (st.i + 1) + ' из ' + st.total + ' · ' + Q.catName(q.cat) + (st.n > 1 ? ' · ' + p.name : ''), tw);
+      el('div', 'tv-eyebrow', L('Вопрос ', 'Question ') + (st.i + 1) + L(' из ', ' of ') + st.total + ' · ' + Q.catName(q.cat) + (st.n > 1 ? ' · ' + p.name : ''), tw);
       var h = el('h1', 'qz-q-text tv-anim-rise', q.text, tw);
       h.style.fontSize = Q.qSize(q.text) + 'px';
       var timer = el('div', 'qz-timer', null, top);
       this.num = el('div', 'tv-num tv-num--m', String(st.secs), timer);
-      el('div', 'tv-small tv-dim', 'секунд', timer);
+      el('div', 'tv-small tv-dim', L('секунд', 'seconds'), timer);
       this.bar = el('div', 'tv-progress tv-progress--thick qz-bar', [el('div', 'tv-progress-bar')], panel);
       var zone = el('div', 'qz-zone', null, panel);
       var grid = el('div', 'qz-answers', null, zone);
@@ -158,7 +158,7 @@
         this.tiles.push(t);
       }
       this.expl = el('div', 'qz-expl is-hidden', '', panel);
-      this.setHints([['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'ответить'], ['1–4', 'быстрый ответ']]);
+      this.setHints([['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('ответить', 'answer')], ['1–4', L('быстрый ответ', 'quick answer')]]);
       TV.focus(this.tiles[0], true);
       st.timer = TV.countdown(st.secs, function (left) {
         self.num.textContent = String(left);
@@ -192,14 +192,14 @@
         else if (i === idx) { this.tiles[i].classList.add('is-bad', 'tv-anim-shake'); }
         else { this.tiles[i].classList.add('is-dim'); }
       }
-      var line = ok ? 'Верно! +' + gain + (p.streak >= 2 ? ' · серия ' + p.streak : '') : (idx < 0 ? 'Время вышло. ' : 'Мимо. ') + 'Верный ответ: ' + q.opts[q.right] + '.';
+      var line = ok ? L('Верно! +', 'Right! +') + gain + (p.streak >= 2 ? L(' · серия ', ' · streak ') + p.streak : '') : (idx < 0 ? L('Время вышло. ', 'Time is up. ') : L('Мимо. ', 'Wrong. ')) + L('Верный ответ: ', 'Right answer: ') + q.opts[q.right] + '.';
       this.expl.textContent = line + (q.expl ? ' ' + q.expl : '');
       this.expl.classList.remove('is-hidden');
       this.expl.classList.add('tv-anim-fade');
       this.expl.classList.toggle('is-right', ok);
       this.paintChips();
       TV.sfx(ok ? 'good' : 'bad');
-      this.setHints([['OK', 'дальше']]);
+      this.setHints([['OK', L('дальше', 'next')]]);
       this.next = function () {
         self.next = null;
         st.i++;
@@ -214,43 +214,43 @@
       var st = this.st, rows = [], i, p;
       var stats = TV.store.get('stats', {}) || {};
       stats.games = (stats.games || 0) + 1;
-      var again = { label: 'Ещё раз', primary: true, onPick: function () { TV.replace('hgame', st.daily ? { daily: true } : { players: st.n, per: st.total / st.n }); } };
-      var menu = { label: 'В меню', onPick: function () { TV.home(); } };
+      var again = { label: L('Ещё раз', 'Again'), primary: true, onPick: function () { TV.replace('hgame', st.daily ? { daily: true } : { players: st.n, per: st.total / st.n }); } };
+      var menu = { label: L('В меню', 'Menu'), onPick: function () { TV.home(); } };
       if (st.n === 1) {
         p = st.players[0];
         var params = { rows: [{ name: p.name, score: p.score }], buttons: [again, menu], good: p.right * 2 >= st.total };
         var ratio = p.right / st.total;
-        params.verdict = ratio === 1 ? 'Ни одной ошибки. Аплодисменты!' : (ratio >= 0.7 ? 'Отличная игра!' : (ratio >= 0.4 ? 'Неплохо, но зал ждёт большего.' : 'Бывает. Реванш?'));
+        params.verdict = ratio === 1 ? L('Ни одной ошибки. Аплодисменты!', 'Not a single mistake. Applause!') : (ratio >= 0.7 ? L('Отличная игра!', 'Great game!') : (ratio >= 0.4 ? L('Неплохо, но зал ждёт большего.', 'Not bad, but the crowd wants more.') : L('Бывает. Реванш?', 'It happens. Rematch?')));
         if (st.daily) {
-          var day = TV.dayNumber(), prev = TV.store.get('daily', null);
+          var day = TV.dayNumber(), prev = TV.store.get(Q.DAILY_KEY, null);
           var first = !prev || prev.day !== day;
           if (first) {
             var streak = prev && prev.day === day - 1 ? (prev.streak || 1) + 1 : 1;
-            TV.store.set('daily', { day: day, score: p.score, right: p.right, streak: streak });
-            if (p.score > (stats.dailyBest || 0)) { stats.dailyBest = p.score; params.eyebrow = 'Новый рекорд дня'; }
+            TV.store.set(Q.DAILY_KEY, { day: day, score: p.score, right: p.right, streak: streak });
+            if (p.score > (stats.dailyBest || 0)) { stats.dailyBest = p.score; params.eyebrow = L('Новый рекорд дня', 'New daily record'); }
           }
-          var d = TV.store.get('daily', {});
-          params.sub = 'Вопросы дня · выпуск ' + (day + 1);
-          params.eyebrow = params.eyebrow || (first ? 'Выпуск сыгран' : 'Тренировка — в зачёт идёт первая попытка');
-          params.stats = [[p.right + ' из ' + st.total, 'верных ответов'], [Q.fmt(stats.dailyBest || p.score), 'рекорд дня'], [d.streak || 1, 'дней подряд']];
-          again.label = 'Сыграть ещё раз'; again.primary = false; menu.primary = true;
+          var d = TV.store.get(Q.DAILY_KEY, {});
+          params.sub = L('Вопросы дня · выпуск ', 'Daily ten · edition ') + (day + 1);
+          params.eyebrow = params.eyebrow || (first ? L('Выпуск сыгран', 'Edition played') : L('Тренировка — в зачёт идёт первая попытка', 'Practice — only the first try counts'));
+          params.stats = [[p.right + L(' из ', ' of ') + st.total, L('верных ответов', 'right answers')], [Q.fmt(stats.dailyBest || p.score), L('рекорд дня', 'daily record')], [d.streak || 1, L('дней подряд', 'days in a row')]];
+          again.label = L('Сыграть ещё раз', 'Play again'); again.primary = false; menu.primary = true;
           params.buttons = [menu, again];
         } else {
           var key = 'soloBest' + st.total;
-          if (p.score > (stats[key] || 0)) { stats[key] = p.score; params.eyebrow = 'Новый рекорд'; }
-          params.sub = 'Итог';
-          params.stats = [[p.right + ' из ' + st.total, 'верных ответов'], [Q.fmt(stats[key] || 0), 'рекорд на ' + st.total + ' ' + Q.plural(st.total, 'вопрос', 'вопроса', 'вопросов')], [p.best, 'лучшая серия']];
+          if (p.score > (stats[key] || 0)) { stats[key] = p.score; params.eyebrow = L('Новый рекорд', 'New record'); }
+          params.sub = L('Итог', 'Result');
+          params.stats = [[p.right + L(' из ', ' of ') + st.total, L('верных ответов', 'right answers')], [Q.fmt(stats[key] || 0), L('рекорд на ', 'record at ') + st.total + ' ' + Q.plural(st.total, L('вопрос', 'question'), L('вопроса', 'questions'), L('вопросов', 'questions'))], [p.best, L('лучшая серия', 'best streak')]];
         }
         TV.store.set('stats', stats);
         TV.replace('final', params);
         return;
       }
-      for (i = 0; i < st.n; i++) { rows.push({ name: st.players[i].name, score: st.players[i].score, color: st.players[i].color, note: 'верных: ' + st.players[i].right }); }
+      for (i = 0; i < st.n; i++) { rows.push({ name: st.players[i].name, score: st.players[i].score, color: st.players[i].color, note: L('верных: ', 'right: ') + st.players[i].right }); }
       rows.sort(function (a, b) { return b.score - a.score; });
       stats.lastWinner = rows[0].name;
       TV.store.set('stats', stats);
-      TV.replace('final', { sub: 'Награждение', eyebrow: 'Победители', rows: rows, buttons: [again, menu],
-                            stats: [[st.total, Q.plural(st.total, 'вопрос', 'вопроса', 'вопросов')], [st.n, Q.plural(st.n, 'участник', 'участника', 'участников')]] });
+      TV.replace('final', { sub: L('Награждение', 'Awards'), eyebrow: L('Победители', 'Winners'), rows: rows, buttons: [again, menu],
+                            stats: [[st.total, Q.plural(st.total, L('вопрос', 'question'), L('вопроса', 'questions'), L('вопросов', 'questions'))], [st.n, Q.plural(st.n, L('участник', 'player'), L('участника', 'players'), L('участников', 'players'))]] });
     },
 
     onKey: function (key) {
@@ -259,9 +259,9 @@
         if (st.timer && st.phase === 'ask') { st.timer.pause(); }
         var resume = function () { if (st.timer && st.phase === 'ask') { st.timer.resume(); } };
         TV.dialog({
-          title: 'Прервать игру?',
-          text: 'Счёт этой игры пропадёт.',
-          buttons: [{ label: 'Продолжить', primary: true, onPick: resume }, { label: 'Выйти в меню', onPick: function () { TV.home(); } }],
+          title: L('Прервать игру?', 'Stop the game?'),
+          text: L('Счёт этой игры пропадёт.', 'The score of this game will be lost.'),
+          buttons: [{ label: L('Продолжить', 'Continue'), primary: true, onPick: resume }, { label: L('Выйти в меню', 'Back to the menu'), onPick: function () { TV.home(); } }],
           onClose: resume
         });
         return true;

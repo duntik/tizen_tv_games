@@ -17,12 +17,29 @@ def num(n): return {"type": "literal", "datatype": XI, "value": str(n)}
 def img(f): return {"type": "uri", "value": FP + urllib.parse.quote(f.replace(" ", "_"))}
 
 
+REAL_EN = {"Q243": "Eiffel Tower", "Q142": "France", "Q151047": "The Birth of Venus", "Q99003": "Deer tick"}
+
+
+def en_of(qid, ru):
+    """English label for the fake: a couple of real ones, else a transliteration; ids ending in 3 (but Q243) have none."""
+    from fake_wikidata import en_label
+    if qid in REAL_EN:
+        return REAL_EN[qid]
+    if qid.endswith("3"):
+        return None
+    return en_label(qid + "x", ru)
+
+
 def rows(data, value=False):
     out = []
     for r in data:
         b = {"item": ent(r[0]), "itemLabel": lit(r[1]), "img": img(r[2]), "sl": num(r[3])}
+        e = en_of(r[0], r[1])
+        if e: b["itemLabelEn"] = {"type": "literal", "xml:lang": "en", "value": e}
         if value:
             b["value"] = ent(r[4]); b["valueLabel"] = lit(r[5])
+            ev = en_of(r[4], r[5])
+            if ev: b["valueLabelEn"] = {"type": "literal", "xml:lang": "en", "value": ev}
             if len(r) > 6: b["group"] = ent(r[6])
         out.append(b)
     return out

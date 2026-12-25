@@ -119,5 +119,36 @@ ctx.TV.store.set('cfg', { specials: true }); Q.loadCfg(); check(Q.cfg.rounds ===
 ctx.TV.store.set('cfg', {}); Q.loadCfg(); check(Q.cfg.rounds === 'mix' && Q.cfg.buzzSecs === 20 && Q.cfg.imgq === 'hi', 'new defaults: микс раундов, 20 s, high quality');
 ctx.TV.store.set('cfg', { buzzSecs: 7 }); Q.loadCfg(); check(Q.cfg.buzzSecs === 20, 'an invalid buzzer time falls back to 20');
 
+// ------------------------------------------------------------------ English (TV.lang = 'en')
+{
+  const PACK = { version: 1, items: [{ id: 'cap:Q142', type: 'choice', text: 'Столица Франции?', options: ['Париж', 'Лион', 'Ницца', 'Лилль'], correct: 0, category: 'geo', difficulty: 1 }],
+    items_en: [{ id: 'cap:Q142', type: 'choice', text: 'What is the capital of France?', options: ['Paris', 'Lyon', 'Nice', 'Lille'], correct: 0, category: 'geo', difficulty: 1 }] };
+  const c2 = { console, Date, TV: Object.assign({}, ctx.TV, { lang: 'en', store: { get: (k, d) => d, set: () => true, remove: () => {} } }),
+    Party: { pack: (name, fb, cb) => cb(name === 'quiz_questions' ? PACK : { version: 1, items: [] }, 'hub') } };
+  vm.createContext(c2);
+  for (const f of ['questions.js', 'questions-en.js', 'extra.js', 'extra-en.js', 'images.js', 'core.js']) {
+    vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8').replace(/^var (QUIZ_\w+|Quiz) =/m, 'this.$1 ='), c2, { filename: f });
+  }
+  const E = c2.Quiz;
+  E.loadCfg();
+  E.loadData(() => {});
+  const cyr = /[А-Яа-яЁё]/;
+  const all = [].concat(E.pool.choice, E.pool.number, E.pool.image);
+  check(E.EN && E.TITLE === 'Quiz' && E.CATS[0].name === 'History', 'English: title and category names');
+  check(E.pool.choice.length >= 280 && E.pool.number.length >= 20, 'English pool from the English bundled set: ' + E.pool.choice.length + ' + ' + E.pool.number.length);
+  check(all.every(q => !cyr.test(q.text + ' ' + (q.options || []).join(' ') + ' ' + (q.explanation || ''))), 'English pool: no Cyrillic in texts, options, explanations');
+  check(E.pool.image.length >= 120 && E.pool.image.every(q => q.image), 'English pictures from the bundled «en» parts: ' + E.pool.image.length);
+  const fr = E.pool.image.filter(q => q.id === 'if-fr')[0];
+  check(fr && fr.text === "Which country's flag is this?" && fr.options[fr.correct] === 'France', 'English flag question keeps the answer', fr && fr.options);
+  check(E.pool.choice.some(q => q.id === 'cap:Q142' && q.text === 'What is the capital of France?'), 'English: the pack\'s items_en are used, not its Russian items');
+  check(E.info.pack === 1, 'English: one pack question added');
+  const types = E.TYPES.map(t => t + ':' + E.pool[t].length);
+  check(E.TYPES.every(t => E.pool[t].length >= 15), 'English round content in every special type: ' + types.join(', '));
+  check(E.pool.letters.every(q => /^[A-Za-z]+$/.test(q.answer)), 'English letters answers are Latin words');
+  check(E.place(1) === '1st place' && E.place(2) === '2nd place' && E.place(11) === '11th place' && E.pts(1) === '1 point' && E.pts(5) === '5 points', 'English places and points');
+  check(E.DAILY_KEY === 'daily_en' && Q.DAILY_KEY === 'daily', 'the daily ten keep a result per language');
+  check(Q.pool.choice.every(q => !/^e[a-z]\d/.test(q.id)), 'the Russian game does not load the English bundled set');
+}
+
 console.log('\n' + n + ' checks, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

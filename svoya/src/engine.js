@@ -16,7 +16,13 @@
   S.VERSION = 1;
   S.COLORS = ['#ff5a5f', '#3fa2ff', '#3ccf7a', '#ffc93c', '#b57bff', '#ff9a3c', '#2fd4c9', '#ff7fbf'];
   S.COLOR_NAMES = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'teal', 'pink'];
-  S.TEAM_NAMES = ['Красные', 'Синие', 'Зелёные', 'Жёлтые', 'Фиолетовые', 'Оранжевые', 'Бирюзовые', 'Розовые'];
+  /* language of the texts the engine makes (team and round names, auction buttons): Svoya.setLang(TV.lang) */
+  S.LANG = 'ru';
+  S.L = function (ru, en) { return S.LANG === 'en' ? en : ru; };
+  var TEAMS = { ru: ['Красные', 'Синие', 'Зелёные', 'Жёлтые', 'Фиолетовые', 'Оранжевые', 'Бирюзовые', 'Розовые'],
+    en: ['Red', 'Blue', 'Green', 'Yellow', 'Purple', 'Orange', 'Teal', 'Pink'] };
+  var ROUNDS = { ru: ['Первый раунд', 'Второй раунд', 'Третий раунд'], en: ['Round one', 'Round two', 'Round three'] };
+  S.TEAM_NAMES = TEAMS.ru.slice();
   S.MIN_PLAYERS = 2;
   S.MAX_PLAYERS = 8;
 
@@ -36,6 +42,7 @@
     return o;
   }
   S.plural = function (n, one, few, many) {
+    if (S.LANG === 'en') { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
@@ -44,7 +51,7 @@
   };
   S.fmt = function (n) {
     var s = String(Math.abs(n)), out = '';
-    while (s.length > 3) { out = '\u2009' + s.slice(-3) + out; s = s.slice(0, -3); }
+    while (s.length > 3) { out = (S.LANG === 'en' ? ',' : '\u2009') + s.slice(-3) + out; s = s.slice(0, -3); }
     return (n < 0 ? '−' : '') + s + out;
   };
 
@@ -107,7 +114,7 @@
         var r = p.rounds[j], ths = [];
         if (!r || !(r.themes instanceof Array)) { continue; }
         for (var k = 0; k < r.themes.length; k++) { if (out.byId[r.themes[k]]) { ths.push(out.byId[r.themes[k]]); } }
-        if (ths.length) { rounds.push({ name: r.name || ('Раунд ' + (rounds.length + 1)), themes: ths }); }
+        if (ths.length) { rounds.push({ name: r.name || (S.L('Раунд ', 'Round ') + (rounds.length + 1)), themes: ths }); }
       }
       var finals = [];
       var pf = p.finals instanceof Array ? p.finals : [];
@@ -135,7 +142,13 @@
     normal: { rounds: 2, themes: 6 },
     long: { rounds: 3, themes: 6 }
   };
-  S.ROUND_NAMES = ['Первый раунд', 'Второй раунд', 'Третий раунд'];
+  S.ROUND_NAMES = ROUNDS.ru.slice();
+  S.setLang = function (l) {
+    S.LANG = l === 'en' ? 'en' : 'ru';
+    S.TEAM_NAMES = TEAMS[S.LANG].slice();
+    S.ROUND_NAMES = ROUNDS[S.LANG].slice();
+    return S.LANG;
+  };
 
   S.defaultCfg = function () {
     return { length: 'normal', final: true, specials: true, buzzSec: 10, answerSec: 20, signal: 'auto', early: 'penalty',
@@ -195,7 +208,7 @@
       chosen = order(reg);
     }
     if (chosen.length < need + (cfg.specials ? L.rounds : 0)) {
-      if (chosen.length < need) { return 'Мало тем: нужно ' + need + ', есть ' + chosen.length; }
+      if (chosen.length < need) { return S.L('Мало тем: нужно ' + need + ', есть ' + chosen.length, 'Not enough themes: ' + need + ' needed, ' + chosen.length + ' available'); }
     }
     var boardThemes = chosen.slice(0, need);
     var spare = chosen.slice(need);
@@ -214,7 +227,7 @@
         for (var k = 0; k < 5; k++) { cells.push(cellOf(five[k], (k + 1) * 100 * mult)); }
         rows.push({ id: ths[j].id, title: ths[j].title, cat: ths[j].cat, src: ths[j].src || '', ny: !!ths[j].ny, cells: cells });
       }
-      rounds.push({ name: S.ROUND_NAMES[r] || ('Раунд ' + (r + 1)), rows: rows });
+      rounds.push({ name: S.ROUND_NAMES[r] || (S.L('Раунд ', 'Round ') + (r + 1)), rows: rows });
     }
     /* specials: per round one «Кот в мешке» (a question from a spare theme) and one auction */
     if (cfg.specials) {
@@ -455,25 +468,25 @@
     if (!pid) { return []; }
     var sc = G.P[pid].score, out = [], step = 100 * (G.round + 1);
     if (A.first) {
-      out.push({ id: 'nom', text: 'Номинал ' + S.fmt(A.nominal), value: A.nominal });
+      out.push({ id: 'nom', text: S.L('Номинал ', 'Face value ') + S.fmt(A.nominal), value: A.nominal });
       var v = A.nominal + step;
-      if (v < sc) { out.push({ id: 'b' + v, text: 'Ставлю ' + S.fmt(v), value: v }); }
+      if (v < sc) { out.push({ id: 'b' + v, text: S.L('Ставлю ', 'Bid ') + S.fmt(v), value: v }); }
       v = A.nominal + step * 2;
-      if (v < sc) { out.push({ id: 'b' + v, text: 'Ставлю ' + S.fmt(v), value: v }); }
-      if (sc > A.nominal) { out.push({ id: 'allin', text: 'Ва-банк ' + S.fmt(sc), value: sc }); }
+      if (v < sc) { out.push({ id: 'b' + v, text: S.L('Ставлю ', 'Bid ') + S.fmt(v), value: v }); }
+      if (sc > A.nominal) { out.push({ id: 'allin', text: S.L('Ва-банк ', 'All in ') + S.fmt(sc), value: sc }); }
       return out;
     }
-    out.push({ id: 'pass', text: 'Пас', value: 0 });
+    out.push({ id: 'pass', text: S.L('Пас', 'Pass'), value: 0 });
     if (A.allin) {
-      if (sc > A.bid) { out.push({ id: 'allin', text: 'Ва-банк ' + S.fmt(sc), value: sc }); }
+      if (sc > A.bid) { out.push({ id: 'allin', text: S.L('Ва-банк ', 'All in ') + S.fmt(sc), value: sc }); }
       return out;
     }
     var muls = [1, 2, 5];
     for (var i = 0; i < muls.length; i++) {
       var b = A.bid + step * muls[i];
-      if (b < sc) { out.push({ id: 'b' + b, text: 'Ставлю ' + S.fmt(b), value: b }); }
+      if (b < sc) { out.push({ id: 'b' + b, text: S.L('Ставлю ', 'Bid ') + S.fmt(b), value: b }); }
     }
-    if (sc > A.bid) { out.push({ id: 'allin', text: 'Ва-банк ' + S.fmt(sc), value: sc }); }
+    if (sc > A.bid) { out.push({ id: 'allin', text: S.L('Ва-банк ', 'All in ') + S.fmt(sc), value: sc }); }
     return out;
   };
   /* act: option id from auctionOptions. Returns true when the bidding is over. */
@@ -639,6 +652,7 @@
     s = String(s || '').toLowerCase().replace(/ё/g, 'е');
     s = s.replace(/[«»"'“”„`’.,!?:;()\[\]\/\\]/g, ' ').replace(/[-–—]/g, ' ');
     s = s.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    s = s.replace(/^(the|a|an) /, '');       /* English articles: «The Louvre» = «Louvre» */
     return s;
   };
   function lev(a, b) {

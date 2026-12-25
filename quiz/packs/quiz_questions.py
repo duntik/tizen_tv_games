@@ -12,7 +12,14 @@ Served by the hub at  /packs/quiz_questions.json  as
        {"id": "year:Q47703", "type": "number", "category": "film", "difficulty": 2,
         "text": "В каком году вышел фильм «Крёстный отец» (режиссёр — Фрэнсис Форд Коппола)?",
         "answer": 1972, "min": 1900, "max": 2030, "unit": "г."},
-       ...]}
+       ...],
+     "items_en": [ ... the same templates in English, from the English labels of the same facts:
+       {"id": "cap:Q142", "type": "choice", ..., "text": "What is the capital of France?",
+        "options": ["Lyon", "Paris", "Brussels", "Bern"], "correct": 1}, ...]}
+
+`items_en` is read by the game in English (TV language «en»); `items` in Russian. An English question is made
+from a fact only if the item and the answer have English labels (Latin, no Cyrillic, not a bare Q-id), by the
+same rules as the Russian one; wrong options are English labels of the same template.
 
 This is exactly the shape of the set bundled with the game (src/questions.js):
     choice: id, type, text, options[4], correct (0..3), category, difficulty (1..3), explanation (optional)
@@ -41,7 +48,7 @@ import re
 
 NAME = "quiz_questions"
 TTL_HOURS = 24 * 14
-DESCRIPTION = "Квиз: вопросы из Wikidata по шаблонам (столицы, авторы, режиссёры, годы фильмов, элементы, оперы, картины, достопримечательности)"
+DESCRIPTION = "Квиз: вопросы из Wikidata по шаблонам (столицы, авторы, режиссёры, годы фильмов, элементы, оперы, картины, достопримечательности), по-русски и по-английски"
 MAX_PROBLEMS = 0            # build() already drops doubtful items; anything validate() finds is a bug
 VERSION = 1
 # fewer than this in total = broken queries, keep the previous copy (the env var is a test hook)
@@ -51,8 +58,10 @@ CATEGORIES = ("history", "geo", "science", "film", "music", "lit", "sport", "tec
               "newyear")   # newyear: only the bundled seasonal set uses it; no template generates it
 
 _RU = """
-  ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru")
-  ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = "ru")
+  OPTIONAL { ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru") }
+  OPTIONAL { ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = "ru") }
+  OPTIONAL { ?item rdfs:label ?itemLabelEn . FILTER(LANG(?itemLabelEn) = "en") }
+  OPTIONAL { ?value rdfs:label ?valueLabelEn . FILTER(LANG(?valueLabelEn) = "en") }
 """
 
 # Every query returns: ?item ?itemLabel ?value ?valueLabel ?sl  (+ optional ?group / ?near / ?year / ?symbol / ?num)
@@ -68,6 +77,7 @@ SELECT ?item ?itemLabel ?value ?valueLabel ?sl ?group WHERE {
   OPTIONAL { ?item wdt:P30 ?group }
 """ + _RU + "}",
         "text": "Какой город — столица государства {item}?",
+        "text_en": "What is the capital of {item}?",
     },
     {
         "key": "author", "category": "lit", "limit": 400, "kind": "choice",
@@ -81,6 +91,7 @@ SELECT ?item ?itemLabel ?value ?valueLabel ?sl ?near WHERE {
   OPTIONAL { ?value wdt:P569 ?born . BIND(YEAR(?born) AS ?near) }
 """ + _RU + "}",
         "text": "Кто написал произведение «{item}»?",
+        "text_en": "Who wrote \u201c{item}\u201d?",
     },
     {
         "key": "director", "category": "film", "limit": 400, "kind": "choice",
@@ -91,20 +102,24 @@ SELECT ?item ?itemLabel ?value ?valueLabel ?sl (MIN(YEAR(?date)) AS ?year) WHERE
   FILTER(?sl >= 60)
 """ + _RU + "} GROUP BY ?item ?itemLabel ?value ?valueLabel ?sl",
         "text": "Кто режиссёр фильма «{item}» ({year})?",
+        "text_en": "Who directed the film \u201c{item}\u201d ({year})?",
         "near_from_year": True,
         "also": {"key": "year", "kind": "number", "limit": 300,
-                 "text": "В каком году вышел фильм «{item}» (режиссёр — {value})?"},
+                 "text": "В каком году вышел фильм «{item}» (режиссёр — {value})?",
+                 "text_en": "In which year did the film \u201c{item}\u201d (directed by {value}) come out?"},
     },
     {
         "key": "elem", "category": "science", "limit": 100, "kind": "choice",
         # Q11344 chemical element, P246 element symbol, P1086 atomic number
         "query": """
-SELECT ?item ?itemLabel ?symbol ?num WHERE {
+SELECT ?item ?itemLabel ?itemLabelEn ?symbol ?num WHERE {
   ?item wdt:P31 wd:Q11344 ; wdt:P246 ?symbol ; wdt:P1086 ?num .
   FILTER(?num <= 100)
-  ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru")
+  OPTIONAL { ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru") }
+  OPTIONAL { ?item rdfs:label ?itemLabelEn . FILTER(LANG(?itemLabelEn) = "en") }
 }""",
         "text": "Какой химический элемент обозначается символом {symbol}?",
+        "text_en": "Which chemical element has the symbol {symbol}?",
     },
     {
         "key": "opera", "category": "music", "limit": 150, "kind": "choice",
@@ -116,6 +131,7 @@ SELECT ?item ?itemLabel ?value ?valueLabel ?sl ?near WHERE {
   OPTIONAL { ?value wdt:P569 ?born . BIND(YEAR(?born) AS ?near) }
 """ + _RU + "}",
         "text": "Кто написал оперу «{item}»?",
+        "text_en": "Who composed the opera \u201c{item}\u201d?",
     },
     {
         "key": "painting", "category": "misc", "limit": 200, "kind": "choice",
@@ -128,6 +144,7 @@ SELECT ?item ?itemLabel ?value ?valueLabel ?sl ?near WHERE {
   OPTIONAL { ?value wdt:P569 ?born . BIND(YEAR(?born) AS ?near) }
 """ + _RU + "}",
         "text": "Кто написал картину «{item}»?",
+        "text_en": "Who painted \u201c{item}\u201d?",
     },
     {
         "key": "site", "category": "geo", "limit": 250, "kind": "choice",
@@ -139,6 +156,7 @@ SELECT ?item ?itemLabel ?value ?valueLabel ?sl WHERE {
   ?value wdt:P31 wd:Q3624078 .
 """ + _RU + "}",
         "text": "В какой стране находится объект Всемирного наследия ЮНЕСКО «{item}»?",
+        "text_en": "In which country is the UNESCO World Heritage Site \u201c{item}\u201d?",
     },
 ]
 
@@ -166,6 +184,15 @@ def _has_ru(label, allow_digits=False):
     return bool(allow_digits and re.match(r"^[\d\s.,:!?-]+$", label))
 
 
+def _has_en(label, allow_digits=False):
+    """A usable English label: not a bare Q-id, Latin letters and no Cyrillic (titles like «1984» are fine)."""
+    if not label or _QID.match(label) or _CYR.search(label):
+        return False
+    if re.search(r"[A-Za-z]", label):
+        return True
+    return bool(allow_digits and re.match(r"^[\d\s.,:!?-]+$", label))
+
+
 def _gives_away(title, answer):
     """«Автопортрет Ван Гога» must not be asked with the answer «Винсент Ван Гог»."""
     words = _WORD.findall(title.lower().replace("ё", "е"))
@@ -188,7 +215,7 @@ def collect(rows, tpl, log=None):
             continue
         f = facts.get(item)
         if f is None:
-            f = facts[item] = {"id": item, "label": _clean(row.get("itemLabel")), "values": {},
+            f = facts[item] = {"id": item, "label": _clean(row.get("itemLabel")), "label_en": _clean(row.get("itemLabelEn")), "values": {},
                                "sl": 0, "groups": set(), "year": None,
                                "symbol": _clean(row.get("symbol")), "num": row.get("num")}
         sl = row.get("sl")
@@ -201,7 +228,8 @@ def collect(rows, tpl, log=None):
             f["groups"].add(row["group"])
         value = row.get("value")
         if value:
-            v = f["values"].setdefault(value, {"id": value, "label": _clean(row.get("valueLabel")), "near": None})
+            v = f["values"].setdefault(value, {"id": value, "label": _clean(row.get("valueLabel")),
+                                               "label_en": _clean(row.get("valueLabelEn")), "near": None})
             near = row.get("near")
             if isinstance(near, (int, float)):
                 v["near"] = int(near) if v["near"] is None else min(v["near"], int(near))
@@ -210,8 +238,9 @@ def collect(rows, tpl, log=None):
 
 def reject_reason(f, tpl):
     """Why this fact cannot become a question, or None."""
-    if not _has_ru(f["label"], allow_digits=True):
-        return "no Russian label"
+    has = _has_en if f.get("_en") else _has_ru
+    if not has(f["label"], allow_digits=True):
+        return "no label in the language"
     if len(f["label"]) > MAX_TITLE:
         return "title too long"
     if tpl["key"] == "elem":
@@ -221,8 +250,8 @@ def reject_reason(f, tpl):
     if len(f["values"]) != 1:
         return "%d correct values" % len(f["values"])
     v = list(f["values"].values())[0]
-    if not _has_ru(v["label"]):
-        return "no Russian label of the answer"
+    if not has(v["label"]):
+        return "no label of the answer in the language"
     if len(v["label"]) > MAX_OPTION:
         return "answer too long"
     if tpl["key"] != "cap" and _gives_away(f["label"], v["label"]):
@@ -269,11 +298,28 @@ def _wrong_options(rng, right, pool, group=None, near=None):
     return [c["label"] for c in cands[:3]]
 
 
-def make_questions(facts, tpl, log=None):
-    """Facts of one template -> list of questions (already checked)."""
+def lang_view(facts, lang):
+    """The facts with the labels of one language in «label» (English: label_en); reject_reason() then checks them."""
+    if lang != "en":
+        return facts
+    out = {}
+    for k, f in facts.items():
+        g = dict(f)
+        g["label"] = f.get("label_en") or ""
+        g["values"] = {vk: dict(v, label=v.get("label_en") or "") for vk, v in f["values"].items()}
+        out[k] = g
+    return out
+
+
+def make_questions(facts, tpl, log=None, lang="ru"):
+    """Facts of one template -> list of questions (already checked). lang 'en': the English questions."""
+    facts = lang_view(facts, lang)
+    en = lang == "en"
     key, dropped = tpl["key"], {}
     good = []
     for f in facts.values():
+        if en:
+            f["_en"] = True
         why = reject_reason(f, tpl)
         if why:
             dropped[why] = dropped.get(why, 0) + 1
@@ -307,7 +353,7 @@ def make_questions(facts, tpl, log=None):
             wrong = _wrong_options(rng, _cap(f["label"]), pool if len(pool) > 6 else names)
             if not wrong:
                 continue
-            q = _choice("elem:" + f["id"], tpl, tpl["text"].format(symbol=f["symbol"]), _cap(f["label"]), wrong, rng,
+            q = _choice("elem:" + f["id"], tpl, tpl["text_en" if en else "text"].format(symbol=f["symbol"]), _cap(f["label"]), wrong, rng,
                         1 if n <= 20 else (2 if n <= 56 else 3))
             out.append(q)
     else:
@@ -328,7 +374,7 @@ def make_questions(facts, tpl, log=None):
             if not wrong:
                 dropped["too few wrong options"] = dropped.get("too few wrong options", 0) + 1
                 continue
-            text = tpl["text"].format(item=f["label"], year=f["year"], value=v["label"])
+            text = tpl["text_en" if en else "text"].format(item=f["label"], year=f["year"], value=v["label"])
             out.append(_choice(key + ":" + f["id"], tpl, text, v["label"], wrong, rng, _difficulty(rank, len(good))))
         also = tpl.get("also")
         if also:
@@ -336,8 +382,8 @@ def make_questions(facts, tpl, log=None):
                 v = list(f["values"].values())[0]
                 out.append({"id": also["key"] + ":" + f["id"], "type": "number", "category": tpl["category"],
                             "difficulty": _difficulty(rank, min(len(good), also["limit"])),
-                            "text": also["text"].format(item=f["label"], value=v["label"]),
-                            "answer": f["year"], "min": 1888, "max": 2030, "unit": "г."})
+                            "text": also["text_en" if en else "text"].format(item=f["label"], value=v["label"]),
+                            "answer": f["year"], "min": 1888, "max": 2030, "unit": "year" if en else "г."})
     if log and dropped:
         log("%s: dropped %s" % (key, ", ".join("%d × %s" % (n, w) for w, n in sorted(dropped.items()))))
     return out
@@ -357,22 +403,30 @@ def _prefix(item_id):
 
 def build(ctx):
     items, counts, failed = [], {}, []
+    items_en, counts_en = [], {}
     for tpl in TEMPLATES:
         keys = [tpl["key"]] + ([tpl["also"]["key"]] if tpl.get("also") else [])
         try:
             rows = ctx.sparql(tpl["query"])
             ctx.log("%s: %d rows from Wikidata" % (tpl["key"], len(rows)))
-            qs = make_questions(collect(rows, tpl), tpl, ctx.log)
+            facts = collect(rows, tpl)
+            qs = make_questions(facts, tpl, ctx.log)
+            qe = make_questions(facts, tpl, ctx.log, "en")
         except Exception as e:                       # one broken template must not lose the others
             ctx.log("%s: FAILED (%s)" % (tpl["key"], e))
             failed.append(tpl["key"])
             prev = (ctx.previous or {}).get("items") or []
             qs = [it for it in prev if _prefix(str(it.get("id", ""))) in keys]
+            prev_en = (ctx.previous or {}).get("items_en") or []
+            qe = [it for it in prev_en if _prefix(str(it.get("id", ""))) in keys]
             if qs:
                 ctx.log("%s: kept %d questions from the previous build" % (tpl["key"], len(qs)))
         for q in qs:
             counts[_prefix(q["id"])] = counts.get(_prefix(q["id"]), 0) + 1
+        for q in qe:
+            counts_en[_prefix(q["id"])] = counts_en.get(_prefix(q["id"]), 0) + 1
         items.extend(qs)
+        items_en.extend(qe)
     # anything validate() would complain about is dropped here, item by item
     bad = set()
     for p in _problems(items):
@@ -380,13 +434,19 @@ def build(ctx):
     if bad:
         ctx.log("dropped %d items that failed the final check" % len(bad))
         items = [it for it in items if it["id"] not in bad]
+    bad = set(p[0] for p in _problems(items_en, lang="en"))
+    if bad:
+        ctx.log("dropped %d English items that failed the final check" % len(bad))
+        items_en = [it for it in items_en if it["id"] not in bad]
     if len(items) < MIN_ITEMS:
         raise RuntimeError("only %d questions (need %d); failed templates: %s"
                            % (len(items), MIN_ITEMS, ", ".join(failed) or "none"))
-    return {"version": VERSION, "source": "wikidata", "counts": counts, "failed": failed, "items": items}
+    ctx.log("English: %d questions" % len(items_en))
+    return {"version": VERSION, "source": "wikidata", "counts": counts, "failed": failed, "items": items,
+            "counts_en": counts_en, "items_en": items_en}
 
 
-def _problems(items, russian_only=True):
+def _problems(items, russian_only=True, lang="ru"):
     """[(item id, problem text)] — shared by build() (to drop) and validate() (to report).
     russian_only=False skips the "every option is Cyrillic" rule (hand-written sets have «H2O», «ABBA»)."""
     out, seen, by_text = [], set(), {}
@@ -398,7 +458,11 @@ def _problems(items, russian_only=True):
             bad("duplicate or missing id")
         seen.add(qid)
         text = it.get("text")
-        if not isinstance(text, str) or not _CYR.search(text) or len(text) > 220:
+        if lang == "en":
+            good_text = isinstance(text, str) and not _CYR.search(text) and re.search(r"[A-Za-z]", text)
+        else:
+            good_text = isinstance(text, str) and _CYR.search(text)
+        if not good_text or len(text) > 220:
             bad("bad text")
             continue
         if re.search(r"\bQ\d{2,}\b", text):
@@ -418,7 +482,10 @@ def _problems(items, russian_only=True):
                 bad("bad correct index")
                 continue
             for o in opts:
-                if _QID.match(o) or (russian_only and not _CYR.search(o)):
+                if lang == "en":
+                    if _QID.match(o) or _CYR.search(o):
+                        bad("option without an English label: %r" % o)
+                elif _QID.match(o) or (russian_only and not _CYR.search(o)):
                     bad("option without a Russian label: %r" % o)
                 if len(o) > MAX_OPTION:
                     bad("option too long: %r" % o)
@@ -457,4 +524,9 @@ def validate(data):
     if len(items) < MIN_ITEMS:
         problems.append("only %d questions" % len(items))
     problems.extend(p[1] for p in _problems(items))
+    items_en = data.get("items_en", [])
+    if not isinstance(items_en, list):
+        problems.append("items_en is not a list")
+    else:
+        problems.extend("en " + p[1] for p in _problems(items_en, lang="en"))
     return problems

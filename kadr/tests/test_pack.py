@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Pack «kadr_films» against the fake TMDB (tests/fake_tmdb.py on 127.0.0.1:8816), built through the hub's own CLI
-(`server.py --build-pack`) and by a running hub (8815): shape, filters, auth, incremental build, time budget,
+"""Pack «kadr_films» against the fake TMDB (tests/fake_tmdb.py on 127.0.0.1:8941), built through the hub's own CLI
+(`server.py --build-pack`) and by a running hub (8940): shape, filters, auth, incremental build, time budget,
 validate(), and the hub's /packs status that the TV reads (no key → NO_TMDB_KEY; key added → rebuild → ok).
 
     python3 tests/test_pack.py
@@ -53,22 +53,44 @@ def main():
         check(code == 0 and data, "CLI build succeeds (exit %d)" % code)
         check("validation: no problems" in log, "validate(): no problems on a good build")
         items = data["items"]
-        check(data["version"] == 1 and data["source"] == "tmdb" and data["img_base"].startswith("http://127.0.0.1:8816/t/p/"), "shape: version 1, img_base from /configuration")
+        check(data["version"] == 1 and data["source"] == "tmdb" and data["img_base"].startswith("http://127.0.0.1:8941/t/p/"), "shape: version 1, img_base from /configuration")
         check("not endorsed or certified by TMDB" in data["attribution"], "attribution text carried in the pack")
         check(250 <= len(items) <= 800, "items: %d" % len(items))
-        check(all(re.search("[а-яё]", it["t"], re.I) for it in items), "every title is Russian")
+        check(all(re.search("[а-яё]", it["t"], re.I) or (not it["t"] and it.get("te")) for it in items), "every title is Russian (or empty for English-only films)")
+        ru_items = [it for it in items if it["t"]]
+        en_items = [it for it in items if it.get("te")]
+        check(len(ru_items) >= 250 and len(en_items) >= 250, "both languages: %d Russian, %d English titles" % (len(ru_items), len(en_items)))
+        check(all(re.search("[A-Za-z]", it["te"]) and not re.search("[а-яё]", it["te"], re.I) for it in en_items), "English titles are Latin (Cyrillic «translations» dropped)")
+        check(any(it["t"] and not it.get("te") for it in items), "Russian films without an English title stay (Russian game only)")
+        check(data["stats"]["seeds_en_found"] == data["stats"]["seeds_en"] == 108, "all 108 curated English films found: %d" % data["stats"]["seeds_en_found"])
+        m0 = load_module()
+        leaks = []
+        for it in en_items:
+            if not it.get("de"):
+                continue
+            tw = [w for w in m0.norm(it["te"]).split(" ") if len(w) >= 4 and w not in ("the", "and")]
+            for w in tw:
+                if any(d.startswith(w[:max(4, len(w) - 2)]) for d in m0.norm(it["de"]).split(" ")):
+                    leaks.append(it["te"])
+        check(not leaks, "English plot lines never name the title: %s" % leaks[:3])
+        check(sum(1 for it in en_items if it.get("de")) >= 150, "English plot lines: %d (curated + overviews)" % sum(1 for it in en_items if it.get("de")))
+        by_te = {it["te"]: it for it in en_items}
+        check(by_te.get("Paddington") and by_te["Paddington"]["y"] == 2014 and "british" in by_te["Paddington"]["cats"] and by_te["Paddington"]["de"].startswith("A polite young bear"), "curated English film: year, British category, plot line")
+        check("Zootropolis" in by_te["Zootopia"]["ae"], "curated English accepted answers carried into ae")
+        check(not any("Описание" in (it.get("de") or "") for it in items), "no Russian overview used as an English plot line")
         check(all(it["img"] and all(re.match(r"^/[mt]\d+_\d\.jpg$", p) for p in it["img"]) for it in items), "frames: only text-free 16:9 backdrops (no _text / _tall / main)")
         check(all(len(it["img"]) <= 6 for it in items), "at most 6 frames per film")
         st = tmdb_stats()
         check(set(x for x in st["image_lang"] if x is not None) == {"null"}, "images requested with include_image_language=null")
         cats = data["stats"]["cats"]
-        check(all(cats.get(c, 0) >= 20 for c in ("soviet", "cartoons", "hollywood", "series", "kids", "russian", "newyear")), "every category filled: %s" % cats)
+        check(all(cats.get(c, 0) >= 20 for c in ("soviet", "cartoons", "hollywood", "british", "series", "kids", "russian", "newyear")), "every category filled: %s" % cats)
         check(data["stats"]["seeds_found"] == data["stats"]["seeds"] == 120, "all 120 curated films found by title + year")
-        by_t = {it["t"]: it for it in items}
+        by_t = {it["t"]: it for it in items if it["t"]}
         irony = by_t.get("Ирония судьбы, или С лёгким паром!")
         check(irony and "newyear" in irony["cats"] and "soviet" in irony["cats"] and irony["y"] == 1975 and irony.get("d"), "curated film: categories, year and plot line merged")
         check("Губка Боб" in by_t["Губка Боб Квадратные Штаны"]["alt"], "curated accepted answers carried into alt")
         check(by_t["Шерлок"]["k"] == "tv", "series stay series")
+        by_t = {it["t"]: it for it in items if it["t"]}
         check(all(it["k"] in ("movie", "tv") and it["id"][0] == it["k"][0] for it in items), "ids: m<id> / t<id>")
         sys.path.insert(0, str(ROOT / "tests"))
         import fake_tmdb
@@ -118,8 +140,10 @@ def main():
         junk["items"][3]["y"] = 3001
         junk["items"][4]["cats"] = ["horror"]
         junk["items"][5]["img"] = ["javascript:alert(1)"]
+        junk["items"][6]["t"] = ""; junk["items"][6].pop("te", None)
+        junk["items"][7]["te"] = "Ирония"
         probs = m.validate(junk)
-        for word in ("no Russian title", "duplicate id", "bad year", "bad categories", "bad frame paths"):
+        for word in ("no Russian title", "no title", "bad English title", "duplicate id", "bad year", "bad categories", "bad frame paths"):
             check(any(word in p for p in probs), "validate catches: " + word)
         check(m.validate({"version": 2, "items": []}) == ["wrong shape or version"], "validate: wrong version")
         check(any("too few" in p for p in m.validate({"version": 1, "img_base": "http://x/", "items": data["items"][:10]})), "validate: too few items")

@@ -3,7 +3,7 @@
 theme and price, no-risk question, its final), a game from the ЧГК pack (source URL under every question),
 a game from the Wikidata pack, the localStorage cache when the hub is gone.
     python3 tests/test_sources.py"""
-import sys, os, json, tempfile
+import sys, os, json, tempfile, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
@@ -24,7 +24,59 @@ def toggle(tv, data_id):
     go_ok(tv, data_id)
 
 
+def main_en():
+    """English: no ЧГК source, the Russian SIGame packages are not offered, an English package is; Wikidata in English."""
+    os.makedirs(SHOTS, exist_ok=True)
+    data = make_packs(TMP, english=True)
+    hub = start_hub(TMP, data_dir=data)
+    try:
+        with sync_playwright() as pw:
+            br = pw.chromium.launch()
+            tv = tv_page(br)
+            check(wait(lambda: tv.evaluate("() => !!(SVOYA.sets().siq && SVOYA.sets().wikidata)")), "packs loaded")
+            tv.wait_for_timeout(800)
+            sets = tv.evaluate("() => SVOYA.sets()")
+            check("chgk" not in sets, "English: the ЧГК pack is not even requested", sets)
+            check(sets["siq"]["packages"] == 1, "English: only the English SIGame package is offered", sets)
+            go_ok(tv, "remote")
+            go_ok(tv, "sources")
+            txt = tv.inner_text(".tv-screen:not([hidden])")
+            check("ЧГК" not in txt and "Тестовый пакет" not in txt and "English test pack" in txt and "Encyclopedia" in txt, "sources screen: Encyclopedia + the English package only")
+            check(not re.search("[А-Яа-яЁё]", txt), "sources screen: no Cyrillic")
+            shot(tv, "56-sources-en")
+            go_ok(tv, "pkg-0")
+            tv.keyboard.press("Escape")
+            check("English test pack" in tv.inner_text("[data-id=sources]"), "setup shows the English package")
+            go_ok(tv, "start")
+            check(wait(lambda: screen(tv) == "game"), "package game starts")
+            check(app(tv, "G.rounds.map(r => r.name).join('|')") == "Warm-up" and app(tv, "G.rounds[0].rows.map(w => w.title).join('|')") == "Capitals|Cats", "English package as written")
+            check(app(tv, "G.finals.length === 1 && G.finals[0].title === 'Oceans'"), "English package final")
+            tv.keyboard.press("Escape")
+            dialog_pick(tv, "Back to the menu")
+            dialog_pick(tv, "Leave")
+            tv.evaluate("() => localStorage.removeItem('tv.svoya.game')")
+            go_ok(tv, "remote")
+            go_ok(tv, "sources")
+            go_ok(tv, "src-wikidata")
+            go_ok(tv, "src-bundled")
+            check(tv.evaluate("() => JSON.parse(localStorage['tv.svoya.prefs']).sources_en") == ["wikidata"], "only Wikidata (stored for English)")
+            tv.keyboard.press("Escape")
+            go_ok(tv, "start")
+            check(wait(lambda: screen(tv) == "game") and app(tv, "G.rounds[0].rows.every(w => w.id.indexOf('wikidata:en-') === 0)"), "English Wikidata game")
+            titles = app(tv, "G.rounds[0].rows.map(w => w.title)")
+            check(not any(re.search("[А-Яа-яЁё]", t) for t in titles), "English Wikidata themes: %s" % titles)
+            shot(tv, "57-wikidata-board-en")
+            br.close()
+    finally:
+        stop_hub(hub)
+    bad = [e for e in errors if "ERR_CONNECTION_REFUSED" not in e[1]]
+    check(not bad, "no console errors", bad[:5])
+    return summary()
+
+
 def main():
+    if EN:
+        return main_en()
     os.makedirs(SHOTS, exist_ok=True)
     data = make_packs(TMP)
     hub = start_hub(TMP, data_dir=data)
@@ -66,12 +118,12 @@ def main():
             go_ok(tv, "c-0-3")
             check(stage(tv) == "q:auction", "package auction (stake)")
             tv.keyboard.press("Escape")
-            dialog_pick(tv, "Выйти в меню")
-            dialog_pick(tv, "Выйти")
+            dialog_pick(tv, L("Выйти в меню", "Back to the menu"))
+            dialog_pick(tv, L("Выйти", "Leave"))
             tv.evaluate("() => localStorage.removeItem('tv.svoya.game')")
 
             # chgk only
-            tv.reload()
+            reload_keep(tv)
             tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
             wait(lambda: tv.evaluate("() => !!(SVOYA.sets().chgk)"))
             go_ok(tv, "remote")
@@ -97,8 +149,8 @@ def main():
             shot(tv, "54-chgk-question")
             check(not small_text(tv), "ЧГК question: no text under 28 px")
             tv.keyboard.press("Escape")
-            dialog_pick(tv, "Выйти в меню")
-            dialog_pick(tv, "Выйти")
+            dialog_pick(tv, L("Выйти в меню", "Back to the menu"))
+            dialog_pick(tv, L("Выйти", "Leave"))
             tv.evaluate("() => localStorage.removeItem('tv.svoya.game')")
 
             # wikidata only, then the hub disappears: the cached pack is used
@@ -114,11 +166,11 @@ def main():
             check(len(set(t.split(" · ")[0] for t in grp)) == len(grp), "one theme per template on a board: %s" % grp)
             shot(tv, "55-wikidata-board")
             tv.keyboard.press("Escape")
-            dialog_pick(tv, "Выйти в меню")
-            dialog_pick(tv, "Выйти")
+            dialog_pick(tv, L("Выйти в меню", "Back to the menu"))
+            dialog_pick(tv, L("Выйти", "Leave"))
             stop_hub(hub)
             hub = None
-            tv.reload()
+            reload_keep(tv)
             tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
             check(wait(lambda: tv.evaluate("() => SVOYA.sets().wikidata && SVOYA.sets().wikidata.source") == "cache", timeout=10), "hub gone: the Wikidata pack comes from the TV cache")
             br.close()

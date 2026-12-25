@@ -9,14 +9,15 @@ from common import *
 from playwright.sync_api import sync_playwright
 
 DEAD = "http://127.0.0.1:9"
-SPOILERS = ["Дед", "Мороз", "Снегур", "ёлк", "Ёлк", "оливье", "Оливье", "мандарин", "Гринч", "Щелкунчик", "куранты", "Куранты", "снеж", "Снеж"]
+SPOILERS_RU = ["Дед", "Мороз", "Снегур", "ёлк", "Ёлк", "оливье", "Оливье", "мандарин", "Гринч", "Щелкунчик", "куранты", "Куранты", "снеж", "Снеж"]
+SPOILERS = L(SPOILERS_RU, ["Santa", "reindeer", "Reindeer", "Grinch", "Rudolph", "Scrooge", "turkey", "Turkey", "mince", "Hogmanay", "snowman", "Snowman"])
 
 
 def tile_visible(br, day, mode=None):
     tv = tv_page(br, today=day, hub=DEAD)
     if mode:
         tv.evaluate("(m) => localStorage.setItem('tv.svoya.nymode', JSON.stringify(m))", mode)
-        tv.reload()
+        reload_keep(tv)
         tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
     v = tv.evaluate("() => !!document.querySelector('[data-id=ny]')")
     tv.context.close()
@@ -35,12 +36,12 @@ def main():
         tv = tv_page(br, today="2026-12-24", hub=DEAD)
         check(fid(tv) == "ny", "in season the New Year tile is first and focused")
         sub = tv.inner_text("[data-id=ny] .tv-tile-sub")
-        check(sub == "Праздничные темы и финал — сюрприз!" and not any(w in sub for w in SPOILERS), "tile description is a surprise: «%s»" % sub)
+        check(sub == L("Праздничные темы и финал — сюрприз!", "Festive themes and a final — a surprise!") and not any(w in sub for w in SPOILERS), "tile description is a surprise: «%s»" % sub)
         shot(tv, "70-home-newyear")
         explore(tv, "home (New Year)")
         check(not small_text(tv), "home (New Year): no text under 28 px")
         tv.keyboard.press("Enter")
-        dialog_pick(tv, "Без телефонов")
+        dialog_pick(tv, L("Без телефонов", "Without phones"))
         check(screen(tv) == "setup" and tv.evaluate("() => SVOYA.newYear().festive"), "festive setup")
         layer = tv.evaluate("""() => { const l = document.querySelector('.ny-layer'); if (!l) return null;
           return { first: l === document.querySelector('.tv-stage').firstElementChild, pe: getComputedStyle(l).pointerEvents,
@@ -48,17 +49,17 @@ def main():
                    stage: document.querySelector('.tv-stage').classList.contains('is-ny') }; }""")
         check(layer and layer["first"] and layer["pe"] == "none" and 20 <= layer["flakes"] <= 60 and layer["lights"] and layer["stage"],
               "snow layer: behind the screens, pointer-events none, a few dozen flakes, lights", layer)
-        check("Новогодние" in tv.inner_text("[data-id=sources]"), "question line: New Year themes first")
+        check(L("Новогодние", "Christmas") in tv.inner_text("[data-id=sources]"), "question line: New Year themes first")
         shot(tv, "71-setup-newyear")
         go_ok(tv, "sources")
         txt = tv.inner_text(".tv-screen:not([hidden])")
-        check("сначала идут праздничные темы" in txt and not any(w in txt for w in SPOILERS), "sources screen in season: no spoilers")
+        check(L("сначала идут праздничные темы", "plays the festive themes first") in txt and not any(w in txt for w in SPOILERS), "sources screen in season: no spoilers")
         tv.keyboard.press("Escape")
         go_ok(tv, "start")
         check(wait(lambda: screen(tv) == "game"), "festive game starts")
         ny_rows = app(tv, "G.rounds.map(r => r.rows.filter(w => w.ny).length)")
         check(ny_rows == [6, 6], "both boards are all New Year themes", ny_rows)
-        check(app(tv, "G.cfg.festive && G.finals[0].id.indexOf('bundled:f_') === 0") and app(tv, "SVOYA.sets() && true"), "festive config")
+        check(app(tv, "G.cfg.festive && G.finals[0].id.indexOf('%s') === 0" % L('bundled:f_', 'bundled:en_f_') + "") and app(tv, "SVOYA.sets() && true"), "festive config")
         check(app(tv, "!!SVOYA.G().finals.find(f => f.ny)") and app(tv, "G.finals[0].ny === true"), "a New Year final comes first")
         check(tv.evaluate("() => !!document.querySelector('.tv-title .ny-inline')"), "snowflake next to the title")
         shot(tv, "72-board-newyear")
@@ -67,21 +68,21 @@ def main():
         go_ok(tv, "c-%d-%d" % (r, c))
         shot(tv, "73-question-newyear")
         tv.keyboard.press("Escape")
-        dialog_pick(tv, "Выйти в меню")
-        dialog_pick(tv, "Выйти")
+        dialog_pick(tv, L("Выйти в меню", "Back to the menu"))
+        dialog_pick(tv, L("Выйти", "Leave"))
         check(not tv.evaluate("() => document.querySelector('.tv-stage').classList.contains('is-ny')"), "home: no festive look")
 
         # a normal game in season: no New Year themes, no snow
         tv.evaluate("() => localStorage.removeItem('tv.svoya.game')")
-        tv.reload()
+        reload_keep(tv)
         tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
         go_ok(tv, "remote")
         check(not tv.evaluate("() => SVOYA.newYear().festive") and not tv.evaluate("() => !!document.querySelector('.ny-layer')"), "normal setup in season: no festive look")
         go_ok(tv, "start")
         check(app(tv, "G.rounds.every(r => r.rows.every(w => !w.ny))"), "normal game in season: no New Year themes")
         tv.keyboard.press("Escape")
-        dialog_pick(tv, "Выйти в меню")
-        dialog_pick(tv, "Выйти")
+        dialog_pick(tv, L("Выйти в меню", "Back to the menu"))
+        dialog_pick(tv, L("Выйти", "Leave"))
 
         # settings: snow off -> no flakes
         go_ok(tv, "prefs")
@@ -90,10 +91,10 @@ def main():
         shot(tv, "74-prefs-newyear")
         tv.keyboard.press("Escape")
         tv.evaluate("() => localStorage.removeItem('tv.svoya.game')")
-        tv.reload()
+        reload_keep(tv)
         tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
         go_ok(tv, "ny")
-        dialog_pick(tv, "Без телефонов")
+        dialog_pick(tv, L("Без телефонов", "Without phones"))
         check(tv.evaluate("() => document.querySelector('.tv-stage').classList.contains('is-ny') && document.querySelectorAll('.ny-flake').length === 0"),
               "festive look without snow")
         br.close()

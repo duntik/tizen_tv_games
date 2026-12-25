@@ -54,7 +54,7 @@ def main():
         with sync_playwright() as pw:
             b = pw.chromium.launch()
             tv = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1).new_page(); watch(tv, "tv")
-            tv.goto("file://" + SRC + "?hub=" + HUB)
+            tv.goto("file://" + SRC + "?hub=" + HUB + LANGQ)
             wait(lambda: fid(tv) == "phones"); press(tv, "Enter")
             code = wait(lambda: (lambda t: t if len(t) == 4 and "·" not in t else None)(tv.inner_text(".qz-code").strip()))
             sims = [Sim(code, n) for n in NAMES]
@@ -89,7 +89,7 @@ def main():
             wait(lambda: all(s.view and s.view.get("type") == "choice" and s.view["id"].startswith("q0-") for s in sims))
             for i, s in enumerate(sims[:9]):
                 s.send("answer", "o%d" % (r["right"] if i % 3 else (r["right"] + 1) % 4))
-            check(wait(lambda: "9 из 14" in tv.inner_text(".qz-strip-label").lower()), "TV counts 9 of 14 answers", tv.inner_text(".qz-strip-label"))
+            check(wait(lambda: L("9 из 14", "9 of 14") in tv.inner_text(".qz-strip-label").lower()), "TV counts 9 of 14 answers", tv.inner_text(".qz-strip-label"))
             tv.wait_for_timeout(300); lay("41-answers-9-of-14")
             res = [s.send("answer", "o%d" % ((r["right"] + i) % 4)) for i, s in enumerate(sims[9:])]
             check(all(x.get("ok") for x in res), "the hub accepted the remaining answers", res)
@@ -119,7 +119,7 @@ def main():
             wait(lambda: ph() == "reveal"); press(tv, "Enter"); wait(lambda: ph() == "scores"); tv.wait_for_timeout(1700); lay("43-scores-14-moved")
             check(tv.locator(".qz-row-move.is-up").count() >= 1, "position changes are marked on the scoreboard")
             press(tv, "Escape"); press(tv, "ArrowDown"); press(tv, "Enter"); wait(lambda: screen(tv) == "final"); tv.wait_for_timeout(3600); lay("44-final-14")
-            check(tv.locator(".qz-rest-row").count() == 6 and "ещё 5" in tv.inner_text(".qz-rest-more"), "final: places 4–9 listed, the rest counted")
+            check(tv.locator(".qz-rest-row").count() == 6 and L("ещё 5", "+5") in tv.inner_text(".qz-rest-more"), "final: places 4–9 listed, the rest counted")
             b.close()
     finally:
         stop_hub(hub)

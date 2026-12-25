@@ -4,8 +4,48 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = os.path.dirname(ROOT)
 SRC = os.path.join(ROOT, "src", "index.html")
 SHOTS = os.path.join(ROOT, "shots")
-PORT = 8805
+PORT = 8944
 HUB = "http://127.0.0.1:%d" % PORT
+# Language of the run: GAME_LANG=en (default — what a fresh TV shows) or ru (the page gets '?lang=ru').
+LANG = os.environ.get("GAME_LANG", "en")
+EN = LANG == "en"
+
+
+def L(ru, en):
+    """The expected text for the language of this run."""
+    return en if EN else ru
+
+
+def anyof(text, *opts):
+    """Text of the hub's own phone page: accepted in either language."""
+    return any(o.lower() in (text or "").lower() for o in opts)
+
+
+LANGQ = "" if EN else "&lang=ru"     # appended to the TV page address (which always has ?hub=…)
+RESTORE_JS = """(function () { try { var s = sessionStorage.getItem('__restore'); if (!s) return;
+  sessionStorage.removeItem('__restore'); var o = JSON.parse(s);
+  for (var k in o) { if (localStorage.getItem(k) !== o[k]) localStorage.setItem(k, o[k]); } } catch (e) {} })();"""
+
+
+def reload_keep(page, url=None):
+    """Reload (or open url) like an app restart, keeping localStorage. Headless Chromium on file:// sometimes shows
+    the new document an older committed copy of localStorage right after large writes (cached packs), which a real
+    restart of the TV app would not do — so the test hands the current storage to the next document itself, through
+    a one-shot init script (window.name marks it as applied)."""
+    import json as _json, random as _random
+    snap = page.evaluate("() => JSON.stringify(Object.assign({}, localStorage))")
+    token = "keep%d" % _random.randrange(10 ** 9)
+    page.add_init_script("""(function () { try { if ((window.name || '').indexOf(%s) >= 0) return;
+      var o = JSON.parse(%s); for (var k in o) { if (localStorage.getItem(k) !== o[k]) localStorage.setItem(k, o[k]); }
+      window.name = (window.name || '') + ' ' + %s; } catch (e) {} })();""" % (_json.dumps(token), _json.dumps(snap), _json.dumps(token)))
+    if url:
+        page.goto(url)
+    else:
+        page.reload()
+
+
+def shot_name(name):
+    return name + ("-en" if EN else "")
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 results, errors = [], []
 
@@ -78,7 +118,9 @@ def watch(page, name):
             errors.append((name, "HTTP %d %s" % (r.status, r.url)))
     page.on("console", on_console)
     page.on("response", on_response)
-    page.on("pageerror", lambda e: errors.append((name, "PAGEERROR " + str(e))))
+    page.on("pageerror", lambda e: errors.append((name, "PAGEERROR " + str(e) + " @ " + (getattr(e, "stack", "") or "")[:300])))
+    if not name.startswith("phone"):
+        page.add_init_script(RESTORE_JS)
 
 
 def make_pack(tmp):
@@ -113,7 +155,7 @@ def hubchip(page):
 
 def shot(page, name, pause=350):
     page.wait_for_timeout(pause)
-    page.screenshot(path=os.path.join(SHOTS, name + ".png"))
+    page.screenshot(path=os.path.join(SHOTS, shot_name(name) + ".png"))
 
 
 JS_TAG = """() => {

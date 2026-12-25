@@ -2,6 +2,9 @@
 """
 Content pack for «Квиз»: picture questions from Wikidata (P18 «изображение») with photos from Wikimedia Commons.
 
+English: the same templates with the English labels of the same facts go to "items_en" (texts "What is this
+landmark?" …); the game reads them when the TV language is English.
+
 Served by the hub at  /packs/quiz_images.json  as
 
     {"version": 1, "source": "wikidata+commons", "counts": {"lm": 120, ...},
@@ -52,11 +55,14 @@ MIN_ITEMS = int(os.environ.get("QUIZ_IMAGES_MIN_ITEMS", "60"))
 
 CATEGORIES = ("history", "geo", "science", "film", "music", "lit", "sport", "tech", "food", "animals", "misc")
 
+# Russian and English labels; a question needs the labels of its language (items: Russian, items_en: English)
 _LABEL = """
-  ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru")
+  OPTIONAL { ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru") }
+  OPTIONAL { ?item rdfs:label ?itemLabelEn . FILTER(LANG(?itemLabelEn) = "en") }
 """
 _VALUE = """
-  ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = "ru")
+  OPTIONAL { ?value rdfs:label ?valueLabel . FILTER(LANG(?valueLabel) = "ru") }
+  OPTIONAL { ?value rdfs:label ?valueLabelEn . FILTER(LANG(?valueLabelEn) = "en") }
 """
 # Q40446 nude (genre), Q10791 nudity, Q178561 battle, Q4 death, Q198 war, Q132821 murder
 _FAMILY = """
@@ -66,7 +72,7 @@ _FAMILY = """
 # every query returns ?item ?itemLabel ?img ?sl  (+ ?value ?valueLabel for "the answer is another entity",
 # + ?group to prefer wrong options of the same kind)
 TEMPLATES = [
-    {"key": "lm", "category": "geo", "limit": 160, "text": "Что это за достопримечательность?", "fx": ["zoom", "pixel", "none"],
+    {"key": "lm", "category": "geo", "limit": 160, "text": "Что это за достопримечательность?", "text_en": "What is this landmark?", "fx": ["zoom", "pixel", "none"],
      # tourist attraction, bridge, skyscraper, tower, palace, castle, cathedral, monument, statue; P17 country
      "query": """
 SELECT ?item ?itemLabel ?img ?sl ?value ?valueLabel ?group WHERE {
@@ -75,8 +81,8 @@ SELECT ?item ?itemLabel ?img ?sl ?value ?valueLabel ?group WHERE {
   FILTER(?sl >= 60)
   BIND(?cls AS ?group)
 """ + _LABEL + _VALUE + "}",
-     "also": {"key": "lmc", "text": "В какой стране находится эта достопримечательность?", "every": 2}},
-    {"key": "an", "category": "animals", "limit": 140, "text": "Что это за животное?", "fx": ["zoom", "pixel", "none"],
+     "also": {"key": "lmc", "text": "В какой стране находится эта достопримечательность?", "text_en": "In which country is this landmark?", "every": 2}},
+    {"key": "an", "category": "animals", "limit": 140, "text": "Что это за животное?", "text_en": "What animal is this?", "fx": ["zoom", "pixel", "none"],
      # species (P105 = Q7432) in the kingdom Animalia (Q729), not birds (Q5113, own template), not humans (Q15978631)
      "query": """
 SELECT ?item ?itemLabel ?img ?sl WHERE {
@@ -86,14 +92,14 @@ SELECT ?item ?itemLabel ?img ?sl WHERE {
   FILTER NOT EXISTS { ?item wdt:P171+ wd:Q5113 }
   FILTER(?item != wd:Q15978631)
 """ + _LABEL + "}"},
-    {"key": "bd", "category": "animals", "limit": 100, "text": "Что это за птица?", "fx": ["zoom", "none"],
+    {"key": "bd", "category": "animals", "limit": 100, "text": "Что это за птица?", "text_en": "What bird is this?", "fx": ["zoom", "none"],
      "query": """
 SELECT ?item ?itemLabel ?img ?sl WHERE {
   ?item wdt:P105 wd:Q7432 ; wdt:P18 ?img ; wikibase:sitelinks ?sl .
   FILTER(?sl >= 70)
   ?item wdt:P171+ wd:Q5113 .
 """ + _LABEL + "}"},
-    {"key": "pa", "category": "misc", "limit": 160, "text": "Кто автор этой картины?", "fx": ["zoom", "none"],
+    {"key": "pa", "category": "misc", "limit": 160, "text": "Кто автор этой картины?", "text_en": "Who painted this picture?", "fx": ["zoom", "none"],
      # painting by a human who died before 1900: the work itself is in the public domain
      "query": """
 SELECT ?item ?itemLabel ?img ?sl ?value ?valueLabel WHERE {
@@ -101,20 +107,20 @@ SELECT ?item ?itemLabel ?img ?sl ?value ?valueLabel WHERE {
   FILTER(?sl >= 35)
   ?value wdt:P31 wd:Q5 ; wdt:P570 ?died . FILTER(YEAR(?died) < 1900)
 """ + _FAMILY + _LABEL + _VALUE + "}",
-     "also": {"key": "pt", "text": "Как называется эта картина?", "every": 2}},
-    {"key": "dog", "category": "animals", "limit": 80, "text": "Какая это порода собак?", "fx": ["zoom", "none"],
+     "also": {"key": "pt", "text": "Как называется эта картина?", "text_en": "What is this painting called?", "every": 2}},
+    {"key": "dog", "category": "animals", "limit": 80, "text": "Какая это порода собак?", "text_en": "Which dog breed is this?", "fx": ["zoom", "none"],
      "query": """
 SELECT ?item ?itemLabel ?img ?sl WHERE {
   ?item wdt:P31 wd:Q39367 ; wdt:P18 ?img ; wikibase:sitelinks ?sl .
   FILTER(?sl >= 30)
 """ + _LABEL + "}"},
-    {"key": "cat", "category": "animals", "limit": 40, "text": "Какая это порода кошек?", "fx": ["zoom", "none"],
+    {"key": "cat", "category": "animals", "limit": 40, "text": "Какая это порода кошек?", "text_en": "Which cat breed is this?", "fx": ["zoom", "none"],
      "query": """
 SELECT ?item ?itemLabel ?img ?sl WHERE {
   ?item wdt:P31 wd:Q43577 ; wdt:P18 ?img ; wikibase:sitelinks ?sl .
   FILTER(?sl >= 25)
 """ + _LABEL + "}"},
-    {"key": "mt", "category": "geo", "limit": 80, "text": "Что это за гора?", "fx": ["zoom", "pixel", "none"],
+    {"key": "mt", "category": "geo", "limit": 80, "text": "Что это за гора?", "text_en": "Which mountain is this?", "fx": ["zoom", "pixel", "none"],
      # mountain, volcano, stratovolcano
      "query": """
 SELECT ?item ?itemLabel ?img ?sl WHERE {
@@ -122,13 +128,13 @@ SELECT ?item ?itemLabel ?img ?sl WHERE {
   ?item wdt:P31 ?cls ; wdt:P18 ?img ; wikibase:sitelinks ?sl .
   FILTER(?sl >= 50)
 """ + _LABEL + "}"},
-    {"key": "mi", "category": "music", "limit": 60, "text": "Как называется этот инструмент?", "fx": ["zoom", "none"],
+    {"key": "mi", "category": "music", "limit": 60, "text": "Как называется этот инструмент?", "text_en": "What is this instrument called?", "fx": ["zoom", "none"],
      "query": """
 SELECT ?item ?itemLabel ?img ?sl WHERE {
   ?item wdt:P279+ wd:Q34379 ; wdt:P18 ?img ; wikibase:sitelinks ?sl .
   FILTER(?sl >= 60)
 """ + _LABEL + "}"},
-    {"key": "tc", "category": "tech", "limit": 120, "text": "Что это за техника?", "fx": ["zoom", "pixel", "none"],
+    {"key": "tc", "category": "tech", "limit": 120, "text": "Что это за техника?", "text_en": "What is this machine?", "fx": ["zoom", "pixel", "none"],
      # aircraft model, automobile model, spacecraft, launch vehicle (owner's request: more technology);
      # ?group = the class, so that a plane is offered among planes and a rocket among rockets
      "query": """
@@ -138,7 +144,7 @@ SELECT ?item ?itemLabel ?img ?sl ?group WHERE {
   FILTER(?sl >= 40)
   BIND(?cls AS ?group)
 """ + _LABEL + "}"},
-    {"key": "dish", "category": "food", "limit": 80, "text": "Что это за блюдо?", "fx": ["zoom", "pixel", "none"],
+    {"key": "dish", "category": "food", "limit": 80, "text": "Что это за блюдо?", "text_en": "What dish is this?", "fx": ["zoom", "pixel", "none"],
      # dish (Q746549); drinks are not dishes, but alcoholic beverages (Q154) are excluded explicitly
      "query": """
 SELECT ?item ?itemLabel ?img ?sl WHERE {
@@ -179,9 +185,19 @@ def _ok_label(s, latin=False):
     return bool(_CYR.search(s)) or bool(latin and _LATIN_OK.match(s) and re.search(r"[A-Za-z]", s))
 
 
+BAD_WORDS_EN = ("execution", "death", "murder", "kill", "battle", "war ", "crucifix", "martyr", "nude", "naked", "venus", "massacre",
+                "corpse", "dead ", "blood", "suicide", "torture", "beheading", "slaughter", "tick", "leech", "parasite", "worm",
+                "skull", "skeleton", "louse", "cockroach", "beer", "wine", "vodka", "whisky", "whiskey", "gin ", "rum ")
+
+
+def _ok_label_en(s, latin=True):
+    """An English label: not a Q-id, at most 40 characters, Latin letters and no Cyrillic."""
+    return bool(s) and not _QID.match(s) and len(s) <= MAX_OPTION and not _CYR.search(s) and bool(re.search(r"[A-Za-z]", s))
+
+
 def family_ok(label):
     low = (" " + label.lower().replace("ё", "е") + " ")
-    return not any(w.replace("ё", "е") in low for w in BAD_WORDS)
+    return not any(w.replace("ё", "е") in low for w in BAD_WORDS + BAD_WORDS_EN)
 
 
 def file_of(img):
@@ -267,8 +283,8 @@ def collect(rows):
             continue
         f = facts.get(item)
         if f is None:
-            f = facts[item] = {"id": item, "label": _cap(_clean(row.get("itemLabel"))), "files": set(), "sl": 0,
-                               "values": {}, "groups": set()}
+            f = facts[item] = {"id": item, "label": _cap(_clean(row.get("itemLabel"))), "label_en": _cap(_clean(row.get("itemLabelEn"))),
+                               "files": set(), "sl": 0, "values": {}, "values_en": {}, "groups": set()}
         fl = file_of(row.get("img"))
         if fl:
             f["files"].add(fl)
@@ -276,6 +292,7 @@ def collect(rows):
             f["sl"] = max(f["sl"], int(row["sl"]))
         if row.get("value"):
             f["values"][row["value"]] = _cap(_clean(row.get("valueLabel")))
+            f["values_en"][row["value"]] = _cap(_clean(row.get("valueLabelEn")))
         if row.get("group"):
             f["groups"].add(row["group"])
     return facts
@@ -308,17 +325,21 @@ def _choice(qid, tpl, text, right, pool, rng, diff, image, group=None):
             "options": opts, "correct": pos, "fx": list(tpl["fx"]), "image": image}
 
 
-def make_questions(facts, tpl, lic, log=None):
+def make_questions(facts, tpl, lic, log=None, lang="ru"):
     key, dropped = tpl["key"], {}
     good = []
+    en = lang == "en"
+    ok_label = _ok_label_en if en else _ok_label
+    if en:     # the same facts with their English labels
+        facts = dict((k, dict(f, label=f.get("label_en") or "", values=dict(f.get("values_en") or {}))) for k, f in facts.items())
 
     def drop(why):
         dropped[why] = dropped.get(why, 0) + 1
     for f in facts.values():
         if f["id"] in EXCLUDE:
             drop("excluded item"); continue
-        if not _ok_label(f["label"], latin=key == "tc"):
-            drop("no Russian label"); continue
+        if not ok_label(f["label"], latin=key == "tc"):
+            drop("no label in the language"); continue
         if not family_ok(f["label"]) or any(not family_ok(v) for v in f["values"].values()):
             drop("family filter"); continue
         files = sorted(x for x in f["files"] if x in lic)
@@ -326,8 +347,8 @@ def make_questions(facts, tpl, lic, log=None):
             drop("no free image"); continue
         if "value" in tpl["query"] and len(f["values"]) != 1:
             drop("%d values" % len(f["values"])); continue
-        if f["values"] and not _ok_label(list(f["values"].values())[0]):
-            drop("no Russian label of the answer"); continue
+        if f["values"] and not ok_label(list(f["values"].values())[0]):
+            drop("no label of the answer in the language"); continue
         f["file"] = files[0]
         good.append(f)
     # the same label twice = ambiguous options
@@ -339,6 +360,7 @@ def make_questions(facts, tpl, lic, log=None):
     good.sort(key=lambda f: (-f["sl"], f["id"]))
     good = good[:tpl["limit"]]
     has_value = "value" in tpl["query"]
+    TX = "text_en" if en else "text"
     label_pool = [{"label": f["label"], "groups": f["groups"]} for f in good]
     value_pool, seen = [], set()
     for f in good:
@@ -349,17 +371,20 @@ def make_questions(facts, tpl, lic, log=None):
     out = []
     for rank, f in enumerate(good):
         L = lic[f["file"]]
-        image = {"kind": "photo", "file": f["file"], "w": L["w"], "h": L["h"], "licence": L["licence"], "author": L["author"]}
+        licence = L["licence"]
+        if en and licence == "общественное достояние":
+            licence = "public domain"
+        image = {"kind": "photo", "file": f["file"], "w": L["w"], "h": L["h"], "licence": licence, "author": L["author"]}
         diff = _difficulty(rank, len(good))
         rng = random.Random(key + ":" + f["id"])
         if key == "pa":
             # «Кто автор?»: the answer is the painter; the title must not name him
             v = list(f["values"].values())[0]
-            q = _choice("img:pa:" + f["id"], tpl, tpl["text"], v, value_pool, rng, diff, image)
+            q = _choice("img:pa:" + f["id"], tpl, tpl[TX], v, value_pool, rng, diff, image)
         elif key in ("lm", "tc"):
-            q = _choice("img:%s:%s" % (key, f["id"]), tpl, tpl["text"], f["label"], label_pool, rng, diff, image, f["groups"])
+            q = _choice("img:%s:%s" % (key, f["id"]), tpl, tpl[TX], f["label"], label_pool, rng, diff, image, f["groups"])
         else:
-            q = _choice("img:%s:%s" % (key, f["id"]), tpl, tpl["text"], f["label"], label_pool, rng, diff, image)
+            q = _choice("img:%s:%s" % (key, f["id"]), tpl, tpl[TX], f["label"], label_pool, rng, diff, image)
         if q:
             out.append(q)
         else:
@@ -368,9 +393,9 @@ def make_questions(facts, tpl, lic, log=None):
         if also and rank % also["every"] == 0:
             rng2 = random.Random(also["key"] + ":" + f["id"])
             if also["key"] == "lmc":
-                q2 = _choice("img:lmc:" + f["id"], tpl, also["text"], list(f["values"].values())[0], value_pool, rng2, diff, image)
+                q2 = _choice("img:lmc:" + f["id"], tpl, also[TX], list(f["values"].values())[0], value_pool, rng2, diff, image)
             else:   # «Как называется эта картина?»
-                q2 = _choice("img:pt:" + f["id"], tpl, also["text"], f["label"], label_pool, rng2, diff, image)
+                q2 = _choice("img:pt:" + f["id"], tpl, also[TX], f["label"], label_pool, rng2, diff, image)
             if q2:
                 out.append(q2)
     if log:
@@ -385,6 +410,7 @@ def _prefix(qid):
 
 def build(ctx):
     items, counts, failed = [], {}, []
+    items_en, counts_en = [], {}
     for tpl in TEMPLATES:
         keys = [tpl["key"]] + ([tpl["also"]["key"]] if tpl.get("also") else [])
         try:
@@ -397,29 +423,39 @@ def build(ctx):
             lic = fetch_licences(ctx, files)
             ctx.log("%s: %d of %d files have a licence we can show" % (tpl["key"], len(lic), len(files)))
             qs = make_questions(facts, tpl, lic, ctx.log)
+            qe = make_questions(facts, tpl, lic, ctx.log, "en")
         except Exception as e:
             ctx.log("%s: FAILED (%s)" % (tpl["key"], e))
             failed.append(tpl["key"])
             prev = (ctx.previous or {}).get("items") or []
             qs = [it for it in prev if _prefix(it.get("id", "")) in keys]
+            qe = [it for it in ((ctx.previous or {}).get("items_en") or []) if _prefix(it.get("id", "")) in keys]
             if qs:
                 ctx.log("%s: kept %d questions from the previous build" % (tpl["key"], len(qs)))
         for q in qs:
             counts[_prefix(q["id"])] = counts.get(_prefix(q["id"]), 0) + 1
+        for q in qe:
+            counts_en[_prefix(q["id"])] = counts_en.get(_prefix(q["id"]), 0) + 1
         items.extend(qs)
+        items_en.extend(qe)
+    bad_en = set(p[0] for p in _problems(items_en, "en"))
+    items_en = [it for it in items_en if it["id"] not in bad_en]
     bad = set(p[0] for p in _problems(items))
     if bad:
         ctx.log("dropped %d items that failed the final check" % len(bad))
         items = [it for it in items if it["id"] not in bad]
     if len(items) < MIN_ITEMS:
         raise RuntimeError("only %d picture questions (need %d); failed templates: %s" % (len(items), MIN_ITEMS, ", ".join(failed) or "none"))
-    return {"version": VERSION, "source": "wikidata+commons", "counts": counts, "failed": failed, "items": items}
+    ctx.log("English: %d picture questions" % len(items_en))
+    return {"version": VERSION, "source": "wikidata+commons", "counts": counts, "failed": failed, "items": items,
+            "counts_en": counts_en, "items_en": items_en}
 
 
 TEXTS = set(t["text"] for t in TEMPLATES) | set(t["also"]["text"] for t in TEMPLATES if t.get("also"))
+TEXTS_EN = set(t["text_en"] for t in TEMPLATES) | set(t["also"]["text_en"] for t in TEMPLATES if t.get("also"))
 
 
-def _problems(items):
+def _problems(items, lang="ru"):
     out, seen = [], set()
     for it in items:
         qid = str(it.get("id"))
@@ -429,13 +465,14 @@ def _problems(items):
         if not it.get("id") or qid in seen:
             bad("duplicate or missing id")
         seen.add(qid)
-        if it.get("type") != "image" or it.get("text") not in TEXTS:
+        if it.get("type") != "image" or it.get("text") not in (TEXTS_EN if lang == "en" else TEXTS):
             bad("bad type or text"); continue
         if it.get("category") not in CATEGORIES or it.get("difficulty") not in (1, 2, 3):
             bad("bad category or difficulty")
         opts, c = it.get("options"), it.get("correct")
         latin = it.get("text") == "Что это за техника?"
-        if not isinstance(opts, list) or len(opts) != 4 or not all(isinstance(o, str) and _ok_label(o, latin) for o in opts):
+        okl = _ok_label_en if lang == "en" else _ok_label
+        if not isinstance(opts, list) or len(opts) != 4 or not all(isinstance(o, str) and okl(o, latin) for o in opts):
             bad("needs 4 Russian options of at most %d characters" % MAX_OPTION); continue
         if len(set(o.lower().replace("ё", "е") for o in opts)) != 4:
             bad("equal options")
@@ -446,9 +483,9 @@ def _problems(items):
         im = it.get("image") or {}
         if im.get("kind") != "photo" or not isinstance(im.get("file"), str) or not im["file"] or "/" in im["file"]:
             bad("bad image")
-        elif not isinstance(im.get("licence"), str) or not (FREE.match(im["licence"]) or im["licence"] in ("общественное достояние", "CC0")):
+        elif not isinstance(im.get("licence"), str) or not (FREE.match(im["licence"]) or im["licence"] in ("общественное достояние", "public domain", "CC0")):
             bad("licence we cannot show: %r" % im.get("licence"))
-        elif not im.get("author") and im.get("licence") not in ("общественное достояние", "CC0"):
+        elif not im.get("author") and im.get("licence") not in ("общественное достояние", "public domain", "CC0"):
             bad("CC BY without an author")
         elif len(str(im.get("author") or "")) > 80:
             bad("author too long")
@@ -467,4 +504,8 @@ def validate(data):
     if len(items) < MIN_ITEMS:
         problems.append("only %d picture questions" % len(items))
     problems.extend(p[1] for p in _problems(items))
+    if not isinstance(data.get("items_en", []), list):
+        problems.append("items_en is not a list")
+    else:
+        problems.extend("en " + p[1] for p in _problems(data.get("items_en", []), "en"))
     return problems

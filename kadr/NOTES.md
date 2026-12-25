@@ -5,9 +5,10 @@ Guess the film by a frame, for the Samsung TV. Remote-only (solo) or with phones
 owner's own free TMDB key. Without the key/hub the game is fully playable in the text modes from the bundled set.
 
 ```
-game.json            {"id": "KadrGame01", "name": "Кадр", "version": "0.1.0"}
+game.json            {"id": "KadrGame01", "name": "Кадр", "version": "0.2.0"}
 src/engine.js        rules without DOM (global Kadr; loads in Node): titles, typed-answer matching, pools, options, scoring
 src/films.js         bundled set: 120 films with a one-line plot written for this game (CC0), no images
+src/films-en.js      0.2: the English bundled set — 108 films/series for an English-speaking family (CC0)
 src/game.js          screens, remote, phones, hub/pack status, image loading, pixel/tiles reveal, New Year mode
 src/game.css         cinema-hall look (curtains, marquee, film strip), festive look
 src/img/tmdb.svg     official TMDB logo for the attribution screen (unmodified, see Licences)
@@ -19,6 +20,40 @@ tests/               engine, ES5, pack, solo, offline, party, 8 phones, New Year
 ```
 
 Build: `python3 ../kit/build.py .` → `dist/KadrGame01.wgt`. Tests: `sh tests/run_all.sh` (`npm install` in tests/ once).
+
+## Languages (0.2.0, December 2026)
+
+English and Russian (kit 1.3 `TV.lang`; a fresh TV starts in English; the choice is stored in `localStorage['tv.lang']`
+for all games; `?lang=ru` in the address for tests). English name: **Frame** (marquee «FRAME», kicker «cinema on your
+sofa»). Switch: the kit button `TV.langButton()` on the home screen (second row of the small links) and the row
+«Language / Язык» in Settings — both reload the page in the other language.
+- Every TV text, toast, dialog, key hint, the setup guide, «About» and every phone view the game sends is in both
+  languages (`L(ru, en)` in game.js; engine texts — categories, modes, levels — through `Kadr.setLang`). The phone
+  page's own texts follow the room language (party 1.3, room created with `TV.lang`).
+- **Content is separate, not translated.** Categories differ by language: English has Animation, Hollywood, **British**
+  (new, English only), TV series, Family, Christmas films; Soviet and Russian cinema are Russian only. The English
+  bundled set (`films-en.js`, 108 items: hollywood 39, british 30, cartoons 42, series 18, kids 70, newyear 16 — items
+  are in several categories) has its own plot lines, e.g. Paddington: «A polite young bear from Peru in a red hat
+  arrives in London and is taken in by the Brown family.»; Only Fools and Horses: «Two brothers from Peckham sell dodgy
+  goods from a three-wheeled van…». Same rules as the Russian set: no word of the title in the plot (checked), years =
+  commonly cited release year. Films chosen are family-friendly (PG/PG-13/12A; no 15/R titles such as Love Actually).
+- Item shape: the same items carry English fields `te` (title), `ae` (accepted answers), `de` (plot line).
+  `Kadr.cleanItems(data)` builds the items of the current language; an item without an English title is not used in
+  English (and one without a Russian title is not used in Russian). Bundled English ids are `e1…`.
+- Prefs keep the chosen categories per language (`prefs.cats` / `prefs.cats_en`); «Фильм дня / Daily film» has its
+  own result per language (`daily` / `daily_en`), the streak is shared (a day counts once). Typed answers: `&` = «and».
+- Pack `kadr_films` (still version 1, same pack): every discover list is read in `ru-RU` and in `en-US` (lists of
+  Russian-language films only in ru-RU) → `te` from the English page, `de` from the first sentence of the en-US
+  overview when it has 40–170 characters and names no word of the title (else none). Two new lists «british»
+  (`with_origin_country=GB`, movie PG-13 and family TV). The 108 English curated films (`SEEDS_EN`, synced from
+  films-en.js by tools/sync_seeds.py) are matched on the English lists first and searched in en-US otherwise; they carry
+  their hand-written `de` and the curated English title. `validate()`: a title in at least one language, `te` Latin
+  without Cyrillic, title+year unique per language. Extra requests per build: about +30 discover pages and up to 108
+  searches (fewer: most curated films are on the lists) — the first build stays within the hub's 15 minutes because
+  frames are fetched only until the time budget (720 s) and completed by the next daily build.
+- **The real TMDB en-US responses have not been seen** (blocked here); the fake TMDB returns English titles/overviews
+  for en-US. Things to look at on the first real build: the share of items with `te`, how many overviews pass the
+  plot-line filter, `with_origin_country` results for «british».
 
 ## Modes
 
@@ -106,7 +141,16 @@ and occasional PD-ineligible frames are deleted on review); what is reliably PD 
 
 ## What is verified (Chromium via Playwright, 1920×1080, file://, keyboard only on the TV)
 
-`sh tests/run_all.sh` — 448 checks, all passing (last run ~6 min):
+0.2.0: `sh tests/run_all.sh` runs every browser test twice — English (default) and Russian (`GAME_LANG=ru`, the page
+gets `?lang=ru`) — plus `test_lang.py`. Ports now 8940 (hub), 8941 (fake TMDB), 8949 (closed port = no hub). Results of
+the last run (25 Dec 2026): engine 74, ES5 5, pack 51; English: solo 154, offline 47, party 79, many 24, newyear 49;
+Russian: solo 154, offline 47, party 79, many 24, newyear 49; test_lang 24 — all passing. Screenshots: English ones end
+in `-en.png`. Test infrastructure note: in headless Chromium a `file://` page that is reloaded within a short time after
+a large localStorage write (the cached pack) sometimes sees an older committed copy of localStorage; `reload_keep()` in
+tests/common.py carries the storage over to the next document (a real TV restart was not affected in any way we could
+check — it is a test-environment effect, but it is unverified on the TV).
+
+0.1.0: `sh tests/run_all.sh` — 448 checks, all passing (last run ~6 min):
 - `test_engine.js` 52: bundled data (sizes, uniqueness, no title words in plots, New Year description has no title),
   title normalisation and typed-answer matching (typos, short forms, English original), pools/difficulty, seeded
   rounds, 200 random option sets (4 distinct, unrelated, answer at the stored index, every position used), New Year

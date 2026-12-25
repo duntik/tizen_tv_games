@@ -174,5 +174,27 @@ console.log('season');
 ok(S.inSeason(new Date(2026, 11, 1)) && S.inSeason(new Date(2027, 0, 15)) && !S.inSeason(new Date(2027, 0, 16)) && !S.inSeason(new Date(2026, 10, 30)), '1 Dec … 15 Jan');
 ok(S.fmt(-1500) === '−1\u2009500' && S.fmt(300) === '300', 'number format');
 
+console.log('English');
+var DATA_EN = (function () { var src = fs.readFileSync(path.join(__dirname, '..', 'src', 'data-en.js'), 'utf8'); var w = {}; new Function('window', src.replace('var SVOYA_DATA_EN', 'window.SVOYA_DATA_EN'))(w); return w.SVOYA_DATA_EN; })();
+ok(S.setLang('en') === 'en' && S.TEAM_NAMES[0] === 'Red' && S.ROUND_NAMES[1] === 'Round two', 'English team and round names');
+var setE = S.normalize(DATA_EN, 'bundled');
+var regE = setE.themes.filter(function (t) { return !t.ny; }), nyE = setE.themes.filter(function (t) { return t.ny; });
+ok(regE.length >= 30 && nyE.length >= 6, 'English bundled: ' + regE.length + ' themes + ' + nyE.length + ' Christmas');
+ok(setE.themes.every(function (t) { return t.qs.length === 5; }) && setE.finals.filter(function (f) { return f.ny; }).length >= 3, 'English themes of 5, Christmas finals');
+var cyr = /[А-Яа-яЁё]/, allE = JSON.stringify(DATA_EN);
+ok(!cyr.test(allE), 'no Cyrillic anywhere in the English set');
+var bl = S.buildMixed([setE], S.cfgWith({ length: 'long' }), { rng: rng(7), used: {} });
+ok(typeof bl !== 'string' && bl.rounds.length === 3 && bl.rounds[2].rows[0].cells[4].price === 1500 && bl.rounds[0].name === 'Round one', 'English long game: 3 rounds, 1500 top price', typeof bl === 'string' ? bl : bl.rounds.length);
+var fe = S.buildMixed([setE], S.cfgWith({ length: 'normal', festive: true }), { rng: rng(8), used: {} });
+var fen = 0; fe.rounds.forEach(function (r) { r.rows.forEach(function (w) { if (w.ny) { fen++; } }); });
+ok(fen === nyE.length && fe.finals[0].ny, 'English festive game: every Christmas theme, a Christmas final first', fen);
+ok(S.fmt(-1500) === '−1,500' && S.fmt(12000) === '12,000', 'English number format');
+ok(S.plural(1, 'player', 'players', 'players') === 'player' && S.plural(21, 'player', 'players', 'players') === 'players', 'English plural');
+var louvre = { a: 'The Louvre', alt: ['Louvre'] };
+ok(S.match('louvre', louvre) === 'yes' && S.match('the louvre museum', louvre) === 'close' && S.match('Louvr', louvre) === 'yes', 'English matching: article, typo, longer answer');
+ok(/^Not enough themes/.test(S.buildMixed([junk], cfg, { rng: rng(1), used: {} })), 'English error text');
+S.setLang('ru');
+ok(S.TEAM_NAMES[0] === 'Красные' && S.fmt(-1500) === '−1\u2009500', 'back to Russian');
+
 console.log('\n' + n + ' checks, ' + bad + ' failed');
 process.exit(bad ? 1 : 0);

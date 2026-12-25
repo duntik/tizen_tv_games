@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """A fake TMDB for the tests: the v3 endpoints the pack uses + an image CDN with generated JPEGs.
 
-    python3 tests/fake_tmdb.py [port]      (default 8816; binds 127.0.0.1)
+    python3 tests/fake_tmdb.py [port]      (default 8941; binds 127.0.0.1)
 
-Catalogue: every curated film of src/films.js (same Russian title, year and kind) plus ~260 invented films with
-plausible Russian titles, spread over the discover lists. Auth: api_key=testkey or Bearer eyJtest…; anything else
+Catalogue: every curated film of src/films.js (same Russian title, year and kind) and of src/films-en.js (English
+title; merged into a Russian curated film of the same year and kind when there is exactly one) plus ~285 invented films
+with plausible Russian and English titles, spread over the discover lists. `language=en-US` returns English titles
+(none for some Russian films, like the real service: then the original Cyrillic title) and English overviews. Auth: api_key=testkey or Bearer eyJtest…; anything else
 is 401 like the real service. /t/p/<size>/<file>.jpg renders a deterministic picture (sky, sun, hills, houses).
 Control: GET /ctl?fail=<file1,file2> makes those image files 404; /ctl?slow=<ms> delays images; /ctl?reset=1;
 GET /stats → request counters.
@@ -25,7 +27,7 @@ from urllib.parse import urlparse, parse_qs
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8816
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8941
 BASE = "http://127.0.0.1:%d" % PORT
 
 
@@ -41,6 +43,18 @@ W2 = ["маяк", "остров", "поезд", "город", "сад", "бер�
 W3 = ["", " на рассвете", " зимой", " у моря", " в тумане", " и звёзды", " навсегда", " в августе"]
 EN1 = ["Silent", "Blue", "Last", "Northern", "Golden", "Little", "Lost", "Bright", "Secret", "Wild"]
 EN2 = ["Harbor", "Road", "River", "Garden", "Train", "Island", "Bridge", "Forest", "Summer", "Light"]
+
+
+def seeds_en():
+    js = "var fs=require('fs');eval(fs.readFileSync(process.argv[1],'utf8')+';global.B=KADR_BUNDLED_EN;');" \
+         "process.stdout.write(JSON.stringify(B.items));"
+    out = subprocess.run(["node", "-e", js, str(ROOT / "src" / "films-en.js")], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+OV = ["When the summer holidays begin, a family discovers a secret that changes everything for them.",
+      "Two old friends set out on a long journey and learn what really matters along the way.",
+      "A clever girl and her grandfather try to save their little seaside town from a greedy developer."]
 
 
 def build_catalogue():
@@ -60,11 +74,28 @@ def build_catalogue():
             genres.append(18)
         if s["t"] in ("Шерлок", "Место встречи изменить нельзя", "Шерлок Холмс и доктор Ватсон"):
             genres.append(80)
-        cat.append({"id": nid, "kind": s["k"], "t": s["t"], "o": s["o"] or (s["t"] if lang == "ru" else "Original " + str(nid)),
+        o = s["o"] or (s["t"] if lang == "ru" else "Original " + str(nid))
+        te = o if re.search("[A-Za-z]", o) else ("The Russian Film %d" % nid if nid % 3 else s["t"])
+        cat.append({"id": nid, "kind": s["k"], "t": s["t"], "o": o,
                     "y": s["y"], "lang": lang, "genres": genres, "votes": 300 + rnd.randint(0, 9000) if lang == "en" else 40 + rnd.randint(0, 900),
-                    "kw": "newyear" in cats, "cert": "PG", "seed": True})
+                    "kw": "newyear" in cats, "cert": "PG", "seed": True, "te": te, "ov": OV[nid % 3], "country": "RU" if lang == "ru" else "US"})
+    for s in seeds_en():
+        cats = set(s["cats"])
+        twins = [c for c in cat if c["seed"] and c["kind"] == s["k"] and c["y"] == s["y"] and c["lang"] == "en"]
+        if len(twins) == 1 and not twins[0].get("en_seed"):
+            c = twins[0]
+            c["te"] = c["o"] = s["te"]; c["en_seed"] = True
+            if "british" in cats:
+                c["country"] = "GB"
+            continue
+        nid += 1
+        genres = ([16] if "cartoons" in cats else []) + ([10751] if "kids" in cats else []) + ([18] if s["k"] == "tv" else [])
+        cat.append({"id": nid, "kind": s["k"], "t": s["te"], "o": s["te"], "te": s["te"], "y": s["y"], "lang": "en",
+                    "genres": genres, "votes": 200 + rnd.randint(0, 9000), "kw": "newyear" in cats, "cert": "PG", "seed": True,
+                    "en_seed": True, "ov": "", "country": "GB" if "british" in cats else "US"})
     used = set(c["t"] for c in cat)
-    kinds = [("soviet", 60), ("russian", 25), ("cartoons", 40), ("hollywood", 70), ("kids", 25), ("series", 30), ("newyear", 12)]
+    kinds = [("soviet", 60), ("russian", 25), ("cartoons", 40), ("hollywood", 70), ("kids", 25), ("series", 30), ("newyear", 12),
+             ("british", 25)]
     for group, n in kinds:
         for i in range(n):
             nid += 1
@@ -84,9 +115,15 @@ def build_catalogue():
             title = t
             if not ru and i % 11 == 5:
                 title = o                            # no Russian translation: the pack must drop it
+            if ru:
+                te = (rnd.choice(EN1) + " " + rnd.choice(EN2) + " of " + str(i)) if i % 3 else t   # some have no English title
+            else:
+                te = o
+            ov = OV[i % 3] if i % 4 else "The story of the %s, told at last." % te     # the second one names the title
             cat.append({"id": nid, "kind": "tv" if group == "series" else "movie", "t": title, "o": o, "y": y,
                         "lang": "ru" if ru else "en", "genres": genres, "votes": rnd.randint(50, 20000) if not ru else rnd.randint(20, 1500),
-                        "kw": group == "newyear", "cert": "R" if (group == "hollywood" and i % 13 == 0) else "PG", "seed": False})
+                        "kw": group == "newyear", "cert": "R" if (group == "hollywood" and i % 13 == 0) else "PG", "seed": False,
+                        "te": te, "ov": ov, "country": "GB" if group == "british" else ("RU" if ru else "US")})
     return cat
 
 
@@ -96,14 +133,17 @@ STATE = {"fail": set(), "slow": 0, "requests": {}, "image_lang": [], "bad_auth":
 LOCK = threading.Lock()
 
 
-def result(c):
+def result(c, lang="ru-RU"):
+    en = lang == "en-US"
     r = {"id": c["id"], "vote_count": c["votes"], "popularity": c["votes"] / 10.0, "adult": False,
-         "backdrop_path": "/%s%d_main.jpg" % (c["kind"][0], c["id"]), "genre_ids": c["genres"], "original_language": c["lang"]}
+         "backdrop_path": "/%s%d_main.jpg" % (c["kind"][0], c["id"]), "genre_ids": c["genres"], "original_language": c["lang"],
+         "overview": c.get("ov", "") if en else "Описание фильма."}
     date = "%d-05-01" % c["y"]
+    t = c.get("te") or c["o"] if en else c["t"]
     if c["kind"] == "movie":
-        r.update({"title": c["t"], "original_title": c["o"], "release_date": date})
+        r.update({"title": t, "original_title": c["o"], "release_date": date})
     else:
-        r.update({"name": c["t"], "original_name": c["o"], "first_air_date": date})
+        r.update({"name": t, "original_name": c["o"], "first_air_date": date})
     return r
 
 
@@ -116,6 +156,7 @@ def discover(kind, q):
     kw = q.get("with_keywords")
     cert = q.get("certification.lte")
     vmin = float(q.get("vote_count.gte", 0) or 0)
+    country = q.get("with_origin_country")
     out = []
     for c in CAT:
         if c["kind"] != kind:
@@ -136,11 +177,13 @@ def discover(kind, q):
             continue
         if c["votes"] < vmin:
             continue
+        if country and c.get("country") != country:
+            continue
         out.append(c)
     out.sort(key=lambda c: -c["votes"])
     page = int(q.get("page", 1))
     chunk = out[(page - 1) * 20: page * 20]
-    return {"page": page, "results": [result(c) for c in chunk], "total_results": len(out),
+    return {"page": page, "results": [result(c, q.get("language")) for c in chunk], "total_results": len(out),
             "total_pages": max(1, (len(out) + 19) // 20)}
 
 
@@ -150,8 +193,8 @@ def norm(s):
 
 def search(kind, q):
     query = norm(q.get("query", ""))
-    hits = [c for c in CAT if c["kind"] == kind and query and (query in norm(c["t"]) or query in norm(c["o"]))]
-    return {"page": 1, "results": [result(c) for c in hits[:20]], "total_results": len(hits), "total_pages": 1}
+    hits = [c for c in CAT if c["kind"] == kind and query and (query in norm(c["t"]) or query in norm(c["o"]) or query in norm(c.get("te")))]
+    return {"page": 1, "results": [result(c, q.get("language")) for c in hits[:20]], "total_results": len(hits), "total_pages": 1}
 
 
 def images(kind, cid):

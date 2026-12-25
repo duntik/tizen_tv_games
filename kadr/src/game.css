@@ -19,9 +19,8 @@
 .home { display: flex; height: 100%; align-items: stretch; }
 .home-left { width: 650px; flex: none; display: flex; flex-direction: column; justify-content: center; }
 .home-lead { margin: 40px 0 0; font-size: 34px; line-height: 1.4; max-width: 660px; }
-.home-links { display: flex; margin-top: 44px; }
-.home-links .tv-btn { min-width: 0; padding: 0 30px; }
-.home-links .tv-btn + .tv-btn { margin-left: 32px; }
+.home-links { display: flex; flex-wrap: wrap; margin-top: 40px; margin-right: -28px; }
+.home-links .tv-btn { flex: none; min-width: 0; padding: 0 30px; margin: 0 28px 24px 0; }
 
 .marquee { position: relative; width: 620px; height: 250px; margin: 12px 0 0 12px; }
 .marquee-bulbs { position: absolute; left: 0; top: 0; width: 620px; height: 250px; }
@@ -137,7 +136,9 @@
 .start-btn { height: 104px; }
 
 /* ------------------------------------------------------------------ cats */
-.cats-grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.cats-grid { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+.cats-grid .cat-tile { margin-right: 36px; }
+.cats-grid .cat-tile:nth-child(3n) { margin-right: 0; }
 .cat-tile { position: relative; width: 552px; height: 196px; margin-bottom: 34px; padding: 30px 34px; box-sizing: border-box; background: var(--surface); border: 3px solid var(--line); border-radius: var(--r-m); --focus-scale: 1.03; }
 .cat-check { position: absolute; right: 28px; top: 26px; width: 56px; height: 56px; border-radius: 14px; border: 3px solid var(--line); font-size: 36px; font-weight: 900; color: transparent; display: flex; align-items: center; justify-content: center; }
 .cat-tile.is-on .cat-check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

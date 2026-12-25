@@ -211,6 +211,7 @@
 .qz-votes-names { display: block; margin-top: 4px; font-size: 28px; font-weight: 600; line-height: 1.15; opacity: .82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qz-expl { margin-top: 24px; font-size: 36px; line-height: 1.28; color: var(--text-dim); min-height: 42px; }
 .qz-expl.is-right { color: var(--good); font-weight: 700; }
+.qz-expl.is-long { margin-top: 14px; font-size: 30px; line-height: 1.22; }
 .qz-banner { margin-top: 18px; display: flex; align-items: center; min-height: 84px; padding: 0 34px; border-radius: var(--r-m); border: 3px solid var(--gold); background: #1c1505; font-size: 36px; color: var(--text); }
 .qz-banner b { color: var(--gold); font-weight: 900; margin-right: 10px; white-space: nowrap; }
 .qz-banner span + b { margin-left: 10px; }

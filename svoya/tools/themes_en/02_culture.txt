@@ -1,0 +1,71 @@
+# English themes, culture (CC0, written for this game).
+
+== Pixar and Disney | kids | en_pixar
+- The snowman who loves warm hugs in "Frozen". => Olaf
+- The cowboy toy in "Toy Story". => Woody ; Sheriff Woody
+- The clownfish father searches the ocean for his son in this film. => Finding Nemo
+- In "Up", the old man flies his house using these. => Balloons
+- The rat who cooks in a Paris restaurant in "Ratatouille". => Remy
+
+== Fairy Tales | kids | en_tales
+- She lost a glass slipper at the ball. => Cinderella
+- She let down her long hair from a tower. => Rapunzel
+- The boy who climbed a beanstalk. => Jack
+- The trail of crumbs in this tale is eaten by birds, so the children get lost. => Hansel and Gretel
+- In the tale by Hans Christian Andersen, this ugly bird grows into a beautiful swan. => Ugly Duckling ; The Ugly Duckling
+
+== Children's Books | lit | en_kidsbooks
+- The bear who lives in the Hundred Acre Wood. => Winnie-the-Pooh ; Winnie the Pooh ; Pooh
+- Roald Dahl's boy who wins a golden ticket. => Charlie Bucket ; Charlie
+- The rabbit in a blue jacket created by Beatrix Potter. => Peter Rabbit
+- In "The Lion, the Witch and the Wardrobe", the children enter Narnia through this. => Wardrobe ; The wardrobe
+- The boy who never grows up, from Neverland. => Peter Pan
+
+== Harry Potter | lit | en_potter
+- Harry's school of witchcraft and wizardry. => Hogwarts
+- The house Harry is sorted into. => Gryffindor
+- The sport played on broomsticks. => Quidditch
+- The name of Harry's snowy owl. => Hedwig
+- The platform at King's Cross where the Hogwarts Express leaves. => Platform 9 3/4 ; Nine and three quarters ; 9 3/4 ; 9¾
+
+== Famous Writers | lit | en_writers
+- He wrote "Romeo and Juliet". => William Shakespeare ; Shakespeare
+- The author of the Harry Potter books. => J. K. Rowling ; Rowling ; JK Rowling
+- He wrote "Oliver Twist" and "A Christmas Carol". => Charles Dickens ; Dickens
+- She wrote "Pride and Prejudice". => Jane Austen ; Austen
+- The creator of Sherlock Holmes. => Arthur Conan Doyle ; Conan Doyle ; Doyle
+
+== Film Quotes | film | en_quotes
+- "May the Force be with you" is from this film saga. => Star Wars
+- "To infinity and beyond!" says this space ranger. => Buzz Lightyear ; Buzz
+- "There's no place like home" — said by this girl in ruby slippers. => Dorothy ; Dorothy Gale
+- "I'll be back" was first said by this robot character. => The Terminator ; Terminator
+- "Elementary, my dear..." — the screen Sherlock Holmes says this to his friend. => Watson ; Dr Watson ; Doctor Watson // The exact phrase is not in Conan Doyle's stories.
+
+== Classical Music | music | en_classical
+- The composer who kept writing music after he went deaf. => Ludwig van Beethoven ; Beethoven
+- "The Nutcracker" ballet is by this Russian composer. => Tchaikovsky ; Pyotr Tchaikovsky
+- "The Four Seasons" was written by this Italian composer. => Antonio Vivaldi ; Vivaldi
+- This child prodigy from Salzburg wrote "The Magic Flute". => Wolfgang Amadeus Mozart ; Mozart
+- He wrote "The Planets" suite, including "Jupiter". => Gustav Holst ; Holst
+
+== Pop and Rock | music | en_pop
+- The band from Liverpool known as the Fab Four. => The Beatles ; Beatles
+- The Swedish group that won Eurovision with "Waterloo". => ABBA
+- The singer known as the King of Pop. => Michael Jackson ; Jackson
+- Freddie Mercury was the lead singer of this band. => Queen
+- The Beatles song about a yellow underwater vessel. => Yellow Submarine
+
+== Musical Instruments | music | en_instruments
+- The instrument with 88 black and white keys. => Piano
+- The largest and lowest bowed string instrument of the orchestra. => Double bass ; Bass ; Contrabass
+- The Scottish instrument with a bag and drones. => Bagpipes
+- This brass instrument has a slide instead of valves. => Trombone
+- The Australian Aboriginal wind instrument, a long wooden tube. => Didgeridoo
+
+== Painters | art | en_painters
+- He painted the "Mona Lisa". => Leonardo da Vinci ; Leonardo ; Da Vinci
+- The Dutch painter of "The Starry Night" and "Sunflowers". => Vincent van Gogh ; Van Gogh
+- He painted the ceiling of the Sistine Chapel. => Michelangelo
+- The Spanish artist who co-founded Cubism. => Pablo Picasso ; Picasso
+- The Norwegian painter of "The Scream". => Edvard Munch ; Munch
