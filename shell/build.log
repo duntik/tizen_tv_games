@@ -1,6 +1,93 @@
+===== five-letters
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj (in 1.03 sec).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/words-answers.js
+  TizenTpkFiles : res/game/words-en.js
+  TizenTpkFiles : res/game/words-guesses.js
+  TizenTpkFiles : res/game/words-hints.js
+  TizenTpkFiles : res/game/words-xmas.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvfiveletters.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/bin/Release/tizen10.0/org.duntik.tvfiveletters-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.17
+===== hat
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj (in 54 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/words-en.js
+  TizenTpkFiles : res/game/words.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvhat.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/bin/Release/tizen10.0/org.duntik.tvhat-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.65
 ===== higher-lower
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 1.02 sec).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 58 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/data-en.js
@@ -40,4 +127,805 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:06.25
+Time Elapsed 00:00:00.67
+===== quiz
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj (in 42 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/core.js
+  TizenTpkFiles : res/game/extra-en.js
+  TizenTpkFiles : res/game/extra.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/hotseat.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/images.js
+  TizenTpkFiles : res/game/img/flags/ar.svg
+  TizenTpkFiles : res/game/img/flags/at.svg
+  TizenTpkFiles : res/game/img/flags/au.svg
+  TizenTpkFiles : res/game/img/flags/bd.svg
+  TizenTpkFiles : res/game/img/flags/be.svg
+  TizenTpkFiles : res/game/img/flags/bg.svg
+  TizenTpkFiles : res/game/img/flags/br.svg
+  TizenTpkFiles : res/game/img/flags/by.svg
+  TizenTpkFiles : res/game/img/flags/ca.svg
+  TizenTpkFiles : res/game/img/flags/ch.svg
+  TizenTpkFiles : res/game/img/flags/cl.svg
+  TizenTpkFiles : res/game/img/flags/cn.svg
+  TizenTpkFiles : res/game/img/flags/co.svg
+  TizenTpkFiles : res/game/img/flags/cu.svg
+  TizenTpkFiles : res/game/img/flags/cz.svg
+  TizenTpkFiles : res/game/img/flags/de.svg
+  TizenTpkFiles : res/game/img/flags/dk.svg
+  TizenTpkFiles : res/game/img/flags/dz.svg
+  TizenTpkFiles : res/game/img/flags/ee.svg
+  TizenTpkFiles : res/game/img/flags/eg.svg
+  TizenTpkFiles : res/game/img/flags/fi.svg
+  TizenTpkFiles : res/game/img/flags/fr.svg
+  TizenTpkFiles : res/game/img/flags/gb.svg
+  TizenTpkFiles : res/game/img/flags/gh.svg
+  TizenTpkFiles : res/game/img/flags/gr.svg
+  TizenTpkFiles : res/game/img/flags/hu.svg
+  TizenTpkFiles : res/game/img/flags/id.svg
+  TizenTpkFiles : res/game/img/flags/ie.svg
+  TizenTpkFiles : res/game/img/flags/il.svg
+  TizenTpkFiles : res/game/img/flags/in.svg
+  TizenTpkFiles : res/game/img/flags/is.svg
+  TizenTpkFiles : res/game/img/flags/it.svg
+  TizenTpkFiles : res/game/img/flags/jm.svg
+  TizenTpkFiles : res/game/img/flags/jp.svg
+  TizenTpkFiles : res/game/img/flags/ke.svg
+  TizenTpkFiles : res/game/img/flags/kr.svg
+  TizenTpkFiles : res/game/img/flags/kz.svg
+  TizenTpkFiles : res/game/img/flags/LICENSE-flag-icons.txt
+  TizenTpkFiles : res/game/img/flags/lt.svg
+  TizenTpkFiles : res/game/img/flags/lv.svg
+  TizenTpkFiles : res/game/img/flags/ma.svg
+  TizenTpkFiles : res/game/img/flags/mn.svg
+  TizenTpkFiles : res/game/img/flags/my.svg
+  TizenTpkFiles : res/game/img/flags/ng.svg
+  TizenTpkFiles : res/game/img/flags/nl.svg
+  TizenTpkFiles : res/game/img/flags/no.svg
+  TizenTpkFiles : res/game/img/flags/np.svg
+  TizenTpkFiles : res/game/img/flags/nz.svg
+  TizenTpkFiles : res/game/img/flags/pe.svg
+  TizenTpkFiles : res/game/img/flags/pk.svg
+  TizenTpkFiles : res/game/img/flags/pl.svg
+  TizenTpkFiles : res/game/img/flags/pt.svg
+  TizenTpkFiles : res/game/img/flags/ro.svg
+  TizenTpkFiles : res/game/img/flags/ru.svg
+  TizenTpkFiles : res/game/img/flags/sa.svg
+  TizenTpkFiles : res/game/img/flags/se.svg
+  TizenTpkFiles : res/game/img/flags/sg.svg
+  TizenTpkFiles : res/game/img/flags/sk.svg
+  TizenTpkFiles : res/game/img/flags/sn.svg
+  TizenTpkFiles : res/game/img/flags/th.svg
+  TizenTpkFiles : res/game/img/flags/tr.svg
+  TizenTpkFiles : res/game/img/flags/ua.svg
+  TizenTpkFiles : res/game/img/flags/us.svg
+  TizenTpkFiles : res/game/img/flags/vn.svg
+  TizenTpkFiles : res/game/img/flags/za.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/main.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/phones.js
+  TizenTpkFiles : res/game/questions-en.js
+  TizenTpkFiles : res/game/questions.js
+  TizenTpkFiles : res/game/show2.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/ui.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvquiz.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/bin/Release/tizen10.0/org.duntik.tvquiz-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.64
+===== timeline
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj (in 40 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/boot.js
+  TizenTpkFiles : res/game/data-en.js
+  TizenTpkFiles : res/game/data.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/newyear-data.js
+  TizenTpkFiles : res/game/party-mode.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/reality-data.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvtimeline.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/bin/Release/tizen10.0/org.duntik.tvtimeline-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.51
+===== geo
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj (in 44 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/boot.js
+  TizenTpkFiles : res/game/core.js
+  TizenTpkFiles : res/game/data-countries.js
+  TizenTpkFiles : res/game/data-geo.js
+  TizenTpkFiles : res/game/flags/ad.svg
+  TizenTpkFiles : res/game/flags/ae.svg
+  TizenTpkFiles : res/game/flags/af.svg
+  TizenTpkFiles : res/game/flags/ag.svg
+  TizenTpkFiles : res/game/flags/al.svg
+  TizenTpkFiles : res/game/flags/am.svg
+  TizenTpkFiles : res/game/flags/ao.svg
+  TizenTpkFiles : res/game/flags/ar.svg
+  TizenTpkFiles : res/game/flags/at.svg
+  TizenTpkFiles : res/game/flags/au.svg
+  TizenTpkFiles : res/game/flags/az.svg
+  TizenTpkFiles : res/game/flags/ba.svg
+  TizenTpkFiles : res/game/flags/bb.svg
+  TizenTpkFiles : res/game/flags/bd.svg
+  TizenTpkFiles : res/game/flags/be.svg
+  TizenTpkFiles : res/game/flags/bf.svg
+  TizenTpkFiles : res/game/flags/bg.svg
+  TizenTpkFiles : res/game/flags/bh.svg
+  TizenTpkFiles : res/game/flags/bi.svg
+  TizenTpkFiles : res/game/flags/bj.svg
+  TizenTpkFiles : res/game/flags/bn.svg
+  TizenTpkFiles : res/game/flags/bo.svg
+  TizenTpkFiles : res/game/flags/br.svg
+  TizenTpkFiles : res/game/flags/bs.svg
+  TizenTpkFiles : res/game/flags/bt.svg
+  TizenTpkFiles : res/game/flags/bw.svg
+  TizenTpkFiles : res/game/flags/by.svg
+  TizenTpkFiles : res/game/flags/bz.svg
+  TizenTpkFiles : res/game/flags/ca.svg
+  TizenTpkFiles : res/game/flags/cd.svg
+  TizenTpkFiles : res/game/flags/cf.svg
+  TizenTpkFiles : res/game/flags/cg.svg
+  TizenTpkFiles : res/game/flags/ch.svg
+  TizenTpkFiles : res/game/flags/ci.svg
+  TizenTpkFiles : res/game/flags/cl.svg
+  TizenTpkFiles : res/game/flags/cm.svg
+  TizenTpkFiles : res/game/flags/cn.svg
+  TizenTpkFiles : res/game/flags/co.svg
+  TizenTpkFiles : res/game/flags/cr.svg
+  TizenTpkFiles : res/game/flags/cu.svg
+  TizenTpkFiles : res/game/flags/cv.svg
+  TizenTpkFiles : res/game/flags/cy.svg
+  TizenTpkFiles : res/game/flags/cz.svg
+  TizenTpkFiles : res/game/flags/de.svg
+  TizenTpkFiles : res/game/flags/dj.svg
+  TizenTpkFiles : res/game/flags/dk.svg
+  TizenTpkFiles : res/game/flags/dm.svg
+  TizenTpkFiles : res/game/flags/do.svg
+  TizenTpkFiles : res/game/flags/dz.svg
+  TizenTpkFiles : res/game/flags/ec.svg
+  TizenTpkFiles : res/game/flags/ee.svg
+  TizenTpkFiles : res/game/flags/eg.svg
+  TizenTpkFiles : res/game/flags/er.svg
+  TizenTpkFiles : res/game/flags/es.svg
+  TizenTpkFiles : res/game/flags/et.svg
+  TizenTpkFiles : res/game/flags/fi.svg
+  TizenTpkFiles : res/game/flags/fj.svg
+  TizenTpkFiles : res/game/flags/fm.svg
+  TizenTpkFiles : res/game/flags/fr.svg
+  TizenTpkFiles : res/game/flags/ga.svg
+  TizenTpkFiles : res/game/flags/gb.svg
+  TizenTpkFiles : res/game/flags/gd.svg
+  TizenTpkFiles : res/game/flags/ge.svg
+  TizenTpkFiles : res/game/flags/gh.svg
+  TizenTpkFiles : res/game/flags/gm.svg
+  TizenTpkFiles : res/game/flags/gn.svg
+  TizenTpkFiles : res/game/flags/gq.svg
+  TizenTpkFiles : res/game/flags/gr.svg
+  TizenTpkFiles : res/game/flags/gt.svg
+  TizenTpkFiles : res/game/flags/gw.svg
+  TizenTpkFiles : res/game/flags/gy.svg
+  TizenTpkFiles : res/game/flags/hn.svg
+  TizenTpkFiles : res/game/flags/hr.svg
+  TizenTpkFiles : res/game/flags/ht.svg
+  TizenTpkFiles : res/game/flags/hu.svg
+  TizenTpkFiles : res/game/flags/id.svg
+  TizenTpkFiles : res/game/flags/ie.svg
+  TizenTpkFiles : res/game/flags/il.svg
+  TizenTpkFiles : res/game/flags/in.svg
+  TizenTpkFiles : res/game/flags/iq.svg
+  TizenTpkFiles : res/game/flags/ir.svg
+  TizenTpkFiles : res/game/flags/is.svg
+  TizenTpkFiles : res/game/flags/it.svg
+  TizenTpkFiles : res/game/flags/jm.svg
+  TizenTpkFiles : res/game/flags/jo.svg
+  TizenTpkFiles : res/game/flags/jp.svg
+  TizenTpkFiles : res/game/flags/ke.svg
+  TizenTpkFiles : res/game/flags/kg.svg
+  TizenTpkFiles : res/game/flags/kh.svg
+  TizenTpkFiles : res/game/flags/ki.svg
+  TizenTpkFiles : res/game/flags/km.svg
+  TizenTpkFiles : res/game/flags/kn.svg
+  TizenTpkFiles : res/game/flags/kp.svg
+  TizenTpkFiles : res/game/flags/kr.svg
+  TizenTpkFiles : res/game/flags/kw.svg
+  TizenTpkFiles : res/game/flags/kz.svg
+  TizenTpkFiles : res/game/flags/la.svg
+  TizenTpkFiles : res/game/flags/lb.svg
+  TizenTpkFiles : res/game/flags/lc.svg
+  TizenTpkFiles : res/game/flags/li.svg
+  TizenTpkFiles : res/game/flags/LICENSE-flag-icons.txt
+  TizenTpkFiles : res/game/flags/lk.svg
+  TizenTpkFiles : res/game/flags/lr.svg
+  TizenTpkFiles : res/game/flags/ls.svg
+  TizenTpkFiles : res/game/flags/lt.svg
+  TizenTpkFiles : res/game/flags/lu.svg
+  TizenTpkFiles : res/game/flags/lv.svg
+  TizenTpkFiles : res/game/flags/ly.svg
+  TizenTpkFiles : res/game/flags/ma.svg
+  TizenTpkFiles : res/game/flags/mc.svg
+  TizenTpkFiles : res/game/flags/md.svg
+  TizenTpkFiles : res/game/flags/me.svg
+  TizenTpkFiles : res/game/flags/mg.svg
+  TizenTpkFiles : res/game/flags/mh.svg
+  TizenTpkFiles : res/game/flags/mk.svg
+  TizenTpkFiles : res/game/flags/ml.svg
+  TizenTpkFiles : res/game/flags/mm.svg
+  TizenTpkFiles : res/game/flags/mn.svg
+  TizenTpkFiles : res/game/flags/mr.svg
+  TizenTpkFiles : res/game/flags/mt.svg
+  TizenTpkFiles : res/game/flags/mu.svg
+  TizenTpkFiles : res/game/flags/mv.svg
+  TizenTpkFiles : res/game/flags/mw.svg
+  TizenTpkFiles : res/game/flags/mx.svg
+  TizenTpkFiles : res/game/flags/my.svg
+  TizenTpkFiles : res/game/flags/mz.svg
+  TizenTpkFiles : res/game/flags/na.svg
+  TizenTpkFiles : res/game/flags/ne.svg
+  TizenTpkFiles : res/game/flags/ng.svg
+  TizenTpkFiles : res/game/flags/ni.svg
+  TizenTpkFiles : res/game/flags/nl.svg
+  TizenTpkFiles : res/game/flags/no.svg
+  TizenTpkFiles : res/game/flags/np.svg
+  TizenTpkFiles : res/game/flags/nr.svg
+  TizenTpkFiles : res/game/flags/nz.svg
+  TizenTpkFiles : res/game/flags/om.svg
+  TizenTpkFiles : res/game/flags/pa.svg
+  TizenTpkFiles : res/game/flags/pe.svg
+  TizenTpkFiles : res/game/flags/pg.svg
+  TizenTpkFiles : res/game/flags/ph.svg
+  TizenTpkFiles : res/game/flags/pk.svg
+  TizenTpkFiles : res/game/flags/pl.svg
+  TizenTpkFiles : res/game/flags/pt.svg
+  TizenTpkFiles : res/game/flags/pw.svg
+  TizenTpkFiles : res/game/flags/py.svg
+  TizenTpkFiles : res/game/flags/qa.svg
+  TizenTpkFiles : res/game/flags/ro.svg
+  TizenTpkFiles : res/game/flags/rs.svg
+  TizenTpkFiles : res/game/flags/ru.svg
+  TizenTpkFiles : res/game/flags/rw.svg
+  TizenTpkFiles : res/game/flags/sa.svg
+  TizenTpkFiles : res/game/flags/sb.svg
+  TizenTpkFiles : res/game/flags/sc.svg
+  TizenTpkFiles : res/game/flags/sd.svg
+  TizenTpkFiles : res/game/flags/se.svg
+  TizenTpkFiles : res/game/flags/sg.svg
+  TizenTpkFiles : res/game/flags/si.svg
+  TizenTpkFiles : res/game/flags/sk.svg
+  TizenTpkFiles : res/game/flags/sl.svg
+  TizenTpkFiles : res/game/flags/sm.svg
+  TizenTpkFiles : res/game/flags/sn.svg
+  TizenTpkFiles : res/game/flags/so.svg
+  TizenTpkFiles : res/game/flags/sr.svg
+  TizenTpkFiles : res/game/flags/ss.svg
+  TizenTpkFiles : res/game/flags/st.svg
+  TizenTpkFiles : res/game/flags/sv.svg
+  TizenTpkFiles : res/game/flags/sy.svg
+  TizenTpkFiles : res/game/flags/sz.svg
+  TizenTpkFiles : res/game/flags/td.svg
+  TizenTpkFiles : res/game/flags/tg.svg
+  TizenTpkFiles : res/game/flags/th.svg
+  TizenTpkFiles : res/game/flags/tj.svg
+  TizenTpkFiles : res/game/flags/tl.svg
+  TizenTpkFiles : res/game/flags/tm.svg
+  TizenTpkFiles : res/game/flags/tn.svg
+  TizenTpkFiles : res/game/flags/to.svg
+  TizenTpkFiles : res/game/flags/tr.svg
+  TizenTpkFiles : res/game/flags/tt.svg
+  TizenTpkFiles : res/game/flags/tv.svg
+  TizenTpkFiles : res/game/flags/tz.svg
+  TizenTpkFiles : res/game/flags/ua.svg
+  TizenTpkFiles : res/game/flags/ug.svg
+  TizenTpkFiles : res/game/flags/us.svg
+  TizenTpkFiles : res/game/flags/uy.svg
+  TizenTpkFiles : res/game/flags/uz.svg
+  TizenTpkFiles : res/game/flags/vc.svg
+  TizenTpkFiles : res/game/flags/ve.svg
+  TizenTpkFiles : res/game/flags/vn.svg
+  TizenTpkFiles : res/game/flags/vu.svg
+  TizenTpkFiles : res/game/flags/ws.svg
+  TizenTpkFiles : res/game/flags/ye.svg
+  TizenTpkFiles : res/game/flags/za.svg
+  TizenTpkFiles : res/game/flags/zm.svg
+  TizenTpkFiles : res/game/flags/zw.svg
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/LICENSE-world-atlas.txt
+  TizenTpkFiles : res/game/party-mode.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/start.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvgeo.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/org.duntik.tvgeo-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.54
+===== spy
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj (in 34 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/core.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/locations.js
+  TizenTpkFiles : res/game/main.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/play.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/ui.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvspy.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/bin/Release/tizen10.0/org.duntik.tvspy-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.38
+===== whoami
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj (in 32 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/cards.js
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvwhoami.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/bin/Release/tizen10.0/org.duntik.tvwhoami-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.41
+===== codenames
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj (in 26 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/core.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/main.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/play.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/ui.js
+  TizenTpkFiles : res/game/words.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvcodenames.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/org.duntik.tvcodenames-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.75
+===== svoya
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj (in 32 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/app.js
+  TizenTpkFiles : res/game/data-en.js
+  TizenTpkFiles : res/game/data.js
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/main.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/play.js
+  TizenTpkFiles : res/game/screens.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvsvoya.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/bin/Release/tizen10.0/org.duntik.tvsvoya-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.31
+===== mafia
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj (in 26 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/lang.js
+  TizenTpkFiles : res/game/main.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/play.js
+  TizenTpkFiles : res/game/themes.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/ui.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvmafia.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/bin/Release/tizen10.0/org.duntik.tvmafia-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.31
+===== wavelength
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj (in 14 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/cards-en.js
+  TizenTpkFiles : res/game/cards.js
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/lang.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvwavelength.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/bin/Release/tizen10.0/org.duntik.tvwavelength-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.27
+===== brekhnya
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj (in 16 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/core.js
+  TizenTpkFiles : res/game/facts.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/lang.js
+  TizenTpkFiles : res/game/main.js
+  TizenTpkFiles : res/game/paper.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/play.js
+  TizenTpkFiles : res/game/stage.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/ui.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvbrekhnya.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/bin/Release/tizen10.0/org.duntik.tvbrekhnya-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.30
+===== risovalka
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj (in 16 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/words-en.js
+  TizenTpkFiles : res/game/words.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvrisovalka.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/bin/Release/tizen10.0/org.duntik.tvrisovalka-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.32
+===== kadr
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj (in 15 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/films-en.js
+  TizenTpkFiles : res/game/films.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/img/tmdb.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvkadr.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/bin/Release/tizen10.0/org.duntik.tvkadr-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.27
