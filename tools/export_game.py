@@ -14,6 +14,7 @@ The workflow builds on every push; a pushed tag v* (e.g. v1.0.0) also creates th
 the .tpk and .wgt attached.
 """
 import json
+import os
 import re
 import shutil
 import sys
@@ -29,12 +30,14 @@ HOME_ONLY_PACKS = {"svoya_chgk", "svoya_siq", "kadr_films"}
 # (and copies of it in games, docs) is replaced, in this order, and any "192.168." left is an error.
 # The .tpk does not need it (the shell sets window.PARTY_URL to the TV itself) and is built without --upstream.
 LAN_REPLACE = [
+    ("var DEFAULT_URL = 'http://192.168.55.78:8787';", "var DEFAULT_URL = '';"),   # party.js: no default hub
+    (", then `http://192.168.55.78:8787`.", "; there is no built-in default."),     # party/README.md
+    ("var DEFAULT_HUB = '192.168.55.78:8787';", "var DEFAULT_HUB = '', EXAMPLE_HUB = '10.0.0.10:8787';"),  # hub screens
     ("- Адрес хаба в играх по умолчанию `http://192.168.55.78:8787`; у сервера должен быть постоянный IP.",
      "- Адрес хаба задаётся в игре (`Party.configure`, `localStorage.PARTY_URL`) или при сборке `.wgt`: "
      "`kit/build.py --hub URL`; у сервера должен быть постоянный IP. В `.tpk` хаб встроен в само приложение."),
     ("http://192.168.55.78:8787/", "http://<IP хаба>:8787/"),       # party/README.md examples (Russian text)
-    ("http://192.168.55.78:8787", "http://127.0.0.1:8787"),         # party.js DEFAULT_URL and its docs
-    ("'192.168.55.78:8787'", "'127.0.0.1:8787'"),                   # quiz: hub address screen default
+    ("http://192.168.55.78:8787", "http://<hub IP>:8787"),
     ("192.168.1.10:8787", "10.0.0.10:8787"),                        # example addresses
 ]
 TEXT_SUFFIXES = {".js", ".py", ".md", ".html", ".css", ".json", ".txt", ".cs", ".xml", ".yml", ".sh", ".csv"}
@@ -166,18 +169,24 @@ GitHub Actions does both on every push (`.github/workflows/build.yml`) and attac
 LINK = re.compile(r'(\]\(\s*<?|\bsrc\s*=\s*["\']|\bhref\s*=\s*["\']|^\[[^\]]+\]:\s*<?)([^)"\'>\s]+)', re.M)
 
 
-def root_readme(text, slug):
-    """The game's README (written for <slug>/README.md) with relative links made to work from the repo root:
-    docs/x.png -> <slug>/docs/x.png, ../LICENSE -> LICENSE. URLs, anchors and absolute paths stay."""
+def relink(text, slug, repo, where):
+    """A README's relative links rewritten for a copy that lives in `where` (repo root or repo/<slug>).
+    The source may be written for its game folder (docs/x.png, ../LICENSE) or for the repo root
+    (<slug>/docs/x.png); each link is resolved in the exported repo and made relative to `where`.
+    URLs, anchors and absolute paths stay."""
     def fix(m):
         url = m.group(2)
         if re.match(r"^([a-z][a-z0-9+.-]*:|#|/)", url, re.I):
             return m.group(0)
-        if url.startswith("../"):
-            new = url[3:]
+        path, frag = (url.split("#", 1) + [""])[:2]
+        path = path[2:] if path.startswith("./") else path
+        game_rel, root_rel = repo / slug / path, repo / path
+        if path.startswith(slug + "/") or (not game_rel.exists() and root_rel.exists()):
+            dest = root_rel
         else:
-            new = slug + "/" + (url[2:] if url.startswith("./") else url)
-        return m.group(1) + new
+            dest = game_rel
+        new = os.path.relpath(os.path.normpath(str(dest)), str(where)).replace(os.sep, "/")
+        return m.group(1) + new + ("#" + frag if frag else "")
     return LINK.sub(fix, text)
 
 
@@ -278,9 +287,23 @@ def main(argv):
         if (target / "catalog").exists():
             shutil.rmtree(target / "catalog")
         copy_tree(game / "catalog", target / "catalog")
+    for man in sorted((target / slug / "catalog").glob("*.json")) + sorted((target / "catalog").glob("*.json")):
+        # the release asset is <file>.tpk: the manifest must match it and save it under the same name
+        text = man.read_text(encoding="utf-8")
+        for asset in json.loads(text).get("assets", []):
+            if not re.search(asset.get("match", ""), file + ".tpk"):
+                sys.stderr.write("ERROR %s: assets match %r does not match %s.tpk\n" % (man, asset.get("match"), file))
+                return 1
+            out = asset.get("output_name")
+            if out and out != file + ".tpk":
+                text = text.replace(json.dumps(out), json.dumps(file + ".tpk"))
+                print("NOTE %s: output_name %s -> %s.tpk" % (man.relative_to(target), out, file))
+        man.write_text(text, encoding="utf-8")
     readme = target / "README.md"
     if (game / "README.md").is_file():                   # the game's own README is the front page
-        readme.write_text(root_readme((game / "README.md").read_text(encoding="utf-8"), slug), encoding="utf-8")
+        text = (game / "README.md").read_text(encoding="utf-8")
+        readme.write_text(relink(text, slug, target, target), encoding="utf-8")
+        (target / slug / "README.md").write_text(relink(text, slug, target, target / slug), encoding="utf-8")
     elif not readme.exists() or len(readme.read_text(encoding="utf-8").strip().splitlines()) <= 2:
         readme.write_text(README.format(
             slug=slug, file=file, name_ru=meta["name"], name_en=meta.get("name_en", meta["name"]),
@@ -297,6 +320,8 @@ def main(argv):
         new = text
         for a, b in LAN_REPLACE:
             new = new.replace(a, b)
+        if "EXAMPLE_HUB = " in new:                       # the hub screen's "for example ..." text
+            new = new.replace("') + DEFAULT_HUB + ", "') + EXAMPLE_HUB + ")
         if new != text:
             f.write_text(new, encoding="utf-8", errors="surrogateescape")
         if "192.168." in new:
