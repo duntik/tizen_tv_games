@@ -25,42 +25,93 @@ namespace TvShell
         TextLabel status;
         JsonObject cfg = new JsonObject();
 
+        // Launch: the TV shows shared/res/splash.png (tizen-manifest <splash-screens>) while the app starts;
+        // the first frame of the window is the same picture (`cover`), so the hand-over is invisible. The
+        // WebView loads under the cover and the cover fades out only when the page says it has drawn its
+        // first screen ('ready' from shell.js / tvkit.js), or after a timeout. No white WebView, no page
+        // being built, no "Starting…" unless the start is slow.
+        View root, cover;
+        ImageView coverArt;
+        Color bg = new Color(0.03f, 0.03f, 0.04f, 1f);
+        bool revealed, slowShown, webFocused;
+        int loads;
+        Animation fade, statusFade;
+        Timer bootTimer, slowTimer, capTimer, loadTimer;
+        readonly DateTime started = DateTime.UtcNow;
+        float W = 1920, H = 1080;
+        int port = 8800;
+
+        const uint SlowMs = 1500;        // "Starting…" under the icon only if the start takes longer
+        const uint AfterLoadMs = 2500;   // the page loaded but never said 'ready': show it anyway
+        const uint CapMs = 10000;        // whatever happens, the cover goes after this
+        const int FadeMs = 220;
+
         public static void Log(string s)
         {
-            string line = DateTime.Now.ToString("HH:mm:ss") + " " + s;
+            string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + s;
             lock (LogLock) { LogLines.Add(line); if (LogLines.Count > 200) LogLines.RemoveAt(0); }
             try { if (logPath != null) File.AppendAllText(logPath, line + "\n"); } catch { }
         }
+
+        int Ms() => (int)(DateTime.UtcNow - started).TotalMilliseconds;
 
         protected override void OnCreate()
         {
             base.OnCreate();
             try { logPath = System.IO.Path.Combine(DirectoryInfo.Data, "shell-log.txt"); File.WriteAllText(logPath, ""); } catch { logPath = null; }
-            Window win = Window.Instance;
-            win.BackgroundColor = new Color(0.06f, 0.07f, 0.1f, 1f);
-            Size2D ws = win.WindowSize;
-            float W = ws.Width > 0 ? ws.Width : 1920, H = ws.Height > 0 ? ws.Height : 1080;
-
             Http.ResDir = DirectoryInfo.Resource;
             try { cfg = JsonNode.Parse(File.ReadAllText(System.IO.Path.Combine(Http.ResDir, "shell.json"))) as JsonObject ?? cfg; }
             catch (Exception e) { Log("shell.json: " + e.Message); }
-            int port = cfg["port"] != null && Hub.TryNum(cfg["port"], out var pd) ? (int)pd : 8800;
+            bg = ParseColor(Hub.Str(cfg["bg"])) ?? bg;
+
+            Window win = Window.Instance;
+            win.BackgroundColor = bg;
+            Size2D ws = win.WindowSize;
+            W = ws.Width > 0 ? ws.Width : 1920; H = ws.Height > 0 ? ws.Height : 1080;
+
+            // the WebView goes into `root`, under the cover
+            root = new View { Position = new Position(0, 0), Size = new Size(W, H) };
+            win.Add(root);
+            cover = new View { Position = new Position(0, 0), Size = new Size(W, H), BackgroundColor = bg };
+            try
+            {
+                string art = System.IO.Path.Combine(DirectoryInfo.SharedResource, "splash.png");
+                if (File.Exists(art))
+                {
+                    // synchronous: the first frame already has the picture (async loading would show the bare colour first)
+                    coverArt = new ImageView { SynchronousLoading = true, ResourceUrl = art, Position = new Position(0, 0), Size = new Size(W, H) };
+                    cover.Add(coverArt);
+                }
+            }
+            catch (Exception e) { Log("splash: " + e.Message); }
+            status = new TextLabel("")
+            {
+                TextColor = new Color(1f, 1f, 1f, 0.72f), PixelSize = 30 * W / 1920f, MultiLine = true,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Position = new Position(W * 0.1f, H * 0.5f + 190 * H / 1080f), Size = new Size(W * 0.8f, H * 0.4f),
+                Opacity = 0f
+            };
+            cover.Add(status);
+            win.Add(cover);
+            win.KeyEvent += OnKey;
+
+            port = cfg["port"] != null && Hub.TryNum(cfg["port"], out var pd) ? (int)pd : 8800;
             Http.LanIp = FindLanIp();
             Http.Upstream = Hub.Str(cfg["upstream"]);
             Http.ShellJs = ShellJs;
 
-            status = new TextLabel("Starting… / Запуск…")
-            {
-                TextColor = Color.White, PixelSize = 34 * W / 1920f, MultiLine = true,
-                Position = new Position(80 * W / 1920f, 80 * H / 1080f), Size = new Size(W * 0.85f, H * 0.8f)
-            };
-            win.Add(status);
-            win.KeyEvent += OnKey;
+            // let the window draw its first frame (the cover) before the slow part: the hub and the WebView
+            bootTimer = new Timer(30);
+            bootTimer.Tick += (s, e) => { Boot(); return false; };
+            bootTimer.Start();
+        }
 
+        void Boot()
+        {
             if (!Http.Start(port, 20))
             {
-                status.Text = "Could not start the game server: " + Http.Error + "\nClose other games and start this one again.\n\n" +
-                              "Не удалось открыть сервер игры. Закройте другие игры и запустите эту ещё раз.";
+                ShowStatus("Could not start the game server: " + Http.Error + "\nClose other games and start this one again.\n\n" +
+                           "Не удалось открыть сервер игры. Закройте другие игры и запустите эту ещё раз.", true);
                 Log("server failed: " + Http.Error);
                 return;
             }
@@ -72,17 +123,115 @@ namespace TvShell
                 SetTrue(web.Settings, "JavaScriptEnabled");
                 SetTrue(web.Settings, "ScriptsOpenWindowsAllowed");
                 try { web.AddJavaScriptMessageHandler("shell", OnPageMessage); } catch (Exception e) { Log("bridge: " + e.Message); }
-                win.Add(web);
+                try { web.PageLoadStarted += OnLoadStarted; web.PageLoadFinished += OnLoadFinished; } catch (Exception e) { Log("load events: " + e.Message); }
+                root.Add(web);
                 web.LoadUrl("http://127.0.0.1:" + Http.Port + "/game/index.html");
-                // the WebView needs the focus for the remote, but not NUI's blue focus frame around it
+                // what the WebView paints before the page has any content: the game's colour, not white
+                SetProp(web, "ContentBackgroundColor", bg);
+                // the WebView needs the focus for the remote, but not NUI's blue focus frame around it. It gets
+                // the focus when the cover goes: a key pressed during the launch must not act on a page not yet seen
                 try { FocusManager.Instance.FocusIndicator = new View(); } catch (Exception e) { Log("focus frame: " + e.Message); }
-                FocusManager.Instance.SetCurrentFocusView(web);
             }
             catch (Exception e)
             {
-                status.Text = "The built-in browser did not start / Встроенный браузер не запустился:\n" + e.GetType().Name + ": " + e.Message;
+                ShowStatus("The built-in browser did not start / Встроенный браузер не запустился:\n" + e.GetType().Name + ": " + e.Message, true);
                 Log("webview: " + e);
+                return;
             }
+            Log("webview created at " + Ms() + " ms");
+
+            slowTimer = new Timer(SlowMs);
+            slowTimer.Tick += (s, e) => { if (!revealed) ShowStatus("Starting… / Запуск…", false); return false; };
+            slowTimer.Start();
+            capTimer = new Timer(CapMs);
+            capTimer.Tick += (s, e) => { Reveal("timeout"); return false; };
+            capTimer.Start();
+        }
+
+        void OnLoadStarted(object sender, WebViewPageLoadEventArgs e)
+        {
+            loads++;
+            Log("page load started (" + loads + ") at " + Ms() + " ms");
+            if (loads > 1) Cover("reload");
+        }
+
+        void OnLoadFinished(object sender, WebViewPageLoadEventArgs e)
+        {
+            Log("page loaded at " + Ms() + " ms");
+            if (revealed) return;
+            loadTimer?.Stop();
+            loadTimer = new Timer(AfterLoadMs);
+            loadTimer.Tick += (s, a) => { Reveal("no ready after load"); return false; };
+            loadTimer.Start();
+        }
+
+        // fade the cover out: the page underneath has drawn its first screen
+        void Reveal(string why)
+        {
+            if (revealed || cover == null) return;
+            revealed = true;
+            Log("reveal (" + why + ") at " + Ms() + " ms");
+            slowTimer?.Stop(); capTimer?.Stop(); loadTimer?.Stop();
+            if (web != null && !webFocused)
+            {
+                webFocused = true;
+                try { FocusManager.Instance.SetCurrentFocusView(web); } catch (Exception e) { Log("focus: " + e.Message); }
+            }
+            fade?.Stop();
+            fade = new Animation(FadeMs);
+            fade.AnimateTo(cover, "Opacity", 0f, new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut));
+            fade.Finished += (s, e) => { if (revealed) cover.Hide(); };
+            fade.Play();
+        }
+
+        // the page is being replaced (TV.setLang reloads it): cover it with the game's colour until it is ready again
+        void Cover(string why)
+        {
+            if (cover == null || !revealed) return;
+            revealed = false;
+            Log("cover (" + why + ") at " + Ms() + " ms");
+            fade?.Stop();
+            if (coverArt != null) coverArt.Hide();   // a plain dip to the background colour, not the launch picture
+            status.Opacity = 0f;
+            cover.Opacity = 1f;
+            cover.Show();
+            capTimer?.Stop();
+            capTimer = new Timer(6000);
+            capTimer.Tick += (s, e) => { Reveal("timeout"); return false; };
+            capTimer.Start();
+        }
+
+        void ShowStatus(string text, bool now)
+        {
+            if (status == null) return;
+            if (slowShown && !now && status.Text == text) return;
+            slowShown = true;
+            status.Text = text;
+            if (now) { cover.Opacity = 1f; cover.Show(); status.Opacity = 1f; return; }
+            statusFade?.Stop();
+            statusFade = new Animation(400);
+            statusFade.AnimateTo(status, "Opacity", 1f, new AlphaFunction(AlphaFunction.BuiltinFunctions.EaseOut));
+            statusFade.Play();
+        }
+
+        static Color ParseColor(string hex)
+        {
+            if (string.IsNullOrEmpty(hex)) return null;
+            hex = hex.Trim().TrimStart('#');
+            if (hex.Length == 3) hex = "" + hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+            if (hex.Length != 6) return null;
+            try
+            {
+                int v = Convert.ToInt32(hex, 16);
+                return new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
+            }
+            catch { return null; }
+        }
+
+        static void SetProp(object o, string name, object value)
+        {
+            try { var p = o.GetType().GetProperty(name); if (p != null && p.CanWrite) p.SetValue(o, value); else Log(name + ": not in this NUI"); }
+            catch (Exception e) { Log(name + ": " + e.Message); }
         }
 
         static void SetTrue(object o, string name)
@@ -115,6 +264,8 @@ namespace TvShell
         // ---------------------------------------------------------------- page <-> shell
         void OnPageMessage(string msg)
         {
+            if (msg != null && msg.StartsWith("ready")) { Reveal("page " + msg); return; }
+            if (msg == "leaving") { Cover("page left"); return; }
             if (msg == "exit") { Log("page asked to exit"); Exit(); return; }
             if (msg == "hide") { Log("page asked to hide"); try { Window.Instance.Lower(); } catch { } return; }
             if (msg != null && msg.StartsWith("awake:")) { Log("keep screen on: " + msg.Substring(6)); return; }
@@ -124,7 +275,7 @@ namespace TvShell
         // Every remote key also goes to the page; shell.js drops it if the page already got it itself.
         void OnKey(object sender, Window.KeyEventArgs e)
         {
-            if (e.Key.State != Key.StateType.Down || web == null) return;
+            if (e.Key.State != Key.StateType.Down || web == null || !webFocused) return;
             var name = e.Key.KeyPressedName ?? "";
             try { web.EvaluateJavaScript("window.__shellKey&&window.__shellKey(" + JsonSerializer.Serialize(name) + ")"); }
             catch (Exception ex) { Log("key bridge: " + ex.Message); }

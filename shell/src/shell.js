@@ -13,6 +13,7 @@
     } catch (e) { /* fall back to HTTP */ }
     try {
       var x = new XMLHttpRequest();
+      x.__shell = true;
       x.open('POST', '/shell/log', true);
       x.send(String(msg));
     } catch (e2) { /* ignore */ }
@@ -101,6 +102,68 @@
   window.__shellVisible = function (on) {
     try { document.dispatchEvent(new Event(on ? 'tvshell:resume' : 'tvshell:pause')); } catch (e) { /* ignore */ }
   };
+
+  /* Launch. The shell keeps its launch screen (the same picture as the TV's own splash: the game's icon
+     on the game's background colour) over the page until the page says 'ready', then fades it out —
+     so the player never sees a blank/white WebView, the page being built or the hub status changing.
+     tvkit.js fires `tvkit:ready` when its first screen has settled (kit 1.4, see "First paint").
+     While booting, the page's first requests (the hub check, the room, packs) hold the ready: the home
+     screen is shown with the hub already found, not redrawn a moment later. */
+  var booting = true, pending = 0, readySent = false;
+  function hold(ms) {
+    if (!booting) { return function () {}; }
+    pending++;
+    var done = false;
+    function release() { if (!done) { done = true; window.setTimeout(function () { pending--; }, 0); } }
+    window.setTimeout(release, ms);
+    return release;
+  }
+  window.TV_BOOT_BUSY = function () { return booting && pending > 0; };
+  try {
+    var XP = window.XMLHttpRequest && window.XMLHttpRequest.prototype, xsend = XP && XP.send;
+    if (xsend) {
+      XP.send = function () {
+        if (booting && !this.__shell) {
+          var release = hold(1500);
+          try { this.addEventListener('loadend', release); } catch (e) { release(); }
+        }
+        return xsend.apply(this, arguments);
+      };
+    }
+  } catch (e) { /* ignore */ }
+  try {
+    var ES = window.EventSource;
+    if (ES) {
+      var Wrapped = function (url, opts) {
+        var es = opts === undefined ? new ES(url) : new ES(url, opts);
+        if (booting) {
+          var release = hold(1500);
+          es.addEventListener('message', release);
+          es.addEventListener('error', release);
+        }
+        return es;
+      };
+      Wrapped.prototype = ES.prototype;
+      Wrapped.CONNECTING = 0; Wrapped.OPEN = 1; Wrapped.CLOSED = 2;
+      window.EventSource = Wrapped;
+    }
+  } catch (e) { /* ignore */ }
+
+  function ready(why) {
+    if (readySent) { return; }
+    readySent = true;
+    booting = false;
+    post('ready:' + why);
+  }
+  INFO.ready = ready;
+  document.addEventListener('tvkit:ready', function () { ready('kit'); });
+  window.addEventListener('load', function () {
+    /* not a kit page, or a kit page that never shows a screen: the shell has its own timeout too */
+    window.setTimeout(function () { if (!window.TV || !window.TV.onReady) { ready('page'); } }, 50);
+    window.setTimeout(function () { ready('timeout'); }, 4000);
+  });
+  /* a reload (TV.setLang) or leaving the page: the shell covers the change with the game's colour */
+  window.addEventListener('pagehide', function () { post('leaving'); });
 
   window.addEventListener('error', function (e) {
     post('JS error: ' + (e && e.message) + ' @ ' + (e && e.filename) + ':' + (e && e.lineno));

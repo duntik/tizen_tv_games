@@ -77,7 +77,7 @@ def main():
         page.goto(DEMO)
         page.evaluate("() => localStorage.clear()")
         page.reload()
-        check(page.evaluate("TV.version") == "1.3.0", "kit reports 1.3.0")
+        check(page.evaluate("TV.version") == "1.4.0", "kit reports 1.4.0")
         check(page.evaluate("TV.lang") == "en", "first start is English")
         check(page.evaluate("document.documentElement.lang") == "en", "<html lang> is set to en (the page says ru)")
         check(page.evaluate("localStorage.getItem('tv.lang')") is None, "nothing is stored before a choice")

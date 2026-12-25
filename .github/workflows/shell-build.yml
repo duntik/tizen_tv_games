@@ -5,7 +5,7 @@ name: shell-build
 on:
   push:
     branches: [main]
-    paths: ["shell/src/**", "shell/BUILD_GAMES", "tools/build_shell.py", ".github/workflows/shell-build.yml"]
+    paths: ["shell/src/**", "kit/tvkit.js", "kit/tvkit.css", "shell/BUILD_GAMES", "tools/build_shell.py", ".github/workflows/shell-build.yml"]
   workflow_dispatch:
     inputs:
       games:

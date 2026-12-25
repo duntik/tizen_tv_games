@@ -145,6 +145,24 @@ the default hints of `TV.layout` (`OK выбрать · Назад назад` �
 Everything else — titles, hints text, toasts, data — is the game's: `TV.L('…', '…')` or a table
 `var S = TV.lang === 'en' ? {...} : {...}`. `party.js` 1.3 creates rooms in `TV.lang`, so phones follow the TV.
 
+### First paint (kit 1.4)
+The TV shell (C# app, `shell/`) keeps a launch picture — the game's icon on the game's background colour — over the
+page and fades it out only when the page has drawn its finished first screen, so a game starts without a white or
+black flash, without the page being built in front of the player and without the hub status changing on screen.
+The kit decides when that is:
+
+| | |
+|---|---|
+| `TV.onReady(cb)` | `cb()` once the first screen is on the stage and has **settled**: no DOM change in the stage for 200 ms (a home screen redrawn when the hub answers, a loading screen replaced by the real one), at most 2 s after the first screen, then two frames. Then `document` gets the event `tvkit:ready` and `<html>` the class `tv-ready`. Called at once (async) if already ready. |
+| `TV.isReady()` | `true` after that. |
+| `window.TV_BOOT_BUSY` | optional `function () → bool` set before `tvkit.js` (the shell's `shell.js` does: the page's first hub requests and streams); while it returns `true` the ready waits (still at most 2 s). |
+
+Also: the stage is scaled to the window as soon as `tvkit.js` runs (it is loaded right after `<div class="tv-stage">`),
+not only in `TV.init`; the very first screen has no kit entrance animation (`.tv-screen--first`); under the shell
+(`window.TV_SHELL`) short entrance animations still running at the ready (≤ 2 s) are finished, so the faded-in page is
+still. Games need nothing for this. Do not hold the first screen back for data the game can draw later — show the
+home screen, then fill it in.
+
 ### Screens
 | | |
 |---|---|
