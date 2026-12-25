@@ -7,7 +7,7 @@ canned rows in the exact JSON shape of query.wikidata.org, including junk, then
 runs the hub's own `--build-pack` CLI on packs/hl_facts.py."""
 import copy, importlib.util, json, os, random, re, subprocess, sys, tempfile, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -16,6 +16,27 @@ FAKE_PORT = 0                                  # any free port (it is a fake SPA
 OUT = os.path.join(tempfile.mkdtemp(prefix="hl-pack-"), "hl_facts.json")
 results = []
 hits = []
+commons_hits = []
+
+
+def commons_answer(titles):
+    """Fake commons.wikimedia.org/w/api.php (prop=imageinfo, iiprop=extmetadata, formatversion=2) for the canned photos
+    «Pic N.jpg»: N % 12 == 0 an author in HTML, 4 public domain without an author, 8 no metadata at all."""
+    pages = []
+    for t in titles:
+        n = int(re.sub(r"\D", "", t) or 0)
+        page = {"ns": 6, "title": t, "imagerepository": "shared"}
+        if n % 12 == 0:
+            page["imageinfo"] = [{"extmetadata": {
+                "Artist": {"value": '<a href="//commons.wikimedia.org/wiki/User:Ph%d" title="User:Ph%d">Photo&nbsp;Grapher <b>%d</b></a>' % (n, n, n), "source": "commons-desc-page"},
+                "LicenseShortName": {"value": "CC BY-SA 4.0", "source": "commons-desc-page", "hidden": ""},
+                "UsageTerms": {"value": "Creative Commons Attribution-Share Alike 4.0", "source": "commons-desc-page", "hidden": ""}}}]
+        elif n % 12 == 4:
+            page["imageinfo"] = [{"extmetadata": {"LicenseShortName": {"value": "Public domain", "source": "commons-desc-page", "hidden": ""}}}]
+        else:
+            page["missing"] = True
+        pages.append(page)
+    return {"batchcomplete": True, "query": {"pages": pages}}
 
 
 def check(cond, label, extra=""):
@@ -87,7 +108,17 @@ class Fake(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/sparql-results+json")
         self.send_header("Content-Length", str(len(doc)))
         self.end_headers(); self.wfile.write(doc)
-    do_GET = do_POST
+    def do_GET(self):
+        u = urlparse(self.path)
+        if u.path != "/w/api.php":
+            return self.do_POST()
+        q = parse_qs(u.query)
+        commons_hits.append((q, self.headers.get("User-Agent")))
+        doc = json.dumps(commons_answer((q.get("titles") or [""])[0].split("|"))).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(doc)))
+        self.end_headers(); self.wfile.write(doc)
 
 
 def main():
@@ -97,7 +128,8 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         p = subprocess.run([sys.executable, SERVER, "--packs-dir", os.path.join(ROOT, "packs"), "--build-pack", "hl_facts", "--out", OUT,
-                            "--sparql-url", "http://127.0.0.1:%d/sparql" % FAKE_PORT, "--fetch-interval", "0", "--fetch-retries", "1",
+                            "--sparql-url", "http://127.0.0.1:%d/sparql" % FAKE_PORT,
+                            "--commons-api-url", "http://127.0.0.1:%d/w/api.php" % FAKE_PORT, "--fetch-interval", "0", "--fetch-retries", "1",
                             "--fetch-backoff", "0.05", "--data-dir", os.path.dirname(OUT)], capture_output=True, text=True, timeout=120)
     finally:
         srv.shutdown()
@@ -123,6 +155,21 @@ def main():
     imgs = [it["img"] for c in cats.values() for it in c["items"] if "img" in it]
     check(imgs and all(u.startswith("https://commons.wikimedia.org/wiki/Special:FilePath/") and u.endswith("width=640") for u in imgs), "images: https Commons thumbnails only", imgs[:2])
     check(all(isinstance(it["v"], int) for c in cats.values() for it in c["items"]), "values are integers")
+
+    print("== photo credits (Commons API)")
+    with_img = [it for c in cats.values() for it in c["items"] if "img" in it]
+    files = set(it["img"] for it in with_img)
+    check(commons_hits and all(q.get("prop") == ["imageinfo"] and q.get("iiprop") == ["extmetadata"] and len(q["titles"][0].split("|")) <= 50 for q, ua in commons_hits),
+          "credits are asked from the Commons API (imageinfo/extmetadata, at most 50 titles a request)", [(k, v) for q, _ in commons_hits[:1] for k, v in q.items()])
+    asked = set(t for q, _ in commons_hits for t in q["titles"][0].split("|"))
+    check(len(asked) == len(files) and sum(len(q["titles"][0].split("|")) for q, _ in commons_hits) == len(files), "each distinct photo is asked about once (%d files)" % len(files), len(asked))
+    check(all(ua and "tvgames" in ua for _, ua in commons_hits), "Commons requests carry the hub User-Agent")
+    credited = [it for it in with_img if "credit" in it]
+    check(any(it["credit"] == "Photo Grapher 0 · CC BY-SA 4.0" for it in credited), "author from HTML + licence: «Photo Grapher 0 · CC BY-SA 4.0»", [it["credit"] for it in credited][:3])
+    check(any(it["credit"] == "Public domain" for it in credited), "public domain without an author: just «Public domain»")
+    check(credited and len(credited) < len(with_img) and all(int(re.search(r"Pic%20(\d+)", it["img"]).group(1)) % 12 in (0, 4) for it in credited),
+          "photos Commons has no metadata for stay without a credit (%d of %d credited)" % (len(credited), len(with_img)))
+    check(not any("credit" in it for c in cats.values() for it in c["items"] if "img" not in it), "no credit without a photo")
     first_m = [it for it in cats["mountains"]["items"] if it["id"].endswith("00000") or True][0]
     check(any(it.get("sub", "").startswith("впадает: ") for it in cats["rivers"]["items"]), "rivers get the «впадает: …» subtitle")
     check(all(set(c.keys()) == {"id", "title", "q", "measure", "hi", "lo", "fmt", "asof", "gap", "items",
@@ -176,6 +223,12 @@ def main():
     check(broken(lambda d: d["categories"][0]["items"][0].update(v=None)), "validate() rejects a missing value")
     check(broken(lambda d: d["categories"][0]["items"].append(dict(d["categories"][0]["items"][0]))), "validate() rejects duplicates")
     check(broken(lambda d: d["categories"][0]["items"][0].update(img="http://x/y.jpg")), "validate() rejects a foreign image url")
+    img0 = "https://commons.wikimedia.org/wiki/Special:FilePath/X.jpg?width=640"
+    check(not broken(lambda d: d["categories"][0]["items"][0].update(img=img0, credit="A · CC BY 4.0")), "validate() accepts a photo credit")
+    check(broken(lambda d: d["categories"][0]["items"][0].update(img=img0, credit="<a>A</a>")), "validate() rejects HTML in a photo credit")
+    check(broken(lambda d: d["categories"][0]["items"][0].update(img=img0, credit="x" * 81)), "validate() rejects an overlong photo credit")
+    check(broken(lambda d: d["categories"][0]["items"][0].update(img=img0, credit=5)), "validate() rejects a credit that is not text")
+    check(broken(lambda d: (d["categories"][0]["items"][0].pop("img", None), d["categories"][0]["items"][0].update(credit="A · CC0"))), "validate() rejects a credit without a photo")
     check(broken(lambda d: d["categories"][0].update(fmt="parsecs")), "validate() rejects an unknown fmt")
     check(broken(lambda d: d.update(categories=d["categories"][:2])), "validate() rejects a pack with too few categories")
     check(broken(lambda d: [it.update(v=d["categories"][3]["items"][0]["v"]) for it in d["categories"][3]["items"]]), "validate() rejects a category with no fair pairs")

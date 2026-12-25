@@ -32,6 +32,7 @@ for L in $LANGS; do
   run python3 tests/test_pack_client.py "$L"
 done
 run python3 tests/test_pack.py
+run python3 tests/test_credits.py
 
 echo
 printf '%s\n' "${SUMMARY[@]}"

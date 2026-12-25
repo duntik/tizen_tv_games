@@ -155,6 +155,7 @@ JS_SMALL = """() => {
     if (!own) return;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    if (el.closest('.hl-credit')) return;           /* the photo credit is small on purpose (checked by JS_CREDIT) */
     const fs = parseFloat(getComputedStyle(el).fontSize);
     if (fs < 28) bad.push(el.className + ':' + fs + ':' + el.textContent.slice(0, 20));
   });
@@ -182,9 +183,26 @@ JS_CLIP = """() => {
       if (last.bottom > first.top + 1) bad.push('name/sub overlaps the value block: ' + info.textContent.slice(0, 40));
       if (val.getBoundingClientRect().bottom > cr.bottom + 1) bad.push('value block leaves the card');
     }
+    const credit = c.querySelector('.hl-credit'), art = c.querySelector('.hl-art'), tag = c.querySelector('.hl-art-tag');
+    if (credit && credit.getBoundingClientRect().width) {
+      const k = credit.getBoundingClientRect(), a = art.getBoundingClientRect(), g = tag.getBoundingClientRect();
+      if (k.left < a.left - 1 || k.right > a.right + 1 || k.top < a.top - 1 || k.bottom > a.bottom + 1) bad.push('photo credit leaves the photo');
+      if (info && k.bottom > info.getBoundingClientRect().top + 1) bad.push('photo credit reaches the name');
+      if (val && k.bottom > val.getBoundingClientRect().top + 1) bad.push('photo credit reaches the value');
+      if (k.left < g.right + 8 && k.top < g.bottom && k.bottom > g.top) bad.push('photo credit touches the tag');
+    }
   });
   return bad;
 }"""
+
+
+JS_CREDIT = """() => Array.from(TV.current().root.querySelectorAll('.hl-art')).map(a => {
+  const c = a.querySelector('.hl-credit'), who = c && c.querySelector('.hl-credit-who');
+  const r = c ? c.getBoundingClientRect() : null, cs = c ? getComputedStyle(c) : null;
+  return { img: a.classList.contains('has-img'), shown: !!(r && r.width), text: c ? c.textContent.replace(/\u00a0/g, ' ') : null,
+           fs: cs ? parseFloat(cs.fontSize) : 0, bg: cs ? cs.backgroundColor : '', color: cs ? cs.color : '',
+           cut: !!(who && who.scrollWidth > who.clientWidth + 1), w: r ? r.width : 0, artW: a.getBoundingClientRect().width };
+})"""
 
 
 def tidy(page, label):

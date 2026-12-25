@@ -250,6 +250,16 @@
       img.onload = function () { img.className = 'is-ready'; art.classList.add('has-img'); };
       img.onerror = function () { if (img.parentNode) { img.parentNode.removeChild(img); } };
       art.insertBefore(img, plate.nextSibling);
+      /* author + licence of the Commons photo; shown (by CSS) only once the photo is on screen */
+      /* "<author> · <licence>": a long author is cut with an ellipsis, the licence and the source always stay */
+      var cr = TV.el('div', 'hl-credit', null, art);
+      if (typeof item.credit === 'string' && item.credit) {
+        var dot = item.credit.lastIndexOf(' · ');
+        TV.el('span', 'hl-credit-who', L('Фото: ', 'Photo: ') + (dot > 0 ? item.credit.slice(0, dot) : item.credit), cr);
+        TV.el('span', 'hl-credit-src', (dot > 0 ? '\u00a0·\u00a0' + item.credit.slice(dot + 3) : '') + '\u00a0/ Wikimedia Commons', cr);
+      } else {
+        TV.el('span', 'hl-credit-src', 'Wikimedia Commons', cr);
+      }
       img.src = item.img;
     }
 

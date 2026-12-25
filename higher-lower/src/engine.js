@@ -264,6 +264,7 @@ var HL = (function () {
       o = { id: it.id, name: name, v: it.v };
       if (en ? it.sub_en : it.sub) { o.sub = en ? it.sub_en : it.sub; }
       if (it.img) { o.img = it.img; }
+      if (it.img && typeof it.credit === 'string' && it.credit) { o.credit = it.credit.slice(0, 120); }
       out.items.push(o);
     }
     return out;

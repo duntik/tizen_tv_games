@@ -265,6 +265,20 @@
 }
 .hl-art.has-img .hl-art-tag { z-index: 1; }
 
+/* photo credit (Wikimedia Commons: author · licence): small and dim, hanging from the top edge of the photo band,
+   clear of the rounded corner and of the «Clue/Guess» tag, far from the name and the number; a long author is cut
+   with an ellipsis, the licence and "/ Wikimedia Commons" always stay */
+.hl-credit {
+  display: none; position: absolute; right: 30px; top: 0; z-index: 2; max-width: calc(100% - 60px);
+  padding: 3px 12px 5px; border-radius: 0 0 10px 10px; background: rgba(0,0,0,.5);
+  font-size: 17px; font-weight: 500; line-height: 21px; letter-spacing: 0; text-transform: none;
+  color: rgba(255,255,255,.72); white-space: nowrap;
+}
+.hl-art.has-img .hl-credit { display: flex; }
+.hl-credit-who { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hl-credit-src { flex: none; }
+.hl-pg .hl-credit { font-size: 16px; }
+
 /* =================================================================== New Year mode
    Seasonal themes: gold accent, red / green / gold / ice card plates, a garland, light snow.
    Snow sits at z-index -1 inside the screen: it shows only on the bare background, never over a card or text block. */

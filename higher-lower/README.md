@@ -69,7 +69,8 @@ Tests: `higher-lower/tests/run_all.sh` (Python Playwright with Chromium, and Nod
   cannot flip an answer.
 - With a Party Hub the game can load more facts from [Wikidata](https://www.wikidata.org/) (CC0), built by
   `higher-lower/packs/hl_facts.py`, and show photos from [Wikimedia Commons](https://commons.wikimedia.org/)
-  (each under its own free licence; loaded from Commons at play time, not shipped).
+  (each under its own free licence, credited on the photo with its author and licence; loaded from Commons at play
+  time, not shipped).
 - QR codes: qrcode-generator (MIT), inside `party/party.js`.
 
 ## License
@@ -151,7 +152,8 @@ GitHub Actions делает то же самое при каждом push и п�
   расхождения источников не могут поменять ответ.
 - С Party Hub игра может брать больше фактов из [Викиданных](https://www.wikidata.org/) (CC0) — их собирает
   `higher-lower/packs/hl_facts.py` — и показывать фото с [Wikimedia Commons](https://commons.wikimedia.org/)
-  (у каждого своя свободная лицензия; загружаются с Commons во время игры, в приложение не входят).
+  (у каждого своя свободная лицензия, на фото подписаны автор и лицензия; загружаются с Commons во время игры,
+  в приложение не входят).
 - QR-коды — qrcode-generator (MIT), внутри `party/party.js`.
 
 ## Лицензия

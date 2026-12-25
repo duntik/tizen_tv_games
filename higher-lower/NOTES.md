@@ -10,7 +10,7 @@ src/engine.js    pure logic: number formatting, fair-pair selection, difficulty 
 src/game.js      screens: home, cats, howto, settings, game, result, party (lobby), pgame, pfinal
 src/game.css     identity: hot orange-red «больше» / cold blue «меньше»
 packs/hl_facts.py  hub content pack (Wikidata)
-tests/           run_all.sh (everything, both languages), engine_check.js, test_pack.py, test_pack_client.py,
+tests/           run_all.sh (everything, both languages), engine_check.js, test_pack.py, test_credits.py, test_pack_client.py,
                  test_game.py, test_party.py, test_newyear.py, test_party_newyear.py (+ common.py), screenshots.py
 README.md, CHANGELOG.md   for the repository (English, then Russian)
 docs/            screenshots/ (README) and preview.png (catalog card), made by tests/screenshots.py (hub on :8958)
@@ -25,7 +25,7 @@ Pack `hl_facts`, shape version 1 (the game passes `{version: 1}` to `Party.pack`
 ```
 {version, built: "YYYY-MM-DD", source,
  categories: [{id, title, q, measure, hi, lo, fmt, asof, gap: {mode, min, max},
-               items: [{id, name, v, sub?, img?}]}]}
+               items: [{id, name, v, sub?, img?, credit?}]}]}
 ```
 
 - `fmt`: `people | km2 | m | km | year` — the game formats (`1,43 млрд человек`, `17,1 млн км²`, `8 849 м`, `1968 год`). Thousands groups are separate spans with a CSS gap, so no thin-space glyph is needed from the TV font; plain-text contexts (phones) use U+00A0.
@@ -72,7 +72,7 @@ python3 server.py --packs-dir <folder with hl_facts.py> --build-pack hl_facts --
 
 and read the per-category log lines. Risks, most likely first: (1) `people_born` — five queries over humans by occupation with a sitelink filter may time out (60 s); each group is independent and the category survives if enough return. (2) `mountains`, `buildings`, `rivers`, `films` scan a whole class with a sitelink filter; should fit in 60 s but is unproven. (3) Class choices (`VALUES ?type`) may miss famous items whose `P31` is something more specific (e.g. a tower typed as "observation tower"); sitelink thresholds (45/40/50/75/18/110/120/130) are guesses and decide how many items come back. (4) Wikidata values are not hand-checked: `city_pop` mixes city-proper and agglomeration figures (hence ×1.5 gap), `cities_founded` uses `P571` which for old cities is sometimes a charter date, river `P2043` lengths can include or exclude tributaries. (5) `P18` photos are cropped to a 786×150 strip (`object-fit: cover`); how real photos look in that strip was only tested with a placeholder image.
 
-Wikidata content is CC0. Commons photos are loaded at runtime by URL (`Special:FilePath/…?width=640`), never bundled; each has its own free licence, and the game shows no attribution line (fine for private home use, would need one if published).
+Wikidata content is CC0. Commons photos are loaded at runtime by URL (`Special:FilePath/…?width=640`), never bundled; each has its own free licence, so every photo is credited on screen (see "Photo credits" below).
 
 ## What is verified (headless Chromium, 1920×1080, page from `file://`, keyboard only)
 
@@ -187,8 +187,30 @@ Least sure, all protected by the minimum gap but worth a look:
   names on a Russian one.
 - The release asset is called `HigherorLower.tpk` (tools/export_game.py strips the spaces of `name_en`); the catalog
   manifest saves it as `HigherOrLower.tpk`.
-- Open: hub photos come from Wikimedia Commons without an attribution line in the game (see "Data" above). Fine at
-  home; for a public release either show author/licence with the photo or leave photos off.
+- Photo credits (closes the open point of the first 1.0.0 draft):
+  - Pack: after the items are collected, `build()` asks the Commons API (`ctx.commons_api`, the hub's polite fetcher:
+    its User-Agent, 1 request/s per host, retries with backoff on 429/5xx) for `prop=imageinfo&iiprop=extmetadata&
+    iiextmetadatafilter=Artist|LicenseShortName|UsageTerms` of every distinct file, 50 titles a request (fewer when
+    long non-Latin names would make the query string longer than 6000 bytes), `redirects=1`; normalised / redirected
+    titles are mapped back. `Artist` is HTML: hidden spans, scripts and tags are stripped, entities decoded, spaces
+    collapsed, cut to 40 characters with «…»; «Unknown author» and the like count as no author. Licence =
+    `LicenseShortName` (else `UsageTerms`), 30 characters. Item field `credit` = `"<author> · <licence>"`, or just the
+    licence (anonymous public-domain files), or just the author; absent when Commons has nothing.
+  - Commons never fails the pack: a failed request costs only its batch, 3 failures in a row stop asking; then the
+    credit of the same photo from the previous good pack is reused; any bug in that step drops all credits and logs.
+    The log line is `photo credits: N of M photos (F files, R requests, X failed, Y reused …)`. `validate()` accepts
+    `credit` only as text ≤ 80 characters without `<>`/newlines on an item that has `img`.
+  - Game: `HL.localize` passes `credit` on (items with `img` only). `makeCard` adds `.hl-credit` to the photo band,
+    shown only when the photo has loaded (`.has-img`), so a fallback plate never shows it: top-right, 30 px from the
+    rounded corner, 17 px (16 px in the party game), 72 % white on a 50 % black tab. Text «Фото: <author> · <licence> /
+    Wikimedia Commons» / "Photo: …"; a long author is cut with an ellipsis, the licence and the source always stay;
+    without a credit just "Wikimedia Commons". It is the one deliberate exception to "no text < 28 px" (`JS_SMALL`
+    skips it; `JS_CLIP` checks it stays inside the photo band, above the name and the value, clear of the tag).
+  - Phones show no photos (text-only hub views), so there is nothing to credit there.
+  - Tests: `tests/test_credits.py` (32 checks, offline, canned API JSON: HTML stripping, formatting, aliases,
+    batching, outage, previous-pack reuse); `test_pack.py` gets a fake Commons API next to the fake SPARQL endpoint
+    (credits, one request per distinct file, User-Agent, validate rules); `test_pack_client.py` checks the caption
+    text in both languages on every shown photo and none on fallback plates (screenshot `53-game-hub-photo-credit`).
 - Festive home (5 tiles): the tiles are a little shorter now (`.hl-home.is-ny .hl-menu-tile`, padding 24 px,
   gap 16 px) — the focus ring of «Играть» used to overlap the language button in the header.
 - Known test flake (not a game bug): `test_newyear.py` wants at least 3 festive themes in the 13 pairs of the

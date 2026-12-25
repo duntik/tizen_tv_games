@@ -15,5 +15,8 @@ First standalone release.
 - Festive game from 1 December to 15 January with five winter topics and light snow (can be kept on or switched off).
 - English and Russian, English on first start; the choice is remembered. Each language has facts its players know.
 - Works without internet; with a Party Hub it can load more facts from Wikidata and photos from Wikimedia Commons.
+- Every Commons photo carries a small credit in its top-right corner: “Photo: author · licence / Wikimedia Commons”
+  («Фото: …» in Russian), taken from the Commons API when the pack is built; just “Wikimedia Commons” when the
+  author and licence are not known.
 
 [1.0.0]: https://github.com/duntik/tizen_game_higherlower/releases/tag/v1.0.0
