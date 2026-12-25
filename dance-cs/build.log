@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj (in 947 ms).
+/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/src/Tv/App.cs(66,28): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/src/Tv/App.cs(70,48): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/src/Tv/App.cs(140,56): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj]
+
+Build FAILED.
+
+/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/src/Tv/App.cs(66,28): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/src/Tv/App.cs(70,48): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/src/Tv/App.cs(140,56): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj]
+    0 Warning(s)
+    3 Error(s)
+
+Time Elapsed 00:00:02.44
