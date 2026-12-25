@@ -1,19 +1,29 @@
 # «Одной волной» — notes
 
-Wavelength-style party game for the Samsung TV. A card has two ends («Холодное ↔ Горячее»). A hidden target sits
+A guessing game on a spectrum for the Samsung TV (English name «Same Wavelength»). A card has two ends («Холодное ↔ Горячее»). A hidden target sits
 somewhere on a 0–100 dial; only the psychic sees it. The psychic says one clue aloud, the team turns the needle, the
 other team bets «левее/правее», the shutter swings open, and the bands score 4 / 3 / 2.
 
 ```
-game.json  src/  tests/  shots/  dist/VolnaGame1.wgt
+game.json  src/  tests/  docs/  catalog/  shots/ (test output)  dist/VolnaGame1.wgt
 src/engine.js   rules and state, no DOM (global Volna; also loads in Node)
 src/game.js     screens, dial, remote, phones (party hub), storage, New Year mode
-src/cards.js    the card sets (hand-written)
+src/cards.js    the card sets (hand-written); src/cards-en.js the English decks
+src/lang.js     EN/RU shim over the kit's TV.lang / TV.L
 src/party.js    copy of ../party/party.js (unmodified)
 ```
 
 Build: `python3 ../kit/build.py .` → `dist/VolnaGame1.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
 Tests: `sh tests/run_all.sh` (run `npm install` in `tests/` once to get acorn, jsqr and pngjs). The tests use ports 8972 (en) and 8973 (ru).
+
+## Release layout (BRIEF4, December 2026)
+Version 1.0.0, the first standalone release; the game moves to `duntik/tizen_game_wavelength` (copied there by
+`tools/export_game.py wavelength`). Layout: `game.json` (id, names, version, one-line descriptions, repo), `src/` (what
+ships), `tests/` (`run_all.sh` runs everything in both languages and exits non-zero on a failure; `screenshots.py`
+remakes `docs/`), `docs/` (README pictures and the catalog preview), `catalog/` (Apps2Samsung manifest + PR
+text), `README.md` (English, then Russian), `CHANGELOG.md`, this file. `shots/` (test screenshots) and `dist/` are
+build output and are not exported. `tests/test_es5.js` checks every `src/*.js` and finds acorn in `tests/node_modules`
+(`npm install` in `tests/`), NODE_PATH or `/opt/node-tools`.
 
 ## Languages (BRIEF3, December 2026)
 English (the first-launch default) and Russian. The choice is the kit's (`TV.lang`, `localStorage['tv.lang']`, kit 1.3);
@@ -120,7 +130,7 @@ The psychic's phone gets the target again. If the hub lost the room, the old pla
 - `python3 tests/test_newyear.py` — 52 checks: tile on 6 dates, auto/on/off, the setting cycle, festive lobby (layer behind, pointer-events none,
   10–40 flakes, garland), New Year set default and offered in season, the tile text has no examples, a festive game with 2 phones (❄ header,
   New Year cards), snow off.
-- Screenshots in `shots/` (TV 01–74, phones p01–p70) were all looked at.
+- Screenshots in `shots/en|ru/` (TV 01–74, phones p01–p70) were all looked at; `docs/` is made by `tests/screenshots.py`.
 
 ## Not verified / known gaps
 - Nothing was run on the real TV or on real phones. Rotating the shutter (a 800×400 element with two gradients, 1.2 s) should be

@@ -1,0 +1,1 @@
+{"name":"brekhnya-tests","private":true,"description":"dev-only: acorn for the ES5 check (tests/test_es5.js)","devDependencies":{"acorn":"^8.14.0"}}

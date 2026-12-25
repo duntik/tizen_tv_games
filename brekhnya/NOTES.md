@@ -1,7 +1,16 @@
 # «Брехня» — notes
 
-Fibbage-style bluffing game for the TV (id `BrekhnyaG1`, v0.1.0). Phones required for the main game (3–8 players,
+Bluffing quiz for the TV (id `BrekhnyaG1`, v1.0.0; English name «Baloney»). Phones required for the main game (3–8 players,
 party hub); «Газета дня» is a one-remote mode that works with no hub and no network.
+
+## Release layout (BRIEF4, December 2026)
+Version 1.0.0, the first standalone release; the game moves to `duntik/tizen_game_baloney` (copied there by
+`tools/export_game.py brekhnya`). Layout: `game.json` (id, names, version, one-line descriptions, repo), `src/` (what
+ships), `tests/` (`run_all.sh` runs everything in both languages and exits non-zero on a failure; `screenshots.py`
+remakes `docs/`), `tools/` (`build_facts.py` + `facts_*.txt`, the question sources), `packs/` (the hub pack `brekhnya_facts`), `docs/` (README pictures and the catalog preview), `catalog/` (Apps2Samsung manifest + PR
+text), `README.md` (English, then Russian), `CHANGELOG.md`, this file. `shots/` (test screenshots) and `dist/` are
+build output and are not exported. `tests/test_es5.js` checks every `src/*.js` and finds acorn in `tests/node_modules`
+(`npm install` in `tests/`), NODE_PATH or `/opt/node-tools`.
 
 ## Languages (BRIEF3, December 2026)
 English (first-launch default) and Russian via the kit (`TV.lang`); `src/lang.js` is a thin shim (`LANG`, `L`,
@@ -29,10 +38,10 @@ English ordinals for places (`Brek.place`: 1st, 2nd, 3rd, 11th…). Switch: `TV.
   matcher (truth and variants match, house lies don't, lies differ).
 
 ## How the rules are implemented
-- Research: Fibbage (Jackbox) — a fact with a blank; everyone types a lie; typing the truth is rejected and must be
+- Research: the well-known bluffing party-game format — a fact with a blank; everyone types a lie; typing the truth is rejected and must be
   retyped; all lies + truth shown anonymously; points for finding the truth and for every player fooled by your lie;
-  later rounds worth more, a single "Final Fibbage"; likes ("thumbs") for funny answers. Sources:
-  mechanicsofmagic.com competitive analysis of Fibbage, jackboxgames.com product pages. Exact Jackbox point values were
+  later rounds worth more, a single final question; likes ("thumbs") for funny answers. Sources:
+  a mechanicsofmagic.com competitive analysis, jackboxgames.com product pages. Exact point values of the original were
   not confirmed by a source; ours: truth 1000, each victim 500, like 100 (not multiplied); round 2 ×2, final ×3.
 - Plan: short 2+2+1, normal 3+3+1, long 4+4+1 questions. Before each question a rotating player picks one of three
   rubrics on the phone (15 s; offline chooser → automatic after 4 s). Festive game: New Year questions only, no pick.

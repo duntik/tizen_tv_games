@@ -1,1 +1,9 @@
-{"id": "BrekhnyaG1", "name": "Брехня", "version": "0.2.0", "name_en": "Baloney"}
+{
+  "id": "BrekhnyaG1",
+  "name": "Брехня",
+  "name_en": "Baloney",
+  "version": "1.0.0",
+  "description_en": "Bluffing quiz: make up a believable answer on your phone, then find the true one among the fibs.",
+  "description": "Викторина-блеф: придумай на телефоне правдоподобный ответ, а потом найди правду среди брехни.",
+  "repo": "duntik/tizen_game_baloney"
+}

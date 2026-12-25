@@ -1,10 +1,10 @@
 # «Мафия» — notes
 
 The TV is the host and narrator; every player's phone (party hub) holds a secret role and a night move.
-5–16 players, phones required. `id` MafiaTVgm1, version 0.1.0.
+5–16 players, phones required. `id` MafiaTVgm1, version 1.0.0.
 
 ```
-game.json            {"id": "MafiaTVgm1", "name": "Мафия", "version": "0.1.0"}
+game.json            id, names (ru/en), version 1.0.0, descriptions, repo
 src/index.html       kit skeleton
 src/themes.js        the three skins: «Город» (classic), «Деревня» (kids), «Новогодняя» — names, narration, phone prompts
 src/engine.js        pure rules (global Mafia): presets, deal, night steps, night resolution, votes/ties, win check (Node-tested)
@@ -12,15 +12,27 @@ src/ui.js            app state (global Mf), settings, the night/day scene, sound
                      address / party options / custom roles
 src/play.js          room, phone views, the phase machine, lobby / game / kick / final screens
 src/main.js          start-up; ?hub=http://host:port overrides the hub (tests)
+src/lang.js          EN/RU shim over the kit's TV.lang / TV.L
 src/party.js         unmodified copy of ../party/party.js
 src/game.css, icon.svg/png
-tests/               test_engine.js, test_es5.js, test_ui.py, test_party.py, test_many.py, common.py
-shots/               screenshots (TV 1920x1080; phones iPhone 13, prefix p / a-phone)
+tests/               run_all.sh, test_engine.js, test_es5.js, test_lang.py, test_ui.py, test_party.py, test_many.py,
+                     common.py, screenshots.py (docs/)
+shots/en, shots/ru   screenshots the tests take (TV 1920x1080; phones iPhone 13, prefix p / a-phone)
+docs/                README screenshots + catalog preview;  catalog/  Apps2Samsung manifest + PR text
 dist/MafiaTVgm1.wgt
 ```
 
 No content pack: there is no live data source for Mafia, and roles/narration are small, hand-written and
 versioned with the game. Nothing is fetched at runtime except the hub (`/health`, the room API).
+
+## Release layout (BRIEF4, December 2026)
+Version 1.0.0, the first standalone release; the game moves to `duntik/tizen_game_mafia` (copied there by
+`tools/export_game.py mafia`). Layout: `game.json` (id, names, version, one-line descriptions, repo), `src/` (what
+ships), `tests/` (`run_all.sh` runs everything in both languages and exits non-zero on a failure; `screenshots.py`
+remakes `docs/`), `docs/` (README pictures and the catalog preview), `catalog/` (Apps2Samsung manifest + PR
+text), `README.md` (English, then Russian), `CHANGELOG.md`, this file. `shots/` (test screenshots) and `dist/` are
+build output and are not exported. `tests/test_es5.js` checks every `src/*.js` and finds acorn in `tests/node_modules`
+(`npm install` in `tests/`), NODE_PATH or `/opt/node-tools`.
 
 ## Languages (BRIEF3, December 2026)
 English (first-launch default) and Russian via the kit (`TV.lang`); `src/lang.js` is a thin shim (`LANG`, `L`,
