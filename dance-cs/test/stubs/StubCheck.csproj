@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Type-checks the whole app (src/Core + src/Tv) against compile-only NUI stubs, offline:
+       dotnet build dance-cs/test/stubs/StubCheck.csproj. Not a replacement for the Tizen build. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0067</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/**/*.cs" />
+    <Compile Include="NuiStubs.cs" />
+  </ItemGroup>
+</Project>

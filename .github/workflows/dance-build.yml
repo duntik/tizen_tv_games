@@ -1,0 +1,43 @@
+# Builds «Let's Dance» / «Танцуем» (dance-cs/: justdancenow.com in a C# NUI WebView for Samsung TVs)
+# and commits the package to dance-cs/dist/dance.tpk. The offline tests of the plain .NET parts run first.
+# The package keeps the SDK test signature; the installer re-signs it for the TV.
+name: dance-build
+
+on:
+  push:
+    branches: [main]
+    paths: ["dance-cs/**", "!dance-cs/dist/**", "!dance-cs/build.log", ".github/workflows/dance-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tpk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Offline tests (plain .NET parts)
+        run: dotnet run --project dance-cs/test/DanceTest.csproj
+      - name: Build
+        run: |
+          mkdir -p dance-cs/dist
+          : > dance-cs/build.log
+          dotnet build dance-cs/TvDance.csproj -c Release 2>&1 | tee -a dance-cs/build.log
+          TPK=$(find dance-cs/bin/Release -name '*.tpk' | head -n1)
+          if [ -z "$TPK" ]; then echo "::error::no .tpk"; exit 1; fi
+          cp "$TPK" dance-cs/dist/dance.tpk
+          unzip -l dance-cs/dist/dance.tpk | tee -a dance-cs/build.log
+          ls -la dance-cs/dist
+      - name: Commit the package
+        if: always()
+        run: |
+          git config user.name duntik
+          git config user.email duntiknews@yandex.ru
+          git add -f dance-cs/dist/dance.tpk dance-cs/build.log 2>/dev/null || git add -f dance-cs/build.log
+          git commit -m "dance-cs: сборка .tpk [skip ci]" || exit 0
+          git pull --rebase -q origin main
+          git push origin HEAD:main

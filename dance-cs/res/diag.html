@@ -1,0 +1,211 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Browser check</title>
+<style>
+  html, body { margin: 0; background: #0d0a14; color: #f4f1fa; font: 24px/1.35 "Samsung One", "SamsungOne", Arial, sans-serif; }
+  main { padding: 48px 72px; }
+  h1 { margin: 0 0 6px; font-size: 46px; color: #ff4fa3; }
+  .sub { color: #b9b2c9; margin-bottom: 22px; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 5px 12px; border-bottom: 1px solid #2a2338; vertical-align: top; }
+  td:first-child { width: 36%; color: #b9b2c9; }
+  .ok { color: #39e0c8; } .bad { color: #ff6b6b; } .warn { color: #ffb340; }
+  .cols { display: flex; gap: 40px; } .cols > div { flex: 1; }
+  .foot { margin-top: 18px; color: #b9b2c9; }
+  video, canvas { position: absolute; left: -4000px; top: 0; width: 320px; height: 180px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="h"></h1>
+  <div class="sub" id="sub"></div>
+  <div class="cols"><div><table id="t1"></table></div><div><table id="t2"></table></div></div>
+  <div class="foot" id="foot"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var q = {};
+  location.search.replace(/^\?/, '').split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) { q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } });
+  var ru = q.lang === 'ru';
+  var L = function (en, rus) { return ru ? rus : en; };
+  document.getElementById('h').textContent = L('Browser check', 'Проверка браузера');
+  document.getElementById('sub').textContent = L('What the TV\'s built-in browser can do for justdancenow.com. Takes about 10 seconds.',
+    'Что умеет встроенный браузер телевизора для justdancenow.com. Около 10 секунд.');
+  document.getElementById('foot').textContent = L('OK: run again · Back: return to the site · the result is saved to the log (http://TV:8820/diag-result)',
+    'OK — ещё раз · Назад — вернуться на сайт · результат записан в журнал (http://TV:8820/diag-result)');
+
+  var R = {};
+  var activationAtLoad = navigator.userActivation ? navigator.userActivation.hasBeenActive : null;
+
+  function row(table, label, value, cls) {
+    var tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+    a.textContent = label; b.textContent = value; if (cls) { b.className = cls; }
+    tr.appendChild(a); tr.appendChild(b); document.getElementById(table).appendChild(tr);
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function timeout(p, ms) { return Promise.race([p, wait(ms).then(function () { throw new Error('timeout'); })]); }
+
+  function wav() {
+    var rate = 22050, n = Math.floor(rate * 0.25), buf = new ArrayBuffer(44 + n * 2), d = new DataView(buf), i;
+    function s(o, t) { for (var j = 0; j < t.length; j++) { d.setUint8(o + j, t.charCodeAt(j)); } }
+    s(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true);
+    d.setUint16(22, 1, true); d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true);
+    s(36, 'data'); d.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++) { d.setInt16(44 + i * 2, Math.sin(i / rate * 2 * Math.PI * 660) * 2500 * (1 - i / n), true); }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function soundTests() {
+    var a = new Audio(wav());
+    a.volume = 0.3;
+    return timeout(a.play(), 3000).then(function () { R.autoplaySound = 'allowed'; }, function (e) { R.autoplaySound = 'blocked: ' + (e && e.name); })
+      .then(function () {
+        try { var C = window.AudioContext || window.webkitAudioContext; var c = new C(); R.audioContext = c.state; setTimeout(function () { try { c.close(); } catch (x) {} }, 500); }
+        catch (e) { R.audioContext = 'error ' + e.name; }
+      });
+  }
+
+  var TYPES = {
+    'H.264 (mp4 avc1)': 'video/mp4; codecs="avc1.640028"', 'H.264 + AAC': 'video/mp4; codecs="avc1.640028, mp4a.40.2"',
+    'VP8 (webm)': 'video/webm; codecs="vp8"', 'VP8 + Vorbis': 'video/webm; codecs="vp8, vorbis"', 'VP9 (webm)': 'video/webm; codecs="vp9"',
+    'VP9 + Opus': 'video/webm; codecs="vp9, opus"', 'HEVC': 'video/mp4; codecs="hev1.1.6.L93.B0"', 'AV1': 'video/mp4; codecs="av01.0.05M.08"',
+    'AAC audio': 'audio/mp4; codecs="mp4a.40.2"', 'Opus audio': 'audio/webm; codecs="opus"', 'MP3': 'audio/mpeg', 'HLS (m3u8)': 'application/vnd.apple.mpegurl'
+  };
+  function codecTests() {
+    var v = document.createElement('video');
+    R.codecs = {};
+    Object.keys(TYPES).forEach(function (k) {
+      var t = TYPES[k], mse = false;
+      try { mse = !!(window.MediaSource && MediaSource.isTypeSupported(t)); } catch (e) { mse = 'err'; }
+      R.codecs[k] = { canPlay: v.canPlayType(t) || 'no', mse: mse };
+    });
+    if (!navigator.mediaCapabilities) { R.decoding = 'no mediaCapabilities'; return Promise.resolve(); }
+    var cfgs = {
+      'VP9 1080p30': 'video/webm; codecs="vp09.00.40.08"', 'VP8 720p30': 'video/webm; codecs="vp8"', 'H.264 1080p30': 'video/mp4; codecs="avc1.640028"'
+    };
+    R.decoding = {};
+    return Promise.all(Object.keys(cfgs).map(function (k) {
+      var hd = k.indexOf('1080') >= 0;
+      return navigator.mediaCapabilities.decodingInfo({ type: 'media-source', video: { contentType: cfgs[k], width: hd ? 1920 : 1280, height: hd ? 1080 : 720, bitrate: 4000000, framerate: 30 } })
+        .then(function (i) { R.decoding[k] = (i.supported ? 'supported' : 'NOT supported') + (i.smooth ? ', smooth' : '') + (i.powerEfficient ? ', hw' : ''); },
+          function (e) { R.decoding[k] = 'error ' + e.name; });
+    }));
+  }
+
+  /* a real decode: record a canvas animation to webm (if the engine can) and play it back */
+  function decodeTest() {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { R.webmDecode = 'skipped (no MediaRecorder)'; return Promise.resolve(); }
+    var cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; document.body.appendChild(cv);
+    var g = cv.getContext('2d'), f = 0, chunks = [];
+    var draw = setInterval(function () { f++; g.fillStyle = 'hsl(' + (f * 9 % 360) + ',80%,50%)'; g.fillRect(0, 0, 320, 180); g.fillStyle = '#fff'; g.fillRect((f * 7) % 320, 60, 40, 40); }, 33);
+    var type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0];
+    if (!type) { clearInterval(draw); R.webmDecode = 'skipped (recorder has no webm)'; return Promise.resolve(); }
+    var rec = new MediaRecorder(cv.captureStream(30), { mimeType: type });
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) { chunks.push(e.data); } };
+    return new Promise(function (done) {
+      rec.onstop = function () {
+        clearInterval(draw);
+        var v = document.createElement('video'); v.muted = true; v.playsInline = true; document.body.appendChild(v);
+        v.src = URL.createObjectURL(new Blob(chunks, { type: type }));
+        var t0 = Date.now();
+        v.onplaying = function () { setTimeout(function () { R.webmDecode = type + ': plays ' + v.videoWidth + 'x' + v.videoHeight + ' in ' + (Date.now() - t0) + ' ms'; done(); }, 300); };
+        v.onerror = function () { R.webmDecode = type + ': ERROR ' + (v.error && v.error.code) + ' ' + (v.error && v.error.message); done(); };
+        v.play().catch(function (e) { R.webmDecode = type + ': play() ' + e.name; done(); });
+        setTimeout(function () { if (!R.webmDecode) { R.webmDecode = type + ': no picture after 4 s (readyState ' + v.readyState + ')'; } done(); }, 4000);
+      };
+      rec.start(200);
+      setTimeout(function () { rec.stop(); }, 1500);
+    });
+  }
+
+  function emeTests() {
+    if (!navigator.requestMediaKeySystemAccess) { R.drm = 'no EME'; return Promise.resolve(); }
+    R.drm = {};
+    var cfg = [{ initDataTypes: ['cenc'], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }];
+    return Promise.all(['com.widevine.alpha', 'com.microsoft.playready', 'org.w3.clearkey'].map(function (ks) {
+      return timeout(navigator.requestMediaKeySystemAccess(ks, cfg), 3000).then(function () { R.drm[ks] = 'yes'; }, function (e) { R.drm[ks] = 'no (' + (e && (e.name || e.message)) + ')'; });
+    }));
+  }
+
+  function gfxTests() {
+    try {
+      var c = document.createElement('canvas'), g = c.getContext('webgl2') ? 'webgl2' : (c.getContext('webgl') ? 'webgl' : 'none');
+      R.webgl = g;
+      var gl = document.createElement('canvas').getContext('webgl');
+      var dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      R.gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?';
+    } catch (e) { R.webgl = 'error ' + e.name; }
+    return new Promise(function (done) {
+      var n = 0, t0 = performance.now(), worst = 0, last = t0;
+      function f(t) { n++; worst = Math.max(worst, t - last); last = t; if (t - t0 < 2000) { requestAnimationFrame(f); } else { R.fps = Math.round(n * 1000 / (t - t0)) + ' fps, worst frame ' + Math.round(worst) + ' ms'; done(); } }
+      requestAnimationFrame(f);
+    });
+  }
+
+  function netTests() {
+    R.net = {};
+    return Promise.all(['https://justdancenow.com/', 'https://jdn-web-s.justdancenow.com/'].map(function (u) {
+      var t0 = performance.now();
+      return timeout(fetch(u, { mode: 'no-cors', cache: 'no-store' }), 8000).then(function () { R.net[u] = Math.round(performance.now() - t0) + ' ms'; },
+        function (e) { R.net[u] = 'FAILED ' + (e && e.message); });
+    }));
+  }
+
+  function storageTests() {
+    try { localStorage.setItem('tvd.check', '1'); R.localStorage = localStorage.getItem('tvd.check') === '1' ? 'ok' : 'no'; } catch (e) { R.localStorage = 'error ' + e.name; }
+    R.cookies = navigator.cookieEnabled;
+    R.indexedDB = !!window.indexedDB;
+    if (navigator.wakeLock) {
+      return navigator.wakeLock.request('screen').then(function () { R.wakeLock = 'ok'; }, function (e) { R.wakeLock = 'no (' + e.name + ')'; });
+    }
+    R.wakeLock = 'no API';
+    return Promise.resolve();
+  }
+
+  function show() {
+    document.getElementById('t1').innerHTML = ''; document.getElementById('t2').innerHTML = '';
+    var ok = function (v) { return /^(allowed|running|ok|yes|true)/.test(String(v)) ? 'ok' : /block|suspend|fail|error|no|NOT/i.test(String(v)) ? 'bad' : ''; };
+    row('t1', L('Sound without a key press', 'Звук без нажатия кнопки'), R.autoplaySound, ok(R.autoplaySound));
+    row('t1', 'AudioContext', R.audioContext, ok(R.audioContext));
+    row('t1', L('Key pressed on this page before the test', 'Нажатие на этой странице до проверки'), String(activationAtLoad));
+    row('t1', L('Real video decode', 'Видео на деле'), R.webmDecode, /plays/.test(R.webmDecode) ? 'ok' : 'warn');
+    Object.keys(R.decoding || {}).forEach(function (k) { row('t1', L('Decoder ', 'Декодер ') + k, R.decoding[k], /NOT|error/.test(R.decoding[k]) ? 'bad' : 'ok'); });
+    Object.keys(R.drm || {}).forEach(function (k) { row('t1', 'DRM ' + k, R.drm[k], ok(R.drm[k])); });
+    row('t1', 'WebGL / GPU', R.webgl + ' · ' + R.gpu);
+    row('t1', L('Animation', 'Анимация'), R.fps);
+    Object.keys(R.net || {}).forEach(function (k) { row('t1', L('Reach ', 'Связь ') + k.replace('https://', ''), R.net[k], /FAILED/.test(R.net[k]) ? 'bad' : 'ok'); });
+    row('t1', 'localStorage · cookies · wake lock', R.localStorage + ' · ' + R.cookies + ' · ' + R.wakeLock);
+    Object.keys(R.codecs || {}).forEach(function (k) {
+      var c = R.codecs[k]; row('t2', k, c.canPlay + ' · MSE ' + c.mse, c.canPlay === 'no' && !c.mse ? 'bad' : 'ok');
+    });
+    row('t2', 'User agent', navigator.userAgent);
+    row('t2', L('Screen', 'Экран'), screen.width + 'x' + screen.height + ' @' + devicePixelRatio + ' · ' + innerWidth + 'x' + innerHeight + ' · ' + navigator.language);
+    row('t2', L('App settings', 'Настройки приложения'), 'flag=' + q.flag + ' hole=' + q.hole + ' agent=' + q.agent + ' v' + q.v);
+  }
+
+  function send() {
+    R.ua = navigator.userAgent; R.screen = [screen.width, screen.height, devicePixelRatio, innerWidth, innerHeight]; R.app = q; R.at = new Date().toISOString();
+    var s = JSON.stringify(R);
+    try { if (window.tvd && window.tvd.postMessage) { window.tvd.postMessage('diag:' + s); } } catch (e) { /* ignore */ }
+    try { var x = new XMLHttpRequest(); x.open('POST', '/diag', true); x.send(s); } catch (e) { /* ignore */ }
+  }
+
+  var running = false;
+  function run() {
+    if (running) { return; }
+    running = true; R = {};
+    document.getElementById('t1').innerHTML = '<tr><td>' + L('Checking…', 'Проверяем…') + '</td><td></td></tr>';
+    document.getElementById('t2').innerHTML = '';
+    soundTests().then(codecTests).then(decodeTest).then(emeTests).then(gfxTests).then(netTests).then(storageTests)
+      .catch(function (e) { R.failed = String(e); })
+      .then(function () { show(); send(); running = false; });
+  }
+  document.addEventListener('keydown', function (e) { if (e.keyCode === 13) { activationAtLoad = 'after OK'; run(); } });
+  run();
+})();
+</script>
+</body>
+</html>
