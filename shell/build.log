@@ -1,6 +1,6 @@
 ===== higher-lower
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 1.09 sec).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 1.5 sec).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/data-en.js
@@ -40,4 +40,4 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:09.58
+Time Elapsed 00:00:07.52
