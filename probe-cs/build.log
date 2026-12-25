@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj (in 949 ms).
+/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.cs(23,22): warning CS0108: 'App.Version' hides inherited member 'Application.Version'. Use the new keyword if hiding was intended. [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.cs(113,29): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.cs(35,14): warning CS0414: The field 'App.dirty' is assigned but its value is never used [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj]
+
+Build FAILED.
+
+/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.cs(23,22): warning CS0108: 'App.Version' hides inherited member 'Application.Version'. Use the new keyword if hiding was intended. [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.cs(35,14): warning CS0414: The field 'App.dirty' is assigned but its value is never used [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.cs(113,29): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/probe-cs/HubProbeCs/HubProbeCs.csproj]
+    2 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:05.80
