@@ -46,6 +46,53 @@ var GeoUI = (function () {
   if (G.DIFFS.indexOf(settings.diff) < 0) { settings.diff = 'medium'; }
   function saveSettings() { TV.store.set('settings', settings); }
 
+  /* ---------------------------------------------------------------- pause after an answer
+   * «Сразу» (default): a short flash — 0.65 s after a right answer, 1.2 s after a wrong one or a
+   * time-out, so the green right answer can actually be read. OK always skips the pause. */
+  var AFTER = ['now', 's1', 's3', 'ok'];
+  var AFTER_NAME = { now: 'сразу', s1: '1 секунда', s3: '3 секунды', ok: 'по кнопке OK' };
+  var AFTER_SHORT = { now: 'Сразу', s1: '1 с', s3: '3 с', ok: 'По OK' };
+  if (AFTER.indexOf(settings.after) < 0) { settings.after = 'now'; }
+  var SKIP_GUARD_MS = 250;      /* OK this soon after the answer is the same press bouncing, not «дальше» */
+  var ANSWER_GUARD_MS = 400;    /* an answer this soon after a question appeared is a mashed OK, not a choice */
+  /* one TV: how long the right/wrong flash stays; 0 = until OK */
+  function flashMs(ok) {
+    var a = settings.after;
+    if (a === 'ok') { return 0; }
+    if (a === 's1') { return 1000; }
+    if (a === 's3') { return 3000; }
+    return ok ? 650 : 1200;
+  }
+  /* phones: the reveal (who was right) and the scoreboard stay a little longer, so that everybody
+   * can find their name; 0 = until OK on the TV */
+  function partyPace() {
+    var a = settings.after;
+    if (a === 'ok') { return { reveal: 0, board: 0 }; }
+    if (a === 's1') { return { reveal: 2000, board: 4000 }; }
+    if (a === 's3') { return { reveal: 3200, board: 9000 }; }
+    return { reveal: 1500, board: 2500 };
+  }
+
+  /* cb() once every picture inside `el` has loaded (or failed, or maxMs passed) and a frame with it
+   * has been painted: the answer clock must not run while the clue is still blank. */
+  function whenPainted(el, cb, maxMs) {
+    var imgs = el.getElementsByTagName('img'), waiting = 0, fired = false, cap = null, i;
+    function painted() {
+      var called = false, fallback = null;
+      function go() { if (called) { return; } called = true; if (fallback) { fallback.stop(); } cb(); }
+      fallback = TV.after(160, go);                   /* requestAnimationFrame does not run in a hidden page */
+      if (window.requestAnimationFrame) { window.requestAnimationFrame(function () { window.requestAnimationFrame(go); }); }
+    }
+    function ready() { if (fired) { return; } fired = true; if (cap) { cap.stop(); } painted(); }
+    function one() { waiting--; if (waiting <= 0) { ready(); } }
+    for (i = 0; i < imgs.length; i++) {
+      if (!imgs[i].complete) { waiting++; imgs[i].addEventListener('load', one); imgs[i].addEventListener('error', one); }
+    }
+    if (!waiting) { ready(); return; }
+    cap = TV.after(maxMs || 1500, ready);             /* a slow picture never holds the round for long */
+  }
+  function preloadFlag(iso) { var im = new Image(); im.src = flagSrc(iso); return im; }
+
   /* ---------------------------------------------------------------- statistics */
   function stats() {
     var s = TV.store.get('stats', null) || {};
@@ -211,7 +258,7 @@ var GeoUI = (function () {
     var c = G.country(q.iso), b = this.body, v, word;
     this.q = q;
     TV.clear(b);
-    this.answer.className = 'clue-answer';
+    this.answer.className = 'clue-answer is-snap';     /* gone at once: in fast play a sliding bar would hang over the next picture */
     TV.clear(this.answer);
     this.el.classList[q.kind === 'flag' || q.kind === 'shape' ? 'add' : 'remove']('clue--pad');   /* keep the picture clear of the answer bar */
     this.tag.textContent = G.KIND_LABEL[q.kind];
@@ -442,8 +489,10 @@ var GeoUI = (function () {
       applyPending();
       st = self.st = {
         p: params, i: 0, score: 0, right: 0, results: [], streak: 0, bestStreak: 0, locked: false, timer: null, nextT: null,
-        seconds: isDaily ? DAILY_SECONDS : settings.timer, lockedAt: 0, done: false
+        seconds: isDaily ? DAILY_SECONDS : settings.timer, lockedAt: 0, done: false,
+        live: false, shownAt: 0, liveAt: 0, token: 0, startOnResume: false, log: []
       };
+      self.root = root;
       st.qs = G.makeRound({
         type: params.type, region: params.region, diff: params.diff, count: ROUND, daily: isDaily,
         rng: isDaily ? TV.rng('geo-daily-' + TV.dayNumber()) : Math.random, weak: isDaily ? null : weak()
@@ -472,8 +521,9 @@ var GeoUI = (function () {
     },
 
     ask: function () {
-      var self = this, st = self.st, q = st.qs[st.i], i, t;
-      st.locked = false;
+      var self = this, st = self.st, q = st.qs[st.i], i, t, token, nq;
+      st.locked = false; st.live = false; st.startOnResume = false; st.shownAt = Date.now();
+      token = st.token = st.token + 1;
       self.eyebrow.textContent = 'Вопрос ' + (st.i + 1) + ' из ' + st.qs.length;
       self.prompt.textContent = promptFor(q);
       self.clue.show(q, st.i + 1, st.qs.length);
@@ -489,15 +539,37 @@ var GeoUI = (function () {
         t.setAttribute('data-value', String(i));
       }
       TV.focus(self.opts.firstChild, true);
+      TV.hints([['▲ ▼', 'выбор'], ['OK', 'ответить'], ['1–4', 'быстрый ответ'], ['Назад', 'прервать']], self.root);
       self.num.classList.remove('is-urgent');
       self.bar.classList.remove('is-urgent');
       if (st.timer) { st.timer.stop(); st.timer = null; }
       if (st.seconds) {
-        /* jump the bar back to full without animating, then let it run */
+        /* jump the bar back to full without animating; it starts to run with the clock */
         self.bar.classList.add('is-reset');
         self.bar.style.setProperty('--p', '1');
         void self.bar.offsetWidth;
         self.bar.classList.remove('is-reset');
+        self.num.textContent = String(st.seconds);
+      } else {
+        self.num.textContent = '';
+      }
+      /* the flag of this country is shown at the reveal, the next clue may be a flag: fetch them now */
+      preloadFlag(q.iso);
+      nq = st.qs[st.i + 1];
+      if (nq) { preloadFlag(nq.iso); }
+      whenPainted(self.clue.body, function () { if (st.token === token) { self.startClock(); } });
+    },
+
+    /* the picture is on screen: answers are accepted and the clock runs */
+    startClock: function () {
+      var self = this, st = self.st, imgs, i, n = 0;
+      if (st.live || st.locked || st.done) { return; }
+      if (TV.dialogOpen()) { st.startOnResume = true; return; }      /* Back was pressed while the picture loaded */
+      st.live = true; st.liveAt = Date.now();
+      imgs = self.clue.body.getElementsByTagName('img');
+      for (i = 0; i < imgs.length; i++) { if (!imgs[i].complete) { n++; } }
+      st.log.push({ i: st.i, shownAt: st.shownAt, liveAt: st.liveAt, pending: n });
+      if (st.seconds) {
         st.timer = TV.countdown(st.seconds, function (left) {
           self.num.textContent = String(left);
           self.bar.style.setProperty('--p', String(Math.max(0, (left - 1) / st.seconds)));
@@ -506,9 +578,11 @@ var GeoUI = (function () {
             if (left > 0) { TV.sfx('tick'); }
           }
         }, function () { self.finish(-1); });
-      } else {
-        self.num.textContent = '';
       }
+    },
+    canAnswer: function () {
+      var st = this.st;
+      return st.live && !st.locked && !st.done && Date.now() - st.shownAt >= ANSWER_GUARD_MS;
     },
 
     drawSteps: function () {
@@ -522,15 +596,18 @@ var GeoUI = (function () {
       }
     },
 
-    actions: { answer: function (el, value) { this.finish(Number(value)); } },
+    actions: { answer: function (el, value) { if (this.canAnswer()) { this.finish(Number(value)); } } },
 
     onKey: function (key) {
       var self = this, st = self.st, d = TV.digit(key);
       if (key === TV.KEY.BACK) { self.askQuit(); return true; }
       if (st.locked) {
-        /* OK during the reveal = "next" (not the same press that answered) */
-        if (key === TV.KEY.OK && Date.now() - st.lockedAt > 450) { self.next(); }
+        /* OK during the reveal = «дальше» at once (but not the answering press bouncing) */
+        if (key === TV.KEY.OK && Date.now() - st.lockedAt >= SKIP_GUARD_MS) { self.next(); }
         return true;
+      }
+      if ((key === TV.KEY.OK || (d >= 1 && d <= 4)) && !self.canAnswer()) {
+        return true;                       /* the picture is not up yet, or OK is still being mashed from the last question */
       }
       if (d >= 1 && d <= 4 && self.opts.children[d - 1]) {
         TV.focus(self.opts.children[d - 1], true);
@@ -546,8 +623,9 @@ var GeoUI = (function () {
       if (st.timer) { st.timer.pause(); }
       if (st.nextT) { st.nextT.stop(); st.nextT = null; }
       function resume() {
-        if (wasReveal) { self.next(); }
+        if (wasReveal) { if (flashMs(true)) { self.next(); } }         /* «По кнопке OK»: stay on the answer */
         else if (st.timer) { st.timer.resume(); }
+        else if (st.startOnResume) { st.startOnResume = false; self.startClock(); }
       }
       TV.dialog({
         title: 'Прервать игру?',
@@ -558,8 +636,8 @@ var GeoUI = (function () {
     },
 
     finish: function (choice) {
-      var self = this, st = self.st, q = st.qs[st.i], ok, frac, gained, tiles, i;
-      if (st.locked || st.done) { return; }
+      var self = this, st = self.st, q = st.qs[st.i], ok, frac, gained, tiles, i, ms, last;
+      if (st.locked || st.done || !st.live) { return; }
       st.locked = true; st.lockedAt = Date.now();
       frac = st.timer ? st.timer.left() / st.seconds : 0.5;
       if (st.timer) { st.timer.stop(); st.timer = null; }
@@ -579,7 +657,11 @@ var GeoUI = (function () {
       self.clue.reveal(ok);
       self.prompt.textContent = ok ? 'Верно! +' + gained : (choice < 0 ? 'Время вышло' : 'Неверно');
       TV.sfx(ok ? 'good' : 'bad');
-      st.nextT = TV.after(ok ? 1700 : 2900, function () { self.next(); });
+      last = st.i >= st.qs.length - 1;
+      ms = flashMs(ok);
+      TV.hints([['OK', last ? 'итоги' : 'следующий вопрос'], ['Назад', 'прервать']], self.root);
+      if (ms) { st.nextT = TV.after(ms, function () { self.next(); }); }
+      else { TV.el('span', 'q-prompt-next', last ? 'OK — итоги' : 'OK — следующий вопрос', self.prompt); }
     },
 
     next: function () {
@@ -737,6 +819,10 @@ var GeoUI = (function () {
         settings.timer = order[(order.indexOf(settings.timer) + 1) % order.length]; saveSettings();
         n.textContent = TIMER_NAME[settings.timer];
       });
+      row('after', 'После ответа', AFTER_NAME[settings.after], function (n) {
+        settings.after = AFTER[(AFTER.indexOf(settings.after) + 1) % AFTER.length]; saveSettings();
+        n.textContent = AFTER_NAME[settings.after];
+      });
       self.hubRow = row('hub', 'Хаб для телефонов', '', function () {
         Hub.state = 'unknown'; self.paint();
         Hub.check(function () { if (TV.current() && TV.current().name === 'settings') { self.paint(); } }, true);
@@ -762,6 +848,7 @@ var GeoUI = (function () {
       TV.el('p', 'tv-mt-1', { html: '<b>Хаб:</b> ' + Party.url().replace(/^https?:\/\//, '') + ' — ' + hub + '. Нужен только для игры с телефонами и свежих данных.' }, b);
       TV.el('p', '', { html: '<b>Данные о странах:</b> ' + sourceText() + '. Источник — Wikidata; без хаба игра берёт встроенный набор.' }, b);
       TV.el('p', '', { html: '<b>Таймер</b> в игре дня всегда 15 секунд, чтобы условия были одинаковые.' }, b);
+      TV.el('p', '', { html: '<b>После ответа</b> игра показывает правильный ответ и идёт дальше. OK на пульте — сразу следующий вопрос.' }, b);
       TV.el('p', '', { html: '<b>Карты:</b> Natural Earth. Границы показаны так, как в этом наборе данных; спорные территории не участвуют в вопросах. <b>Флаги:</b> flag-icons.' }, b);
     }
   });
@@ -769,6 +856,8 @@ var GeoUI = (function () {
   return {
     G: G, ROUND: ROUND, fmt: fmt, plural: plural, pts: pts, flagImg: flagImg, fromHtml: fromHtml, focusable: focusable,
     Clue: Clue, promptFor: promptFor, chipRow: chipRow, Hub: Hub, settings: settings, saveSettings: saveSettings,
-    loadPack: loadPack, applyPending: applyPending, stat: stat, reg: reg, screens: screens
+    loadPack: loadPack, applyPending: applyPending, stat: stat, reg: reg, screens: screens,
+    AFTER: AFTER, AFTER_NAME: AFTER_NAME, AFTER_SHORT: AFTER_SHORT, flashMs: flashMs, partyPace: partyPace,
+    whenPainted: whenPainted, SKIP_GUARD_MS: SKIP_GUARD_MS
   };
 })();

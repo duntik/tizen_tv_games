@@ -119,6 +119,26 @@ def main():
         page.reload()
         page.wait_for_timeout(600)
 
+        print("0.3.0 upgrade: the gone «Спорт» hall and an old version-1 pack in the cache")
+        page.evaluate("""() => {
+            TV.store.set('rec', {sport: 40, world: 5});
+            TV.store.set('lastCat', 'sport');
+            TV.store.set('partyPrefs', {cat: 'sport', rounds: 7});
+            localStorage.setItem('party:pack:timeline_events', JSON.stringify({at: Date.now(), data: {version: 1, categories: [],
+                items: [{id: 'Q1', t: 'Малоизвестный пакт о чём-то', y: 1934, c: 'world', n: 40}]}}));
+        }""")
+        page.reload()
+        page.wait_for_function("() => Timeline.src.loaded === true", timeout=8000)
+        check(page.evaluate("() => TV.store.get('rec')") == {"world": 5}, "the old sport record is dropped, the others are kept")
+        check(page.evaluate("() => TV.store.get('lastCat') === 'all' && TV.store.get('partyPrefs').cat === 'all' && TV.store.get('partyPrefs').rounds === 7"),
+              "a saved «Спорт» hall choice falls back to «Всё вместе»")
+        check(page.evaluate("() => Timeline.src.source") == "bundled" and page.evaluate("() => Timeline.src.extra") == 0,
+              "a cached version-1 pack (with the old niche items) is ignored")
+        check(page.evaluate("() => Timeline.pool('world').every(it => it.t.indexOf('пакт') < 0)"), "no pact from the old cache in «Всемирная история»")
+        page.evaluate("() => localStorage.clear()")
+        page.reload()
+        page.wait_for_timeout(600)
+
         print("home")
         box = page.evaluate("() => { const r = document.querySelector('.tv-stage').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }")
         check(box == [0, 0, 1920, 1080], "stage is exactly 1920x1080 at 1:1")
@@ -127,13 +147,19 @@ def main():
         check("Недоступно" in page.inner_text('[data-id="party"]'), "phone mode is marked unavailable when the hub is absent")
         look(page, "01-home")
         explore(page, "home")
-        check(page.evaluate("() => Timeline.src.source") == "bundled" and page.evaluate("() => Timeline.src.bundled") == 446, "data: bundled set of 446 events is in use")
+        NB = page.evaluate("() => TIMELINE_BUNDLED.items.length")
+        check(page.evaluate("() => Timeline.src.source") == "bundled" and page.evaluate("() => Timeline.src.bundled") == NB and NB >= 600,
+              "data: the whole bundled set of %d events is in use" % NB)
+        cats = page.evaluate("() => Timeline.cats().map(c => c.id)")
+        check(cats == ["all", "russia", "world", "science", "cinema", "music", "space", "reality"], "halls: «Спорт» is gone, «Русские реалити» is in (%s)" % cats)
+        check(page.evaluate("() => Timeline.catName('reality')") == "Русские реалити" and page.evaluate("() => Timeline.uniqueYears(Timeline.pool('reality')).length") >= 20,
+              "«Русские реалити» has cards over 20+ different years")
 
         print("every bundled card fits its label")
         fit = page.evaluate(JS_FIT)
-        check(fit["hand"] == [], "all 446 texts fit the card in hand (font sizes used: %s)" % fit["sizes"], fit["hand"][:5])
-        check(fit["strip"] == [], "all 446 texts fit a card on the line without being cut", fit["strip"][:5])
-        check(fit["party4"] == [] and fit["party5"] == [], "all 446 texts fit the party cards (4 and 5 in a row)", (fit["party4"] + fit["party5"])[:5])
+        check(fit["hand"] == [], "all %d texts fit the card in hand (font sizes used: %s)" % (NB, fit["sizes"]), fit["hand"][:5])
+        check(fit["strip"] == [], "all %d texts fit a card on the line without being cut" % NB, fit["strip"][:5])
+        check(fit["party4"] == [] and fit["party5"] == [], "all %d texts fit the party cards (4 and 5 in a row)" % NB, (fit["party4"] + fit["party5"])[:5])
 
         print("phone mode without the hub")
         page.keyboard.press("ArrowDown")
@@ -165,7 +191,7 @@ def main():
         look(page, "04-settings")
         explore(page, "settings")
         check("Не отвечает" in page.inner_text('[data-id="hub"]'), "settings show the hub as not answering")
-        check("446" in page.inner_text('[data-id="data"]'), "settings show the bundled data set size")
+        check(str(NB) in page.inner_text('[data-id="data"]'), "settings show the bundled data set size")
         page.keyboard.press("Enter")
         check(page.evaluate("() => TV.sound()") is False and "Выключен" in page.inner_text('[data-id="sound"]'), "OK toggles the sound off")
         check("Звук" in focus_text(page), "focus stays on the toggled row")
@@ -352,13 +378,14 @@ def main():
         page.keyboard.press("Escape"); page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
         check(screen(page) == "halls", "left the game")
 
-        print("win: the whole deck of «Космос» (52 cards)")
+        NS = page.evaluate("() => Timeline.uniqueYears(Timeline.pool('space')).length")
+        print("win: the whole deck of «Космос» (%d cards)" % NS)
         page.keyboard.press("ArrowDown")
         check("Космос" in focus_text(page), "Down -> «Космос» (%s)" % focus_text(page))
         page.keyboard.press("Enter")
         st = ready(page)
         total = len(st["deck"]) + 2
-        check(total == 52, "the hall deck has 52 cards")
+        check(total == NS and NS >= 70, "the hall deck has %d cards (one per year)" % NS)
         n = 0
         while True:
             place(page)
@@ -372,11 +399,11 @@ def main():
                 v = visible_neighbours(page)
                 check(v["ok"] and v["ticks"] == 31 and v["near"] == 2, "31 cards: still readable, neighbours labelled on the map", v)
                 look(page, "18-game-31-cards")
-            if n == 51:
+            if n == NS - 1:
                 break
         page.wait_for_function("() => TV.current().name === 'result'", timeout=15000)
         r = page.evaluate("() => TV.current().params")
-        check(r["score"] == 51 and r["deckDone"] is True and r["lives"] == 3 and len(r["line"]) == 52, "all 51 cards placed without a mistake: deck completed")
+        check(r["score"] == NS - 1 and r["deckDone"] is True and r["lives"] == 3 and len(r["line"]) == NS, "all %d cards placed without a mistake: deck completed" % (NS - 1))
         check("Колода пройдена" in page.inner_text(".res-title"), "result congratulates on finishing the deck")
         look(page, "19-result-deck-done")
         explore(page, "result (deck done)")

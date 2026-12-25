@@ -17,9 +17,11 @@ def screen(page):
 
 def goto_key(page, target_id):
     """Move the focus to a keyboard key using arrows only (rows first, then along the row)."""
+    has_hint = page.evaluate("() => !!document.querySelector('[data-id=\"k-hint\"]')")
     def pos(i):
         if i == "k-del": return (3, 0)
         if i == "k-go": return (3, 1)
+        if i == "k-hint": return (3, 2)
         ch = i[2:]
         for r, row in enumerate(KB):
             if ch in row: return (r, row.index(ch))
@@ -33,7 +35,7 @@ def goto_key(page, target_id):
         if r != tr:
             page.keyboard.press("ArrowDown" if (tr - r) % 4 <= 2 else "ArrowUp")
         else:
-            n = 2 if r == 3 else len(KB[r])
+            n = (3 if has_hint else 2) if r == 3 else len(KB[r])
             page.keyboard.press("ArrowRight" if (tc - c) % n <= n // 2 else "ArrowLeft")
     raise AssertionError("could not reach %s (at %s)" % (target_id, focus_id(page)))
 
@@ -50,4 +52,4 @@ def type_word(page, word, submit=True):
 def shot(page, name, wait=450):
     SHOTS.mkdir(exist_ok=True)
     page.wait_for_timeout(wait)
-    page.screenshot(path=str(SHOTS / (name + ".png")))
+    page.screenshot(path=str((SHOTS / (name + ".png")) if not name.startswith("/") else name + ".png"))

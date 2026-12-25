@@ -31,7 +31,7 @@ def tvshot(pg, name):
     check(not o and not t, "layout %s: nothing outside the stage, no text under 28px" % name, (o[:3], t[:3]))
     check(pg.evaluate("TV.current().root.querySelectorAll('.tv-hints .tv-hint').length") >= 1, "layout %s: key hints are shown" % name)
     clip = pg.evaluate("""() => { const bad = []; const root = TV.current().root; const limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
-      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
+      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden') || (function(el){ var sc = el.closest('.tv-scroll'); if (!sc) return false; var a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); return a.bottom <= b.top + 1 || a.top >= b.bottom - 1; })(el)) return; const r = el.getBoundingClientRect(); const sc = el.closest('.tv-scroll'); const vb = sc ? Math.min(r.bottom, sc.getBoundingClientRect().bottom) : r.bottom; if (r.height && vb > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
       return bad; }""")
     check(not clip, "layout %s: content does not run into the key hints" % name, clip[:4])
 
@@ -217,8 +217,8 @@ def main():
         check(res["fresh"] == res["left"] and res["nextLen"] == 12, "the next game takes the %d unseen ones first, then starts over" % res["left"], res)
         res2 = tv.evaluate("(function(){ var a = Quiz.pick('choice', 5, {cats: ['food'], diff: 'hard'}); return a.map(function(q){return q.category + q.difficulty}); })()")
         check(len(res2) == 5 and all(x.startswith("food") for x in res2), "a narrow filter widens the difficulty before the category", res2)
-        res3 = tv.evaluate("(function(){ var a = Quiz.pick('choice', 30, {cats: ['food']}); var f = 0; for (var i = 0; i < a.length; i++) if (a[i].category === 'food') f++; return [a.length, f]; })()")
-        check(res3[0] == 30 and res3[1] == 22, "a category that is too small is topped up from the others instead of repeating", res3)
+        res3 = tv.evaluate("(function(){ var n = 0, i; for (i = 0; i < Quiz.pool.choice.length; i++) if (Quiz.pool.choice[i].category === 'food') n++; var a = Quiz.pick('choice', n + 8, {cats: ['food']}); var f = 0; for (i = 0; i < a.length; i++) if (a[i].category === 'food') f++; return [a.length, f, n]; })()")
+        check(res3[0] == res3[2] + 8 and res3[1] == res3[2], "a category that is too small is topped up from the others instead of repeating", res3)
         tv.evaluate("Quiz.markSeen('h01'); Quiz.markSeen('g02')")
         tv.reload(); wait(lambda: screen(tv) == "home")
         check(tv.evaluate("Quiz.seenCount()") >= 2, "the seen list survives a reload")
@@ -243,14 +243,15 @@ def main():
     other = [u for u in requests if not u.startswith("file://") and not u.startswith(HUB)]
     hubreq = [u for u in requests if u.startswith(HUB)]
     check(not other, "no request to anything but local files and the hub address", other[:5])
-    check(all(u.endswith("/health") or "/packs/quiz_questions.json" in u for u in hubreq), "the only hub traffic is the availability probe and the pack request (all refused)", sorted(set(hubreq)))
+    check(all(u.endswith("/health") or "/packs/quiz_questions.json" in u or "/packs/quiz_images.json" in u for u in hubreq), "the only hub traffic is the availability probe and the two pack requests (all refused)", sorted(set(hubreq)))
     r = subprocess.run([sys.executable, os.path.join(FAMILY, "kit", "build.py"), ROOT], capture_output=True, text=True)
     wgt = os.path.join(ROOT, "dist", json.load(open(os.path.join(ROOT, "game.json")))["id"] + ".wgt")
     check(r.returncode == 0 and os.path.exists(wgt), "build.py produces dist/%s" % os.path.basename(wgt), r.stdout + r.stderr)
     names = zipfile.ZipFile(wgt).namelist() if os.path.exists(wgt) else []
-    need = ["config.xml", "index.html", "icon.png", "tvkit.css", "tvkit.js", "party.js", "questions.js", "core.js", "ui.js", "phones.js", "hotseat.js", "main.js", "game.css"]
+    need = ["config.xml", "index.html", "icon.png", "tvkit.css", "tvkit.js", "party.js", "questions.js", "core.js", "ui.js", "phones.js", "show2.js", "hotseat.js", "main.js", "game.css",
+            "extra.js", "images.js", "img/flags/fr.svg", "img/flags/LICENSE-flag-icons.txt"]
     check(all(n in names for n in need), "the package contains config.xml, index.html, icon.png, the kit and the game files", [n for n in need if n not in names])
-    js = "".join(open(os.path.join(ROOT, "src", f), encoding="utf-8").read() for f in ("core.js", "ui.js", "phones.js", "hotseat.js", "main.js"))
+    js = "".join(open(os.path.join(ROOT, "src", f), encoding="utf-8").read() for f in ("core.js", "ui.js", "phones.js", "show2.js", "hotseat.js", "main.js", "extra.js", "images.js"))
     import re
     es6 = re.findall(r"=>|\blet\s|\bconst\s|\bclass\s|`|\?\.|\basync\s|\bawait\s", js)
     check(not es6, "game code is ES5-style (no arrow functions, let/const, classes, template literals)", es6[:5])

@@ -16,6 +16,7 @@ kit/
   icon.py              SVG -> 512x512 PNG
   demo/                a complete small game that uses every component — copy patterns from here
   tests/test_demo.py   keyboard-only Playwright test of the kit (106 checks) + screenshots into shots/
+  tests/test_awake.py  keep-awake: Samsung/LG/browser shims, opt-out, build.py tag + appinfo (24 checks)
   tests/test_webos.py  the LG layer: webOS shim, 461/colour keys, Magic Remote pointer, exit; 4 real games
   shots/               reference screenshots of the demo
 ```
@@ -120,8 +121,9 @@ your `game.css` / `game.js`.
 ### Setup
 | | |
 |---|---|
-| `TV.init({id, title, accent, accentInk, autoSfx, exitConfirm})` | Once, first. `TV.init({id:'wordle-ru', title:'5 букв'})`. `id` prefixes storage. `autoSfx:false` turns off the automatic move/ok/back blips. Creates `.tv-stage` if the page has none. |
+| `TV.init({id, title, accent, accentInk, autoSfx, exitConfirm, keepAwake})` | Once, first. `TV.init({id:'wordle-ru', title:'5 букв'})`. `id` prefixes storage. `autoSfx:false` turns off the automatic move/ok/back blips. Creates `.tv-stage` if the page has none. |
 | `TV.KEY` | `LEFT 37, UP 38, RIGHT 39, DOWN 40, OK 13, BACK 10009, EXIT 10182, PLAY 415, PAUSE 19, PLAYPAUSE 10252, STOP 413, REWIND 412, FASTFWD 417, RED 403, GREEN 404, YELLOW 405, BLUE 406, D0…D9 48–57`. Numpad digits arrive as 48–57. Escape and Backspace arrive as `BACK` (desktop testing); LG's Back (461) arrives as `BACK` too. Colour, digit and media codes are the same on both TVs; `EXIT` and `PLAYPAUSE` exist only on Samsung. |
+| `TV.keepAwake(on?)` | Kit 1.2: the screen is kept on while the app is in the foreground (phone games leave the remote untouched for long). `TV.init({keepAwake: false})` opts out, `TV.keepAwake(false/true)` switches at run time, `TV.keepAwake()` → `{want, on, platform, webapis, log}`. See §7/§8. |
 | `TV.platform` | `'tizen'` (Samsung), `'webos'` (LG) or `'browser'`. Games normally need not look at it. |
 | `TV.pointer()` | `true` while the LG Magic Remote cursor is in use (pointer mode); the stage then has class `tv-pointer`. |
 | `TV.digit(key)` | `var d = TV.digit(key); if (d >= 1 && d <= 4) …` — 0..9 or -1. |
@@ -293,6 +295,15 @@ no text under 28px · no console errors · no network requests · `build.py` pro
 - localStorage belongs to the installed app; expect it to be wiped when the app is uninstalled.
 - Nothing here has been run on a real TV yet — see the kit author's report.
 
+- **Screen kept awake (kit 1.2)**: while a kit app is visible, `tvkit.js` calls
+  `tizen.power.request('SCREEN', 'SCREEN_NORMAL')` (privilege `http://tizen.org/privilege/power`, now in
+  `config.template.xml`) and `webapis.appcommon.setScreenSaver(SCREEN_SAVER_OFF)`; on `visibilitychange` (hidden),
+  `pagehide` and `TV.exit()` it releases both (`release('SCREEN')`, `SCREEN_SAVER_ON`). `webapis.js` is loaded the way
+  Samsung documents it — `build.py` inserts `<script src="$WEBAPIS/webapis/webapis.js"></script>` before `tvkit.js` into
+  the `.wgt`'s index.html only (src/ and the `.ipk` are untouched; game.json `"keep_awake": false` skips the tag and the
+  LG setting). Samsung: when «Auto Protection Time» is off in the TV settings the screensaver call has no effect.
+  Not verified on the TV; tested with shims in `tests/test_awake.py`.
+
 ## 8. LG webOS notes
 
 - `build.py --target webos` writes `dist/<webos-id>.ipk` (`com.duntik.<folder>`, or `"webos_id"` in game.json),
@@ -303,4 +314,9 @@ no text under 28px · no console errors · no network requests · `build.py` pro
   hub of the build + the cloud WebSocket shim. A hub saved in the game's own settings still wins.
 - Web engine: Chromium 38 (webOS 3, 2016) … 120+ (webOS 25); the kit's ES5 rule covers all of them.
 - Everything about Developer Mode (session 1000 h, renewal, expiry wipes the apps) is in `LG.md`.
+- Screensaver: LG documents no run-time API for web apps («the screensaver always works except while playing a
+  video in full screen»). The only documented control is `appinfo.json` `"screenSaverProperties": {"preferredType": 2}`,
+  which `build.py` now writes (OLED TVs with webOS 5.0+: 30-minute timeout, only the OSD is dimmed). Older/LCD LG TVs
+  will still start their screensaver after the normal idle time; a hidden looping video would defeat it but is an
+  undocumented trick and was not added.
 - Tested in desktop Chromium with a webOS shim (`tests/test_webos.py`), not on a real LG TV.

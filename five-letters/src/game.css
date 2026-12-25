@@ -127,6 +127,58 @@
 .fl-cdot { flex: none; width: 26px; height: 26px; margin-right: 20px; border-radius: 7px; }
 .fl-cdot--red { background: #e5383b; }
 .fl-cdot--green { background: #2fbf71; }
+.fl-cdot--yellow { background: #ffd23f; }
+
+/* ------------------------------------------------------------------ hints */
+/* with the hint key the action row is «Стереть» 340 · «Проверить» 380 · «Подсказка» 290 (+2×28 = 1066) */
+.fl-kb.has-hint .fl-act { width: 340px; }
+.fl-kb.has-hint .fl-act--go { width: 380px; }
+.fl-kb.has-hint .fl-act--hint { width: 290px; }
+.fl-act--hint { color: var(--text); }
+.fl-act--hint.is-spent { color: var(--text-faint); }
+.fl-act--hint.is-spent .fl-cdot { opacity: .35; }
+.fl-act--hint.is-spent.is-focus { color: #4a4e5a; }
+
+.fl-hints { display: none; margin-top: 22px; }
+.fl-status.has-hints .fl-hints { display: flex; }
+.fl-status.has-hints .fl-legend { display: none; }
+.fl-hint {
+  flex: 0 1 auto; min-width: 0;
+  padding: 12px 20px 14px; border-radius: 16px;
+  background: var(--surface); border-left: 6px solid var(--fl-p);
+}
+.fl-hint + .fl-hint { margin-left: 14px; }
+.fl-hint-label { font-size: 28px; line-height: 1.2; color: var(--text-dim); white-space: nowrap; }
+.fl-hint-value { margin-top: 2px; font-size: 38px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-hint.is-long .fl-hint-value { font-size: 32px; }
+.fl-msg--hint { color: var(--fl-p); }
+
+/* the letter given by hint 3: a yellow bar under it on the keyboard */
+.fl-key { position: relative; }
+.fl-key.is-hinted::after {
+  content: ""; position: absolute; left: 18px; right: 18px; bottom: 9px; height: 6px; border-radius: 3px;
+  background: var(--fl-p);
+}
+.fl-key.is-hinted.s-p::after, .fl-key.is-hinted.s-c::after { display: none; }
+
+/* result: the score of this game */
+.fl-score { display: flex; align-items: center; margin-bottom: 30px; }
+.fl-score-num { flex: none; margin-right: 36px; font-size: 40px; font-weight: 800; color: var(--text-dim); white-space: nowrap; }
+.fl-score-num b { font-size: 96px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.fl-score.is-zero .fl-score-num b { color: var(--text-dim); }
+.fl-score-why { font-size: 30px; line-height: 1.3; color: var(--text-dim); }
+.fl-score-cut { color: var(--fl-p); font-weight: 700; }
+.fl-badge {
+  display: inline-block; margin-top: 8px; padding: 4px 16px; border-radius: 999px;
+  font-size: 28px; font-weight: 700; border: 3px solid currentColor;
+}
+.fl-badge--clean { color: var(--fl-c); }
+.fl-badge--hint { color: var(--fl-p); }
+
+/* statistics screen: score and "no hints" lines */
+.fl-statlines { margin-top: 28px; }
+.fl-statline { font-size: 32px; line-height: 1.45; color: var(--text-dim); white-space: nowrap; }
+.fl-statline b { color: var(--text); }
 
 /* ------------------------------------------------------------------- home */
 .fl-home { flex: 1 1 auto; display: flex; align-items: center; }
@@ -238,3 +290,7 @@ html.fl-xmas .tv-stage::before { background: radial-gradient(closest-side, #c828
 @-webkit-keyframes fl-fall-b { from { -webkit-transform: translate3d(0, 0, 0); } to { -webkit-transform: translate3d(-70px, 1140px, 0); } }
 @keyframes fl-fall-b { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-70px, 1140px, 0); } }
 html.fl-ingame .fl-snow { opacity: .4; }
+
+/* seven settings rows have to fit between the header and the key hints */
+.fl-set-list .tv-btn { height: 92px; }
+.fl-set-list .tv-btn + .tv-btn { margin-top: 18px; }

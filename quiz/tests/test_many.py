@@ -79,6 +79,7 @@ def main():
             sizes = [0, 0, 0, 0]
             for p in tv.evaluate("Quiz.party.state()")["players"].values(): sizes[p["team"]] += 1
             check(sorted(sizes) == [3, 3, 4, 4], "14 players are spread 4/4/3/3 over four teams", sizes)
+            tv.evaluate("Quiz.cfg.rounds = 'classic'")      # this test walks plain questions
             goto_id(tv, "len"); press(tv, "Enter", 2); goto_id(tv, "start"); press(tv, "Enter")
             wait(lambda: screen(tv) == "show")
             ph = lambda: tv.evaluate("Quiz.party._show.s.phase")

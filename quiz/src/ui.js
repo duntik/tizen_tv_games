@@ -256,7 +256,7 @@
     { title: 'Отвечай', mark: '2', art: 'abcd',
       lines: ['Вопрос — на экране, кнопки ответов — на телефоне.', 'Верно: 100 очков, до 50 за скорость и до 50 за серию.'] },
     { title: 'Особые раунды', mark: '3', art: 'stakes',
-      lines: ['«Ближе всех» — угадай число. «Кто быстрее» — жми первым.', '«Ставка» — в финале рискни очками: 50, 150 или 300.'] },
+      lines: ['Картинки, «Правда или ложь», «Дуэль», «Буквы» и ещё шесть раундов.', '«Ставка» — в финале ставь сколько хочешь, хоть ва-банк.'] },
     { title: 'Без телефонов', mark: '4', art: 'keys',
       lines: ['«С одним пультом» — до четырёх команд по очереди.', '«Вопросы дня» — десять вопросов, одних на всех.'] }
   ];
@@ -267,7 +267,8 @@
     } else if (kind === 'abcd') {
       for (i = 0; i < 4; i++) { el('span', 'qz-art-sq', Q.LETTERS[i], box).style.background = Q.color(Q.ANSWER_COLORS[i]); }
     } else if (kind === 'stakes') {
-      for (i = 0; i < 3; i++) { el('span', 'qz-art-stake', String(Q.STAKES[i]), box); }
+      var st = ['0', '½', 'всё'];
+      for (i = 0; i < 3; i++) { el('span', 'qz-art-stake', st[i], box); }
     } else {
       var keys = ['◀ ▶', 'OK', '1–4'];
       for (i = 0; i < keys.length; i++) { el('span', 'tv-kbd', keys[i], box); }
@@ -308,9 +309,15 @@
       var rPace = Q.optionRow('Переход между вопросами', '', function () {
         Q.cfg.pace = Q.cfg.pace === 'auto' ? 'manual' : 'auto'; Q.saveCfg(); self.paint();
       }, 'pace');
-      var rSpec = Q.optionRow('Особые раунды', '', function () {
-        Q.cfg.specials = !Q.cfg.specials; Q.saveCfg(); self.paint();
+      var rSpec = Q.optionRow('Раунды в игре с телефонами', '', function () {
+        Q.cfg.rounds = Q.cycle(Q.ROUND_SETS, Q.cfg.rounds, 'id'); Q.saveCfg(); self.paint();
       }, 'specials');
+      var rBuzz = Q.optionRow('Ответ в «Кто быстрее»', '', function () {
+        Q.cfg.buzzSecs = Q.cycle(Q.BUZZ_SECS, Q.cfg.buzzSecs); Q.saveCfg(); self.paint();
+      }, 'buzz');
+      var rImg = Q.optionRow('Фото с хаба', '', function () {
+        Q.cfg.imgq = Q.cfg.imgq === 'eco' ? 'hi' : 'eco'; Q.saveCfg(); self.paint();
+      }, 'imgq');
       var rHub = Q.optionRow('Хаб', '', function () {
         self.rows.hub.note.textContent = 'проверяем…';
         Q.checkHub(function () { if (TV.current().name === 'settings') { self.paint(); } });
@@ -330,8 +337,8 @@
           buttons: [{ label: 'Отмена', primary: true }, { label: 'Забыть', onPick: function () { Q.resetSeen(); self.paint(); TV.toast('Готово: все вопросы снова новые'); } }]
         });
       }, 'seen');
-      this.rows = { sound: rSound, pace: rPace, specials: rSpec, fest: rFest, snow: rSnow, hub: rHub, addr: rAddr, seen: rSeen };
-      list.appendChild(rSound); list.appendChild(rPace); list.appendChild(rSpec);
+      this.rows = { sound: rSound, pace: rPace, specials: rSpec, buzz: rBuzz, imgq: rImg, fest: rFest, snow: rSnow, hub: rHub, addr: rAddr, seen: rSeen };
+      list.appendChild(rSound); list.appendChild(rPace); list.appendChild(rSpec); list.appendChild(rBuzz); list.appendChild(rImg);
       list.appendChild(rFest); list.appendChild(rSnow);
       list.appendChild(rHub); list.appendChild(rAddr); list.appendChild(rSeen);
 
@@ -351,10 +358,12 @@
       if (Q.festVisible()) { r.snow.removeAttribute('data-disabled'); r.snow.classList.remove('is-disabled'); }
       else { r.snow.setAttribute('data-disabled', ''); r.snow.classList.add('is-disabled'); r.snow.note.textContent = 'только в новогоднем режиме'; }
       r.pace.note.textContent = Q.cfg.pace === 'auto' ? 'сам, по таймеру' : 'по кнопке OK';
-      r.specials.note.textContent = Q.cfg.specials ? 'включены' : 'выключены';
+      r.specials.note.textContent = Q.byId(Q.ROUND_SETS, Q.cfg.rounds).name;
+      r.buzz.note.textContent = Q.cfg.buzzSecs + ' секунд';
+      r.imgq.note.textContent = Q.cfg.imgq === 'eco' ? 'экономное качество' : 'высокое качество';
       r.hub.note.textContent = Q.hub.ok ? 'на связи' : (Q.hub.ok === false ? 'не отвечает' : 'не проверен');
       r.addr.note.textContent = Q.hubHost();
-      var total = Q.poolSize();
+      var total = Q.poolSize('all');
       r.seen.note.textContent = 'показано ' + Math.min(Q.seenCount(), total) + ' из ' + total;
       this.dataBig.textContent = Q.fmt(total);
       var src = Q.info.source === 'hub' ? 'Свежий набор с хаба: ' + Q.fmt(Q.info.pack) + ' ' + Q.plural(Q.info.pack, 'вопрос', 'вопроса', 'вопросов') + ' из Wikidata.'
@@ -363,8 +372,10 @@
       var festN = 0;
       for (var i = 0; i < Q.pool.choice.length; i++) { if (Q.pool.choice[i].category === Q.FEST.id) { festN++; } }
       for (i = 0; i < Q.pool.number.length; i++) { if (Q.pool.number[i].category === Q.FEST.id) { festN++; } }
-      this.dataText.textContent = 'Встроенных авторских: ' + (Q.festVisible() ? Q.info.own : Q.info.own - festN) + '. ' + src +
-        (Q.festVisible() ? ' Из них новогодних: ' + festN + '.' : '');
+      this.dataText.textContent = 'Встроенных авторских: ' + (Q.festVisible() ? Q.info.own : Q.info.own - festN) +
+        ', для особых раундов: ' + Q.info.extra + ', с картинками: ' + Q.info.images + '. ' + src +
+        (Q.info.photos ? ' Фото с хаба: ' + Q.fmt(Q.info.photos) + '.' : '') +
+        (Q.festVisible() ? ' Новогодних: ' + festN + '.' : '');
       this.hubText.textContent = 'Домашний сервер игр: телефоны подключаются к нему по Wi-Fi. Без него работают режимы «С одним пультом» и «Вопросы дня».';
     }
   });

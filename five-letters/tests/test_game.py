@@ -223,7 +223,7 @@ def main():
         check(page.evaluate("() => TV.sound()") is False, "settings: sound off")
         page.keyboard.press("Enter")
         check(page.evaluate("() => TV.sound()") is True, "settings: sound on")
-        for _ in range(5):
+        for _ in range(6):
             page.keyboard.press("ArrowDown")
         check(focus_id(page) == "reset", "settings: reset row reachable")
         page.keyboard.press("Enter")
@@ -249,7 +249,7 @@ def main():
         target = page.evaluate("() => FiveLetters.norm(JSON.parse(localStorage.getItem('tv.five-letters.free')).answer)")
         shot(page, "07-game-empty")
         known = explore(page, "game keyboard")
-        check(len(known) == 34, "game: 32 letters + Стереть + Проверить are focusable (%d)" % len(known))
+        check(len(known) == 35, "game: 32 letters + Стереть + Проверить + Подсказка are focusable (%d)" % len(known))
         goto_key(page, "k-й")
         page.keyboard.press("ArrowLeft")
         check(focus_id(page) == "k-ъ", "keyboard: Left from «й» wraps to «ъ»")
@@ -572,7 +572,7 @@ def main():
 
         # reset statistics
         home_open(page, "settings")
-        for _ in range(5):
+        for _ in range(6):
             page.keyboard.press("ArrowDown")
         page.keyboard.press("Enter"); page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
         check(store(page, "stats") is None, "reset wipes the statistics")
@@ -627,7 +627,7 @@ def main():
     net = [u for u in requests if not u.startswith("file://")]
     check(not net, "no network requests %s" % net[:3])
     local = sorted(set(u.rsplit("/", 1)[1] for u in requests))
-    check(local == ["game.css", "game.js", "index.html", "tvkit.css", "tvkit.js", "words-answers.js", "words-guesses.js", "words-xmas.js"], "only the game's own files are loaded %s" % local)
+    check(local == ["game.css", "game.js", "index.html", "tvkit.css", "tvkit.js", "words-answers.js", "words-guesses.js", "words-hints.js", "words-xmas.js"], "only the game's own files are loaded %s" % local)
     print("\nALL %d CHECKS PASSED" % len(passed))
 
 

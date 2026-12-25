@@ -157,6 +157,7 @@ def wait_question(tv, qi, phones):
     ok = wait(lambda: party(tv, "P.view === 'question' && S.phase === 'question' && S.qi === %d" % qi), 14)
     check(ok, "TV shows question %d" % (qi + 1))
     check(wait(lambda: all(p.locator(".opts .btn:not(:disabled)").count() == 4 for p in phones), 8), "question %d reached every phone" % (qi + 1))
+    check(party(tv, "P.started && P.liveImgs === 0 && P.startedAt >= P.askedAt"), "question %d: sent to phones and clock started with the picture loaded" % (qi + 1))
 
 
 def to_next(tv):
@@ -165,8 +166,35 @@ def to_next(tv):
     tv.wait_for_timeout(250)
     tv.keyboard.press("Enter")
     check(wait(lambda: party(tv, "P.view === 'board'"), 5), "scoreboard shown")
-    tv.wait_for_timeout(150)
+    tv.wait_for_timeout(320)                 # past the bounce guard of the board
     tv.keyboard.press("Enter")
+
+
+def to_next_ok(tv, qi):
+    """«По кнопке OK»: nothing moves by itself; OK -> scoreboard, OK -> next question."""
+    check(wait(lambda: party(tv, "S.phase === 'reveal'"), 30), "q%d: reveal reached" % (qi + 1))
+    tv.wait_for_timeout(3800)
+    check(party(tv, "S.phase === 'reveal' && P.view === 'question'") and "OK — счёт" in tv.inner_text(".q-prompt"), "q%d «По OK»: the reveal waits (3.8 s), the TV says «OK — счёт»" % (qi + 1))
+    tv.keyboard.press("Enter")
+    check(wait(lambda: party(tv, "P.view === 'board'"), 3), "q%d «По OK»: OK -> scoreboard" % (qi + 1))
+    label = tv.inner_text('[data-id="next"]')
+    check("·" not in label, "q%d «По OK»: no countdown on the button (%s)" % (qi + 1, label.strip()))
+    tv.wait_for_timeout(3000)
+    check(party(tv, "P.view === 'board' && S.qi === %d" % qi), "q%d «По OK»: the scoreboard waits too" % (qi + 1))
+    tv.keyboard.press("Enter")
+
+
+def auto_pace(tv, qi, reveal, board, label):
+    """reveal -> scoreboard -> next question with no key pressed; gaps measured on the page clock."""
+    check(wait(lambda: party(tv, "S.phase === 'reveal'"), 30), "q%d: reveal reached" % (qi + 1))
+    check(wait(lambda: party(tv, "P.view === 'board'"), reveal / 1000 + 3), "q%d %s: scoreboard by itself" % (qi + 1, label))
+    g1 = party(tv, "P.boardAt - P.revealAt")
+    check(reveal - 50 <= g1 <= reveal + 450, "q%d %s: reveal stayed %d ms (want ~%d)" % (qi + 1, label, g1, reveal))
+    btn = tv.inner_text('[data-id="next"]')
+    check(("· %d" % -(-board // 1000)) in btn or ("· %d" % (board // 1000)) in btn, "q%d %s: the button counts down (%s)" % (qi + 1, label, btn.strip()))
+    check(wait(lambda: party(tv, "P.view === 'question' && S.qi === %d" % (qi + 1)), board / 1000 + 3), "q%d %s: next question by itself" % (qi + 1, label))
+    g2 = party(tv, "P.askedAt - P.boardAt")
+    check(board - 50 <= g2 <= board + 450, "q%d %s: scoreboard stayed %d ms (want ~%d)" % (qi + 1, label, g2, board))
 
 
 def main():
@@ -218,6 +246,10 @@ def main():
         T.go_to(tv, "pdiff-hard"); tv.keyboard.press("Enter")
         T.go_to(tv, "pdiff-medium"); tv.keyboard.press("Enter")
         check(party(tv, "S.cfg.type === 'mix' && S.cfg.diff === 'medium'"), "lobby settings changed with the remote")
+        check(tv.locator('[data-id="pafter-now"].is-selected').count() == 1, "lobby: «После ответа» shows the default «Сразу»")
+        T.go_to(tv, "pafter-s3"); tv.keyboard.press("Enter")
+        check(tv.evaluate("() => GeoUI.settings.after") == "s3" and tv.evaluate("() => TV.store.get('settings').after") == "s3", "lobby: «После ответа» = 3 с, saved like the settings screen")
+        shot(tv, "42b-lobby-pace")
         T.go_to(tv, "start"); tv.keyboard.press("Enter")
 
         print("== question 1: answers, speed bonus, reveal, scoreboard")
@@ -288,14 +320,20 @@ def main():
         check(wait(lambda: party(tv, "P.view === 'lobby' && P.resumeOffer === true")), "same room resumed after the restart")
         check(party(tv, "P.room.code") == code and party(tv, "JSON.stringify(S.scores)") == before, "same code, scores kept")
         check(wait(lambda: tv.locator(".lobby-players .pchip").count() == 4), "all four players still in the room")
-        T.layout_ok(tv, "lobby resume"); shot(tv, "54-lobby-resumed"); T.explore(tv, "lobby resume")
+        T.layout_ok(tv, "lobby resume"); T.explore(tv, "lobby resume")
+        T.go_to(tv, "pafter-ok"); tv.keyboard.press("Enter")
+        check(tv.evaluate("() => GeoUI.settings.after") == "ok", "resumed lobby: «После ответа» = По OK")
+        shot(tv, "54-lobby-resumed")
         T.go_to(tv, "start"); tv.keyboard.press("Enter")
         wait_question(tv, 3, phones)
         check(party(tv, "S.qi") == 3, "the interrupted question is asked again")
         c = correct(tv)
         for ph in phones:
             tap_answer(ph, c)
-        to_next(tv)
+        check(wait(lambda: party(tv, "S.phase === 'reveal'"), 6), "q4: reveal")
+        tv.wait_for_timeout(300)
+        shot(tv, "54b-party-reveal-ok-mode")
+        to_next_ok(tv, 3)
 
         print("== question 5: a phone leaves for good")
         wait_question(tv, 4, phones)
@@ -306,10 +344,46 @@ def main():
         for ph in phones:
             tap_answer(ph, c)
         check(wait(lambda: party(tv, "S.phase === 'reveal'"), 5), "the round does not wait for a phone that is gone")
-        to_next(tv)
+        to_next_ok(tv, 4)
 
-        print("== questions 6-10 and the podium")
-        for qi in range(5, 10):
+        print("== question 6: the TV restarts during the reveal; «Сразу» from here on")
+        wait_question(tv, 5, phones)
+        c = correct(tv)
+        for ph in phones:
+            tap_answer(ph, c)
+        check(wait(lambda: party(tv, "S.phase === 'reveal'"), 5), "q6: reveal")
+        sc6 = party(tv, "JSON.stringify(S.scores)")
+        tv.reload()
+        tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+        check(wait(lambda: "незаконченная" in tv.inner_text('[data-id="party"]')), "home offers to continue (restart during the reveal)")
+        T.go_to(tv, "party"); tv.keyboard.press("Enter")
+        check(wait(lambda: party(tv, "P.view === 'lobby' && P.resumeOffer === true")), "resumed after a restart during the reveal")
+        check(party(tv, "JSON.stringify(S.scores)") == sc6, "points of the revealed question are kept")
+        T.go_to(tv, "pafter-now"); tv.keyboard.press("Enter")
+        check(tv.evaluate("() => GeoUI.settings.after") == "now", "resumed lobby: «После ответа» = Сразу")
+        T.go_to(tv, "start"); tv.keyboard.press("Enter")
+
+        print("== question 7: «Сразу» — reveal 1.5 s, scoreboard 2.5 s, no key pressed")
+        wait_question(tv, 6, phones)
+        c = correct(tv)
+        for ph in phones:
+            tap_answer(ph, c)
+        auto_pace(tv, 6, 1500, 2500, "Сразу")
+
+        print("== question 8: OK hammered on the TV during the reveal")
+        wait_question(tv, 7, phones)
+        c = correct(tv)
+        for ph in phones:
+            tap_answer(ph, c)
+        check(wait(lambda: party(tv, "S.phase === 'reveal'"), 5), "q8: reveal")
+        for _ in range(10):
+            tv.keyboard.press("Enter"); tv.wait_for_timeout(35)
+        check(wait(lambda: party(tv, "P.view === 'question' && S.qi === 8"), 3), "OK mash: reveal -> board -> question 9")
+        tv.wait_for_timeout(400)
+        check(party(tv, "P.view === 'question' && S.phase === 'question' && S.qi === 8"), "OK mash: question 9 is not skipped")
+
+        print("== questions 9-10 and the podium")
+        for qi in range(8, 10):
             wait_question(tv, qi, phones)
             c = correct(tv)
             tap_answer(phones[0], c)
@@ -320,7 +394,9 @@ def main():
                 check(wait(lambda: party(tv, "S.phase === 'reveal'"), 5), "last reveal")
                 tv.keyboard.press("Enter")
                 check(wait(lambda: "Итоги" in tv.inner_text('[data-id="next"]')), "last scoreboard offers «Итоги»")
-                shot(tv, "55-party-last-board")
+                shot(tv, "55-party-last-board", 120)
+                check(party(tv, "P.view === 'board'"), "still on the last scoreboard")
+                tv.wait_for_timeout(200)
                 tv.keyboard.press("Enter")
             else:
                 to_next(tv)
@@ -337,8 +413,15 @@ def main():
         check(wait(lambda: party(tv, "P.view === 'lobby' && S.phase === 'lobby'")), "back in the lobby for another round")
         check(party(tv, "Object.keys(S.scores).every(k => S.scores[k].pts === 0)"), "scores reset")
         check(wait(lambda: all(ph.locator(".lobby").count() == 1 for ph in phones)), "phones back in the lobby view")
+        T.go_to(tv, "pafter-s1"); tv.keyboard.press("Enter")
+        check(tv.evaluate("() => GeoUI.settings.after") == "s1", "lobby: «После ответа» = 1 с")
         T.go_to(tv, "start"); tv.keyboard.press("Enter")
         wait_question(tv, 0, phones)
+        c = correct(tv)
+        for ph in phones:
+            tap_answer(ph, c)
+        auto_pace(tv, 0, 2000, 4000, "1 с")
+        wait_question(tv, 1, phones)
         tv.keyboard.press("Escape")
         tv.wait_for_selector(".tv-dialog")
         check("Завершить игру" in tv.inner_text(".tv-dialog"), "Back during a party game asks first")

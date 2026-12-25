@@ -4,7 +4,7 @@ Content pack for the TV game «Хронология» (timeline).
 
 Served by the hub at  /packs/timeline_events.json  as
 
-    {"version": 1,
+    {"version": 2,
      "categories": [{"id": "cinema", "name": "Кино и мультфильмы"}, ...],
      "items": [{"id": "Q83495", "t": "«Матрица»", "d": "фильм · реж. Лана Вачовски",
                 "y": 1999, "c": "cinema", "n": 142}, ...]}
@@ -24,7 +24,15 @@ Fairness rules applied here (the game re-checks the cheap ones):
     ("single, undisputed year");
   * a label that contains a 4-digit number or its own year is dropped;
   * two cards with the same text are both dropped (ambiguous);
-  * tragedies and elections are filtered by keyword (family game).
+  * tragedies and elections are filtered by keyword (family game);
+  * history and space are STRICT (version 2, after the owner's feedback that «Всемирная
+    история» was full of obscure pacts and local battles): treaties / pacts / conferences are
+    dropped unless allow-listed, battles need many language versions and only the most famous
+    few per century survive, the same for «dated events in Russia» and for spacecraft.
+    Thresholds, the allow-list and a deny-list live in DEFAULT_CURATION below and can be
+    overridden without touching code in  timeline_curation.json  next to this file
+    (the hub ignores .json files in packs/, so it is safe there). After editing that file run
+    POST /packs/timeline_events/rebuild (the hub only notices edits of the .py file).
 
 NOT EXECUTED AGAINST THE REAL SERVICE: the machine this was written on cannot
 reach query.wikidata.org. The queries are written from knowledge of the
@@ -42,10 +50,16 @@ import time
 
 NAME = "timeline_events"
 TTL_HOURS = 24 * 14
-DESCRIPTION = "Хронология: события, открытия, фильмы, музыка, космос и спорт с годом (Wikidata)"
+DESCRIPTION = "Хронология: события, открытия, фильмы, музыка и космос с годом (Wikidata, строгий отбор)"
 MAX_PROBLEMS = 0            # build() already drops everything validate() would complain about
 
-VERSION = 1
+import json
+import os
+
+# 2: strict history/space selection; the «Спорт» hall was replaced by «Русские реалити»
+# (hand-made in the game, this pack adds nothing to it). The game asks for version 2 and
+# ignores an old version-1 copy in the hub or in the TV's cache.
+VERSION = 2
 CATEGORIES = [
     {"id": "russia", "name": "История России"},
     {"id": "world", "name": "Всемирная история"},
@@ -53,7 +67,7 @@ CATEGORIES = [
     {"id": "cinema", "name": "Кино и мультфильмы"},
     {"id": "music", "name": "Музыка"},
     {"id": "space", "name": "Космос"},
-    {"id": "sport", "name": "Спорт"},
+    {"id": "reality", "name": "Русские реалити"},
 ]
 CAT_IDS = [c["id"] for c in CATEGORIES]
 PER_CATEGORY = 300          # most notable N per category
@@ -162,28 +176,6 @@ SELECT ?item ?label ?date ?links WHERE {
   %s
 }""" % (_date("P585"), _RU)},
 
-    # ---- sport: Olympic Games (text is built from the host city, P276) and FIFA World Cups (host country, P17)
-    {"cat": "sport", "kind": "olympics_summer", "query": """
-SELECT ?item ?label ?date ?links ?extra WHERE {
-  ?item wdt:P31 wd:Q159821 ; wikibase:sitelinks ?links . FILTER(?links >= 60)
-  %s
-  %s
-  ?item wdt:P276 ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru")
-}""" % (_date_any("P580", "P585"), _RU)},
-    {"cat": "sport", "kind": "olympics_winter", "query": """
-SELECT ?item ?label ?date ?links ?extra WHERE {
-  ?item wdt:P31 wd:Q82414 ; wikibase:sitelinks ?links . FILTER(?links >= 60)
-  %s
-  %s
-  ?item wdt:P276 ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru")
-}""" % (_date_any("P580", "P585"), _RU)},
-    {"cat": "sport", "kind": "worldcup", "query": """
-SELECT ?item ?label ?date ?links ?extra WHERE {
-  ?item wdt:P31 wd:Q19317 ; wikibase:sitelinks ?links . FILTER(?links >= 60)
-  %s
-  %s
-  ?item wdt:P17 ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru")
-}""" % (_date_any("P580", "P585"), _RU)},
 ]
 
 _QID = re.compile(r"^Q\d+$")
@@ -196,6 +188,154 @@ _BLOCK = re.compile(
     u"захват заложник|массов|выборы|референдум|голосовани|чемпионат|первенство|сезон|кубок|"
     u"турнир|список|перепись|землетрясени|наводнени|пожар|эпидеми|пандеми|голод",
     re.I | re.U)
+_SKY = ("Q634", "Q2537", "Q3863", "Q2199")     # planet, moon, asteroid, dwarf planet -> the «Космос» hall
+
+# Words that mark the «пакт такой-то» kind of card: diplomacy, paperwork, meetings. Applied to
+# world history and to «dated events in Russia»; allow-listed items pass anyway.
+_NICHE = re.compile(
+    u"пакт|договор|соглашени|конференц|конгресс|переговор|декларац|меморанд|протокол|конвенц|"
+    u"ультиматум|саммит|перемири|\\bуни[яи]\\b|\\bмир\\b|встреча|инцидент|\\bуказ\\b|\\bакт\\b|коммюнике",
+    re.I | re.U)
+
+# Strict selection, version 2. Keys of "rules" are "<category>/<query kind>"; space objects found
+# by the discovery query are "space/sky". A rule may set:
+#   min_links    language versions (Wikidata sitelinks) the item needs; the SPARQL queries fetch
+#                with lower thresholds so that the allow-list can rescue an item below this
+#   per_century  keep only the N most notable per century (stops one busy century taking over)
+#   max          keep at most N for this rule
+#   niche_words  drop labels matching _NICHE (treaties, conferences, pacts ...)
+#   allow_only   keep nothing except allow-listed items
+#   min_links_by_kind / max_by_kind  the same per P31 class (asteroids, chemical elements)
+# Reasoning for the numbers (not checked live, see NOTES.md): world-famous battles (Гастингс,
+# Ватерлоо, Сталинград, Нормандия) have roughly 80-130 language versions, an ordinary named battle
+# 20-50; famous spacecraft (Спутник-1, Восток-1, Вояджер-1, Хаббл) 90-150, a typical satellite
+# 30-60; famous moons/planets 100+, a numbered asteroid 40-80.
+DEFAULT_CURATION = {
+    "rules": {
+        "world/battle": {"min_links": 80, "per_century": 3, "max": 30, "niche_words": True},
+        "world/treaty": {"allow_only": True},
+        "russia/event": {"min_links": 50, "per_century": 6, "max": 60, "niche_words": True},
+        "space/launch": {"min_links": 75, "max": 25},
+        "space/sky": {"min_links": 80, "max": 30, "min_links_by_kind": {"Q3863": 130}},
+        "science/discovery": {"max": 150, "max_by_kind": {"Q11344": 20}},
+    },
+    # Q-ids or exact Russian labels that are always kept (if the query returns them at all and
+    # the card passes the basic text rules); a small hand-picked list of world-famous treaties
+    "allow": [u"Версальский мирный договор"],
+    # Q-ids or exact Russian labels that are always dropped
+    "deny": [],
+    # lower-case substrings: a card whose text contains one is dropped
+    "deny_words": [u"космос-", u"starlink", u"прогресс м", u"интелсат", u"intelsat", u"глонасс", u"gps"],
+}
+CURATION_FILE = "timeline_curation.json"
+
+
+def _norm(s):
+    s = (s or u"").lower().replace(u"ё", u"е")
+    s = _PAREN.sub(u"", s)
+    return re.sub(u"[^a-zа-я0-9]+", u" ", s).strip()
+
+
+def load_curation(log=None, path=None):
+    """DEFAULT_CURATION, with timeline_curation.json (next to this file) laid over it: its lists
+    replace the default lists, its rules update the default rules key by key. A broken file is
+    logged and ignored, it never breaks the build."""
+    cur = json.loads(json.dumps(DEFAULT_CURATION))
+    if path is None:
+        try:
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), CURATION_FILE)
+        except NameError:
+            path = None
+    if not path or not os.path.exists(path):
+        return cur
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        for k in ("allow", "deny", "deny_words"):
+            if isinstance(data.get(k), list):
+                cur[k] = [x for x in data[k] if isinstance(x, str) and x.strip()]
+        if isinstance(data.get("rules"), dict):
+            for k, v in data["rules"].items():
+                if isinstance(v, dict):
+                    cur["rules"].setdefault(k, {}).update(v)
+                elif v is None:
+                    cur["rules"].pop(k, None)
+        if log:
+            log("curation: %s (%d allowed, %d denied, %d deny words)"
+                % (os.path.basename(path), len(cur["allow"]), len(cur["deny"]), len(cur["deny_words"])))
+    except (OSError, ValueError) as e:
+        if log:
+            log("curation file %s ignored: %s" % (path, e))
+    return cur
+
+
+def curate(items, cur, log=None):
+    """Apply the strict rules to items carrying the private keys _rule, _label, _kinds.
+    Returns the kept items (private keys removed)."""
+    allow = set(_norm(x) if not _QID.match(x) else x for x in cur.get("allow", []))
+    deny = set(_norm(x) if not _QID.match(x) else x for x in cur.get("deny", []))
+    deny_words = [w.lower() for w in cur.get("deny_words", [])]
+    rules = cur.get("rules", {})
+    kept, groups, stats = [], {}, {}
+    for it in items:
+        rule_key = it.get("_rule")
+        st = stats.setdefault(rule_key, {"in": 0, "out": 0})
+        st["in"] += 1
+        label = _norm(it.get("_label"))
+        text = (it["t"] + u" " + (it.get("d") or u"")).lower()
+        if it["id"] in deny or label in deny or any(w in text for w in deny_words):
+            continue
+        if it["id"] in allow or label in allow:
+            kept.append(it)
+            st["out"] += 1
+            continue
+        rule = rules.get(rule_key) or {}
+        if rule.get("allow_only"):
+            continue
+        need = rule.get("min_links", 0)
+        for k in it.get("_kinds", ()):
+            need = max(need, (rule.get("min_links_by_kind") or {}).get(k, 0))
+        if it.get("n", 0) < need:
+            continue
+        if rule.get("niche_words") and _NICHE.search(it.get("_label") or it["t"]):
+            continue
+        groups.setdefault(rule_key, []).append(it)
+    for rule_key, group in groups.items():
+        rule = rules.get(rule_key) or {}
+        group.sort(key=lambda it: (-it.get("n", 0), it["id"]))
+        out, per_century, per_kind = [], {}, {}
+        for it in group:
+            if rule.get("per_century"):
+                c = (it["y"] - 1) // 100
+                if per_century.get(c, 0) >= rule["per_century"]:
+                    continue
+            capped = False
+            for k in it.get("_kinds", ()):
+                lim = (rule.get("max_by_kind") or {}).get(k)
+                if lim is not None and per_kind.get(k, 0) >= lim:
+                    capped = True
+            if capped:
+                continue
+            if rule.get("max") is not None and len(out) >= rule["max"]:
+                break
+            if rule.get("per_century"):
+                per_century[c] = per_century.get(c, 0) + 1
+            for k in it.get("_kinds", ()):
+                per_kind[k] = per_kind.get(k, 0) + 1
+            out.append(it)
+        kept.extend(out)
+        stats[rule_key]["out"] += len(out)
+    if log:
+        for k in sorted(stats, key=str):
+            log("strict %s: %d -> %d" % (k, stats[k]["in"], stats[k]["out"]))
+    for it in kept:
+        for k in ("_rule", "_label", "_kinds"):
+            it.pop(k, None)
+    return kept
+
+
 _KIND_NAMES = {"Q11344": u"химический элемент", "Q634": u"планета", "Q2537": u"спутник планеты",
                "Q3863": u"астероид", "Q2199": u"карликовая планета"}
 
@@ -246,7 +386,7 @@ def _card(kind, label, extras, kinds):
             return None
         return u"Премьера оперы %s" % _quote(label), u"композитор — %s" % extra
     if kind == "launch":
-        return u"Запуск: %s" % label, u"космический аппарат"
+        return u"Запуск %s" % _quote(label), u"космический аппарат"
     if kind == "discovery":
         names = sorted(_KIND_NAMES[k] for k in kinds if k in _KIND_NAMES)
         if names:
@@ -258,14 +398,6 @@ def _card(kind, label, extras, kinds):
         return _cap(label), u"договор"
     if kind == "event":
         return _cap(label), None
-    if kind in ("olympics_summer", "olympics_winter"):
-        if not extra or len(extras) > 1:
-            return None
-        return (u"Летние Олимпийские игры" if kind == "olympics_summer" else u"Зимние Олимпийские игры"), u"город — %s" % extra
-    if kind == "worldcup":
-        if not extra or len(extras) > 1:        # two host countries: skip
-            return None
-        return u"Чемпионат мира по футболу", u"страна-хозяйка — %s" % extra
     return None
 
 
@@ -327,9 +459,7 @@ def _rows_to_items(rows, cat, kind, this_year, log):
             dropped += 1                           # "Битва при Пуатье (1356)": the name alone is ambiguous
             continue
         label = _PAREN.sub(u"", e["label"]) or e["label"]
-        if kind in ("olympics_summer", "olympics_winter", "worldcup"):
-            label = u"-"                           # the text is built from the host, not from the label
-        elif _BLOCK.search(label):
+        if _BLOCK.search(label):
             dropped += 1
             continue
         card = _card(kind, label, e["extras"], e["kinds"])
@@ -340,7 +470,11 @@ def _rows_to_items(rows, cat, kind, this_year, log):
         if not _acceptable(t, d, y):
             dropped += 1
             continue
-        it = {"id": qid, "t": t, "y": y, "c": cat, "n": e["links"]}
+        kinds = sorted(e["kinds"])
+        c, rule = cat, "%s/%s" % (cat, kind)
+        if kind == "discovery" and any(k in _SKY for k in kinds):
+            c, rule = "space", "space/sky"          # planets, moons, dwarf planets: the «Космос» hall
+        it = {"id": qid, "t": t, "y": y, "c": c, "n": e["links"], "_rule": rule, "_label": label, "_kinds": kinds}
         if d:
             it["d"] = d
         items.append(it)
@@ -352,14 +486,20 @@ def build(ctx):
     this_year = time.gmtime().tm_year
     per_cat = dict((c, []) for c in CAT_IDS)
     failed = set()
+    cur = load_curation(ctx.log)
+    raw = []
     for q in QUERIES:
         try:
             rows = ctx.sparql(q["query"])
         except Exception as e:                      # one slow query must not sink the whole pack
             ctx.log("query %s/%s failed: %s" % (q["cat"], q["kind"], e))
             failed.add(q["cat"])
+            if q["kind"] == "discovery":
+                failed.add("space")                 # planets and moons come from this query too
             continue
-        per_cat[q["cat"]].extend(_rows_to_items(rows, q["cat"], q["kind"], this_year, ctx.log))
+        raw.extend(_rows_to_items(rows, q["cat"], q["kind"], this_year, ctx.log))
+    for it in curate(raw, cur, ctx.log):
+        per_cat[it["c"]].append(it)
 
     # a category whose query failed keeps what the previous good build had
     prev = ctx.previous if isinstance(ctx.previous, dict) and ctx.previous.get("version") == VERSION else None
@@ -367,8 +507,9 @@ def build(ctx):
         for cat in failed:
             old = [it for it in prev.get("items", []) if it.get("c") == cat]
             have = set(it["id"] for it in per_cat[cat])
-            per_cat[cat].extend(it for it in old if it.get("id") not in have)
-            ctx.log("%s: reused %d cards from the previous build" % (cat, len(old)))
+            add = [it for it in old if it.get("id") not in have]
+            per_cat[cat].extend(add)
+            ctx.log("%s: reused %d cards from the previous build" % (cat, len(add)))
 
     # same text twice = ambiguous card (two films with one title, a city that hosted twice): drop every copy
     count = {}

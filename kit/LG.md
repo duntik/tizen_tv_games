@@ -23,6 +23,7 @@ A webOS web app is a folder with `appinfo.json` + the web files, packed into an 
 | `handlesRelaunch` | `false` | launching the running app just shows it |
 | `iconColor` | `#101114` | launcher tile background |
 | `requiredACG` | `[]` | the games call no Luna services; `ares-package` 3.2.6 warns when the field is missing |
+| `screenSaverProperties` | `{"preferredType": 2}` | kit 1.2: the only documented screensaver control for web apps ([Screensaver guide](https://webostv.developer.lge.com/develop/guides/screensaver)): OLED + webOS 5.0+ → 30-minute timeout, OSD dimmed. game.json `"keep_awake": false` leaves it out |
 
 The `.ipk` is an `ar` archive with `debian-binary` (`2.0\n`), `control.tar.gz` (one `control` file) and
 `data.tar.gz` (`usr/palm/applications/<id>/…` + `usr/palm/packages/<id>/packageinfo.json`). `build.py`

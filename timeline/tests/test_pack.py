@@ -82,24 +82,35 @@ def canned():
               row("Q3003", None, 1975, 60, None, label_en="No Performer")]
     singles = [row("Q3101", None, 1971, 90, "Джон Леннон", label_en="Imagine")]
     operas = [row("Q3201", "Кармен", 1875, 70, "Жорж Бизе")]
-    launches = [row("Q4001", "Вояджер-1", 1977, 110), row("Q4002", "Спутник-1", 1957, 150)]
+    launches = [row("Q4001", "Вояджер-1", 1977, 110), row("Q4002", "Спутник-1", 1957, 150),
+                row("Q4003", "Космос-954", 1977, 90),                       # deny word: numbered Kosmos satellites
+                row("Q4004", "Метеосат-7", 1997, 45)]                       # an ordinary satellite: too few languages
     disc = [row("Q560", "гелий", 1868, 180, kind="Q11344"), row("Q12138", "пенициллин", 1928, 120),
-            row("Q339", "Плутон", 1930, 200, kind="Q2199")]
+            row("Q339", "Плутон", 1930, 200, kind="Q2199"), row("Q3123", "Европа", 1610, 120, kind="Q2537"),
+            row("Q4100", "Паллада", 1802, 95, kind="Q3863"),                # asteroid: needs 130
+            row("Q4101", "Дальний спутник", 1999, 60, kind="Q2537")]        # obscure moon: needs 80
+    disc += [row("Q%d" % (7100 + i), "элемент %s" % "абвгдежзиклмнопрстуфхцчшщ"[i], 1700 + 3 * i, 100 + i, kind="Q11344")
+             for i in range(25)]                                            # 25 elements: only the 20 best are kept
     battles = [row("Q5001", "Битва при Гастингсе", 1066, 90), row("Q5002", "Битва при Пуатье (1356)", 1356, 60),
-               row("Q5003", "Марафонская битва", 490, 90, bc=True)]
-    treaties = [row("Q5101", "Вестфальский мир", 1648, 80)]
-    russia = [row("Q6001", "Отмена крепостного права", 1861, 40), row("Q6002", "Теракт на станции", 1977, 40),
-              row("Q6003", "Выборы президента", 1996, 60), row("Q6004", "Летние Олимпийские игры 1980", 1980, 150)]
-    oly_s = [row("Q8450", "Летние Олимпийские игры 1980", 1980, 160, "Москва"),
-             row("Q8577", "Летние Олимпийские игры 2012", 2012, 190, "Лондон"),
-             row("Q8403", "Летние Олимпийские игры 1948", 1948, 120, "Лондон")]
-    oly_w = [row("Q9609", "Зимние Олимпийские игры 2014", 2014, 150, "Сочи")]
-    wc = [row("Q7001", "Чемпионат мира по футболу 2018", 2018, 180, "Россия"),
-          row("Q7002", "Чемпионат мира по футболу 2002", 2002, 150, "Япония"),
-          row("Q7002", "Чемпионат мира по футболу 2002", 2002, 150, "Республика Корея")]
+               row("Q5003", "Марафонская битва", 490, 90, bc=True),
+               row("Q5004", "Битва у деревни Малые Кочки", 1659, 47),      # local battle: 47 languages < 80
+               row("Q5005", "Битва при Аустерлице", 1805, 120), row("Q5006", "Битва при Ватерлоо", 1815, 130),
+               row("Q5007", "Битва при Лейпциге", 1813, 95), row("Q5008", "Битва при Геттисберге", 1863, 85),  # 4 big 19th-c. battles
+               row("Q5009", "Сражение у мыса Нигде", 1890, 82),             # 5th in the century: over the cap of 3
+               row("Q5010", "Битва при Ватерлоо (мир)", 1815, 10)]
+    treaties = [row("Q5101", "Вестфальский мир", 1648, 80),                # not allow-listed any more
+                row("Q5102", "Пакт о ненападении между кем-то", 1934, 90),  # pacts are dropped
+                row("Q5103", "Ништадтский мирный договор", 1721, 70),
+                row("Q5104", "Версальский мирный договор", 1919, 120)]       # allow-listed
+    russia = [row("Q6001", "Отмена крепостного права", 1861, 60), row("Q6002", "Теракт на станции", 1977, 40),
+              row("Q6003", "Выборы президента", 1996, 60), row("Q6004", "Летние Олимпийские игры 1980", 1980, 150),
+              row("Q6005", "Конференция в Петербурге", 1899, 70),          # conference: niche word
+              row("Q6006", "Тильзитский мир", 1807, 75),                    # «мир» = treaty: niche word
+              row("Q6007", "Пожар в уездном городе", 1888, 35),             # 35 languages < 50
+              row("Q6008", "Основание Санкт-Петербурга", 1703, 95)]
     return [("wd:Q11424", films), ("wd:Q482994", albums), ("wd:Q134556", singles), ("wd:Q1344 ", operas),
             ("P619", launches), ("P575", disc), ("wd:Q178561", battles), ("wd:Q131569", treaties),
-            ("wd:Q159 ", russia), ("wd:Q159821", oly_s), ("wd:Q82414", oly_w), ("wd:Q19317", wc)]
+            ("wd:Q159 ", russia)]
 
 
 CANNED = canned()
@@ -137,9 +148,9 @@ class Fake(http.server.BaseHTTPRequestHandler):
         self.wfile.write(out)
 
 
-def build(tmp, name="out.json"):
+def build(tmp, name="out.json", packs=None):
     out = os.path.join(tmp, name)
-    r = subprocess.run([sys.executable, SERVER, "--packs-dir", os.path.join(GAME, "packs"), "--data-dir", os.path.join(tmp, "data"),
+    r = subprocess.run([sys.executable, SERVER, "--packs-dir", packs or os.path.join(GAME, "packs"), "--data-dir", os.path.join(tmp, "data"),
                         "--build-pack", "timeline_events", "--out", out,
                         "--sparql-url", "http://127.0.0.1:%d/sparql" % PORT,
                         "--fetch-interval", "0", "--fetch-retries", "1", "--fetch-backoff", "0.05"],
@@ -162,9 +173,11 @@ def main():
     print("\n".join("      " + l for l in r.stdout.splitlines()[:40]))
     check(r.returncode == 0, "server.py --build-pack exits 0", r.stdout + r.stderr)
     check("validation: no problems" in r.stdout, "validate() reports no problems")
-    check(len(SEEN) == 12, "12 queries were sent (%d)" % len(SEEN))
+    check(len(SEEN) == 9, "9 queries were sent (%d): the sport queries are gone" % len(SEEN))
+    check(not any("Q159821" in q or "Q19317" in q or "Q82414" in q for q in SEEN), "no Olympics / World Cup queries")
     check(all("wikibase:BestRank" in q and "timePrecision" in q for q in SEEN), "every query asks for best rank and date precision")
-    check(data["version"] == 1 and [c["id"] for c in data["categories"]] == ["russia", "world", "science", "cinema", "music", "space", "sport"], "version 1 + fixed categories")
+    check(data["version"] == 2 and [c["id"] for c in data["categories"]] == ["russia", "world", "science", "cinema", "music", "space", "reality"], "version 2 + fixed categories (sport replaced by reality)")
+    check(not any(it["c"] in ("sport", "reality") for it in data["items"]), "the pack adds nothing to «Русские реалити» and has no sport")
     by = dict((it["id"], it) for it in data["items"])
     check(len(by) == len(data["items"]), "ids are unique")
     check(set(by["Q83495"].keys()) == {"id", "t", "d", "y", "c", "n"}, "item shape is {id,t,d,y,c,n}")
@@ -180,15 +193,24 @@ def main():
     check(by["Q3001"]["t"] == "«Thriller»" and by["Q3001"]["d"] == "альбом · Майкл Джексон", "album with an English title and a Russian performer is kept")
     check("Q3003" not in by, "album without a performer is dropped")
     check(by["Q3101"]["d"] == "песня · Джон Леннон" and by["Q3201"]["t"] == "Премьера оперы «Кармен»", "single and opera cards")
-    check(by["Q4001"]["t"] == "Запуск: Вояджер-1" and by["Q4001"]["c"] == "space", "launch card")
+    check(by["Q4001"]["t"] == "Запуск «Вояджер-1»" and by["Q4001"]["c"] == "space", "launch card")
+    check("Q4003" not in by, "strict space: deny word (numbered «Космос-…» satellites) drops the card")
+    check("Q4004" not in by, "strict space: a satellite with 45 language versions is dropped (needs 75)")
+    check(by["Q3123"]["c"] == "space" and by["Q339"]["c"] == "space", "planets and moons go to the «Космос» hall")
+    check("Q4100" not in by and "Q4101" not in by, "strict space: an asteroid below 130 and an obscure moon below 80 are dropped")
+    els = [it for it in data["items"] if it["id"].startswith("Q71") or it["id"] == "Q560"]
+    check(len(els) == 20 and min(it["n"] for it in els) == 106, "science: only the 20 best-known chemical elements are kept (%d)" % len(els))
     check(by["Q560"]["t"] == "Гелий" and "химический элемент" in by["Q560"]["d"], "discovery card capitalised, kind from P31")
     check(by["Q339"]["d"].startswith("карликовая планета"), "dwarf planet kind")
     check("Q5001" in by and "Q5002" not in by, "battle kept, battle with a year in brackets dropped")
+    check("Q5004" not in by, "strict world: a local battle with 47 language versions is dropped (needs 80)")
+    check(all(q in by for q in ("Q5005", "Q5006", "Q5007")) and "Q5008" not in by and "Q5009" not in by,
+          "strict world: at most 3 battles per century, the most notable ones (Аустерлиц, Ватерлоо, Лейпциг)")
+    check("Q5104" in by and "Q5101" not in by, "only the allow-listed Versailles treaty is kept; Westphalia is dropped")
+    check("Q5102" not in by and "Q5103" not in by, "every other treaty / pact is dropped, however notable")
     check("Q6001" in by and "Q6002" not in by and "Q6003" not in by and "Q6004" not in by, "Russia: tragedy / election / year-in-label dropped")
-    check(by["Q8450"]["t"] == "Летние Олимпийские игры" and by["Q8450"]["d"] == "город — Москва" and by["Q8450"]["y"] == 1980, "Olympics card is built from the host city")
-    check("Q8577" not in by and "Q8403" not in by, "a city that hosted twice is ambiguous: both dropped")
-    check(by["Q9609"]["d"] == "город — Сочи", "winter Olympics")
-    check(by["Q7001"]["d"] == "страна-хозяйка — Россия" and "Q7002" not in by, "World Cup: single host kept, two hosts dropped")
+    check("Q6005" not in by and "Q6006" not in by, "strict Russia: conferences and treaties («… мир») are dropped")
+    check("Q6007" not in by and "Q6008" in by, "strict Russia: 35 language versions is too few, 95 is fine")
     bad = [it for it in data["items"] if str(it["y"]) in it["t"] + it.get("d", "")]
     check(not bad, "no card text contains its own year")
     cin = [it for it in data["items"] if it["c"] == "cinema"]
@@ -200,7 +222,7 @@ def main():
         json.dump(data, f)
     r2, data2 = build(tmp, "out2.json")
     check(r2.returncode == 0, "a failing query does not fail the build", r2.stdout)
-    check("reused 2 cards from the previous build" in r2.stdout, "the failed category is taken from the previous good build")
+    check("space: reused 2 cards from the previous build" in r2.stdout, "the failed category is taken from the previous good build")
     check(sorted(it["id"] for it in data2["items"]) == sorted(by), "result equals the previous build")
     FAIL["marker"] = None
 
@@ -213,7 +235,7 @@ def main():
         d = json.loads(json.dumps(data))
         change(d)
         return mod.validate(d)
-    check(probs(lambda d: d.update(version=2)) == ["wrong version"], "wrong version")
+    check(probs(lambda d: d.update(version=1)) == ["wrong version"], "an old version-1 build is rejected")
     check(any("too few" in p for p in probs(lambda d: d.update(items=d["items"][:10]))), "too few items")
     check(any("duplicate id" in p for p in probs(lambda d: d["items"].append(dict(d["items"][0])))), "duplicate id")
     check(any("no label" in p for p in probs(lambda d: d["items"][0].update(t="Q123"))), "label is a QID")
@@ -226,18 +248,49 @@ def main():
     check(any("categories differ" in p for p in probs(lambda d: d["categories"].pop())), "changed category list")
 
     print("bundled starter set has the same shape and obeys the same rules")
-    node = subprocess.run(["node", "-e", "eval(require('fs').readFileSync(process.argv[1],'utf8')+';process.stdout.write(JSON.stringify(TIMELINE_BUNDLED))');",
-                           os.path.join(GAME, "src", "data.js")], capture_output=True, text=True)
+    node = subprocess.run(["node", "-e", "var window=globalThis, fs=require('fs');"
+                           "eval(fs.readFileSync(process.argv[1],'utf8')+';'+fs.readFileSync(process.argv[2],'utf8')+';process.stdout.write(JSON.stringify(TIMELINE_BUNDLED))');",
+                           os.path.join(GAME, "src", "reality-data.js"), os.path.join(GAME, "src", "data.js")], capture_output=True, text=True)
     b = json.loads(node.stdout)
-    check(b["version"] == 1 and b["categories"] == mod.CATEGORIES, "bundled: same version and the same categories as the pack")
+    check(b["version"] == mod.VERSION == 2 and b["categories"] == mod.CATEGORIES, "bundled: same version (2) and the same categories as the pack")
     check(all(set(it.keys()) <= {"id", "t", "d", "y", "c"} and {"id", "t", "y", "c"} <= set(it.keys()) for it in b["items"]), "bundled: item keys are a subset of the pack's")
     check(all(mod._acceptable(it["t"], it.get("d"), abs(it["y"])) for it in b["items"]), "bundled: every card passes the pack's text rules")
     check(len(set(it["id"] for it in b["items"])) == len(b["items"]) and len(set(it["t"] for it in b["items"])) == len(b["items"]), "bundled: unique ids and texts")
     per = {}
     for it in b["items"]:
         per.setdefault(it["c"], set()).add(it["y"])
-    check(all(len(v) >= 50 for v in per.values()), "bundled: at least 50 distinct years in every category %s" % dict((k, len(v)) for k, v in per.items()))
-    check(all(isinstance(it["y"], int) and -800 <= it["y"] <= 2025 and it["y"] != 0 for it in b["items"]), "bundled: years are sane")
+    check(all(len(v) >= 50 for k, v in per.items() if k != "reality"), "bundled: at least 50 distinct years in every history hall %s" % dict((k, len(v)) for k, v in per.items()))
+    check(len(per.get("reality", ())) >= 12, "bundled: «Русские реалити» spans at least 12 years (%d)" % len(per.get("reality", ())))
+    check(all(isinstance(it["y"], int) and -800 <= it["y"] <= 2026 and it["y"] != 0 for it in b["items"]), "bundled: years are sane")
+    cnt = dict((k, sum(1 for it in b["items"] if it["c"] == k)) for k in per)
+    check(cnt["world"] >= 120 and len(per["world"]) == cnt["world"], "bundled: ≥ 120 world events, all of different years (%d)" % cnt["world"])
+    check(cnt["space"] >= 70 and len(per["space"]) >= 70, "bundled: ≥ 70 space events over ≥ 70 years (%d events, %d years)" % (cnt["space"], len(per["space"])))
+    check(not any(it["c"] == "sport" for it in b["items"]), "bundled: no sport hall any more")
+    niche = [it["t"] for it in b["items"] if it["c"] in ("world", "russia") and mod._NICHE.search(it["t"]) and "Версальский" not in it["t"] and "независимости США" not in it["t"]]
+    check(not niche, "bundled history halls contain no pact / treaty / conference cards except Versailles and the US Declaration of Independence", niche)
+
+    print("timeline_curation.json: the owner's allow / deny lists and thresholds")
+    cur = mod.load_curation()
+    check(cur["rules"]["world/battle"]["min_links"] >= 80 and "Версальский мирный договор" in cur["allow"], "the shipped curation file is read and holds the strict defaults")
+    alt = os.path.join(tmp, "alt-packs")
+    os.makedirs(alt)
+    import shutil
+    shutil.copy(os.path.join(GAME, "packs", "timeline_events.py"), alt)
+    with open(os.path.join(alt, "timeline_curation.json"), "w", encoding="utf-8") as f:
+        json.dump({"allow": ["Битва у деревни Малые Кочки", "Q5103"], "deny": ["Q5001", "Битва при Ватерлоо"],
+                   "deny_words": ["вояджер"], "rules": {"world/battle": {"per_century": 1}}}, f, ensure_ascii=False)
+    r3, data3 = build(tmp, "out3.json", packs=alt)
+    by3 = dict((it["id"], it) for it in data3["items"]) if data3 else {}
+    check(r3.returncode == 0 and "curation: timeline_curation.json" in r3.stdout, "a custom curation file is picked up", r3.stdout[-600:])
+    check("Q5004" in by3 and "Q5103" in by3, "allow by Russian label and by Q-id rescues a card below the thresholds / a treaty")
+    check("Q5001" not in by3 and "Q5006" not in by3 and "Q4001" not in by3, "deny by Q-id, by label and by word")
+    check("Q5005" in by3 and "Q5007" not in by3, "rule override: one battle per century")
+    check("Q5101" not in by3, "the file's allow list replaces the default one")
+    with open(os.path.join(alt, "timeline_curation.json"), "w", encoding="utf-8") as f:
+        f.write("{ broken json")
+    r4, data4 = build(tmp, "out4.json", packs=alt)
+    check(r4.returncode == 0 and "ignored" in r4.stdout and sorted(it["id"] for it in data4["items"]) == sorted(by),
+          "a broken curation file is logged and ignored: the defaults apply")
 
     srv.shutdown()
     print("\nALL PASSED: %d checks" % len(passed))

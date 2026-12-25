@@ -142,6 +142,8 @@ def run(pw, hub):
     check("8 вопросов" in tv.inner_text('[data-id="len"]'), "length cycles to 8 questions")
     check(goto_id(tv, "secs"), "focus the time option"); press(tv, "Enter", 2)
     check("15 секунд" in tv.inner_text('[data-id="secs"]'), "time cycles to 15 seconds")
+    check(goto_id(tv, "rounds"), "focus the rounds option"); press(tv, "Enter")
+    check("классика" in tv.inner_text('[data-id="rounds"]'), "rounds: «классика» (the 0.2 plan) for this test")
     check(goto_id(tv, "cats"), "focus the categories option"); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "cats"), "categories screen opens")
     explore(tv, "cats")
@@ -169,11 +171,18 @@ def run(pw, hub):
             press(tv, "Enter")
             check(wait_phase("stake"), "stake: phones are asked for a stake")
             wait(lambda: A.locator(".opts .btn").count() == 3)
-            shot(A, "p27-stake"); 
-            tap_option(A, 2); tap_option(B, 1)
+            shot(A, "p27-stake")
+            stake_before = {n: score(n) for n in NAMES}
+            tap_option(A, 0)                                            # «Ва-банк»
+            def own(ph, v):
+                tap_option(ph, ph.locator(".opts .btn").count() - 1)   # «Своя ставка…»
+                wait(lambda: ph.locator(".pad .btn").count() == 12)
+                for ch in str(v): ph.locator(".pad .btn", has_text=ch).first.tap()
+                ph.locator(".pad .btn.go").tap()
+            own(B, 150)
             tv.wait_for_timeout(500); tvshot("27-stake")
             check("ставки 2 из 4" in tv.inner_text(".qz-strip-label").lower(), "stake: TV shows who has staked (2 of 4)", tv.inner_text(".qz-strip-label"))
-            tap_option(C, 0); tap_option(D, 0)
+            own(C, 50); own(D, 50)
             check(wait_phase("read"), "stake: all in -> the question appears")
             press(tv, "Enter")
         else:
@@ -222,8 +231,8 @@ def run(pw, hub):
                 check(100 <= b <= a <= 200, "Q%d: correct answers score 100..200, the faster one not less (%d, %d)" % (qi + 1, a, b))
                 check(c == 0, "Q%d: wrong / no answer scores 0" % (qi + 1), c)
             else:
-                check(a == 300 and b == 150, "stake: correct answers win the stake (%d, %d)" % (a, b))
-                check(c == -50, "stake: a wrong answer burns the stake (%d)" % c)
+                check(a == max(300, stake_before["Аня"]) and b == 150, "stake: ва-банк and a typed stake are won (%d, %d)" % (a, b))
+                check(c == -min(50, stake_before["Виктория"]), "stake: a wrong answer burns the stake (%d)" % c)
             check(tv.locator(".qz-ans.is-good").count() == 1 and tv.locator(".qz-ans.is-dim").count() == 3, "TV marks the right answer")
             check(tv.inner_text(".qz-ans.is-good .qz-votes-n").strip() in ("2", "3"), "TV shows how the answers were distributed")
             check(wait(lambda: "Верно" in A.inner_text(".result")), "phone of a correct player says «Верно!»")

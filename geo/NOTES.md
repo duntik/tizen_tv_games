@@ -9,7 +9,7 @@ Everything below that says "tested" means Chromium via Playwright on the build m
 ## Layout
 
 ```
-game.json                 id GeoGuess, name «Гео», version 0.1.0
+game.json                 id GeoGuessTV, name «Гео», version 0.1.1
 src/index.html            entry; script order matters (kit, boot, party, data, core, game, party-mode, start)
 src/boot.js               ?hub=http://host:port  → window.PARTY_URL (development / tests only)
 src/core.js               data + question logic, no DOM (GeoCore) — unit-tested in Node
@@ -23,7 +23,7 @@ packs/countries.py        content pack for the hub
 tools/                    build-time only: countries.src.txt (the hand-checked table), build_geo.js, check_countries.js, sheet.py
 tests/                    test_core.js, test_pack.py, test_game.py, test_party.py
 shots/                    screenshots written by the tests
-dist/GeoGuess.wgt         784 KB (2.1 MB unpacked): flags 415 KB packed, map data 184 KB packed
+dist/GeoGuessTV.wgt       792 KB (2.1 MB unpacked): flags 415 KB packed, map data 184 KB packed
 ```
 
 Regenerate the data files after editing `tools/countries.src.txt` or the map settings:
@@ -124,6 +124,36 @@ The bundled fallback has exactly this shape (without `id`, `area`, `flag`) and p
   eligibility, so it is the same on every TV with the same app version whatever the hub serves; only the first finished
   attempt of a day is recorded.
 
+## Pace after an answer (0.1.1)
+
+Owner feedback: the ~3 s wait after every answer felt slow. New setting «После ответа» (settings screen; the same
+value is also a chip row in the phone lobby, including the resumed lobby). Stored as `settings.after`.
+
+| value | one TV (free play, «Микс», game of the day) | phones: reveal → scoreboard → next question |
+|---|---|---|
+| «Сразу» (`now`, **default**) | right 0.65 s, wrong / time-out 1.2 s | 1.5 s → 2.5 s |
+| «1 секунда» (`s1`) | 1 s | 2 s → 4 s |
+| «3 секунды» (`s3`) | 3 s | 3.2 s → 9 s (the old behaviour) |
+| «По кнопке OK» (`ok`) | until OK | until OK → until OK |
+
+- **Wrong answers flash longer at «Сразу»** (1.2 s instead of 0.65 s): the right option turns green, the wrong one red
+  and the country is named in the bar under the picture, and 0.65 s is too short to read a country name you did not
+  know. At «1/3 секунды» the time is the same for right and wrong — the number on the setting is what you get.
+- The phone mode is slower than the setting's name on purpose: everybody has to find their own line on the scoreboard.
+- **OK always skips the pause** (solo: next question; phones: reveal → scoreboard → next question). Solo also shows
+  «OK — следующий вопрос» under the verdict at «По кнопке OK»; the hint line switches to «OK — следующий вопрос/итоги»
+  during every pause. Back during the pause and «Играть дальше» go on to the next question, except at «По кнопке OK»
+  (the answer stays).
+- **Debounce**: OK within 250 ms of the answer (solo) or of the scoreboard appearing (phones) is ignored — the same
+  press bouncing. An answer (OK or digit) within 400 ms of a new question appearing is ignored, so a hammered OK can
+  never answer the next question with option 1. `next()` is idempotent (auto-timer and OK at the same moment advance once).
+- **The clock waits for the picture**: a question's countdown (and in the phone mode: sending the question to the
+  phones and both timers) starts only after every `<img>` in the clue has loaded or failed and two frames have been
+  painted (`GeoUI.whenPainted`, capped at 1.5 s so a missing flag never stalls the round; a 160 ms timer covers runtimes
+  where requestAnimationFrame does not run). Answers are ignored until then. The next question's flag and the current
+  country's flag (shown at the reveal) are preloaded. The answer bar under the picture now disappears at once instead of
+  sliding away over the next picture. A phone that joins in that short window gets «Сейчас будет вопрос», then the question.
+
 ## Bundled facts I am less than sure about
 
 Everything was typed from memory and cross-checked against two npm data sets in English (capitals) and Russian (names);
@@ -137,6 +167,14 @@ Russian capital names had no independent source on this machine. Worth a second 
 - `population` is rounded and approximate; it is only used for ranking, never shown or asked.
 
 ## What was tested (all pass)
+
+**0.1.1 counts:** test_core 55 016, test_pack 42, test_game 485, test_party 200 — all pass. New in 0.1.1: every
+«После ответа» value in free play, «Микс» and the game of the day (pause lengths measured on the page clock), OK skipping,
+«По кнопке OK» waiting 3.6 s, Back during the pause in each mode, an OK-mash test (8 rounds + across the auto step:
+exactly one step, the next question is never answered by the mash), a flag held back by the test (no clock, full
+counter, digit/OK ignored until it arrives), the settings row cycling and persisting; phones: lobby/resumed-lobby pace
+chips, «3 с» / «По OK» / «Сразу» / «1 с» reveal and scoreboard times, a hammered OK during the reveal (no skipped
+question), a TV restart during the reveal (points kept, next question), every question sent only with the picture loaded.
 
 - `node tests/test_core.js` — 55 016 assertions: 193 records well-formed, flag files and map data exist for all; every
   eligible (kind × country × difficulty) question generated 4 times with different seeds (10 680 questions): four distinct

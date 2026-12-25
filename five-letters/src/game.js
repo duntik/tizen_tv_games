@@ -74,12 +74,92 @@
     return res;
   }
 
+  /* ------------------------------------------------------------- hints
+     Three tiers, opened one after another, each costs points from a future win:
+       1 «Категория»  — a broad category (Животное, Еда и напитки…; festive words have their own set)
+       2 «Ассоциация» — one oblique association, never the same root (picked from 2–3 written per word)
+       3 «Буква»      — a letter that is in the word and not found yet, without its place;
+                        when every letter is already found: one position instead.
+     Score of a win: BASE[attempt] minus the hints taken (100, +150, +200), never below FLOOR. Loss = 0. */
+  var HINTS = window.FIVE_HINTS || { cats: {}, xcats: {}, words: {}, xmas: {} };
+  var HINT_KINDS = ['cat', 'assoc', 'letter'];
+  var HINT_COST = [100, 150, 200];
+  var HINT_NAMES = { cat: 'Категория', assoc: 'Ассоциация', letter: 'Буква' };
+  var BASE = [600, 500, 400, 300, 200, 100];
+  var FLOOR = 50;
+
+  function hintsCost(k) {
+    var s = 0;
+    for (var i = 0; i < k && i < HINT_COST.length; i++) { s += HINT_COST[i]; }
+    return s;
+  }
+  function scoreFor(won, attempts, k) {
+    if (!won || attempts < 1 || attempts > ROWS) { return 0; }
+    return Math.max(FLOOR, BASE[attempts - 1] - hintsCost(k));
+  }
+  function hintData(word, mode) {
+    var s = (mode === 'xmas' ? HINTS.xmas : HINTS.words)[word];
+    if (typeof s !== 'string') { return null; }
+    var p = s.split('|');
+    var cats = mode === 'xmas' ? HINTS.xcats : HINTS.cats;
+    return { cat: cats[p[0]] || '', assoc: p.slice(1) };
+  }
+  /* tier 3: a letter of the word that no attempt has shown yet (yellow or green); else one position */
+  function letterHint(target, guesses) {
+    var found = {}, green = {}, i, j, m, ch;
+    for (i = 0; i < guesses.length; i++) {
+      m = evaluate(guesses[i], target);
+      for (j = 0; j < LEN; j++) {
+        if (m[j] !== 'a') { found[guesses[i].charAt(j)] = 1; }
+        if (m[j] === 'c') { green[j] = 1; }
+      }
+    }
+    var left = [];
+    for (j = 0; j < LEN; j++) {
+      ch = target.charAt(j);
+      if (!found[ch] && left.indexOf(ch) < 0) { left.push(ch); }
+    }
+    if (left.length) { return { t: 'letter', v: TV.pick(left) }; }
+    var pos = [];
+    for (j = 0; j < LEN; j++) { if (!green[j]) { pos.push(j); } }
+    var p = pos.length ? TV.pick(pos) : 0;
+    return { t: 'letter', v: target.charAt(p), pos: p };
+  }
+  function makeHint(kind, g, mode) {
+    var d = hintData(g.answer, mode);
+    if (kind === 'cat') { return { t: 'cat', v: d && d.cat ? d.cat : 'Существительное' }; }
+    if (kind === 'assoc') { return { t: 'assoc', v: d && d.assoc.length ? TV.pick(d.assoc) : '—' }; }
+    return letterHint(norm(g.answer), g.guesses);
+  }
+  function cleanHints(list) {
+    var out = [];
+    if (!(list instanceof Array)) { return out; }
+    for (var i = 0; i < list.length && out.length < HINT_KINDS.length; i++) {
+      var h = list[i];
+      if (h && h.t === HINT_KINDS[out.length] && typeof h.v === 'string' && h.v) {
+        var c = { t: h.t, v: h.v };
+        if (h.t === 'letter' && typeof h.pos === 'number' && h.pos >= 0 && h.pos < LEN) { c.pos = h.pos; }
+        out.push(c);
+      } else { break; }
+    }
+    return out;
+  }
+  function hintText(h) {
+    if (h.t === 'letter') {
+      var L = '«' + h.v.toUpperCase() + '»';
+      return typeof h.pos === 'number' ? L + ' — ' + (h.pos + 1) + '-я' : 'Есть ' + L;
+    }
+    return h.t === 'assoc' ? h.v.charAt(0).toUpperCase() + h.v.slice(1) : h.v;
+  }
+  function hintLabel(h) { return h.t === 'letter' && typeof h.pos === 'number' ? 'Буква на месте' : HINT_NAMES[h.t]; }
+
   /* ---------------------------------------------------------- settings */
   var settings = TV.store.get('settings', null) || {};
   if (typeof settings.hc !== 'boolean') { settings.hc = false; }
   if (typeof settings.auto !== 'boolean') { settings.auto = true; }
   if (settings.season !== 'auto' && settings.season !== 'on' && settings.season !== 'off') { settings.season = 'auto'; }
   if (typeof settings.snow !== 'boolean') { settings.snow = true; }
+  if (typeof settings.hints !== 'boolean') { settings.hints = true; }
 
   /* the New Year mode is offered from 1 December to 15 January, or always / never by setting */
   function seasonNow() {
@@ -134,14 +214,30 @@
   applySettings();
 
   /* ------------------------------------------------------------- stats */
-  function blankStats() { return { played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0], lastWinDay: null }; }
+  /* v2 (0.3.0) adds points (sum of scores), top (best score) and the "no hints" counters:
+     clean (wins without hints), cleanStreak, cleanBest, lastCleanDay (daily) */
+  var STATS_V = 2;
+  function blankStats() {
+    return { v: STATS_V, played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0], lastWinDay: null,
+             points: 0, top: 0, clean: 0, cleanStreak: 0, cleanBest: 0, lastCleanDay: null };
+  }
   function fixStats(s) {
-    var b = blankStats(), k;
+    var b = blankStats(), k, i;
     if (!s || typeof s !== 'object') { return b; }
     for (k in b) {
+      if (k === 'v') { continue; }
       if (k === 'dist') {
         if (s.dist instanceof Array && s.dist.length === ROWS) { b.dist = s.dist.map(function (n) { return n > 0 ? Math.floor(n) : 0; }); }
       } else if (typeof s[k] === 'number' && s[k] >= 0) { b[k] = Math.floor(s[k]); }
+    }
+    if (s.v !== STATS_V) {
+      /* saved before hints existed: every win was a win without hints, and its score follows from the attempt */
+      b.points = 0; b.top = 0;
+      for (i = 0; i < ROWS; i++) {
+        b.points += b.dist[i] * BASE[i];
+        if (b.dist[i] && BASE[i] > b.top) { b.top = BASE[i]; }
+      }
+      b.clean = b.wins; b.cleanStreak = b.streak; b.cleanBest = b.best; b.lastCleanDay = b.lastWinDay;
     }
     return b;
   }
@@ -149,9 +245,12 @@
     var s = TV.store.get('stats', null) || {};
     return { daily: fixStats(s.daily), free: fixStats(s.free), xmas: fixStats(s.xmas) };
   }
-  function recordResult(mode, won, attempts, day) {
+  function recordResult(mode, won, attempts, day, hintsUsed) {
     var all = loadStats(), st = all[mode];
+    var pts = scoreFor(won, attempts, hintsUsed);
     st.played++;
+    st.points += pts;
+    if (pts > st.top) { st.top = pts; }
     if (won) {
       st.wins++;
       st.dist[attempts - 1]++;
@@ -161,6 +260,14 @@
     } else {
       st.streak = 0;
     }
+    if (won && !hintsUsed) {
+      st.clean++;
+      if (mode === 'daily') { st.cleanStreak = (st.lastCleanDay === day - 1) ? st.cleanStreak + 1 : 1; st.lastCleanDay = day; }
+      else { st.cleanStreak++; }
+      if (st.cleanStreak > st.cleanBest) { st.cleanBest = st.cleanStreak; }
+    } else {
+      st.cleanStreak = 0;          /* a loss or a win with hints ends the "no hints" streak */
+    }
     TV.store.set('stats', all);
   }
   /* a daily streak is only alive if yesterday or today was won */
@@ -168,6 +275,11 @@
     if (mode !== 'daily') { return st.streak; }
     if (st.lastWinDay === null || st.lastWinDay < TV.dayNumber() - 1) { return 0; }
     return st.streak;
+  }
+  function liveClean(mode, st) {
+    if (mode !== 'daily') { return st.cleanStreak; }
+    if (st.lastCleanDay === null || st.lastCleanDay < TV.dayNumber() - 1) { return 0; }
+    return st.cleanStreak;
   }
 
   /* ------------------------------------------------------- saved games */
@@ -184,6 +296,7 @@
     var g = TV.store.get(mode, null);
     if (!validGame(g) || !isAnswer(g.answer, mode)) { return null; }
     if (mode === 'daily' && (g.day !== TV.dayNumber() || g.answer !== dailyWord(g.day))) { return null; }
+    g.hints = cleanHints(g.hints);          /* games saved before 0.3.0 have none */
     return g;
   }
   function saveGame(mode, g) { TV.store.set(mode, g); }
@@ -193,17 +306,17 @@
     if (g && g.status !== 'playing') { TV.go('result', { mode: 'daily' }); return; }
     if (!g) {
       var day = TV.dayNumber();
-      saveGame('daily', { day: day, answer: dailyWord(day), guesses: [], status: 'playing' });
+      saveGame('daily', { day: day, answer: dailyWord(day), guesses: [], status: 'playing', hints: [] });
     }
     TV.go('game', { mode: 'daily' });
   }
-  function newFree() { saveGame('free', { answer: freeWord(), guesses: [], status: 'playing' }); }
+  function newFree() { saveGame('free', { answer: freeWord(), guesses: [], status: 'playing', hints: [] }); }
   function openFree() {
     var g = loadGame('free');
     if (!g || g.status !== 'playing') { newFree(); }
     TV.go('game', { mode: 'free' });
   }
-  function newXmas() { saveGame('xmas', { answer: xmasWord(), guesses: [], status: 'playing' }); }
+  function newXmas() { saveGame('xmas', { answer: xmasWord(), guesses: [], status: 'playing', hints: [] }); }
   function openXmas() {
     var g = loadGame('xmas');
     if (!g || g.status !== 'playing') { newXmas(); }
@@ -246,6 +359,13 @@
     return t;
   }
   function attemptsText(n) { return 'с ' + n + '-й попытки'; }
+  function plural(n, one, few, many) {
+    var t = n % 100, d = n % 10;
+    if (t > 10 && t < 20) { return many; }
+    return d === 1 ? one : (d >= 2 && d <= 4 ? few : many);
+  }
+  function pointsWord(n) { return plural(n, 'очко', 'очка', 'очков'); }
+  function winsWord(n) { return plural(n, 'победа', 'победы', 'побед'); }
   var SNOWFLAKE = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M24 24L24.0 4.0M24.0 12.0L19.5 6.6M24.0 12.0L28.5 6.6M24 24L41.3 14.0M34.4 18.0L36.8 11.4M34.4 18.0L41.3 19.2M24 24L41.3 34.0M34.4 30.0L41.3 28.8M34.4 30.0L36.8 36.6M24 24L24.0 44.0M24.0 36.0L28.5 41.4M24.0 36.0L19.5 41.4M24 24L6.7 34.0M13.6 30.0L11.2 36.6M13.6 30.0L6.7 28.8M24 24L6.7 14.0M13.6 18.0L6.7 19.2M13.6 18.0L11.2 11.4"/></svg>';
 
   /* ================================================================ home */
@@ -329,7 +449,7 @@
       } else if (g.status === 'playing') {
         sub = 'Продолжить: попытка ' + (g.guesses.length + 1) + ' из ' + ROWS;
       } else if (g.status === 'won') {
-        sub = 'Угадано ' + attemptsText(g.guesses.length) + ' · выпуск ' + dailyNo(day);
+        sub = 'Угадано ' + attemptsText(g.guesses.length) + (g.hints.length ? ' · с подсказками' : ' · выпуск ' + dailyNo(day));
       } else {
         sub = 'Не угадано · выпуск ' + dailyNo(day);
       }
@@ -367,7 +487,7 @@
       var g = loadGame(mode);
       if (!g || g.status !== 'playing') {          /* defensive: never show a dead board */
         if (mode !== 'daily') { newGame(mode); g = loadGame(mode); }
-        else { var d = TV.dayNumber(); g = { day: d, answer: dailyWord(d), guesses: [], status: 'playing' }; saveGame('daily', g); }
+        else { var d = TV.dayNumber(); g = { day: d, answer: dailyWord(d), guesses: [], status: 'playing', hints: [] }; saveGame('daily', g); }
       }
       self.mode = mode;
       self.g = g;
@@ -379,11 +499,11 @@
       self.msgTimer = null;
       self.keyState = {};
 
-      var ui = TV.layout(root, {
-        sub: modeTitle(mode, g),
-        hints: [['◀ ▶ ▲ ▼', 'буква'], ['OK', 'ввести'], ['Назад', 'стереть / меню'],
-                ['A', 'стереть', 'red'], ['B', 'проверить', 'green']]
-      });
+      self.hintsOn = settings.hints;
+      var keyHints = [['◀ ▶ ▲ ▼', 'буква'], ['OK', 'ввести'], ['Назад', 'стереть / меню'],
+                      ['A', 'стереть', 'red'], ['B', 'проверить', 'green']];
+      if (self.hintsOn) { keyHints.push(['C', 'подсказка', 'yellow']); }
+      var ui = TV.layout(root, { sub: modeTitle(mode, g), hints: keyHints });
       self.steps = TV.el('div', 'tv-steps', null, ui.right);
 
       var game = TV.el('div', 'fl-game', null, ui.body);
@@ -403,15 +523,17 @@
       /* status + keyboard */
       var side = TV.el('div', 'fl-side', null, game);
       var status = TV.el('div', 'fl-status', null, side);
+      self.status = status;
       self.eyebrow = TV.el('div', 'tv-eyebrow', '', status);
       self.msg = TV.el('div', 'fl-msg', '', status);
+      self.hintBox = TV.el('div', 'fl-hints', null, status);     /* opened hints replace the legend */
       var legend = TV.el('div', 'fl-legend', null, status);
       var items = [['c', 'на своём месте'], ['p', 'есть, но не здесь'], ['a', 'нет в слове']];
       for (var k = 0; k < items.length; k++) {
         TV.el('div', 'fl-legend-item', [tile(k === 0 ? 'а' : (k === 1 ? 'б' : 'в'), items[k][0], 's'), items[k][1]], legend);
       }
 
-      var kb = TV.el('div', 'fl-kb', null, side);
+      var kb = TV.el('div', 'fl-kb' + (self.hintsOn ? ' has-hint' : ''), null, side);
       self.keys = [];       /* rows of {el, x} */
       self.keyByLetter = {};
       for (r = 0; r < KB.length; r++) {
@@ -437,10 +559,23 @@
       self.goKey.setAttribute('data-focus', ''); self.goKey.setAttribute('data-silent', ''); self.goKey.setAttribute('data-id', 'k-go');
       self.delKey.addEventListener('click', function () { self.erase(); });
       self.goKey.addEventListener('click', function () { self.submit(); });
-      self.keys.push([
-        { el: self.delKey, x: 260, row: 3, col: 0 },
-        { el: self.goKey, x: 806, row: 3, col: 1 }
-      ]);
+      self.hintKey = null;
+      if (self.hintsOn) {
+        /* to the right of «Проверить»: «Стереть» and «Проверить» stay neighbours, and every hint asks first */
+        self.hintKey = TV.el('div', 'tv-key fl-act fl-act--hint', [TV.el('span', 'fl-cdot fl-cdot--yellow'), 'Подсказка'], acts);
+        self.hintKey.setAttribute('data-focus', ''); self.hintKey.setAttribute('data-silent', ''); self.hintKey.setAttribute('data-id', 'k-hint');
+        self.hintKey.addEventListener('click', function () { self.askHint(); });
+        self.keys.push([
+          { el: self.delKey, x: 170, row: 3, col: 0 },
+          { el: self.goKey, x: 558, row: 3, col: 1 },
+          { el: self.hintKey, x: 921, row: 3, col: 2 }
+        ]);
+      } else {
+        self.keys.push([
+          { el: self.delKey, x: 260, row: 3, col: 0 },
+          { el: self.goKey, x: 806, row: 3, col: 1 }
+        ]);
+      }
 
       /* restore earlier guesses without animation */
       for (r = 0; r < g.guesses.length; r++) { self.paintRow(r, g.guesses[r], evaluate(g.guesses[r], self.target), true); }
@@ -449,6 +584,7 @@
       self.stickyX = self.pos.x;
       self.pos.el.setAttribute('data-autofocus', '');
       self.refreshRow();
+      self.renderHints();
       self.idleMsg();
     },
 
@@ -515,6 +651,66 @@
       row.classList.remove('tv-anim-shake');
       void row.offsetWidth;
       row.classList.add('tv-anim-shake');
+    },
+
+    /* ------------------------------------------------------------ hints */
+    renderHints: function () {
+      var hs = this.g.hints, k;
+      TV.clear(this.hintBox);
+      for (k = 0; k < hs.length; k++) {
+        var v = hintText(hs[k]);
+        TV.el('div', 'fl-hint fl-hint--' + hs[k].t + (v.length > 14 ? ' is-long' : ''), [
+          TV.el('div', 'fl-hint-label', (k + 1) + ' · ' + hintLabel(hs[k])),
+          TV.el('div', 'fl-hint-value', v)
+        ], this.hintBox);
+      }
+      if (hs.length) { this.status.classList.add('has-hints'); } else { this.status.classList.remove('has-hints'); }
+      if (this.hintKey) {
+        if (hs.length >= HINT_KINDS.length) { this.hintKey.classList.add('is-spent'); } else { this.hintKey.classList.remove('is-spent'); }
+      }
+      /* the letter from tier 3 is marked on the keyboard too */
+      for (var ch in this.keyByLetter) { this.keyByLetter[ch].el.classList.remove('is-hinted'); }
+      for (k = 0; k < hs.length; k++) {
+        if (hs[k].t === 'letter' && this.keyByLetter[hs[k].v]) { this.keyByLetter[hs[k].v].el.classList.add('is-hinted'); }
+      }
+    },
+    askHint: function () {
+      var self = this, g = self.g;
+      if (self.over || !self.hintsOn) { return; }
+      self.flush();
+      var k = g.hints.length;
+      if (k >= HINT_KINDS.length) {
+        TV.sfx('bad');
+        self.setMsg('Все три подсказки уже открыты', 'bad');
+        return;
+      }
+      var attempt = Math.min(g.guesses.length + 1, ROWS);
+      var now = scoreFor(true, attempt, k), after = scoreFor(true, attempt, k + 1);
+      var what = [
+        'Откроется категория слова — например, «Животное» или «Еда и напитки».',
+        'Откроется ассоциация — слово, которое наводит на ответ, но не называет его.',
+        'Откроется одна буква, которой ещё нет на доске, — без её места.'
+      ][k];
+      TV.dialog({
+        title: 'Подсказка ' + (k + 1) + ' из 3 · −' + HINT_COST[k] + ' очков',
+        text: what + (after < now ? ' Победа с этой попытки даст ' + after + ' очков вместо ' + now + '.'
+                                  : ' На очки это уже не повлияет: за победу меньше ' + FLOOR + ' не бывает.'),
+        buttons: [
+          { label: 'Открыть', primary: true, onPick: function () { self.addHint(); } },
+          { label: 'Не надо' }
+        ]
+      });
+    },
+    addHint: function () {
+      var g = this.g, k = g.hints.length;
+      if (this.over || k >= HINT_KINDS.length) { return; }
+      g.hints.push(makeHint(HINT_KINDS[k], g, this.mode));
+      saveGame(this.mode, g);
+      TV.sfx('ok');
+      this.renderHints();
+      var c = this.hintBox.children[k];
+      if (c) { c.classList.add('tv-anim-rise'); }
+      this.setMsg('Подсказка открыта: −' + HINT_COST[k] + ' очков', 'hint');
     },
 
     /* ------------------------------------------------------------ input */
@@ -599,7 +795,7 @@
       saveGame(self.mode, g);
       if (g.status !== 'playing') {
         self.over = true;
-        recordResult(self.mode, won, g.guesses.length, g.day);
+        recordResult(self.mode, won, g.guesses.length, g.day, g.hints.length);
       }
       self.cur = '';
       self.jumpFrom = null;
@@ -666,7 +862,7 @@
           label: 'Сдаться', onPick: function () {
             g.status = 'lost'; g.gaveUp = true;
             saveGame(self.mode, g);
-            recordResult(self.mode, false, g.guesses.length, null);
+            recordResult(self.mode, false, g.guesses.length, null, g.hints.length);
             self.over = true;
             self.finish();
           }
@@ -708,11 +904,13 @@
         var f = TV.focused();
         if (f === this.goKey) { this.submit(); }
         else if (f === this.delKey) { this.erase(); }
+        else if (this.hintKey && f === this.hintKey) { this.askHint(); }
         else if (f && f.getAttribute('data-letter')) { this.type(f.getAttribute('data-letter')); }
         return true;
       }
       if (key === K.RED) { this.erase(); return true; }
       if (key === K.GREEN) { this.submit(); return true; }
+      if (key === K.YELLOW && this.hintsOn) { this.askHint(); return true; }
       if (key === K.BACK) {
         if (this.cur.length) { this.erase(); } else { this.flush(); this.leave(); }
         return true;
@@ -727,7 +925,7 @@
   });
 
   /* =========================================================== statistics */
-  function statsPanel(mode, nowAttempt) {
+  function statsPanel(mode, nowAttempt, extra) {
     var st = loadStats()[mode];
     var box = TV.el('div', 'fl-statpanel');
     var row = TV.el('div', 'fl-stats', null, box);
@@ -736,6 +934,14 @@
     stat((st.played ? Math.round(st.wins / st.played * 100) : 0) + '%', 'побед');
     stat(String(liveStreak(mode, st)), mode === 'daily' ? 'серия дней' : 'серия побед');
     stat(String(st.best), 'рекорд');
+
+    if (extra) {
+      var lines = TV.el('div', 'fl-statlines', null, box);
+      TV.el('div', 'fl-statline', ['Очки: ', TV.el('b', '', String(st.played ? Math.round(st.points / st.played) : 0)), ' в среднем за игру · лучший счёт ',
+        TV.el('b', '', String(st.top))], lines);
+      TV.el('div', 'fl-statline', ['Без подсказок: ', TV.el('b', '', String(st.clean)), ' ' + winsWord(st.clean) + ' · серия ',
+        TV.el('b', '', String(liveClean(mode, st))), ' · рекорд ', TV.el('b', '', String(st.cleanBest))], lines);
+    }
 
     var dist = TV.el('div', 'fl-dist', null, box);
     TV.el('div', 'fl-dist-title', 'С какой попытки угадано', dist);
@@ -785,7 +991,7 @@
       this.mode = mode;
       for (var m in this.tabs) { if (m === mode) { this.tabs[m].classList.add('is-on'); } else { this.tabs[m].classList.remove('is-on'); } }
       TV.clear(this.holder);
-      var p = statsPanel(mode, 0);
+      var p = statsPanel(mode, 0, true);
       while (p.firstChild) { this.holder.appendChild(p.firstChild); }
     }
   });
@@ -833,11 +1039,14 @@
       }
       var note = TV.el('div', 'fl-result-note', null, pathRow);
       var st = loadStats()[mode];
+      var nh = g.hints.length;
       if (won) {
         note.appendChild(TV.el('div', '', ['Угадано ', TV.el('b', '', attemptsText(n)), '.']));
         var s = liveStreak(mode, st);
         if (s > 1) { note.appendChild(TV.el('div', '', [(mode === 'daily' ? 'Серия дней: ' : 'Побед подряд: '), TV.el('b', '', String(s)), (s === st.best ? ' — твой рекорд!' : '')])); }
         else { note.appendChild(TV.el('div', '', 'Начало новой серии.')); }
+        var cs = liveClean(mode, st);
+        if (!nh && cs > 1) { note.appendChild(TV.el('div', '', ['Без подсказок подряд: ', TV.el('b', '', String(cs))])); }
       } else {
         note.appendChild(TV.el('div', '', n ? ['Попыток: ', TV.el('b', '', String(n)), ' из ' + ROWS + '.'] : 'Ни одной попытки.'));
         note.appendChild(TV.el('div', '', mode === 'daily' ? 'Завтра будет новое слово.' : 'Следующее слово обязательно получится.'));
@@ -858,6 +1067,22 @@
       btns.appendChild(TV.button('В меню', function () { TV.back(); }, '', { id: 'menu' }));
 
       var side = TV.el('div', 'fl-result-side tv-anim-rise', null, wrap);
+      var pts = scoreFor(won, n, nh);
+      var sc = TV.el('div', 'fl-score' + (won ? '' : ' is-zero'), null, side);
+      TV.el('div', 'fl-score-num', [TV.el('b', '', String(pts)), ' ' + pointsWord(pts)], sc);
+      var why = TV.el('div', 'fl-score-why', null, sc);
+      if (won) {
+        TV.el('div', '', BASE[n - 1] + ' ' + pointsWord(BASE[n - 1]) + ' за ' + n + '-ю попытку', why);
+        if (nh) {
+          var cut = BASE[n - 1] - pts;
+          /* the deduction actually made: a win never drops below FLOOR, so the sum always adds up */
+          TV.el('div', 'fl-score-cut', '−' + cut + ' за ' + (nh === 1 ? 'подсказку' : 'подсказки'), why);
+        }
+      } else {
+        TV.el('div', '', 'Очки даются только за победу', why);
+      }
+      TV.el('div', 'fl-badge' + (nh ? ' fl-badge--hint' : ' fl-badge--clean'),
+        nh ? 'С подсказками: ' + nh : 'Без подсказок', why);
       var panel = statsPanel(mode, won ? n : 0);
       side.appendChild(panel);
 
@@ -887,6 +1112,7 @@
       li(['Буквы изменят вид и подскажут, что есть в загаданном слове.']);
       li([TV.el('b', '', 'Назад'), ' стирает букву. Красная кнопка пульта — стереть, зелёная — проверить.']);
       li(['Буквы «ё» на клавиатуре нет — набирай ', TV.el('b', '', '«е»'), '.']);
+      li(['Застрял? ', TV.el('b', '', 'Подсказка'), ' (жёлтая кнопка): категория, потом ассоциация, потом буква. Каждая отнимает очки у победы.']);
       var row = TV.el('div', 'tv-row fl-how-btns', null, text);
       row.appendChild(TV.button('Слово дня', function () { TV.back(); openDaily(); }, 'tv-btn--primary', { autofocus: true, id: 'play' }));
       row.appendChild(TV.button('Понятно', function () { TV.back(); }, '', { id: 'ok' }));
@@ -934,6 +1160,8 @@
         function () { settings.hc = !settings.hc; saveSettings(); });
       item('auto', 'Автопереход к «Проверить»', function () { return settings.auto ? 'Включён' : 'Выключен'; },
         function () { settings.auto = !settings.auto; saveSettings(); });
+      item('hints', 'Подсказки', function () { return settings.hints ? 'Включены' : 'Выключены'; },
+        function () { settings.hints = !settings.hints; saveSettings(); });
       var SEASON = { auto: 'Авто: 1 дек — 15 янв', on: 'Всегда', off: 'Выключен' };
       item('season', 'Новогодний режим', function () { return SEASON[settings.season]; }, function () {
         settings.season = { auto: 'on', on: 'off', off: 'auto' }[settings.season];
@@ -948,7 +1176,7 @@
       item('reset', 'Сбросить статистику', function () { return ''; }, function () {
         TV.dialog({
           title: 'Сбросить статистику?',
-          text: 'Победы, серии и распределение попыток во всех режимах обнулятся. Сегодняшнее слово дня останется сыгранным.',
+          text: 'Победы, серии, очки и распределение попыток во всех режимах обнулятся. Сегодняшнее слово дня останется сыгранным.',
           buttons: [
             { label: 'Оставить', primary: true },
             { label: 'Сбросить', onPick: function () { TV.store.remove('stats'); TV.toast('Статистика сброшена'); } }
@@ -979,6 +1207,9 @@
     evaluate: evaluate,
     norm: norm,
     isValid: function (w) { return !!VALID[norm(w)]; },
+    score: scoreFor,
+    letterHint: letterHint,
+    hintData: hintData,
     answers: ANSWERS,
     xmas: XMAS,
     festive: festive

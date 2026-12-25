@@ -1,0 +1,57 @@
+{
+  "_readme": [
+    "Ручной отбор для набора timeline_events (игра «Хронология»). Этот файл читает packs/timeline_events.py при каждой сборке.",
+    "allow — Q-номера Wikidata или точные русские названия, которые оставить всегда (если запрос их вернул); сейчас тут знаменитые мирные договоры — остальные договоры, пакты и конференции отбрасываются.",
+    "deny — Q-номера или точные русские названия, которые убрать всегда. Пример: \"Q12345\" или \"Битва при Чём-то\".",
+    "deny_words — кусочки текста (строчными буквами): карта, в тексте которой он есть, убирается.",
+    "rules — пороги по виду запроса: min_links = сколько языковых версий статьи нужно (чем больше, тем известнее), per_century = сколько лучших оставить на век, max = сколько всего. Ключи: world/battle, world/treaty, russia/event, space/launch, space/sky, science/discovery.",
+    "После правки пересоберите набор: curl -X POST http://<адрес хаба>/packs/timeline_events/rebuild (хаб сам замечает только правки .py)."
+  ],
+  "allow": [
+    "Версальский мирный договор"
+  ],
+  "deny": [],
+  "deny_words": [
+    "космос-",
+    "starlink",
+    "прогресс м",
+    "интелсат",
+    "intelsat",
+    "глонасс",
+    "gps"
+  ],
+  "rules": {
+    "world/battle": {
+      "min_links": 80,
+      "per_century": 3,
+      "max": 30,
+      "niche_words": true
+    },
+    "world/treaty": {
+      "allow_only": true
+    },
+    "russia/event": {
+      "min_links": 50,
+      "per_century": 6,
+      "max": 60,
+      "niche_words": true
+    },
+    "space/launch": {
+      "min_links": 75,
+      "max": 25
+    },
+    "space/sky": {
+      "min_links": 80,
+      "max": 30,
+      "min_links_by_kind": {
+        "Q3863": 130
+      }
+    },
+    "science/discovery": {
+      "max": 150,
+      "max_by_kind": {
+        "Q11344": 20
+      }
+    }
+  }
+}

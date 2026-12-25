@@ -172,20 +172,61 @@
     G.phase = 'lobby'; G.plan = null; G.idx = 0; G.teamScores = [0, 0, 0, 0];
     save();
   }
+  /* which content pool a round kind takes its question from */
+  var POOL = { choice: 'choice', buzzer: 'choice', duel: 'choice', stake: 'choice', number: 'number', image: 'image',
+               tf: 'tf', order: 'order', odd: 'odd', clues: 'clues', multi: 'multi', letters: 'letters' };
   function buildPlan() {
     var n = Q.byId(Q.LENGTHS, Q.cfg.len).n;
-    var kinds = Q.plan(n, Q.cfg.specials);
-    var i, need = 0, filter = { cats: Q.cfg.cats, diff: Q.cfg.diff };
-    for (i = 0; i < n; i++) { if (kinds[i] === 'number') { need++; } }
-    var numbers = need ? Q.pick('number', need, filter) : [];
-    var choices = Q.pick('choice', n - numbers.length, filter);
-    var plan = [], raw;
+    var filter = { cats: Q.cfg.cats, diff: Q.cfg.diff };
+    var players = present().length;
+    /* in the festive mode a kind is used only if it has festive content (no widening to other topics) */
+    function onTopic(type) {
+      var list = Q.pool[type] || [], c = 0, i;
+      for (i = 0; i < list.length; i++) { if (list[i].category === Q.FEST.id) { c++; } }
+      return c;
+    }
+    function avail(kind) {
+      if (kind === 'duel') { return players >= 2; }
+      var needN = kind === 'tf' ? Q.TF_COUNT : 1;
+      if (Q.mode === 'fest' && POOL[kind] !== 'choice') { return onTopic(POOL[kind]) >= needN * 2; }
+      return Q.poolSize(POOL[kind]) >= needN;
+    }
+    var kinds = Q.plan(n, Q.cfg.rounds, Math.random, avail);
+    if (Q.testKinds) { kinds = Q.testKinds.slice(0); n = kinds.length; }     /* test hook: a fixed plan */
+    var need = {}, got = {}, i, k, pool;
+    for (i = 0; i < n; i++) { pool = POOL[kinds[i]]; need[pool] = (need[pool] || 0) + (kinds[i] === 'tf' ? Q.TF_COUNT : 1); }
+    for (k in need) {
+      if (!need.hasOwnProperty(k)) { continue; }
+      got[k] = Q.pick(k, need[k], { cats: filter.cats, diff: filter.diff, genShare: k === 'image' ? 0.6 : 0.4 });
+    }
+    if (!got.choice) { got.choice = []; }
+    var used = {};
+    for (k in got) { if (got.hasOwnProperty(k)) { for (i = 0; i < got[k].length; i++) { used[got[k][i].id] = 1; } } }
+    /* a kind without content falls back to an ordinary question, picked on demand (no repeats) */
+    function oneChoice() {
+      var r = got.choice.shift() || Q.pick('choice', 1, { cats: filter.cats, diff: filter.diff, exclude: used })[0];
+      if (r) { used[r.id] = 1; }
+      return r;
+    }
+    var plan = [], raw, q, list;
     for (i = 0; i < n; i++) {
-      if (kinds[i] === 'number' && numbers.length) { raw = numbers.shift(); }
-      else { raw = choices.shift(); if (kinds[i] === 'number') { kinds[i] = 'choice'; } }
+      pool = POOL[kinds[i]];
+      if (kinds[i] === 'tf') {
+        list = got.tf.length >= Q.TF_COUNT ? got.tf.splice(0, Q.TF_COUNT) : null;
+        if (list) {
+          q = { id: 'tf:' + list[0].id, type: 'tfset', cat: list[0].category, diff: list[0].difficulty, text: '', expl: '', items: [] };
+          for (k = 0; k < list.length; k++) { q.items.push(Q.prepare(list[k])); }
+          plan.push({ kind: 'tf', q: q });
+          continue;
+        }
+        kinds[i] = 'choice'; pool = 'choice';
+      }
+      raw = pool === 'choice' ? oneChoice() : (got[pool] && got[pool].length ? got[pool].shift() : null);
+      if (!raw && pool !== 'choice') { kinds[i] = 'choice'; raw = oneChoice(); }
       if (!raw) { break; }
       plan.push({ kind: kinds[i], q: Q.prepare(raw) });
     }
+    if (Q.testPlan) { Q.testPlan(plan); }                                  /* test hook */
     return plan;
   }
 
@@ -211,6 +252,12 @@
     for (var i = 0; i < rows.length; i++) { if (rows[i].id === id) { return i + 1; } }
     return rows.length;
   }
+
+  /* what show2.js (the new round types) needs from this file */
+  Q.P = {
+    G: function () { return G; }, room: function () { return room; }, online: online, present: present, entries: entries,
+    save: save, scoreText: scoreText, teamName: teamName
+  };
 
   /* =================================================================== lobby */
   TV.screen('lobby', {
@@ -247,7 +294,8 @@
       }, 'mode');
       this.oDiff = Q.optionRow('Сложность', '', function () { Q.cfg.diff = Q.cycle(Q.DIFFS, Q.cfg.diff, 'id'); Q.saveCfg(); self.paintOpts(); }, 'diff');
       this.oSecs = Q.optionRow('Время на ответ', '', function () { Q.cfg.secs = Q.cycle(Q.SECS, Q.cfg.secs); Q.saveCfg(); self.paintOpts(); }, 'secs');
-      opts.appendChild(this.oLen); opts.appendChild(this.oCats); opts.appendChild(this.oMode);
+      this.oRounds = Q.optionRow('Раунды', '', function () { Q.cfg.rounds = Q.cycle(Q.ROUND_SETS, Q.cfg.rounds, 'id'); Q.saveCfg(); self.paintOpts(); }, 'rounds');
+      opts.appendChild(this.oLen); opts.appendChild(this.oCats); opts.appendChild(this.oMode); opts.appendChild(this.oRounds);
       opts.appendChild(this.oDiff); opts.appendChild(this.oSecs);
       this.startBtn = TV.button('Начать игру', function () { self.start(); }, 'tv-btn--primary qz-start', { id: 'start', autofocus: true });
       opts.appendChild(this.startBtn);
@@ -294,11 +342,12 @@
       this.oMode.note.textContent = Q.cfg.teams ? Q.cfg.teams + ' ' + Q.plural(Q.cfg.teams, 'команда', 'команды', 'команд') : 'каждый за себя';
       this.oDiff.note.textContent = Q.byId(Q.DIFFS, Q.cfg.diff).name;
       this.oSecs.note.textContent = Q.cfg.secs + ' секунд';
+      this.oRounds.note.textContent = Q.byId(Q.ROUND_SETS, Q.cfg.rounds).name;
       var resumed = G && G.phase === 'game' && G.plan && G.idx < G.plan.length;
       this.startBtn.textContent = resumed ? 'Продолжить · вопрос ' + (G.idx + 1) + ' из ' + G.plan.length : 'Начать игру';
       this.newBtn.hidden = !resumed;
       var lock = resumed ? 'add' : 'remove';
-      var rows = [this.oLen, this.oCats, this.oMode, this.oDiff, this.oSecs];
+      var rows = [this.oLen, this.oCats, this.oMode, this.oRounds, this.oDiff, this.oSecs];
       for (var i = 0; i < rows.length; i++) {
         rows[i].classList[lock]('is-disabled');
         if (resumed) { rows[i].setAttribute('data-disabled', ''); } else { rows[i].removeAttribute('data-disabled'); }
@@ -395,11 +444,22 @@
   var ROUND = {
     choice: { name: 'Вопрос' },
     number: { name: 'Ближе всех', rule: 'Введи число на телефоне. Побеждает самая точная догадка: 150, 100 и 50 очков, за точное попадание ещё 50.' },
-    buzzer: { name: 'Кто быстрее', rule: 'Жми кнопку на телефоне первым и назови ответ вслух. Верно: +150. Ошибся: −50, и шанс переходит к другим.' },
-    stake: { name: 'Ставка', rule: 'Финальный вопрос. Сначала тема — и ставка: 50, 150 или 300 очков. Верный ответ приносит ставку, неверный её сжигает.' }
+    buzzer: { name: 'Кто быстрее', rule: function () { return 'Жми кнопку на телефоне первым и назови ответ вслух — на ответ ' + Q.cfg.buzzSecs + ' секунд. Верно: +150. Ошибся или промолчал: −50, и шанс переходит к другим.'; } },
+    stake: { name: 'Ставка', rule: 'Финальный вопрос. Сначала тема — и ставка: сколько угодно из своих очков, хоть ва-банк. Верный ответ приносит ставку, неверный её сжигает.' },
+    image: { name: 'Картинка', rule: 'Вопрос по картинке на экране. Ответ — на телефоне. Узнал раньше всех — до 100 очков за скорость.' },
+    tf: { name: 'Правда или ложь', rule: 'Три утверждения подряд, на каждое — 10 секунд. Жми «Правда» или «Ложь»: 50 очков за верный ответ и до 30 за скорость.' },
+    order: { name: 'По порядку', rule: 'Расставь четыре пункта на телефоне в нужном порядке. 40 очков за каждый на своём месте, все четыре — ещё 40.' },
+    odd: { name: 'Найди лишнее', rule: 'Три варианта связаны между собой, один — лишний. Найди его: 100 очков и бонус за скорость.' },
+    clues: { name: 'По подсказкам', rule: 'Подсказки появляются по одной. Ответил после первой — 150 очков, после второй — 100, после третьей — 60.' },
+    multi: { name: 'Несколько верных', rule: 'Отметь на телефоне все верные варианты и нажми «Готово». +40 за каждый верный, −30 за лишний, всё точно — ещё 60.' },
+    duel: { name: 'Дуэль', rule: 'Двое отвечают на один вопрос. Верно и быстрее — 200, верно, но вторым — 50. Остальные ставят на победителя: угадал — 50.' },
+    letters: { name: 'Буквы', rule: 'Напиши ответ на телефоне. Буквы открываются по одной — чем раньше угадаешь, тем больше: от 200 до 50 очков.' }
   };
+  function ruleOf(kind) { var r = ROUND[kind].rule; return typeof r === 'function' ? r() : r; }
+  Q.ROUND = ROUND;
+  Q.ruleOf = ruleOf;
 
-  TV.screen('show', {
+  var SHOW = {
     render: function (root) {
       root.classList.add('qz-show');
       Q.party._show = this;
@@ -465,21 +525,24 @@
                          failed: {}, wrong: {}, attempt: 0, id: 'q' + i + '-' + (Date.now() % 1000000).toString(36), view: null, secs: G.secs };
       for (k = 0; k < list.length; k++) { s.active.push(list[k].id); }
       G.idx = i; G.phase = 'game'; save();
-      Q.markSeen(q.id);
+      if (q.items && q.type === 'tfset') { for (k = 0; k < q.items.length; k++) { Q.markSeen(q.items[k].id); } } else { Q.markSeen(q.id); }
       Q.decor('game');
+      /* «Дуэль» needs two players online; otherwise it is played as an ordinary question */
+      if (s.kind === 'duel' && !this.pickDuel()) { s.kind = 'choice'; }
+      if (s.kind === 'image') { this.preload(q); }
 
       this.subEl.textContent = this.header();
       TV.clear(this.body);
       TV.clear(this.strip);
       this.strip.hidden = false;
-      var special = item.kind !== 'choice';
+      var special = s.kind !== 'choice';
       var box = el('div', 'qz-intro' + (special ? ' qz-intro--special' : '') + ' tv-anim-rise', null, this.body);
       if (special) { Q.bulbs(box, 18); }
       el('div', 'tv-eyebrow', special ? 'Особый раунд · ' + this.header().toLowerCase() : this.header(), box);
-      el('div', 'qz-intro-title', special ? ROUND[item.kind].name : Q.catName(q.cat), box);
+      el('div', 'qz-intro-title', special ? ROUND[s.kind].name : Q.catName(q.cat), box);
       if (special) {
-        el('div', 'qz-intro-cat', 'Тема: ' + Q.catName(q.cat), box);
-        el('p', 'qz-intro-rule', ROUND[item.kind].rule, box);
+        el('div', 'qz-intro-cat', s.kind === 'duel' ? s.duelNames : 'Тема: ' + Q.catName(q.cat), box);
+        el('p', 'qz-intro-rule', ruleOf(s.kind), box);
         Q.bulbs(box, 18);
       } else {
         el('div', 'qz-intro-cat', q.diff === 1 ? 'Разминка' : (q.diff === 3 ? 'Вопрос со звёздочкой' : 'Приготовьтесь'), box);
@@ -488,45 +551,97 @@
       TV.sfx(special ? 'win' : 'ok');
 
       this.toEach(function (e) {
+        var duelText = s.kind === 'duel' ? (s.duel.indexOf(e.id) >= 0 ? 'Ты в дуэли! ' + s.duelNames + '.' : s.duelNames + '. Ты ставишь на победителя.') : '';
         return { type: 'message', header: self.header(), score: scoreText(e), icon: String(i + 1),
-                 title: special ? 'Раунд «' + ROUND[item.kind].name + '»' : Q.catName(q.cat),
-                 text: special ? ROUND[item.kind].rule : 'Смотри на экран — вопрос уже там.' };
+                 title: special ? 'Раунд «' + ROUND[s.kind].name + '»' : Q.catName(q.cat),
+                 text: special ? (duelText ? duelText + '\n' : '') + ruleOf(s.kind) : 'Смотри на экран — вопрос уже там.' };
       });
-      this.wait(special ? 6500 : 2400, function () { if (item.kind === 'stake') { self.stake(); } else { self.read(); } });
+      this.wait(special ? 6500 : 2400, function () {
+        var start = self['start_' + s.kind];
+        if (s.kind === 'stake') { self.stake(); } else if (start) { start.call(self); } else { self.read(); }
+      });
     },
 
-    /* ------------------------------------------------- 1b. stake (final) */
+    /* ------------------------------------------------- 1b. stake (final)
+       Any amount from 0 to everything the player has, at least up to STAKE_FLOOR (comeback rule): the phone first
+       offers «Ва-банк · N», «Половина · N» and «Своя ставка», the last one opens a keypad. The TV shows WHO has
+       staked, the amounts only at the reveal. Teams: every member stakes from their own points; the team gets
+       the average of its members' results, as in every other round. */
+    stakeOf: function (e) {
+      var v = this.s.stakes[e.id], cap = Q.stakeCap(e.score);
+      return v === undefined ? Math.min(Q.STAKE_DEFAULT, cap) : Math.max(0, Math.min(cap, v));
+    },
+    stakeChoice: function (e) {
+      var s = this.s, cap = Q.stakeCap(e.score), half = Math.round(cap / 20) * 10, opts = [];
+      opts.push({ id: 'all', text: 'Ва-банк · ' + Q.fmt(cap), color: 'pink' });
+      if (half >= 50 && half < cap) { opts.push({ id: 'half', text: 'Половина · ' + Q.fmt(half), color: 'orange' }); }
+      opts.push({ id: 'own', text: 'Своя ставка…', color: 'teal' });
+      return { type: 'choice', id: s.view, header: 'Финал · ставка', score: scoreText(e),
+               title: 'Тема: ' + Q.catName(s.q.cat),
+               text: e.score >= Q.STAKE_FLOOR ? 'Сколько очков поставишь? Можно всё — до ' + Q.fmt(cap) + '.'
+                     : 'Сколько очков поставишь? Даже с малым счётом можно до ' + Q.fmt(cap) + '.',
+               options: opts, timer: { seconds: Math.max(1, Math.ceil(s.cd ? s.cd.left() : 20)) } };
+    },
     stake: function () {
       var self = this, s = this.s;
       s.phase = 'stake';
       s.view = s.id + '-s';
+      s.stakeViews = {};
       TV.clear(this.body);
       var box = el('div', 'qz-stake tv-anim-rise', null, this.body);
       el('div', 'tv-eyebrow', 'Финал · ставка', box);
       el('div', 'qz-intro-title', Q.catName(s.q.cat), box);
-      el('p', 'qz-intro-rule', 'Выбери ставку на телефоне. Вопрос появится, когда все определятся.', box);
+      el('p', 'qz-intro-rule', 'Ставь сколько хочешь — от нуля до всех своих очков. Можно ва-банк! Вопрос появится, когда все определятся.', box);
       var row = el('div', 'qz-stake-row', null, box);
-      var names = ['осторожно', 'уверенно', 'ва-банк'];
-      for (var i = 0; i < 3; i++) { el('div', 'qz-stake-card', [el('b', '', String(Q.STAKES[i])), el('span', '', names[i])], row); }
+      var cards = [['0', 'осторожно'], ['½', 'половину'], ['всё', 'ва-банк']];
+      for (var i = 0; i < 3; i++) { el('div', 'qz-stake-card', [el('b', '', cards[i][0]), el('span', '', cards[i][1])], row); }
+      el('div', 'qz-stake-note', 'Мало очков? Всё равно можно поставить до ' + Q.STAKE_FLOOR + '.', box);
       this.timerBox = el('div', 'qz-stake-timer tv-num tv-num--s', '', box);
       this.setHints([]);
-      this.toEach(function (e) {
-        return { type: 'choice', id: s.view, header: 'Финал · ставка', score: scoreText(e),
-                 title: 'Тема: ' + Q.catName(s.q.cat), text: 'Сколько очков поставишь на свой ответ?',
-                 options: [{ id: 's0', text: '50 — осторожно', color: 'teal' }, { id: 's1', text: '150 — уверенно', color: 'orange' },
-                           { id: 's2', text: '300 — ва-банк', color: 'pink' }],
-                 timer: { seconds: 15 } };
-      });
-      this.paintStrip();
-      s.cd = TV.countdown(15, function (left) {
+      s.cd = TV.countdown(20, function (left) {
         self.timerBox.textContent = String(left);
         if (left <= 5 && left > 0) { TV.sfx('tick'); }
-      }, function () { TV.after(600, function () { if (s.phase === 'stake') { self.read(); } }); });
+      }, function () { TV.after(900, function () { if (s.phase === 'stake') { self.read(); } }); });
+      this.toEach(function (e) { return self.stakeChoice(e); });
+      this.paintStrip();
+    },
+    stakeEvent: function (e, ev) {
+      var self = this, s = this.s, cap = Q.stakeCap(e.score), v = null;
+      if (s.stakes[e.id] !== undefined) { return; }
+      if (ev.view_id === s.view && ev.type === 'answer') {
+        if (ev.value === 'all') { v = cap; }
+        else if (ev.value === 'half') { v = Math.round(cap / 20) * 10; }
+        else if (ev.value === 'own') {
+          s.stakeViews[e.id] = s.id + '-sn-' + e.id;
+          room.send(e.id, { type: 'number', id: s.stakeViews[e.id], header: 'Финал · своя ставка', score: scoreText(e),
+                            title: 'Тема: ' + Q.catName(s.q.cat), text: 'Твоя ставка — от 0 до ' + Q.fmt(cap) + ' очков',
+                            min: 0, max: cap, placeholder: '0', button: 'Ставлю', unit: 'очк.',
+                            timer: { seconds: Math.max(1, Math.ceil(s.cd ? s.cd.left() : 10)) } });
+          return;
+        }
+      } else if (ev.view_id === s.stakeViews[e.id] && ev.type === 'submit' && typeof ev.value === 'number' && isFinite(ev.value)) {
+        v = Math.max(0, Math.min(cap, Math.floor(ev.value)));
+      }
+      if (v === null) { return; }
+      s.stakes[e.id] = v;
+      TV.sfx('move');
+      room.send(e.id, { type: 'message', header: 'Финал · ставка', score: scoreText(e), state: 'neutral', icon: '✓',
+                        title: 'Ставка принята: ' + Q.fmt(v), text: 'Вопрос появится на экране, когда все определятся.' });
+      this.paintStrip();
+      if (this.allIn(s.stakes)) { s.cd.stop(); TV.after(700, function () { if (s.phase === 'stake') { self.read(); } }); }
+    },
+    /* at the reveal: who staked how much (biggest first) */
+    showStakes: function () {
+      var s = this.s, list = this.active().slice(0), self = this, out = [], i;
+      list.sort(function (a, b) { return self.stakeOf(b) - self.stakeOf(a); });
+      for (i = 0; i < list.length && i < 6; i++) { out.push(list[i].name + ' ' + Q.fmt(this.stakeOf(list[i]))); }
+      this.showExpl('Ставки: ' + out.join(' · ') + (list.length > 6 ? ' · …' : '') + (s.q.expl ? '. ' + s.q.expl : ''));
     },
 
     /* ------------------------------------------------ 2. the question */
     read: function () {
       var self = this, s = this.s, q = s.q, i;
+      if (s.kind === 'image') { this.readImage(); return; }
       if (s.cd) { s.cd.stop(); }
       s.phase = 'read';
       s.view = null;
@@ -535,7 +650,8 @@
       var panel = el('div', 'qz-q', null, this.body);
       var top = el('div', 'qz-q-top', null, panel);
       var tw = el('div', 'qz-q-textwrap', null, top);
-      el('div', 'tv-eyebrow', (s.kind === 'choice' ? '' : ROUND[s.kind].name + ' · ') + Q.catName(q.cat), tw);
+      el('div', 'tv-eyebrow', (s.kind === 'choice' ? '' : ROUND[s.kind].name + ' · ') + Q.catName(q.cat) +
+        (s.kind === 'stake' ? ' · ставки сделаны' : ''), tw);
       var h = el('h1', 'qz-q-text tv-anim-rise', q.text, tw);
       h.style.fontSize = Q.qSize(q.text) + 'px';
       this.timer = el('div', 'qz-timer is-hidden', null, top);
@@ -555,6 +671,7 @@
         var grid = el('div', 'qz-answers', null, this.zone);
         for (i = 0; i < 4; i++) { this.tiles.push(this.tile(i, q.opts[i], grid)); }
         this.banner = el('div', 'qz-banner is-hidden', '', panel);
+        if (s.kind === 'duel') { this.duelBanner(); }
       }
       this.setHints([['OK', 'показать ответы']]);
       this.paintStrip();
@@ -591,6 +708,7 @@
         this.tiles[i].style.animationDelay = (i * 70) + 'ms';
       }
       if (s.kind === 'buzzer') { this.buzz(15); return; }
+      if (s.kind === 'duel') { this.answerDuel(); return; }
       s.phase = 'answer';
       s.view = s.id;
       if (s.kind === 'number') {
@@ -606,9 +724,10 @@
         var opts = [];
         for (i = 0; i < 4; i++) { opts.push({ id: 'o' + i, text: q.opts[i], color: Q.ANSWER_COLORS[i] }); }
         this.toEach(function (e) {
-          return { type: 'choice', id: s.view, header: self.header() + (s.kind === 'stake' ? ' · ставка ' + (s.stakes[e.id] || Q.STAKES[0]) : ''),
+          return { type: 'choice', id: s.view, header: self.header() + (s.kind === 'stake' ? ' · ставка ' + Q.fmt(self.stakeOf(e)) : ''),
                    score: scoreText(e), text: q.text, options: opts, timer: { seconds: secs } };
         });
+        if (s.kind === 'image') { this.fxStart(secs); }
       }
       this.paintStrip();
       this.countdown(secs, function () { self.reveal(); });
@@ -640,16 +759,12 @@
     /* --- room events --- */
     event: function (e, ev) {
       var self = this, s = this.s;
-      if (!s || ev.view_id !== s.view || s.active.indexOf(e.id) < 0) { return; }
-      if (s.phase === 'stake' && ev.type === 'answer') {
-        var k = +String(ev.value).charAt(1);
-        if (s.stakes[e.id] === undefined && Q.STAKES[k]) {
-          s.stakes[e.id] = Q.STAKES[k];
-          TV.sfx('move');
-          this.paintStrip();
-          if (this.allIn(s.stakes)) { s.cd.stop(); TV.after(700, function () { if (s.phase === 'stake') { self.read(); } }); }
-        }
-      } else if (s.phase === 'answer' && (ev.type === 'answer' || ev.type === 'submit')) {
+      if (!s || s.active.indexOf(e.id) < 0) { return; }
+      var own = this['ev_' + s.kind];
+      if (own && own.call(this, e, ev)) { return; }
+      if (s.phase === 'stake') { this.stakeEvent(e, ev); return; }
+      if (ev.view_id !== s.view) { return; }
+      if (s.phase === 'answer' && (ev.type === 'answer' || ev.type === 'submit')) {
         if (s.answers[e.id]) { return; }
         s.answers[e.id] = { value: ev.value, ms: ev.ms || 0, at: ev.at };
         TV.sfx('move');
@@ -773,12 +888,15 @@
         if (pick >= 0 && pick < 4) { votes[pick].push(e); }
         var gain = 0;
         if (s.kind === 'stake') {
-          var st = s.stakes[e.id] || Q.STAKES[0];
+          var st = this.stakeOf(e);
           gain = ok ? st : -Math.min(st, e.score);
           e.streak = ok ? e.streak + 1 : 0;
         } else if (ok) {
           e.streak++;
           gain = Q.points(a.ms, s.secs, e.streak).total;
+          if (s.kind === 'image' && q.fx !== 'none') {
+            gain += Math.round((Q.IMG_SPEED - Q.SPEED) * (1 - Math.max(0, Math.min(1, a.ms / (s.secs * 1000)))) / 5) * 5;
+          }
         } else { e.streak = 0; }
         if (ok) { e.right++; anyRight = true; }
         e.score = Math.max(0, e.score + gain);
@@ -794,7 +912,8 @@
         if (i === q.right) { t.classList.add('is-good', 'tv-anim-pop'); } else { t.classList.add('is-dim'); }
         this.paintVotes(t, votes[i]);
       }
-      this.showExpl(q.expl);
+      if (s.kind === 'image') { this.fxEnd(); }
+      if (s.kind === 'stake') { this.showStakes(); } else { this.showExpl(q.expl); }
       this.paintStrip(s.gains);
       TV.sfx(anyRight ? 'good' : 'bad');
 
@@ -885,12 +1004,22 @@
     },
     judge: function (e) {
       var self = this, s = this.s, i;
+      s.qLeft = s.cd ? s.cd.left() : 10;        /* what is left of the question time for the others */
       s.cd.stop();
       s.phase = 'judge';
       s.who = e.id;
       this.strip.hidden = true;
-      this.timer.classList.add('is-hidden');
       this.bar.classList.add('is-hidden');
+      /* the one who pressed first has Q.cfg.buzzSecs to answer: a big countdown on the TV and on that phone */
+      var secs = Q.cfg.buzzSecs;
+      this.numLabel.textContent = 'на ответ';
+      this.timer.classList.remove('is-hidden');
+      this.timer.classList.add('qz-timer--judge');
+      this.num.classList.remove('is-urgent');
+      s.jcd = TV.countdown(secs, function (left) {
+        self.num.textContent = String(left);
+        if (left <= 5) { self.num.classList.add('is-urgent'); if (left > 0) { TV.sfx('tick'); } }
+      }, function () { if (self.s === s && s.phase === 'judge') { TV.toast('Время на ответ вышло', 2000); self.judged(-2); } });
       this.banner.className = 'qz-banner tv-anim-pop';
       TV.clear(this.banner);
       el('b', '', e.name, this.banner);
@@ -908,7 +1037,8 @@
       TV.sfx('ok');
       if (!TV.dialogOpen()) { for (i = 0; i < 4; i++) { if (!s.wrong[i]) { TV.focus(this.tiles[i], true); break; } } }
       this.toEach(function (p) {
-        if (p.id === e.id) { return { type: 'message', state: 'good', icon: '!', header: self.header(), score: scoreText(p), title: 'Твой ответ!', text: 'Назови его вслух — ведущий отметит на экране.' }; }
+        if (p.id === e.id) { return { type: 'message', id: s.id + '-j' + s.attempt, state: 'good', icon: '!', header: self.header(), score: scoreText(p), title: 'Твой ответ!',
+                                      text: 'Назови его вслух — ведущий отметит на экране. У тебя ' + secs + ' секунд.', timer: { seconds: secs } }; }
         return { type: 'message', header: self.header(), score: scoreText(p), icon: '…', title: 'Отвечает ' + e.name, text: 'Слушаем. Если ошибётся — кнопка включится снова.' };
       });
     },
@@ -920,6 +1050,9 @@
     judged: function (idx) {
       var self = this, s = this.s, q = s.q, e = G.players[s.who];
       if (s.phase !== 'judge' || !e) { return; }
+      if (s.jcd) { s.jcd.stop(); s.jcd = null; }
+      this.timer.classList.remove('qz-timer--judge');
+      this.numLabel.textContent = 'секунд';
       this.unfocusTiles();
       if (idx === q.right) {
         s.gains[e.id] = (s.gains[e.id] || 0) + Q.BUZZ_WIN;
@@ -941,8 +1074,8 @@
         s.phase = 'pause';
         TV.clear(this.banner);
         el('b', '', e.name, this.banner);
-        el('span', '', ' ошибается: −' + loss + '. Кнопки снова включены!', this.banner);
-        this.buzz(10);
+        el('span', '', (idx === -2 ? ' не успевает ответить: −' : (idx === -1 ? ' молчит: −' : ' ошибается: −')) + loss + '. Кнопки снова включены!', this.banner);
+        this.buzz(Math.max(5, Math.ceil(s.qLeft || 0)));
         this.banner.classList.remove('is-hidden');
       } else {
         this.revealBuzzer(null);
@@ -951,6 +1084,8 @@
     revealBuzzer: function (winner) {
       var self = this, s = this.s, q = s.q, i;
       if (s.cd) { s.cd.stop(); }
+      if (s.jcd) { s.jcd.stop(); s.jcd = null; }
+      this.timer.classList.remove('qz-timer--judge');
       s.phase = 'reveal';
       this.strip.hidden = true;
       this.unfocusTiles();
@@ -1122,7 +1257,10 @@
       }
       return true;                          /* nothing to focus during the show */
     }
-  });
+  };
+
+  TV.screen('show', SHOW);
+  Q.showDef = SHOW;
 
   /* test hook + what other files need */
   Q.party = {
@@ -1130,6 +1268,7 @@
     room: function () { return room; },
     info: function () { return info; },
     /* a game that can be continued after a TV restart: {fest: bool} or null */
+    buildPlan: function () { return buildPlan(); },      /* test hook */
     resumable: function () {
       var saved = TV.store.get('party', null);
       return saved && saved.phase === 'game' && saved.plan && saved.idx < saved.plan.length ? saved : null;

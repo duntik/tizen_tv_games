@@ -149,12 +149,23 @@ def st(page, expr):
     return page.evaluate("() => { const s = GeoUI.screens.game.st; return %s; }" % expr)
 
 
+def cur_text(page, sel):
+    """innerText of `sel` inside the current screen (screens below it stay in the DOM)."""
+    return page.evaluate("(sel) => { const e = TV.current().root.querySelector(sel); return e ? e.innerText : ''; }", sel)
+
+
 def store(page, key):
     return page.evaluate("(k) => TV.store.get(k, null)", key)
 
 
+def wait_open(page, timeout=5000):
+    """The question accepts answers: its picture is painted and the anti-mash guard has passed."""
+    page.wait_for_function("() => GeoUI.screens.game.canAnswer()", timeout=timeout)
+
+
 def answer(page, right=True, how="digit"):
     """Answer the current question. how: 'digit' or 'arrows'."""
+    wait_open(page)
     correct = st(page, "s.qs[s.i].correct")
     pick = correct if right else (correct + 1) % 4
     if how == "digit":
@@ -169,21 +180,73 @@ def answer(page, right=True, how="digit"):
 
 
 def skip_reveal(page):
-    page.wait_for_timeout(520)
+    page.wait_for_timeout(300)               # past the 250 ms bounce guard
     page.keyboard.press("Enter")
-    page.wait_for_timeout(120)
+    page.wait_for_timeout(60)
 
 
-def play_round(page, plan, how="digit"):
-    """plan: list of booleans (right / wrong). Returns the list of iso codes asked."""
+# «После ответа»: pause between the answer and the next question, ms (page clock), per setting
+GAPS = {"now": {True: (600, 1000), False: (1150, 1600)}, "s1": {True: (950, 1400), False: (950, 1400)},
+        "s3": {True: (2950, 3500), False: (2950, 3500)}}
+
+
+def wait_next(page, i, timeout=6000):
+    """Question i (0-based) is on screen, or the round is over."""
+    page.wait_for_function("(i) => TV.current().name === 'result' || (GeoUI.screens.game.st.i === i && !GeoUI.screens.game.st.locked)", arg=i, timeout=timeout)
+
+
+def flash_ok(page, label, right):
+    """Right after an answer: the right option is green (and the wrong one red), the country is named."""
+    good, bad = page.locator(".q-opts .is-good").count(), page.locator(".q-opts .is-bad").count()
+    check(good == 1 and bad == (0 if right else 1) and page.locator(".clue-answer.is-on").count() == 1,
+          "%s: the flash shows the right answer%s" % (label, "" if right else " next to the wrong one"), (good, bad))
+
+
+def play_round(page, plan, how="digit", mode="skip", after=None, label="round"):
+    """plan: list of booleans (right / wrong). mode 'skip' = OK during the flash, 'auto' = wait for the
+    game to move on by itself and check the length of the pause for setting `after`. Returns the iso codes."""
     isos = []
     for i, right in enumerate(plan):
-        check(st(page, "s.i") == i and not st(page, "s.locked"), "question %d is open" % (i + 1))
+        check(st(page, "s.i") == i and not st(page, "s.locked"), "%s: question %d is open" % (label, i + 1))
         isos.append(st(page, "s.qs[s.i].iso"))
-        answer(page, right, how)
-        check(st(page, "s.locked"), "question %d locked after the answer" % (i + 1))
-        skip_reveal(page)
+        pick = answer(page, right, how)
+        check(st(page, "s.locked"), "%s: question %d locked after the answer" % (label, i + 1))
+        flash_ok(page, "%s q%d" % (label, i + 1), pick == st(page, "s.qs[s.i].correct"))
+        if mode == "skip":
+            skip_reveal(page)
+            if i + 1 < len(plan):
+                g = st(page, "s.shownAt - s.lockedAt")
+                check(st(page, "s.i") == i + 1 and g < 600, "%s q%d: OK skips the pause (%d ms)" % (label, i + 1, g))
+        else:
+            lo, hi = GAPS[after][right]
+            wait_next(page, i + 1, hi + 2000)
+            if i + 1 < len(plan):
+                g = st(page, "s.shownAt - s.lockedAt")
+                check(lo <= g <= hi, "%s q%d: next question by itself after %d ms (%s, %s: %d..%d)" % (label, i + 1, g, after, "right" if right else "wrong", lo, hi))
+    log = st(page, "s.log")
+    check(all(e["pending"] == 0 and e["liveAt"] >= e["shownAt"] for e in log), "%s: every clock started with the picture loaded" % label, log[:3])
     return isos
+
+
+def set_after(page, value):
+    """From home: Настройки -> «После ответа» until it says `value` -> back home. Keyboard only."""
+    go_to(page, "settings"); page.keyboard.press("Enter")
+    check(screen(page) == "settings", "settings opened to set «После ответа» = " + value)
+    go_to(page, "after")
+    for _ in range(4):
+        if ((store(page, "settings") or {}).get("after") or "now") == value:
+            break
+        page.keyboard.press("Enter")
+    names = {"now": "сразу", "s1": "1 секунда", "s3": "3 секунды", "ok": "по кнопке OK"}
+    check(store(page, "settings")["after"] == value and names[value] in page.inner_text('[data-id="after"]'), "«После ответа» = " + names[value])
+    page.keyboard.press("Escape")
+    check(screen(page) == "home", "back home")
+
+
+def mash(page, n=8, every=35):
+    for _ in range(n):
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(every)
 
 
 def open_free(page, type_index, region=None, diff=None):
@@ -289,6 +352,11 @@ def main():
             page.keyboard.press("Enter")
             check(want in page.inner_text('[data-id="timer"]'), "timer setting -> " + want)
         check(store(page, "settings")["timer"] == 10, "timer setting persisted")
+        go_to(page, "after")
+        check("сразу" in page.inner_text('[data-id="after"]'), "«После ответа»: default is «сразу»")
+        for want, val in (("1 секунда", "s1"), ("3 секунды", "s3"), ("по кнопке OK", "ok"), ("сразу", "now")):
+            page.keyboard.press("Enter")
+            check(want in page.inner_text('[data-id="after"]') and store(page, "settings")["after"] == val, "«После ответа» -> " + want)
         page.wait_for_timeout(2800)
         check("не отвечает" in page.inner_text('[data-id="hub"]'), "settings: hub status = не отвечает")
         check("встроенные" in page.inner_text(".set-info"), "settings: data source = bundled")
@@ -315,15 +383,10 @@ def main():
         layout_ok(page, "question"); shot(page, "08-question-flag")
         explore(page, "question")
         check(page.locator(".q-opts [data-focus]").count() == 4, "four answers")
-        isos = []
-        for i in range(10):
-            isos.append(st(page, "s.qs[s.i].iso"))
-            answer(page, True, "digit")
-            if i == 0:
-                check(page.locator(".q-opts .is-good").count() == 1 and page.locator(".q-opts .is-bad").count() == 0, "right answer turns green")
-                check(page.locator(".clue-answer.is-on").count() == 1, "country named after the answer")
-                shot(page, "09-answer-right", 450)
-            skip_reveal(page)
+        # «Сразу» (default): six questions move on by themselves after a short flash, four are skipped with OK
+        isos = play_round(page, [True] * 6, "digit", "auto", "now", "perfect/auto")
+        page.wait_for_timeout(200)
+        isos += play_round_from(page, 6, [True] * 4, "digit", "skip", None, "perfect/skip")
         page.wait_for_function("() => TV.current().name === 'result'")
         res_text = page.inner_text(".res").lower()
         check("10 из 10" in res_text and "новый рекорд" in res_text, "result: 10 of 10 and a new record", res_text[:200])
@@ -339,12 +402,17 @@ def main():
         check(screen(page) == "game" and st(page, "s.i") == 0, "«Ещё раз» starts a new round")
         missed = []
         for i in range(10):
+            check(st(page, "s.i") == i, "lost round: question %d" % (i + 1))
             missed.append(st(page, "s.qs[s.i].iso"))
             answer(page, False, "arrows")
+            flash_ok(page, "lost round q%d" % (i + 1), False)
             if i == 0:
-                check(page.locator(".q-opts .is-bad").count() == 1 and page.locator(".q-opts .is-good").count() == 1, "wrong answer red, right one green")
-                shot(page, "11-answer-wrong", 450)
-            skip_reveal(page)
+                shot(page, "11-answer-wrong", 420)
+            lo, hi = GAPS["now"][False]
+            wait_next(page, i + 1, 4000)
+            if i < 9:
+                g = st(page, "s.shownAt - s.lockedAt")
+                check(lo <= g <= hi, "lost round q%d: a wrong answer flashes a little longer (%d ms)" % (i + 1, g))
         page.wait_for_function("() => TV.current().name === 'result'")
         res_text = page.inner_text(".res").lower()
         check("0 из 10" in res_text and "стоит повторить" in res_text and "новый рекорд" not in res_text, "result: 0 of 10, no record, list of misses")
@@ -360,7 +428,73 @@ def main():
         page.keyboard.press("Enter")
         check(screen(page) == "home", "OK on «Назад» returns home")
 
-        print("== timer: pause on Back, time out")
+        print("== mashing OK in fast play: never a double step, never a skipped or auto-answered question")
+        go_to(page, "free"); page.keyboard.press("Enter")
+        go_to(page, "type-flag"); page.keyboard.press("Enter")
+        check(screen(page) == "game", "flags round for the OK mash")
+        for i in range(8):
+            wait_open(page)
+            check(st(page, "s.i") == i and st(page, "s.results.length") == i, "mash q%d: question open, nothing answered yet" % (i + 1))
+            if i % 2:
+                page.keyboard.press("Enter")                         # the answer itself is an OK on option 1 ...
+            else:
+                answer(page, i % 4 == 0, "digit")                     # ... or a digit, right or wrong
+            mash(page)                                                # ... and then OK is hammered
+            check(st(page, "s.i") == i + 1 and st(page, "s.results.length") == i + 1 and not st(page, "s.locked"),
+                  "mash q%d: exactly one step forward, the next question is not answered by the mash" % (i + 1),
+                  st(page, "[s.i, s.results.length, s.locked]"))
+            page.wait_for_timeout(250)
+            check(st(page, "s.i") == i + 1 and not st(page, "s.locked"), "mash q%d: the next question stays open" % (i + 1))
+        # mash while the next question would move on by itself (OK and the timer at the same moment)
+        answer(page, True, "digit")
+        page.wait_for_timeout(560)
+        mash(page, 8, 30)
+        check(st(page, "s.i") == 9 and st(page, "s.results.length") == 9 and not st(page, "s.locked"), "mash across the auto step: still one step")
+        page.keyboard.press("Escape"); page.wait_for_selector(".tv-dialog")
+        page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
+        check(screen(page) == "setup", "left the mash round")
+        page.keyboard.press("Escape")
+        check(screen(page) == "home", "home after the mash round")
+
+        print("== «После ответа: 1 секунда» and «По кнопке OK»")
+        set_after(page, "s1")
+        go_to(page, "free"); page.keyboard.press("Enter")
+        go_to(page, "type-mix"); page.keyboard.press("Enter")
+        play_round(page, [True, False, True], "digit", "auto", "s1", "1 s / mix")
+        page.keyboard.press("Escape"); page.wait_for_selector(".tv-dialog")
+        page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
+        page.keyboard.press("Escape")
+        check(screen(page) == "home", "home after the 1 s round")
+        set_after(page, "ok")
+        go_to(page, "free"); page.keyboard.press("Enter")
+        go_to(page, "type-flag"); page.keyboard.press("Enter")
+        answer(page, True, "digit")
+        flash_ok(page, "OK mode q1", True)
+        page.wait_for_timeout(3600)
+        check(st(page, "s.i") == 0 and st(page, "s.locked"), "«По кнопке OK»: the answer stays on screen (3.6 s later)")
+        check("OK — следующий вопрос" in page.inner_text(".q-prompt") and "следующий вопрос" in cur_text(page, ".tv-hints"), "«По кнопке OK»: the screen says to press OK", [page.inner_text(".q-prompt"), cur_text(page, ".tv-hints")])
+        layout_ok(page, "OK mode reveal"); shot(page, "09-answer-right", 100)
+        page.keyboard.press("Enter")
+        check(st(page, "s.i") == 1 and not st(page, "s.locked"), "OK -> next question")
+        check("ответить" in cur_text(page, ".tv-hints"), "question hints are back")
+        answer(page, False, "digit")
+        flash_ok(page, "OK mode q2", False)
+        page.wait_for_timeout(400)
+        shot(page, "11b-answer-wrong-ok-mode", 50)
+        page.keyboard.press("Escape"); page.wait_for_selector(".tv-dialog")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(300)
+        check(st(page, "s.i") == 1 and st(page, "s.locked"), "«По кнопке OK»: closing the Back dialog keeps the answer on screen")
+        page.keyboard.press("Enter")
+        check(st(page, "s.i") == 2, "OK -> question 3")
+        play_round_from(page, 2, [True, True], "digit", "skip", None, "OK mode")
+        page.keyboard.press("Escape"); page.wait_for_selector(".tv-dialog")
+        page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
+        page.keyboard.press("Escape")
+        check(screen(page) == "home", "home after the OK-mode round")
+        set_after(page, "s3")
+
+        print("== timer: pause on Back, time out («3 секунды»)")
         go_to(page, "free"); page.keyboard.press("Enter")
         go_to(page, "region-world"); page.keyboard.press("Enter")
         go_to(page, "diff-medium"); page.keyboard.press("Enter")
@@ -392,6 +526,11 @@ def main():
         page.keyboard.press("Escape")                # Back closes the dialog = keep playing
         page.wait_for_timeout(200)
         check(screen(page) == "game" and st(page, "s.i") == 1 and not st(page, "s.locked"), "after closing the dialog the next question is asked")
+        play_round_from(page, 1, [True, False], "digit", "auto", "s3", "3 s / mix")
+        answer(page, True, "digit")
+        page.wait_for_timeout(700)
+        page.keyboard.press("Enter")
+        check(st(page, "s.i") == 4 and st(page, "s.shownAt - s.lockedAt") < 1000, "«3 секунды»: OK skips the pause")
         games_before = store(page, "stats")["games"]
         page.keyboard.press("Escape"); page.wait_for_selector(".tv-dialog")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")   # «Выйти»
@@ -402,13 +541,14 @@ def main():
         page.keyboard.press("Escape")
         check(screen(page) == "home", "Back from setup")
 
-        print("== game of the day: determinism, first result counts")
+        print("== game of the day: determinism, first result counts («Сразу», no OK presses)")
+        set_after(page, "now")
         go_to(page, "daily"); page.keyboard.press("Enter")
         check(screen(page) == "game" and st(page, "s.p.mode") == "daily" and st(page, "s.seconds") == 15, "daily game: fixed 15 s timer")
         daily_a = st(page, "JSON.stringify(s.qs.map(q => [q.kind, q.iso, q.ids, q.options]))")
         layout_ok(page, "daily question")
         plan = [True, True, False, True, True, True, False, True, True, True]
-        play_round(page, plan)
+        play_round(page, plan, "digit", "auto", "now", "daily/now")
         page.wait_for_function("() => TV.current().name === 'result'")
         check("8 из 10" in page.inner_text(".res") and "день подряд" in page.inner_text(".res"), "daily result: 8 of 10, day streak shown")
         d = store(page, "daily")
@@ -424,15 +564,28 @@ def main():
         check(store(page, "records")["flag"] == rec and store(page, "stats")["games"] == 3, "records and statistics survive a reload")
         check("8 из 10" in page.inner_text('[data-id="daily"]'), "daily result survives a reload")
         check(focus_id(page) == "free", "once the daily game is played, the focus starts on free play")
+        set_after(page, "ok")
         go_to(page, "daily"); page.keyboard.press("Enter")
         daily_b = st(page, "JSON.stringify(s.qs.map(q => [q.kind, q.iso, q.ids, q.options]))")
         check(daily_a == daily_b, "the daily round is the same after a reload")
-        play_round(page, [True] * 10)
+        answer(page, True, "digit")
+        page.wait_for_timeout(2500)
+        check(st(page, "s.i") == 0 and st(page, "s.locked"), "daily, «По кнопке OK»: waits for OK")
+        page.keyboard.press("Enter")
+        play_round_from(page, 1, [True] * 9, "digit", "skip", None, "daily/ok")
         page.wait_for_function("() => TV.current().name === 'result'")
         check("тренировка" in page.inner_text(".res").lower(), "second daily attempt is marked as practice")
         check(store(page, "daily")["right"] == 8, "second attempt does not replace the result of the day")
         page.keyboard.press("Escape")
         check(screen(page) == "home", "Back from the result goes home (not into the finished round)")
+        for after in ("s1", "s3"):
+            set_after(page, after)
+            go_to(page, "daily"); page.keyboard.press("Enter")
+            play_round(page, [False, True, True], "digit", "auto", after, "daily/" + after)
+            page.keyboard.press("Escape"); page.wait_for_selector(".tv-dialog")
+            page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
+            check(screen(page) == "home" and store(page, "daily")["right"] == 8, "daily practice with %s left, result of the day unchanged" % after)
+        set_after(page, "now")
 
         # a fresh profile gets the same daily round
         ctx2, page2 = new_page(browser)
@@ -496,6 +649,7 @@ def main():
         check(not errors, "no console errors in the gallery", errors[:3])
 
         ctx.close()
+        slow_picture(browser)
         # scaled stage
         ctx3 = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
         p3 = ctx3.new_page(); p3.goto(URL); p3.wait_for_timeout(1200)
@@ -503,6 +657,62 @@ def main():
         ctx3.close()
         browser.close()
     print("\nOK: %d checks passed" % len(passed))
+
+
+def play_round_from(page, start, plan, how, mode, after, label):
+    """play_round for questions start, start+1, ... of a round already under way."""
+    isos = []
+    for k, right in enumerate(plan):
+        i = start + k
+        check(st(page, "s.i") == i and not st(page, "s.locked"), "%s: question %d is open" % (label, i + 1))
+        isos.append(st(page, "s.qs[s.i].iso"))
+        pick = answer(page, right, how)
+        flash_ok(page, "%s q%d" % (label, i + 1), pick == st(page, "s.qs[s.i].correct"))
+        if mode == "skip":
+            skip_reveal(page)
+        else:
+            lo, hi = GAPS[after][right]
+            wait_next(page, i + 1, hi + 2000)
+            g = st(page, "s.shownAt - s.lockedAt")
+            check(screen(page) == "result" or lo <= g <= hi, "%s q%d: next question after %d ms" % (label, i + 1, g))
+    return isos
+
+
+def slow_picture(browser):
+    """Flag pictures are held back by the test until it lets them through: the clock and the answers wait."""
+    print("== a slow picture: the clock waits for it")
+    ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    held, state = [], {"open": False}
+
+    def hold(route):
+        if state["open"]:
+            route.continue_()
+        else:
+            held.append(route)
+    page.route("**/flags/**", hold)
+    page.goto(URL)
+    page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+    page.wait_for_timeout(400)
+    go_to(page, "free"); page.keyboard.press("Enter")
+    go_to(page, "type-flag"); page.keyboard.press("Enter")
+    page.wait_for_timeout(900)
+    early = st(page, "[s.live, s.timer ? 1 : 0, document.querySelector('.q-top .tv-num').textContent, s.seconds]")
+    check(held and early[0] is False and early[1] == 0 and early[2] == str(early[3]),
+          "flag still loading after 0.9 s: no clock yet, the counter shows the full %s s" % early[3], early)
+    page.keyboard.press("1"); page.keyboard.press("Enter")
+    check(not st(page, "s.locked") and st(page, "s.results.length") == 0, "a digit or OK before the flag is there is ignored")
+    state["open"] = True
+    for r in held:
+        r.continue_()
+    wait_open(page, 4000)
+    log = st(page, "s.log")
+    check(log and log[0]["pending"] == 0 and log[0]["liveAt"] - log[0]["shownAt"] >= 850,
+          "the clock started only when the flag had arrived (%d ms after the question)" % (log[0]["liveAt"] - log[0]["shownAt"]), log)
+    check(st(page, "s.timer.left()") > st(page, "s.seconds") - 1.2, "the countdown is still nearly full when the flag appears")
+    page.evaluate("() => { GeoUI.screens.game.st.done = true; }")
+    ctx.close()
 
 
 def gallery(page):
@@ -526,7 +736,9 @@ def gallery(page):
         over = page.evaluate("""() => Array.from(document.querySelectorAll('.q-opts .tv-tile-title')).filter(e => e.scrollWidth > e.clientWidth + 1 || e.parentElement.scrollHeight > e.parentElement.clientHeight + 1).map(e => e.textContent)""")
         check(not over, "gallery %s: answers fit their tiles" % name, over)
         if reveal:
+            wait_open(page)
             page.keyboard.press(str(page.evaluate("() => GeoUI.screens.game.st.qs[GeoUI.screens.game.st.i].correct") + 1))
+            page.evaluate("() => { const s = GeoUI.screens.game.st; if (s.nextT) { s.nextT.stop(); s.nextT = null; } }")
             shot(page, name, 500)
         else:
             shot(page, name, 420)

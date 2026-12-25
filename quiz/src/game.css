@@ -95,7 +95,7 @@
 
 /* -------------------------------------------------------------- settings */
 .qz-settings { display: flex; flex: 1 1 auto; min-height: 0; }
-.qz-settings-list { flex: 1 1 0; min-width: 0; margin: -28px 28px -28px -28px; padding: 28px; }
+.qz-settings-list { flex: 1 1 0; min-width: 0; margin: -28px 28px 0 -28px; padding: 28px 28px 0; }
 .qz-settings-list .tv-btn { margin-bottom: 22px; }
 .qz-settings-side { flex: none; width: 560px; align-self: flex-start; padding: 40px 44px; }
 .qz-settings-big { font-size: 120px; font-weight: 900; line-height: 1.05; color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -141,8 +141,9 @@
 .qz-empty { grid-column: 1 / -1; grid-row: span 3; }
 .qz-empty-step { display: flex; align-items: center; margin-top: 18px; font-size: 36px; color: var(--text-dim); }
 .qz-empty-step b { flex: none; width: 58px; height: 58px; margin-right: 24px; border-radius: 50%; border: 3px solid var(--accent); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 30px; }
-.qz-lobby-opts { flex: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 92px); grid-auto-flow: column; gap: 24px 36px; margin-top: 18px; }
-.qz-lobby-opts .tv-btn { height: 92px; min-width: 0; padding: 0 36px; font-size: 34px; --focus-scale: 1.02; --focus-lift: -2px; }
+.qz-lobby-opts { flex: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 80px); grid-auto-flow: column; gap: 20px 36px; margin-top: 14px; }
+.qz-lobby-opts .qz-start { grid-row: span 2; }
+.qz-lobby-opts .tv-btn { height: 80px; min-width: 0; padding: 0 36px; font-size: 34px; --focus-scale: 1.02; --focus-lift: -2px; }
 .qz-lobby-opts .tv-btn-note { font-size: 32px; }
 .qz-lobby-opts .qz-start { font-size: 40px; background: #241a44; }
 .qz-lobby-opts .qz-start.is-focus { background: var(--accent); }
@@ -370,4 +371,120 @@
 .qz-cats--more .tv-tile { min-height: 124px; padding: 16px 30px; }
 .qz-cats--more .qz-cat--fest { grid-column: 1 / -1; }
 /* settings: eight rows fit without scrolling */
-.qz-settings-list .tv-btn { height: 84px; margin-bottom: 14px; }
+.qz-settings-list .tv-btn { height: 80px; margin-bottom: 14px; }
+
+/* ============================================================ 0.3.0: new round types */
+.qz-stake-note { margin-top: 18px; font-size: 32px; color: var(--text-dim); }
+.qz-timer--judge .tv-num { color: var(--gold); }
+.qz-timer--judge .tv-num.is-urgent { color: var(--bad); }
+.qz-strip-label--right { margin-left: 18px; }
+.qz-banner--duel { justify-content: center; }
+.qz-banner--duel span { margin: 0 12px; color: var(--text-dim); }
+.qz-banner--duel b { margin: 0; font-size: 40px; }
+.qz-banner-note:empty { display: none; }
+
+/* «Картинка»: big picture on the left, the answers in a column on the right */
+.qz-imgq .qz-q-top { min-height: 0; }
+.qz-imgq .qz-q-text { margin-top: 6px; }
+.qz-img-main { display: flex; margin-top: 18px; flex: 1 1 auto; min-height: 0; }
+.qz-img-left { flex: none; width: 1010px; display: flex; flex-direction: column; margin-right: 44px; }
+.qz-img-frame { position: relative; width: 1010px; height: 470px; border-radius: var(--r-l); overflow: hidden; background: #000;
+  border: 3px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.qz-img-frame.is-dark { background: #15121f; }
+.qz-img-frame.is-flag { background: #0d0b14; }
+.qz-img-zoom { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+.qz-img-pic { max-width: 100%; max-height: 100%; display: block; }
+.qz-img-frame.is-flag .qz-img-pic { width: 86%; max-height: 86%; object-fit: contain; box-shadow: 0 0 0 2px rgba(255,255,255,.12); }
+.qz-img-svg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.qz-img-svg svg { max-width: 94%; max-height: 92%; width: auto; height: auto; display: block; }
+.qz-img-px { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: optimizeSpeed; image-rendering: crisp-edges; image-rendering: pixelated; }
+.qz-img-credit { margin-top: 10px; font-size: 28px; line-height: 1.2; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qz-img-right { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.qz-answers--col { grid-template-columns: 1fr; gap: 16px; }
+.qz-answers--col .qz-ans { min-height: 100px; height: 100px; padding: 10px 26px; }
+.qz-answers--col .qz-votes-names, .qz-answers--short .qz-votes-names { display: none; }
+.qz-answers--col .qz-votes-n, .qz-answers--short .qz-votes-n { font-size: 44px; }
+.qz-imgq .qz-timer .tv-num { font-size: 104px; }
+.qz-imgq .qz-q-top { min-height: 0; }
+.qz-imgq .qz-bar { margin-top: 8px; }
+.qz-answers--col .qz-ans-mark { width: 72px; height: 72px; font-size: 38px; margin-right: 22px !important; }
+.qz-answers--col .tv-tile-title { font-size: 38px; }
+.qz-answers--col .tv-tile-title.is-long { font-size: 30px; }
+.qz-img-right .qz-banner { margin-top: 16px; font-size: 30px; }
+.qz-img-expl { margin-top: 14px; font-size: 30px; }
+
+/* «Правда или ложь» */
+.qz-tf .qz-q-top { min-height: 240px; }
+.qz-tf-row { display: flex; margin-top: 34px; }
+.qz-tf-card { flex: 1 1 0; min-width: 0; height: 250px; border-radius: 40px; border: 4px solid var(--line); background: var(--surface);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.qz-tf-card + .qz-tf-card { margin-left: 40px; }
+.qz-tf-card.is-true { border-color: #1f7a48; }
+.qz-tf-card.is-false { border-color: #8f2a33; }
+.qz-tf-word { font-size: 104px; font-weight: 900; line-height: 1; letter-spacing: -.01em; }
+.qz-tf-card.is-true .qz-tf-word { color: var(--good); }
+.qz-tf-card.is-false .qz-tf-word { color: var(--bad); }
+.qz-tf-votes { margin-top: 14px; font-size: 36px; font-weight: 800; min-height: 44px; color: var(--text); }
+.qz-tf-card.is-right.is-true { background: #0b3a22; border-color: var(--good); }
+.qz-tf-card.is-right.is-false { background: #3d0f15; border-color: var(--bad); }
+.qz-tf-card.is-dim { opacity: .38; }
+
+/* «По порядку» */
+.qz-order .qz-q-top { min-height: 0; }
+.qz-order-row { display: flex; margin-top: 34px; }
+.qz-order-card { flex: none; width: 408px; min-height: 200px; margin-right: 32px; padding: 22px 26px; border-radius: var(--r-l);
+  border: 3px solid var(--line); background: var(--surface); transition: transform 700ms cubic-bezier(.2, .8, .2, 1); }
+.qz-order-card:last-child { margin-right: 0; }
+.qz-order-mark { width: 68px; height: 68px; border-radius: 18px; background: var(--accent); color: var(--accent-ink); font-size: 38px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; }
+.qz-order-card.is-placed { border-color: var(--gold); }
+.qz-order-card.is-placed .qz-order-mark { background: var(--gold); color: var(--gold-ink); }
+.qz-order-text { margin-top: 16px; font-size: 38px; font-weight: 800; line-height: 1.15; }
+.qz-order-text.is-long { font-size: 32px; }
+.qz-order-val { margin-top: 10px; font-size: 34px; font-weight: 800; color: var(--gold); }
+.qz-order-res { margin-top: 24px; display: flex; flex-wrap: wrap; }
+.qz-order-res .qz-guess { width: 540px; margin: 0 24px 12px 0; }
+.qz-order-res .qz-guess-val { width: 170px; }
+.qz-order-res .qz-guess-gain { width: 110px; }
+
+/* «По подсказкам» */
+.qz-clues .qz-q-top { min-height: 0; }
+.qz-clue-list { margin-top: 16px; }
+.qz-clues .qz-timer .tv-num, .qz-multi .qz-timer .tv-num, .qz-order .qz-timer .tv-num, .qz-letters .qz-timer .tv-num { font-size: 104px; }
+.qz-clues .qz-bar { margin-top: 8px; }
+.qz-clue { display: flex; align-items: center; min-height: 68px; margin-bottom: 10px; padding: 0 30px 0 16px; border-radius: var(--r-pill);
+  border: 3px solid var(--gold); background: #1c1505; font-size: 36px; font-weight: 700; }
+.qz-clue-n { flex: none; width: 54px; height: 54px; margin-right: 22px; border-radius: 50%; background: var(--gold); color: var(--gold-ink);
+  display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.qz-clue-text { flex: 1 1 auto; min-width: 0; }
+.qz-clue-prize { flex: none; margin-left: 20px; font-size: 30px; color: var(--gold); }
+.qz-clue.is-wait { border-color: var(--line); background: var(--surface); color: var(--text-faint); font-weight: 600; font-size: 32px; }
+.qz-clue.is-wait .qz-clue-n { background: var(--surface-2); color: var(--text-faint); }
+.qz-clue.is-old { border-color: var(--line); background: var(--surface); }
+.qz-clue.is-old .qz-clue-n { background: var(--surface-2); color: var(--text-dim); }
+.qz-clues .qz-zone { margin-top: 10px; }
+.qz-clues .qz-expl { margin-top: 12px; font-size: 32px; }
+.qz-answers--short { gap: 18px 32px; }
+.qz-answers--short .qz-ans { min-height: 90px; height: 90px; padding: 8px 28px; }
+.qz-answers--short .qz-ans-mark { width: 68px; height: 68px; font-size: 36px; }
+.qz-answers--short .tv-tile-title { font-size: 38px; }
+
+/* «Несколько верных»: six tiles, 3 x 2 */
+.qz-answers--six { grid-template-columns: 1fr 1fr 1fr; gap: 22px 28px; }
+.qz-answers--six .qz-ans { min-height: 128px; padding: 14px 24px; }
+.qz-answers--six .qz-ans-mark { width: 68px; height: 68px; font-size: 36px; margin-right: 20px !important; }
+.qz-answers--six .tv-tile-title { font-size: 36px; }
+.qz-answers--six .tv-tile-title.is-long { font-size: 30px; }
+.qz-answers--six .qz-votes-n { font-size: 46px; }
+
+/* «Буквы» */
+.qz-letters .qz-q-top { min-height: 0; }
+.qz-letter-row { display: flex; justify-content: center; margin-top: 40px; }
+.qz-letter { width: 118px; height: 136px; margin: 0 9px; border-radius: 22px; border: 4px solid var(--line); background: var(--surface);
+  font-size: 88px; font-weight: 900; line-height: 128px; text-align: center; color: var(--text); }
+.qz-letter-row.is-long .qz-letter { width: 100px; height: 120px; font-size: 74px; line-height: 112px; margin: 0 6px; }
+.qz-letter.is-open { border-color: var(--gold); color: var(--gold); background: #1c1505; }
+.qz-letter.is-late { color: var(--text); border-color: var(--accent); }
+.qz-letter-prize { margin-top: 26px; text-align: center; font-size: 40px; font-weight: 800; color: var(--gold); }
+.qz-letters .qz-order-res { margin: 18px 0 0; justify-content: center; }
+.qz-letter-row { margin-top: 30px; }

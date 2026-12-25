@@ -7,7 +7,7 @@
   var U = GeoUI, G = U.G;
   var SECONDS = 20;            /* time to answer on the phone */
   var GRACE_MS = 700;          /* the TV waits a little longer than the phones, so a last-moment tap still counts */
-  var NEXT_SECONDS = 9;        /* the scoreboard moves on by itself */
+  /* how long the reveal and the scoreboard stay comes from the «После ответа» setting (GeoUI.partyPace) */
   var COLORS = ['red', 'blue', 'yellow', 'green'];
   var HEADER = 'Гео';
 
@@ -36,6 +36,7 @@
       if (!self.S.scores) { self.S.scores = {}; }
       self.room = null; self.ready = false; self.view = ''; self.answers = {}; self.asked = {}; self.vid = null;
       self.qStartAt = 0; self.timer = null; self.resumeOffer = false; self.nextT = null; self.clue = null;
+      self.started = false; self.startedAt = 0; self.liveImgs = 0; self.revealAt = 0; self.boardAt = 0;
       var ui = TV.layout(root, { sub: 'Игра с телефонами', hints: [['Назад', 'выйти']] });
       self.ui = ui;
       self.badge = TV.el('div', 'tv-chip hub-badge is-hidden', 'Хаб не отвечает…', ui.right);
@@ -126,7 +127,10 @@
       if (!S.scores[p.id]) { S.scores[p.id] = { name: p.name, pts: 0, right: 0 }; }
       S.scores[p.id].name = p.name;
       self.save();
-      if (self.view === 'question' && S.phase === 'question' && self.timer) {
+      if (self.view === 'question' && S.phase === 'question' && !self.started) {
+        /* the picture is still loading on the TV: the question goes to everybody in a moment */
+        self.room.send(p.id, { type: 'message', header: HEADER, title: 'Сейчас будет вопрос', text: 'Смотри на телевизор' });
+      } else if (self.view === 'question' && S.phase === 'question' && self.timer) {
         /* late joiner: straight into the current question if there is still time to read it */
         left = Math.floor(self.timer.left());
         if (left >= 5) { self.sendQuestion(p, left); }
@@ -197,7 +201,7 @@
 
     /* ------------------------------------------------------------ lobby */
     showLobby: function () {
-      var self = this, S = self.S, room = self.room, lobby, join, main, qr, foot, note;
+      var self = this, S = self.S, room = self.room, lobby, join, main, qr, foot, note, pair;
       self.view = 'lobby';
       self.codeChip.classList.add('is-hidden');
       TV.clear(self.body);
@@ -220,8 +224,13 @@
       } else {
         set(main, 'Тема', G.TYPES, G.TYPE_NAME, S.cfg.type, 'ptype', function (v) { S.cfg.type = v; U.settings.partyType = v; U.saveSettings(); self.save(); });
         set(main, 'Регион', G.REGIONS, G.REGION_NAME, S.cfg.region, 'pregion', function (v) { S.cfg.region = v; U.settings.partyRegion = v; U.saveSettings(); self.save(); });
-        set(main, 'Сложность', G.DIFFS, G.DIFF_NAME, S.cfg.diff, 'pdiff', function (v) { S.cfg.diff = v; U.settings.partyDiff = v; U.saveSettings(); self.save(); });
       }
+      pair = TV.el('div', 'lobby-pair', null, main);
+      if (!self.resumeOffer) {
+        set(pair, 'Сложность', G.DIFFS, G.DIFF_NAME, S.cfg.diff, 'pdiff', function (v) { S.cfg.diff = v; U.settings.partyDiff = v; U.saveSettings(); self.save(); });
+      }
+      /* the same setting as «После ответа» in the settings screen */
+      set(pair, 'После ответа', U.AFTER, U.AFTER_SHORT, U.settings.after, 'pafter', function (v) { U.settings.after = v; U.saveSettings(); });
       foot = TV.el('div', 'lobby-foot', null, main);
       if (self.resumeOffer) {
         self.startBtn = TV.button('Продолжить', function () { self.resumeGame(); }, 'tv-btn--primary', { id: 'start' });
@@ -330,13 +339,14 @@
     },
 
     ask: function () {
-      var self = this, S = self.S, q = S.qs[S.qi], i, o, list, pc;
+      var self = this, S = self.S, q = S.qs[S.qi], i, o, pc, vid;
       S.phase = 'question';
       self.save();
       self.buildQuestion();
-      self.boardShown = false;
+      self.boardShown = false; self.started = false;
       self.answers = {}; self.asked = {}; self.qStartAt = 0;
-      self.vid = 'g' + S.gameNo + 'q' + S.qi + 'x' + (Date.now() % 100000);
+      self.askedAt = Date.now();
+      vid = self.vid = 'g' + S.gameNo + 'q' + S.qi + 'x' + (Date.now() % 100000);
       self.eyebrow.textContent = 'Вопрос ' + (S.qi + 1) + ' из ' + S.qs.length;
       self.prompt.textContent = U.promptFor(q);
       self.clue.show(q, S.qi + 1, S.qs.length);
@@ -352,12 +362,26 @@
       var hintBox = self.root.querySelector('.tv-hints');
       if (hintBox) { TV.el('div', 'tv-hint', ['Ответили', self.countEl], hintBox); }
 
-      list = self.room.players();
-      for (i = 0; i < list.length; i++) { self.sendQuestion(list[i], SECONDS); }
-
       self.bar.classList.add('is-reset'); self.bar.style.setProperty('--p', '1'); void self.bar.offsetWidth; self.bar.classList.remove('is-reset');
       self.num.classList.remove('is-urgent'); self.bar.classList.remove('is-urgent');
-      if (self.timer) { self.timer.stop(); }
+      self.num.textContent = String(SECONDS);
+      if (self.timer) { self.timer.stop(); self.timer = null; }
+      self.paintPlayers();
+      /* phones get the question (and both clocks start) only when the picture is on the TV */
+      U.whenPainted(self.clue.body, function () {
+        if (self.alive && self.vid === vid && self.S.phase === 'question' && self.view === 'question') { self.startQuestion(); }
+      });
+    },
+
+    startQuestion: function () {
+      var self = this, list, i, imgs, n = 0;
+      if (self.started) { return; }
+      self.started = true; self.startedAt = Date.now();
+      imgs = self.clue.body.getElementsByTagName('img');
+      for (i = 0; i < imgs.length; i++) { if (!imgs[i].complete) { n++; } }
+      self.liveImgs = n;
+      list = self.room.players();
+      for (i = 0; i < list.length; i++) { self.sendQuestion(list[i], SECONDS); }
       self.timer = TV.countdown(SECONDS, function (left) {
         self.num.textContent = String(left);
         self.bar.style.setProperty('--p', String(Math.max(0, (left - 1) / SECONDS)));
@@ -379,7 +403,7 @@
     },
 
     reveal: function () {
-      var self = this, S = self.S, q, counts = [0, 0, 0, 0], id, a, ok, idx, elapsed, gained, list, i, sc, right = 'o', text;
+      var self = this, S = self.S, q, counts = [0, 0, 0, 0], id, a, ok, idx, elapsed, gained, list, i, sc, right = 'o', text, pace;
       if (S.phase !== 'question' || self.view !== 'question') { return; }
       q = S.qs[S.qi];
       S.phase = 'reveal';
@@ -418,7 +442,10 @@
         self.room.update(id, { reveal: { correct: right, text: text }, score: U.fmt(sc ? sc.pts : 0) });
       }
       self.hints([['OK', 'счёт'], ['Назад', 'завершить игру']]);
-      self.nextT = TV.after(3200, function () { self.showBoard(); });
+      self.revealAt = Date.now();
+      pace = U.partyPace();
+      if (pace.reveal) { self.nextT = TV.after(pace.reveal, function () { self.showBoard(); }); }
+      else { TV.el('span', 'q-prompt-next', 'OK — счёт', self.prompt); }
     },
 
     ranking: function () {
@@ -432,7 +459,8 @@
     },
 
     showBoard: function () {
-      var self = this, S = self.S, rank, i, row, max, board, foot, last = S.qi >= S.qs.length - 1, btn, left = NEXT_SECONDS, d;
+      var self = this, S = self.S, rank, i, row, max, board, foot, last = S.qi >= S.qs.length - 1, btn, d,
+        total = U.partyPace().board, deadline = Date.now() + total, shown = -1;
       if (self.boardShown || S.phase !== 'reveal') { return; }
       self.boardShown = true;
       if (self.nextT) { self.nextT.stop(); self.nextT = null; }
@@ -452,15 +480,27 @@
       if (rank.length > max) { TV.el('div', 'tv-small tv-dim', 'и ещё ' + (rank.length - max), self.side); }
       foot = TV.el('div', 'board-foot', null, self.side.parentNode);
       self.boardFoot = foot;
-      btn = TV.button('', function () { go(); }, 'tv-btn--primary', { id: 'next' });
+      btn = TV.button('', function () { go(false); }, 'tv-btn--primary', { id: 'next' });
       foot.appendChild(btn);
-      function label() { btn.textContent = (last ? 'Итоги' : 'Дальше') + ' · ' + left; }
-      function go() { if (self.S.phase !== 'reveal' || self.view !== 'board') { return; } if (self.boardT) { self.boardT.stop(); self.boardT = null; } self.S.qi++; self.save(); if (self.S.qi >= self.S.qs.length) { self.showFinal(); } else { self.ask(); } }
+      function label() {
+        var left = Math.max(1, Math.ceil((deadline - Date.now()) / 1000));
+        if (left === shown) { return; }
+        shown = left;
+        btn.textContent = (last ? 'Итоги' : 'Дальше') + (total ? ' · ' + left : '');
+      }
+      function go(auto) {
+        if (self.S.phase !== 'reveal' || self.view !== 'board') { return; }
+        if (!auto && Date.now() - self.boardAt < U.SKIP_GUARD_MS) { return; }     /* the OK that opened the board, bouncing */
+        if (self.boardT) { self.boardT.stop(); self.boardT = null; }
+        self.S.qi++; self.save();
+        if (self.S.qi >= self.S.qs.length) { self.showFinal(); } else { self.ask(); }
+      }
       label();
       self.view = 'board';
+      self.boardAt = Date.now();
       TV.focus(btn, true);
       self.hints([['OK', last ? 'итоги' : 'следующий вопрос'], ['Назад', 'завершить игру']]);
-      self.boardT = TV.every(1000, function () { left--; if (left <= 0) { go(); } else { label(); } });
+      if (total) { self.boardT = TV.every(200, function () { if (Date.now() >= deadline) { go(true); } else { label(); } }); }
     },
 
     showFinal: function () {

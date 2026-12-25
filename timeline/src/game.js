@@ -5,7 +5,7 @@
 
   var K = TV.KEY;
   var PACK = 'timeline_events';
-  var PACK_VERSION = 1;
+  var PACK_VERSION = 2;       /* 2: строгий отбор (без «пактов» и нишевых битв), зал «Спорт» заменён на «Русские реалити» */
   var LIVES = 3;
   var DAILY_N = 10;
   var THIS_YEAR = new Date().getFullYear();
@@ -67,17 +67,26 @@
     SRC.bundled = BASE.length;
   }
 
+  /* Залы, где карта с хаба того же года, что и встроенная, — почти всегда то же событие другими
+     словами («Запуск: Вояджер-1» и «Запущены „Вояджеры“…»): такие карты с хаба не берём. В кино
+     встроенные карты — это просто названия, там дубль ловится по тексту, а фильмов одного года много. */
+  var SAME_YEAR_IS_SAME = { russia: true, world: true, science: true, music: true, space: true, reality: true };
+
   function mergePack(data, source) {
     if (!data || data.version !== PACK_VERSION || !data.items || !data.items.length) { return; }
-    var ok = {}, seenId = {}, seenText = {}, i, it, extra = 0, key;
+    var ok = {}, seenId = {}, seenText = {}, seenYear = {}, i, it, extra = 0, key;
     for (i = 0; i < CATS.length; i++) { ok[CATS[i].id] = true; }
     var pool = BASE.slice();
-    for (i = 0; i < BASE.length; i++) { seenId[BASE[i].id] = true; seenText[norm(BASE[i].t + ' ' + (BASE[i].d || ''))] = true; seenText[norm(BASE[i].t)] = true; }
+    for (i = 0; i < BASE.length; i++) {
+      seenId[BASE[i].id] = true; seenText[norm(BASE[i].t + ' ' + (BASE[i].d || ''))] = true; seenText[norm(BASE[i].t)] = true;
+      seenYear[BASE[i].c + ':' + BASE[i].y] = true;
+    }
     for (i = 0; i < data.items.length; i++) {
       it = clean(data.items[i], ok);
       if (!it) { continue; }
       key = norm(it.t + ' ' + (it.d || ''));
       if (seenId[it.id] || seenText[key] || seenText[norm(it.t)]) { continue; }
+      if (SAME_YEAR_IS_SAME[it.c] && seenYear[it.c + ':' + it.y]) { continue; }
       seenId[it.id] = true; seenText[key] = true;
       pool.push(it);
       extra++;
@@ -101,9 +110,25 @@
     }
   }
 
+  /* Зал мог исчезнуть из набора (0.3.0: «Спорт» заменён на «Русские реалити»): его рекорд, последний
+     выбранный зал и зал сохранённой комнаты тихо забываем, чтобы они нигде не всплывали. */
+  function forgetGoneHalls() {
+    var ok = { all: true }, r = TV.store.get('rec', {}), k, changed = false, p;
+    ok[NY_ID] = true;
+    for (k = 0; k < CATS.length; k++) { ok[CATS[k].id] = true; }
+    for (k in r) { if (r.hasOwnProperty(k) && !ok[k]) { delete r[k]; changed = true; } }
+    if (changed) { TV.store.set('rec', r); }
+    if (!ok[TV.store.get('lastCat', 'all')]) { TV.store.set('lastCat', 'all'); }
+    p = TV.store.get('partyPrefs', null);
+    if (p && p.cat && !ok[p.cat]) { p.cat = 'all'; TV.store.set('partyPrefs', p); }
+    p = TV.store.get('party', null);
+    if (p && p.cat && !ok[p.cat]) { p.cat = 'all'; TV.store.set('party', p); }
+  }
+
   function loadData() {
     setBase(TIMELINE_BUNDLED);
     setNewYear();
+    forgetGoneHalls();
     SRC.loaded = false;
     Party.pack(PACK, TIMELINE_BUNDLED, function (data, source) {
       SRC.loaded = true;
@@ -172,7 +197,8 @@
     var el = TV.el('div', cls || 'tl-card');
     TV.el('div', 'tl-card-year', yearNode(item.y), el);
     TV.el('div', 'tl-card-text' + (item.t.length > 46 ? ' is-long' : ''), item.t, el);
-    if (item.d && item.t.length <= 34) { TV.el('div', 'tl-card-sub', item.d, el); }
+    /* вторая строка — только если вместе с текстом точно влезет в карточку на ленте (в руке она видна всегда) */
+    if (item.d && (item.t.length <= 24 || (item.t.length <= 34 && item.d.length <= 16))) { TV.el('div', 'tl-card-sub', item.d, el); }
     return el;
   }
 

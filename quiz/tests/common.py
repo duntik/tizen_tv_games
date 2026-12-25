@@ -92,6 +92,19 @@ def make_pack(tmp):
                        capture_output=True, text=True, env=dict(os.environ, QUIZ_PACK_MIN_ITEMS="20"))
     srv.shutdown()
     assert r.returncode == 0, r.stdout + r.stderr
+    make_image_pack(tmp)
+
+
+def make_image_pack(tmp):
+    """The picture pack from canned SPARQL rows + a fake Commons API, so that the hub serves it too."""
+    import fake_commons as fc
+    srv, sparql, api = fc.start()
+    r = subprocess.run([sys.executable, os.path.join(FAMILY, "party", "server.py"), "--packs-dir", os.path.join(ROOT, "packs"),
+                        "--data-dir", os.path.join(tmp, "data"), "--build-pack", "quiz_images",
+                        "--out", os.path.join(tmp, "data", "quiz_images.json"), "--sparql-url", sparql, "--commons-api-url", api,
+                        "--fetch-interval", "0"], capture_output=True, text=True, env=dict(os.environ, QUIZ_IMAGES_MIN_ITEMS="10"))
+    srv.shutdown()
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 def hubchip(page):
@@ -244,7 +257,7 @@ def overflow(page):
     return page.evaluate("""() => {
       const root = TV.current().root, bad = [];
       root.querySelectorAll('*').forEach(el => {
-        if (el.offsetParent === null || el.closest('.qz-board-rows') || el.closest('.qz-beam') || el.closest('.qz-confetti') || el.classList.contains('qz-beam')) return;
+        if (el.offsetParent === null || (function(el){ var sc = el.closest('.tv-scroll'); if (!sc) return false; var a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); return a.bottom <= b.top + 1 || a.top >= b.bottom - 1; })(el) || el.closest('.qz-board-rows') || el.closest('.qz-img-zoom') || el.closest('.qz-beam') || el.closest('.qz-confetti') || el.classList.contains('qz-beam')) return;
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
         if (r.left < -1 || r.top < -1 || r.right > 1921 || r.bottom > 1081) bad.push(el.className + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.right) + ',' + Math.round(r.bottom));

@@ -40,7 +40,7 @@ def tvshot(pg, name):
     clip = pg.evaluate("""() => { const bad = []; const root = TV.current().root; const strip = root.querySelector('.qz-strip');
       let limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
       if (strip && !strip.hidden && strip.children.length) limit = strip.getBoundingClientRect().top;
-      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
+      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); const sc = el.closest('.tv-scroll'); const vb = sc ? Math.min(r.bottom, sc.getBoundingClientRect().bottom) : r.bottom; if (r.height && vb > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
       return bad; }""")
     check(not clip, "layout %s: content does not run into the key hints" % name, clip[:4])
     d = pg.evaluate("""() => { const d = document.querySelector('.qz-decor'); if (!d) return null;
@@ -272,6 +272,14 @@ def phone_part(pw, browser):
     explore(tv, "festive lobby")
     check(goto_id(tv, "len"), "focus the length"); press(tv, "Enter", 2)
     check("8 вопросов" in ctext(tv, '[data-id="len"]'), "short game: 8 questions")
+    # 0.3: a festive «микс раундов» uses only kinds that have festive content
+    mixes = tv.evaluate("""(function(){ var keep = Quiz.cfg.rounds, out = []; Quiz.cfg.rounds = 'mix';
+      for (var k = 0; k < 6; k++) { var p = Quiz.party.buildPlan(); for (var i = 0; i < p.length; i++) out.push(p[i].kind + ':' + (p[i].q.cat || '')); }
+      Quiz.cfg.rounds = keep; return out; })()""")
+    check(mixes and all(x.endswith(":newyear") for x in mixes), "festive mix: every round of six mixed plans is festive", [x for x in mixes if not x.endswith(":newyear")][:5])
+    check(len(set(x.split(":")[0] for x in mixes)) >= 5, "festive mix: several round types", sorted(set(x.split(":")[0] for x in mixes)))
+    check("image:newyear" not in mixes, "festive mix: no pictures (none are festive)")
+    tv.evaluate("Quiz.cfg.rounds = 'classic'")      # the game below walks the classic plan
     check(goto_id(tv, "start"), "focus «Начать игру»"); press(tv, "Enter")
     check(wait(lambda: screen(tv) == "show"), "the show starts")
     g = tv.evaluate("Quiz.party.state()")

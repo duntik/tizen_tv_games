@@ -6,19 +6,27 @@ Nothing here has been run on a real TV; everything below was verified in desktop
 ## Files
 
 ```
-game.json                  PartyQuizT / Квиз / 0.2.0
+game.json                  PartyQuizT / Квиз / 0.3.0
 src/index.html             entry
 src/core.js                settings, question pool, picking without repeats, scoring, round plan
 src/ui.js                  home, how to play, settings, hub address, categories, final (podium / result)
-src/phones.js              phone mode: room, lobby, the show (all round types), scoreboard
+src/phones.js              phone mode: room, lobby, the show (classic round types, «Ставка»), scoreboard
+src/show2.js               0.3: the new round types (Картинка, Правда или ложь, По порядку, По подсказкам,
+                           Несколько верных, Дуэль, Буквы), added to the 'show' screen
 src/hotseat.js             remote-only: hot-seat for 1–4 players/teams and the daily ten
 src/main.js                start-up
 src/questions.js           GENERATED bundled set (do not edit) — tools/build_questions.py
+src/extra.js               GENERATED content of the new round types (tools/rounds_src.py)
+src/images.js              GENERATED bundled picture questions (tools/images_src.py)
+src/img/flags/             64 flag-icons SVGs copied from geo/src/flags + LICENSE-flag-icons.txt (MIT)
 src/party.js               copy of party/party.js (hub library, embeds qrcode-generator, MIT)
 src/tvkit.css, tvkit.js    copies made by kit/build.py --dev
-tools/questions_src.py     the hand-written questions (edit here), tools/build_questions.py checks + writes questions.js
+tools/questions_src.py     the hand-written questions (edit here); tools/questions_more.py the 0.3 batches;
+                           tools/rounds_src.py, tools/images_src.py; tools/build_questions.py checks + writes the .js
 packs/quiz_questions.py    hub content pack: questions from Wikidata by templates
-tests/                     test_remote.py, test_party.py, test_many.py, test_pack.py, test_newyear.py, fake_wikidata.py, common.py
+packs/quiz_images.py       0.3: hub picture pack: Wikidata P18 + Wikimedia Commons licences/authors
+tests/                     test_remote.py, test_party.py, test_rounds.py, test_many.py, test_pack.py, test_newyear.py,
+                           test_engine.js, fake_wikidata.py, fake_commons.py, common.py
 shots/                     screenshots of every screen and state (TV: NN-*.png, phones: pNN-*.png)
 dist/PartyQuizT.wgt        build
 ```
@@ -142,6 +150,93 @@ change (tallest building, best-selling album, origin of tango/croissant), anythi
   Christmas tree», «Jingle Bells was written for Thanksgiving» (disputed), the first Russian region to meet the New
   Year (Kamchatka and Chukotka share UTC+12).
 
+## 0.3.0 (December 2026) — what changed
+
+Owner's requests: keep the screen awake during phone play; «Ва-банк» with any amount; questions with pictures; many
+more questions; more kinds of rounds; 20 seconds for the one who buzzed first; «больше про технику».
+
+### Keeping the TV awake (family-wide, kit 1.2)
+`TV.init` now keeps the screen on while the app is in the foreground (Samsung: `tizen.power.request('SCREEN',
+'SCREEN_NORMAL')` + `webapis.appcommon.setScreenSaver(SCREEN_SAVER_OFF)`, released on hide/exit; LG: appinfo
+`screenSaverProperties.preferredType 2`). Details in kit/README.md. The quiz does nothing itself.
+
+### «Ставка» (final) — any amount
+Phones get «Ва-банк · N», «Половина · N» and «Своя ставка…» (a keypad, 0…N). N = everything the player has, but
+**at least 300** (`Q.STAKE_FLOOR`): the 0.2 comeback rule (a low or zero score can still stake 300 for free) is
+kept. A loss never goes below 0. No stake in time = 50 (or less if N is smaller). The TV shows WHO has staked
+(«Ставки 2 из 4», ticks on the chips), the amounts only at the reveal («Ставки: Аня 1 240 · Борис 300 …»).
+**Teams**: every member stakes from his/her own points and the team gets the average of its members' results — the
+same rule as every other round (chosen over a «captain» so that nobody's phone is idle in the final).
+
+### «Кто быстрее» — answer time
+The first to press has `Q.cfg.buzzSecs` (Settings «Ответ в «Кто быстрее»»: 10 / 20 / 30, default 20): a big gold
+countdown on the TV («на ответ») and a timer bar on that phone («У тебя 20 секунд»). Time over = wrong (−50, never
+below 0), toast «Время на ответ вышло», and the buttons reopen for the others with **the question time that was
+left when he pressed** (at least 5 s). The host can still pick the answer (or «Нет ответа») earlier.
+
+### New round types (phone game, Settings / lobby «Раунды»: микс раундов (default) / классика / только вопросы)
+| round | phone view | TV | scoring |
+|---|---|---|---|
+| Картинка | choice (4) | big picture left, answers right; effects: zoom-out from a detail, pixels → sharp (tiny canvas + `image-rendering: pixelated`, 6 steps), or none; attribution line for photos | 100 + up to 50 speed + streak; with an effect up to 50 more for speed |
+| Правда или ложь | choice Правда / Ложь, 10 s, three statements in a row | big statement, two panels, votes | 50 + up to 30 for speed per statement |
+| По порядку | `order` (4 items, shuffled, never already sorted) | four cards; at the reveal they slide to their places and show the values | 40 per item in place, +40 for all four (max 200) |
+| Найди лишнее | choice (4) | as a question, explanation always | as a question |
+| По подсказкам | choice (4) from the start; the prompt is updated with each clue | clues appear every 9 s with their prize | 150 / 100 / 60 by the clue on screen when answering (from the hub's `ms`), wrong 0 |
+| Несколько верных | a fresh `choice` view per toggle: 6 options (✓ green = chosen) + «Готово (k)» | six tiles, counts per option | +40 per right, −30 per wrong, never below 0; exact set +60. Time-up takes the current choice |
+| Дуэль | two random online players (from different teams if any) answer; the others bet on one of the two names | banner «Дуэль: A против B», no strip | right and faster 200, right but second 50, right bet 50. Team: points go to the team whole (like «Кто быстрее») |
+| Буквы | `text` with `repeat` + `clear`, up to 5 tries | letter boxes; ~60% of the letters open one by one (never all) | 200 → 50 by letters opened; fuzzy match (case, ё/е, spaces and punctuation ignored; 1 typo in 5+ letters, 2 in 9+; alternatives) |
+
+«Микс раундов» plan: question 1 is ordinary, then two of every three questions are special rounds drawn from a
+shuffled deck of all ten kinds (no kind twice in a row), the last is «Ставка». Kinds without content are left out;
+«Дуэль» needs two players (with fewer online at its turn it is played as a question). In the festive mode a kind is
+used only if it has festive content (no pictures, no widening to other topics — checked in test_newyear).
+Pictures are preloaded during the intro; a picture that fails or takes > 9 s is replaced by an ordinary question
+(toast «Картинка не загрузилась…»). Hot-seat and «Вопросы дня» are unchanged (plain questions).
+
+### Content (all original; counts after 0.3.0)
+- Choice questions: **918** (0.2: 354) = 244 + 403 new general (≈ 37 per category) + **123 new technology**
+  (category «Техника и технологии», now 180 + 2 number questions) + 150 festive (110 + **40 new**). 50 number questions unchanged.
+- New round types (`src/extra.js`): Правда или ложь 141, По порядку 69, Найди лишнее 52, По подсказкам 52,
+  Несколько верных 52, Буквы 57 (technology in each: 14 / 7 / 5 / 6 / 5 / 6).
+- Pictures bundled (`src/images.js`): 135 = 64 flags (flag-icons, MIT; heavy SVGs of Spain, Mexico, Croatia, Serbia
+  left out) + 34 country silhouettes (Natural Earth via geo's pre-projected paths; disputed outlines — Russia/Ukraine,
+  China, India/Pakistan, Israel — deliberately not used) + 37 own drawings (clocks, counting, polygons, dice,
+  road-sign pictograms, battery level, standard device icons). Wrong flag options prefer look-alike flags.
+- Replaced one festive question that quoted a song line (y14, now asks for the song's title).
+
+### Hub picture pack `quiz_images` (version 1, TTL 21 days)
+Templates: landmarks («Что это?» + every second also «В какой стране?»), animals (species in Animalia, not birds,
+not humans), birds, paintings by painters who died before 1900 («Кто автор?» + every second «Как называется?»),
+dog breeds, cat breeds, mountains/volcanoes, musical instruments, technology (aircraft model Q15056995, automobile
+model Q3231690, spacecraft Q40218, launch vehicle Q697175; Latin model names allowed here), dishes.
+For every P18 file the Commons API is asked (`prop=imageinfo&iiprop=extmetadata|size|mime`, 50 titles per request):
+kept only public domain / CC0 / CC BY / CC BY-SA (any version); skipped NonFree, any `Restrictions`, NC/ND, GFDL-only,
+FAL, unknown, smaller than 360 px, CC BY without an author. The pack stores the file name, size, licence and the
+author (HTML stripped, ≤ 60 characters). The TV loads `Special:FilePath/<file>?width=1280` (640 with «Фото с хаба:
+экономное качество») and shows «Фото: <author>, <licence>, Wikimedia Commons» on the question and the reveal.
+Family filter: Wikidata P180/P136 (nude, nudity, battle, death, war, murder) + a list of Russian word stems in labels
+(«венер», «казн», «битв»…). Difficulty = sitelinks rank in thirds. One failing template keeps its previous items; fewer
+than 60 items fails the build (`QUIZ_IMAGES_MIN_ITEMS` is a test hook). **The SPARQL and the Commons API calls have NOT
+been executed** (blocked here); tested against `tests/fake_commons.py`. Most likely to need tuning on the first real run:
+the transitive `wdt:P171+` paths for animals/birds (time-outs), `wdt:P279+ wd:Q34379` for instruments, the class ids of
+the technology template, and the sitelink thresholds. Run: `python3 server.py --packs-dir <quiz/packs> --build-pack quiz_images`.
+
+### 0.3 facts I was least sure of (checked where noted)
+- «Бриллиантовая рука» is dated 1969 in «По порядку» (released 28 April 1969; checked on Wikipedia).
+- МЭСМ first ran in 1950 near Kyiv under Sergei Lebedev (checked on Wikipedia).
+- Ada Lovelace «first programmer» — the usual convention, phrased «кого считают».
+- Japan «более 6000 островов» (official recount 2023: 14 125 — still true); Finland «больше 100 тысяч озёр» (≈ 188 000).
+- Olympus Mons «самая высокая гора Солнечной системы» (Rheasilvia on Vesta is comparable; the usual answer).
+- Hyenas: «из отдельного семейства» (no claim about closest relatives).
+- «Москва слезам не верит» dated 1979 (released in 1980), «Пингвинёнок Лоло» 1986–1987.
+- «Красная стрела» noted in the explanation of the «Сапсан» question, both are Moscow–Petersburg trains.
+- Montgolfier 1783: the brothers' balloon carried the first people (Pilâtre de Rozier and d'Arlandes) — the question
+  says «поднял людей в небо на воздушном шаре», answer «Братья Монгольфье».
+- Statements of «Правда или ложь» about myths (vikings' horns, the Great Wall from the Moon, goldfish memory, 10% of the
+  brain, bulls and red) follow the mainstream sources; the first computer mouse was wooden (Engelbart's 1960s prototype).
+- Avoided: anything about the 2026 football World Cup result (unknown here), recently renamed capitals (Astana removed),
+  record claims that change.
+
 ## Design decisions worth knowing
 
 - **Team score = average of the members' points for each question** (a member who does not answer counts as 0),
@@ -150,10 +245,10 @@ change (tallest building, best-selling album, origin of tango/croissant), anythi
   Individual scores are still tracked ("лучший игрок").
 - Scoring: correct 100 + up to 50 for speed (hub's `ms`, in steps of 5) + streak bonus 10 per answer in a row
   beyond the first, max 50. «Ближе всех»: 150/100/50 by distance (equal distance = equal prize), +50 exact.
-  «Кто быстрее»: +150, wrong −50 (never below 0) and the others may buzz again. «Ставка»: ±50/150/300, a loss
-  never goes below 0 (so the last player can go all-in for free — intended comeback mechanic).
-- Round plan: every third question from the 3rd is special, alternating «Ближе всех» / «Кто быстрее»; the last
-  question is «Ставка» (8: c c N c c B c S; 12: …N…B…N… S; 18: N B N B N … S). Can be switched off in settings.
+  «Кто быстрее»: +150, wrong / silent / time over −50 (never below 0) and the others may buzz again. «Ставка»: any
+  amount up to max(own points, 300), a loss never goes below 0 (see 0.3.0 above). New round types: see the table above.
+- Round plan «классика» (0.2): every third question from the 3rd is special, alternating «Ближе всех» / «Кто быстрее»;
+  the last question is «Ставка» (8: c c N c c B c S). «Микс раундов» (default since 0.3) and «только вопросы» — above.
 - In «Кто быстрее» the host does not judge right/wrong: they pick, with the remote, the option the player said
   aloud (or «Нет ответа»), and the game decides.
 - With more than 10 players the answer strip shows one light per player instead of names; name chips are never
@@ -165,7 +260,23 @@ change (tallest building, best-selling album, origin of tango/croissant), anythi
   игру…», the lobby re-attaches to the same room and continues **from the question that was interrupted**
   (that question is asked again from the start).
 
-## What was verified (desktop Chromium, Playwright, TV page driven by keyboard only)
+## What was verified in 0.3.0 (desktop Chromium, Playwright, TV page driven by keyboard only)
+
+- `tests/test_engine.js` (node, 55 checks): data sanity incl. hostile SVG / paths, plans (classic, mix over 200 seeds,
+  availability), every scoring rule, fuzzy matching, prepare(), photo URLs and attribution, settings migration.
+- `tests/test_rounds.py` (214 checks, hub on 127.0.0.1:8805, TV + 4 iPhones, TV clock fixed to 1 July): a fixed plan
+  with every new kind — hub photo with the pixel effect (Commons URLs routed to local PNGs), attribution on question
+  and reveal, a broken photo replaced, a flag with the zoom effect; three «Правда или ложь» (one by time-up); «По
+  порядку» arranged with the phone's arrows (200) and the shown order (partial); «Найди лишнее»; «По подсказкам»
+  150/100/60; «Несколько верных» (exact, toggle off, partial, time-up); «Дуэль» with bets; «Буквы» (exact, a typo,
+  wrong tries, out of tries); «Кто быстрее» with 10 s answer time running out and the rest of the question time;
+  «Ставка» with ва-банк, a typed stake, a refused stake over the cap; layout checks on every screenshot.
+- test_remote 200, test_party 288 (classic plan, new stake flow), test_many 36, test_newyear 244 (+ festive mix
+  plans), test_pack 101 (+ the picture pack with fake SPARQL + fake Commons: licences, family filter, ambiguity,
+  attribution, batching, failures, bundled pictures and round content). All pass; no console errors.
+- Screenshots 50–62 (TV) and p51–p60 (phones) were looked at.
+
+## What was verified in 0.2 (desktop Chromium, Playwright, TV page driven by keyboard only)
 
 - `tests/test_remote.py` — 200 checks, no hub: every screen, focus-graph walk on every screen with focusables,
   hub-unavailable state, hub address editor, hot-seat for two teams (8 questions), solo win/record/reload, solo
@@ -195,6 +306,9 @@ change (tallest building, best-selling album, origin of tango/croissant), anythi
 
 ## Not verified / known issues (most important first)
 
+0. 0.3: never run on a TV with many images: photo download time on the TV's network, the pixel canvas and the
+   zoom transition (one transform transition per question) are assumptions; «Несколько верных» sends a new phone view
+   per tap (fine on a LAN, ~100 ms per toggle).
 1. Never run on the TV: remote key codes, WebAudio, CSS (`clip-path` beams, `background-clip: text` on the
    wordmark, CSS grid) and performance are assumptions about Tizen 10's Chromium. If `background-clip: text` is
    missing the wordmark falls back to plain white text.
@@ -217,6 +331,11 @@ change (tallest building, best-selling album, origin of tango/croissant), anythi
 13. Hot-seat in the festive mode uses the shared «Вопросов каждому» setting (default 6 × 2 players = 12).
 
 ## Licences
+
+- Flags (src/img/flags/*.svg): flag-icons 7.9.0, MIT © Panayiotis Lipiridis (LICENSE-flag-icons.txt next to them).
+- Country silhouettes (inline SVG in src/images.js): Natural Earth (public domain) via world-atlas 2.0.2, ISC
+  © Mike Bostock — the projected paths come from geo/src/data-geo.js.
+- Photos of the hub pack: loaded at run time from Wikimedia Commons, never bundled; licence and author shown.
 
 - Own code and questions: the project's.
 - `src/party.js`: copied unmodified from `party/party.js`; embeds qrcode-generator 2.0.4 © Kazuhiko Arase, MIT

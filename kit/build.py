@@ -179,8 +179,27 @@ def bake_hub(files, hub):
 # --------------------------------------------------------------------------- Samsung (.wgt)
 
 
+WEBAPIS_TAG = '<script src="$WEBAPIS/webapis/webapis.js"></script>\n'
+
+
+def add_webapis(files, meta):
+    """Samsung: load the product API (webapis.appcommon.setScreenSaver, used by tvkit.js to keep the
+    screen on) the way Samsung documents it — a <script> in index.html, before tvkit.js. Only in the
+    .wgt: on a desktop or an LG TV the $WEBAPIS path does not exist. game.json "keep_awake": false skips it."""
+    if meta.get("keep_awake") is False:
+        return
+    html = files["index.html"].decode("utf-8")
+    if "webapis/webapis.js" in html:
+        return
+    m = re.search(r"""<script[^>]*\bsrc\s*=\s*["'](?:\./)?tvkit\.js["'][^>]*>\s*</script>""", html)
+    if not m:
+        return
+    files["index.html"] = (html[:m.start()] + WEBAPIS_TAG + html[m.start():]).encode("utf-8")
+
+
 def build_tizen(game_dir, meta, files):
     files = dict(files)
+    add_webapis(files, meta)
     template = (KIT / "config.template.xml").read_text(encoding="utf-8")
     config = (template
               .replace("{{APP_ID}}", meta["id"])
@@ -258,6 +277,10 @@ def appinfo_for(app_id, version, meta):
         "iconColor": "#101114",
         "requiredACG": [],               # no Luna Service calls
     }
+    if meta.get("keep_awake") is not False:
+        # the only documented screensaver control for web apps (webostv.developer.lge.com/develop/guides/screensaver):
+        # OLED + webOS 5+: 30-minute timeout and the OSD is dimmed instead of the full screensaver
+        info["screenSaverProperties"] = {"preferredType": 2}
     return json.dumps(info, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
 

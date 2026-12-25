@@ -8,6 +8,10 @@ var Quiz = (function () {
   Q.TITLE = 'Квиз';
   Q.PACK = 'quiz_questions';
   Q.PACK_VERSION = 1;
+  Q.IMG_PACK = 'quiz_images';
+  Q.IMG_PACK_VERSION = 1;
+  /* photos of the hub pack are Wikimedia Commons files, loaded by URL at run time */
+  Q.IMG_BASE = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
 
   Q.CATS = [
     { id: 'history', name: 'История', mark: 'Ис' },
@@ -17,7 +21,7 @@ var Quiz = (function () {
     { id: 'music', name: 'Музыка', mark: '♪' },
     { id: 'lit', name: 'Литература', mark: 'Ли' },
     { id: 'sport', name: 'Спорт', mark: 'Сп' },
-    { id: 'tech', name: 'Техника', mark: 'Те' },
+    { id: 'tech', name: 'Техника', mark: 'Те', long: 'Техника и технологии' },
     { id: 'food', name: 'Еда', mark: 'Ед' },
     { id: 'animals', name: 'Животные', mark: 'Жи' },
     { id: 'misc', name: 'Обо всём', mark: '?!' }
@@ -47,6 +51,14 @@ var Quiz = (function () {
     { id: 'hard', name: 'посложнее', levels: [2, 3] }
   ];
   Q.SECS = [15, 20, 30];
+  Q.BUZZ_SECS = [10, 20, 30];          /* «Кто быстрее»: time for the one who pressed first */
+  /* round mixes of a phone game: classic = choice + «Ближе всех» / «Кто быстрее» + «Ставка» (0.2);
+     mix = every round type; off = plain questions only */
+  Q.ROUND_SETS = [
+    { id: 'mix', name: 'микс раундов' },
+    { id: 'classic', name: 'классика' },
+    { id: 'off', name: 'только вопросы' }
+  ];
   Q.TEAMS = [
     { color: 'red', name: 'Красные' },
     { color: 'blue', name: 'Синие' },
@@ -58,8 +70,8 @@ var Quiz = (function () {
   Q.LETTERS = ['A', 'B', 'C', 'D'];
 
   /* ------------------------------------------------------------ settings */
-  var DEFAULTS = { len: 'm', cats: [], diff: 'any', secs: 20, teams: 0, pace: 'auto', specials: true,
-                   hsPlayers: 2, hsLen: 6, fest: 'auto', snow: true };
+  var DEFAULTS = { len: 'm', cats: [], diff: 'any', secs: 20, teams: 0, pace: 'auto', rounds: 'mix', buzzSecs: 20,
+                   imgq: 'hi', hsPlayers: 2, hsLen: 6, fest: 'auto', snow: true };
   Q.cfg = {};
   Q.loadCfg = function () {
     var saved = TV.store.get('cfg', {}) || {};
@@ -67,6 +79,12 @@ var Quiz = (function () {
     for (k in DEFAULTS) { if (DEFAULTS.hasOwnProperty(k)) { Q.cfg[k] = saved[k] !== undefined ? saved[k] : DEFAULTS[k]; } }
     if (Object.prototype.toString.call(Q.cfg.cats) !== '[object Array]') { Q.cfg.cats = []; }
     if (Q.cfg.fest !== 'on' && Q.cfg.fest !== 'off') { Q.cfg.fest = 'auto'; }
+    /* 0.2 stored «Особые раунды» as a boolean */
+    if (saved.rounds === undefined && saved.specials !== undefined) { Q.cfg.rounds = saved.specials === false ? 'off' : 'classic'; }
+    if (Q.cfg.rounds !== 'classic' && Q.cfg.rounds !== 'off') { Q.cfg.rounds = 'mix'; }
+    if (Q.BUZZ_SECS.indexOf(Q.cfg.buzzSecs) < 0) { Q.cfg.buzzSecs = 20; }
+    if (Q.cfg.imgq !== 'eco') { Q.cfg.imgq = 'hi'; }
+    delete Q.cfg.specials;
     Q.mode = 'normal';
     Q.syncCats();
   };
@@ -125,6 +143,7 @@ var Quiz = (function () {
   Q.usable = function (q) { return q.category !== Q.FEST.id || Q.festVisible(); };
   Q.poolSize = function (type) {
     var n = 0, list = type ? Q.pool[type] : Q.pool.choice.concat(Q.pool.number);
+    if (type === 'all') { list = []; for (var t in Q.pool) { if (Q.pool.hasOwnProperty(t)) { list = list.concat(Q.pool[t]); } } }
     for (var i = 0; i < list.length; i++) { if (Q.usable(list[i])) { n++; } }
     return n;
   };
@@ -161,16 +180,77 @@ var Quiz = (function () {
   Q.place = function (n) { return n + '-е место'; };
 
   /* ---------------------------------------------------------------- pool */
-  Q.pool = { choice: [], number: [] };
-  Q.info = { source: 'bundled', own: 0, pack: 0, hub: null };
+  Q.TYPES = ['choice', 'number', 'image', 'tf', 'order', 'odd', 'clues', 'multi', 'letters'];
+  function emptyPool() { var p = {}; for (var i = 0; i < Q.TYPES.length; i++) { p[Q.TYPES[i]] = []; } return p; }
+  Q.pool = emptyPool();
+  Q.info = { source: 'bundled', own: 0, pack: 0, hub: null, images: 0, photos: 0, photoSource: 'none', extra: 0 };
 
   function isStr(s) { return typeof s === 'string' && s.replace(/\s+/g, '').length > 0; }
+
+  function strList(a, n, max) {
+    var i, j;
+    if (Object.prototype.toString.call(a) !== '[object Array]' || a.length !== n) { return false; }
+    for (i = 0; i < n; i++) {
+      if (!isStr(a[i]) || a[i].length > max) { return false; }
+      for (j = 0; j < i; j++) { if (a[i].toLowerCase() === a[j].toLowerCase()) { return false; } }
+    }
+    return true;
+  }
+  function isIdx(c, n) { return typeof c === 'number' && c >= 0 && c < n && Math.floor(c) === c; }
+  /* a picture: flag (local SVG file), svg (inline markup), photo (a Wikimedia Commons file of the hub pack) */
+  function saneImage(im) {
+    if (!im || typeof im !== 'object') { return null; }
+    var w = typeof im.w === 'number' && im.w > 0 ? im.w : 4, h = typeof im.h === 'number' && im.h > 0 ? im.h : 3;
+    if (im.kind === 'flag' && isStr(im.src) && /^img\/[a-z0-9\/._-]+$/.test(im.src)) { return { kind: 'flag', src: im.src, w: w, h: h }; }
+    if (im.kind === 'svg' && isStr(im.svg) && im.svg.indexOf('<svg') === 0 && !/<script|on[a-z]+=|javascript:|href=/i.test(im.svg)) {
+      return { kind: 'svg', svg: im.svg, w: w, h: h };
+    }
+    if (im.kind === 'photo' && isStr(im.file) && im.file.length <= 240 && !/[\/?#]/.test(im.file) && isStr(im.licence) && im.licence.length <= 40) {
+      return { kind: 'photo', file: im.file, w: w, h: h, licence: im.licence,
+               author: isStr(im.author) ? String(im.author).slice(0, 80) : '' };
+    }
+    return null;
+  }
+  /* the new round types (QUIZ_EXTRA): id, text, category, difficulty + their own fields */
+  function saneExtra(type, it) {
+    if (!it || !isStr(it.id) || !isStr(it.text) || it.text.length > 200) { return null; }
+    var q = { id: it.id, type: type, text: it.text, category: knownCat(it.category) ? it.category : 'misc',
+              difficulty: it.difficulty === 1 || it.difficulty === 3 ? it.difficulty : 2 };
+    if (isStr(it.explanation) && it.explanation.length <= 200) { q.explanation = it.explanation; }
+    var i;
+    if (type === 'tf') {
+      if (typeof it.truth !== 'boolean') { return null; }
+      q.truth = it.truth;
+    } else if (type === 'order') {
+      if (!strList(it.items, 4, 48) || Object.prototype.toString.call(it.values) !== '[object Array]' || it.values.length !== 4) { return null; }
+      q.items = it.items.slice(0); q.values = [];
+      for (i = 0; i < 4; i++) { q.values.push(isStr(it.values[i]) ? String(it.values[i]).slice(0, 30) : ''); }
+    } else if (type === 'odd') {
+      if (!strList(it.options, 4, 60) || !isIdx(it.correct, 4)) { return null; }
+      q.options = it.options.slice(0); q.correct = it.correct;
+    } else if (type === 'clues') {
+      if (!strList(it.options, 4, 60) || !isIdx(it.correct, 4) || !strList(it.clues, 3, 100)) { return null; }
+      q.options = it.options.slice(0); q.correct = it.correct; q.clues = it.clues.slice(0);
+    } else if (type === 'multi') {
+      if (!strList(it.options, 6, 40) || Object.prototype.toString.call(it.correct) !== '[object Array]' ||
+          it.correct.length < 2 || it.correct.length > 4) { return null; }
+      for (i = 0; i < it.correct.length; i++) { if (!isIdx(it.correct[i], 6) || it.correct.indexOf(it.correct[i]) !== i) { return null; } }
+      q.options = it.options.slice(0); q.correct = it.correct.slice(0);
+    } else if (type === 'letters') {
+      if (!isStr(it.answer) || !/^[A-Za-zА-Яа-яЁё]{2,14}$/.test(it.answer)) { return null; }
+      q.answer = it.answer; q.alts = [];
+      if (Object.prototype.toString.call(it.alts) === '[object Array]') {
+        for (i = 0; i < it.alts.length && i < 6; i++) { if (isStr(it.alts[i]) && it.alts[i].length <= 40) { q.alts.push(it.alts[i]); } }
+      }
+    } else { return null; }
+    return q;
+  }
 
   /* Never trust data from the network: keep only well-formed questions. */
   function sane(it) {
     var i, j;
     if (!it || !isStr(it.id) || !isStr(it.text) || it.text.length > 240) { return null; }
-    var q = { id: it.id, type: it.type === 'number' ? 'number' : 'choice', text: it.text,
+    var q = { id: it.id, type: it.type === 'number' ? 'number' : (it.type === 'image' ? 'image' : 'choice'), text: it.text,
               category: knownCat(it.category) ? it.category : 'misc',
               difficulty: it.difficulty === 1 || it.difficulty === 3 ? it.difficulty : 2 };
     if (isStr(it.explanation) && it.explanation.length <= 200) { q.explanation = it.explanation; }
@@ -191,13 +271,24 @@ var Quiz = (function () {
     }
     q.options = it.options.slice(0);
     q.correct = it.correct;
+    if (q.type === 'image') {
+      q.image = saneImage(it.image);
+      if (!q.image) { return null; }
+      q.fx = [];
+      var fx = Object.prototype.toString.call(it.fx) === '[object Array]' ? it.fx : ['zoom', 'pixel', 'none'];
+      for (i = 0; i < fx.length; i++) { if (fx[i] === 'zoom' || fx[i] === 'pixel' || fx[i] === 'none') { q.fx.push(fx[i]); } }
+      if (!q.fx.length) { q.fx = ['none']; }
+      q.dark = !!it.dark;
+    }
     return q;
   }
+  Q.sane = sane;
+  Q.saneExtra = saneExtra;
 
-  function addItems(items, own, seenIds) {
+  function addItems(items, own, seenIds, type) {
     var n = 0, i, q;
     for (i = 0; i < (items || []).length; i++) {
-      q = sane(items[i]);
+      q = type ? saneExtra(type, items[i]) : sane(items[i]);
       if (!q || seenIds[q.id]) { continue; }
       seenIds[q.id] = 1;
       q.own = own;
@@ -209,13 +300,21 @@ var Quiz = (function () {
 
   /* cb() once. Bundled questions are always in the pool; the hub pack (fresh or cached) is added. */
   Q.loadData = function (cb) {
-    var ids = {};
-    Q.pool = { choice: [], number: [] };
+    var ids = {}, t, k;
+    Q.pool = emptyPool();
     Q.info.own = addItems(QUIZ_BUNDLED.items, true, ids);
-    Q.info.pack = 0;
-    Q.info.source = 'bundled';
-    var done = false;
-    function fin() { if (!done) { done = true; if (cb) { cb(); } } }
+    Q.info.images = typeof QUIZ_IMAGES !== 'undefined' ? addItems(QUIZ_IMAGES.items, true, ids) : 0;
+    Q.info.extra = 0;
+    if (typeof QUIZ_EXTRA !== 'undefined') {
+      for (k = 0; k < Q.TYPES.length; k++) {
+        t = Q.TYPES[k];
+        if (QUIZ_EXTRA[t]) { Q.info.extra += addItems(QUIZ_EXTRA[t], true, ids, t); }
+      }
+    }
+    Q.info.pack = 0; Q.info.photos = 0;
+    Q.info.source = 'bundled'; Q.info.photoSource = 'none';
+    var left = 2;
+    function fin() { left--; if (left === 0 && cb) { cb(); } }
     try {
       Party.pack(Q.PACK, QUIZ_BUNDLED, function (data, source) {
         if (source !== 'bundled' && data && data.items) {
@@ -225,6 +324,16 @@ var Quiz = (function () {
         fin();
       }, { version: Q.PACK_VERSION });
     } catch (e) { fin(); }
+    try {
+      /* the picture pack: photos from Wikimedia Commons (licence + author per file); bundled pictures are in already */
+      Party.pack(Q.IMG_PACK, { version: Q.IMG_PACK_VERSION, items: [] }, function (data, source) {
+        if (source !== 'bundled' && data && data.items) {
+          Q.info.photos = addItems(data.items, false, ids);
+          if (Q.info.photos > 0) { Q.info.photoSource = source; }
+        }
+        fin();
+      }, { version: Q.IMG_PACK_VERSION });
+    } catch (e2) { fin(); }
   };
 
   /* --- seen questions: exhaust the pool before repeating ------------------ */
@@ -307,7 +416,7 @@ var Quiz = (function () {
       fresh = TV.shuffle(fresh, rnd);
       for (i = 0; i < fresh.length; i++) { (fresh[i].own ? own : gen).push(fresh[i]); }
       var need = n - chosen.length;
-      var genN = Math.min(gen.length, Math.floor(need * 0.4));
+      var genN = Math.min(gen.length, Math.floor(need * (o.genShare || 0.4)));
       var ownN = Math.min(own.length, need - genN);
       genN = Math.min(gen.length, need - ownN);
       take(interleave(own.slice(0, ownN).concat(gen.slice(0, genN)), rnd));
@@ -323,20 +432,59 @@ var Quiz = (function () {
     return chosen;
   };
 
-  /* Raw question -> what a round shows: options shuffled, right = index of the correct one. */
+  /* Raw question -> what a round shows: options shuffled, right = index of the correct one.
+     Every prepared question is plain JSON (it is stored in TV.store with the game). */
   Q.prepare = function (q, rnd) {
+    rnd = rnd || Math.random;
     var p = { id: q.id, type: q.type, text: q.text, cat: q.category, diff: q.difficulty, expl: q.explanation || '' };
+    var i, idx;
     if (q.type === 'number') {
       p.answer = q.answer; p.min = q.min; p.max = q.max; p.unit = q.unit || '';
       return p;
     }
-    var idx = TV.shuffle([0, 1, 2, 3], rnd || Math.random), i;
+    if (q.type === 'tf') { p.truth = q.truth; return p; }
+    if (q.type === 'letters') { p.answer = q.answer; p.alts = q.alts.slice(0); return p; }
+    if (q.type === 'order') {
+      /* items get ids a..d in the RIGHT order; shown shuffled (never already in the right order) */
+      p.items = []; p.order = ['a', 'b', 'c', 'd'];
+      for (i = 0; i < 4; i++) { p.items.push({ id: p.order[i], text: q.items[i], value: q.values[i] }); }
+      do { p.shown = TV.shuffle([0, 1, 2, 3], rnd); } while (p.shown.join('') === '0123');
+      return p;
+    }
+    if (q.type === 'multi') {
+      idx = TV.shuffle([0, 1, 2, 3, 4, 5], rnd);
+      p.opts = []; p.right = [];
+      for (i = 0; i < 6; i++) { p.opts.push(q.options[idx[i]]); if (q.correct.indexOf(idx[i]) >= 0) { p.right.push(i); } }
+      return p;
+    }
+    idx = TV.shuffle([0, 1, 2, 3], rnd);
     p.opts = [];
     for (i = 0; i < 4; i++) {
       p.opts.push(q.options[idx[i]]);
       if (idx[i] === q.correct) { p.right = i; }
     }
+    if (q.type === 'clues') { p.clues = q.clues.slice(0); }
+    if (q.type === 'image') {
+      p.image = q.image;
+      p.fx = q.fx[Math.floor(rnd() * q.fx.length)] || 'none';
+      p.dark = !!q.dark;
+      /* the zoom effect starts on a detail: a point around the middle of the picture */
+      p.fxAt = [Math.round(30 + rnd() * 40), Math.round(30 + rnd() * 40)];
+    }
     return p;
+  };
+
+  /* URL of a picture (flags: a file in the package; photos: Wikimedia Commons thumbnail of the chosen width) */
+  Q.imgUrl = function (im) {
+    if (!im) { return ''; }
+    if (im.kind === 'flag') { return im.src; }
+    if (im.kind === 'photo') { return Q.IMG_BASE + encodeURIComponent(im.file).replace(/%20/g, '_') + '?width=' + (Q.cfg.imgq === 'eco' ? 640 : 1280); }
+    return '';
+  };
+  /* «Фото: автор, лицензия, Wikimedia Commons» — shown on every photo question and its reveal */
+  Q.credit = function (im) {
+    if (!im || im.kind !== 'photo') { return ''; }
+    return 'Фото: ' + (im.author ? im.author + ', ' : '') + im.licence + ', Wikimedia Commons';
   };
 
   /* --------------------------------------------------------------- scoring */
@@ -348,7 +496,15 @@ var Quiz = (function () {
   Q.BUZZ_FAIL = 50;
   Q.NUMBER_PRIZES = [150, 100, 50];
   Q.NUMBER_EXACT = 50;
-  Q.STAKES = [50, 150, 300];
+  Q.STAKE_FLOOR = 300;    /* a player with fewer points may still stake up to this (comeback rule) */
+  Q.STAKE_DEFAULT = 50;   /* no stake in time = 50 (or less if the cap is smaller) */
+  Q.TF_BASE = 50; Q.TF_SPEED = 30; Q.TF_COUNT = 3; Q.TF_SECS = 8;
+  Q.ORDER_EACH = 40; Q.ORDER_ALL = 40;
+  Q.CLUE_PRIZES = [150, 100, 60]; Q.CLUE_SECS = 9;
+  Q.MULTI_RIGHT = 40; Q.MULTI_WRONG = 30; Q.MULTI_ALL = 60;
+  Q.DUEL_WIN = 200; Q.DUEL_SECOND = 50; Q.DUEL_BET = 50;
+  Q.LETTERS_MAX = 200; Q.LETTERS_MIN = 50; Q.LETTERS_TRIES = 5;
+  Q.IMG_SPEED = 100;      /* pictures with a reveal effect: an early answer is worth more */
 
   /* ms = how long the player took, secs = time limit, streak = correct answers in a row INCLUDING this one */
   Q.points = function (ms, secs, streak) {
@@ -358,13 +514,90 @@ var Quiz = (function () {
     return { total: Q.BASE + speed + bonus, speed: speed, streak: bonus };
   };
 
-  /* Plan of a phone game: which kind of round each question is. */
-  Q.plan = function (n, specials) {
-    var kinds = [], i;
+  /* the most a player may stake in «Ставка»: everything they have, but at least STAKE_FLOOR */
+  Q.stakeCap = function (score) { return Math.max(Q.STAKE_FLOOR, Math.max(0, Math.floor(score || 0))); };
+  Q.tfPoints = function (ms, secs) {
+    var f = 1 - Math.max(0, Math.min(1, ms / (secs * 1000)));
+    return Q.TF_BASE + Math.round(Q.TF_SPEED * f / 5) * 5;
+  };
+  /* submitted: ids in the player's order; right: ids in the right order -> {hits, points} */
+  Q.orderPoints = function (submitted, right) {
+    var hits = 0, i;
+    if (Object.prototype.toString.call(submitted) !== '[object Array]') { return { hits: 0, points: 0 }; }
+    for (i = 0; i < right.length; i++) { if (submitted[i] === right[i]) { hits++; } }
+    return { hits: hits, points: hits * Q.ORDER_EACH + (hits === right.length ? Q.ORDER_ALL : 0) };
+  };
+  /* clue stage from the time of the answer: 0 = only the first clue was on screen */
+  Q.clueStage = function (ms) { return Math.max(0, Math.min(2, Math.floor((ms || 0) / (Q.CLUE_SECS * 1000)))); };
+  Q.multiPoints = function (sel, right) {
+    var good = 0, bad = 0, i;
+    for (i = 0; i < sel.length; i++) { if (right.indexOf(sel[i]) >= 0) { good++; } else { bad++; } }
+    var pts = Math.max(0, good * Q.MULTI_RIGHT - bad * Q.MULTI_WRONG);
+    if (good === right.length && bad === 0) { pts += Q.MULTI_ALL; }
+    return { good: good, bad: bad, points: pts, exact: good === right.length && bad === 0 };
+  };
+  /* «Буквы»: how many letters may be opened during the round, and the prize after shown of them */
+  Q.letterSteps = function (answer) { var n = answer.length; return Math.max(1, Math.min(n - 2, Math.floor(n * 0.6))); };
+  Q.letterPoints = function (shown, steps) {
+    return Math.max(Q.LETTERS_MIN, Math.round((Q.LETTERS_MAX - (Q.LETTERS_MAX - Q.LETTERS_MIN) * shown / Math.max(1, steps)) / 10) * 10);
+  };
+  /* fuzzy match of a typed answer: case, ё/е, spaces, hyphens and quotes do not matter; one typo is forgiven
+     in words of 5+ letters, two in words of 9+ */
+  Q.norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, ''); };
+  function lev(a, b) {
+    var i, j, prev = [], cur;
+    for (j = 0; j <= b.length; j++) { prev.push(j); }
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) {
+        cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  Q.lev = lev;
+  Q.fuzzy = function (guess, answer, alts) {
+    var g = Q.norm(guess), list = [answer].concat(alts || []), i, a, tol;
+    if (!g) { return false; }
+    for (i = 0; i < list.length; i++) {
+      a = Q.norm(list[i]);
+      if (!a) { continue; }
+      if (g === a) { return true; }
+      tol = a.length >= 9 ? 2 : (a.length >= 5 ? 1 : 0);
+      if (tol && Math.abs(g.length - a.length) <= tol && lev(g, a) <= tol) { return true; }
+    }
+    return false;
+  };
+
+  /* the special round types of the mix and what each needs */
+  Q.MIX_KINDS = ['image', 'tf', 'number', 'order', 'buzzer', 'clues', 'odd', 'multi', 'duel', 'letters'];
+  /* Plan of a phone game: which kind of round each question is.
+     rounds: 'classic' (0.2: every third from the 3rd alternates «Ближе всех» / «Кто быстрее», the last is «Ставка»),
+             'mix' (two of every three questions after the first are special rounds of all kinds, the last is «Ставка»),
+             'off' (plain questions). avail(kind) -> false drops a kind (no content, too few players). */
+  Q.plan = function (n, rounds, rnd, avail) {
+    var kinds = [], i, k;
+    if (rounds === true) { rounds = 'classic'; } else if (rounds === false) { rounds = 'off'; }
     for (i = 0; i < n; i++) { kinds.push('choice'); }
-    if (!specials) { return kinds; }
+    if (rounds === 'off') { return kinds; }
+    if (rounds === 'mix') {
+      var deck = [], pool = [];
+      for (k = 0; k < Q.MIX_KINDS.length; k++) { if (!avail || avail(Q.MIX_KINDS[k])) { pool.push(Q.MIX_KINDS[k]); } }
+      for (i = 1; i < n - 1; i++) {
+        if (i % 3 === 0 || !pool.length) { continue; }
+        if (!deck.length) {
+          deck = TV.shuffle(pool, rnd || Math.random);
+          /* never the same kind twice in a row across two shuffles */
+          if (i > 1 && deck[0] === kinds[i - 1] && deck.length > 1) { deck.push(deck.shift()); }
+        }
+        kinds[i] = deck.shift();
+      }
+      kinds[n - 1] = 'stake';
+      return kinds;
+    }
     var cycle = ['number', 'buzzer'];
-    var k = 0;
+    k = 0;
     for (i = 2; i < n - 2; i += 3) { kinds[i] = cycle[k % 2]; k++; }
     kinds[n - 1] = 'stake';
     return kinds;

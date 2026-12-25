@@ -128,9 +128,11 @@ def main():
             {"id": "Q3", "t": "Что-то без категории", "y": 1900, "c": "politics"},
             {"id": "Q4", "t": "Only latin text", "y": 1900, "c": "world"},
             {"id": "Q5", "t": "Год из будущего", "y": 2999, "c": "world"},
-            {"id": "Q6", "t": "Год строкой", "y": "1900", "c": "world"}]
+            {"id": "Q6", "t": "Год строкой", "y": "1900", "c": "world"},
+            {"id": "Q7", "t": "Запуск «Вояджер-1»", "d": "космический аппарат", "y": 1977, "c": "space"},  # same hall + year as a bundled card
+            {"id": "Q8", "t": "Летние Олимпийские игры", "d": "город — Москва", "y": 1980, "c": "sport"}]    # the sport hall is gone
     with open(os.path.join(DATA, "timeline_events.json"), "w", encoding="utf-8") as f:
-        json.dump({"version": 1, "categories": [], "items": good + junk}, f, ensure_ascii=False)
+        json.dump({"version": 2, "categories": [], "items": good + junk}, f, ensure_ascii=False)
 
     hub = start_hub()
     try:
@@ -155,8 +157,10 @@ def main():
             tv.reload()
             check(wait(lambda: tv.evaluate("() => Timeline.src.loaded")), "Party.pack answered")
             src = tv.evaluate("() => Timeline.src")
-            check(src["source"] == "hub" and src["extra"] == 12 and src["bundled"] == 446, "12 good hub cards merged into the 446 bundled ones, 6 junk cards refused", src)
-            check(tv.evaluate("() => Timeline.pool('world').length") == 70 + 12, "the hub cards landed in their category")
+            nb = tv.evaluate("() => TIMELINE_BUNDLED.items.length")
+            check(src["source"] == "hub" and src["extra"] == 12 and src["bundled"] == nb, "12 good hub cards merged into the %d bundled ones, junk cards refused" % nb, src)
+            check(tv.evaluate("() => Timeline.pool('world').length") == tv.evaluate("() => TIMELINE_BUNDLED.items.filter(i => i.c === 'world').length") + 12, "the hub cards landed in their category")
+            check(tv.evaluate("() => !Timeline.pool('space').some(i => i.id === 'Q7')"), "a hub card of the same hall and year as a bundled one is skipped (same event, other words)")
             check(wait(lambda: tv.evaluate("() => Timeline.hub.ok") is True), "Party.available: hub found")
             check("Недоступно" not in tv.inner_text('[data-id="party"]'), "phone mode tile is available")
             tv.keyboard.press("ArrowDown"); tv.keyboard.press("ArrowDown"); tv.keyboard.press("Enter")

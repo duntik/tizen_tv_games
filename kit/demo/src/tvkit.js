@@ -10,7 +10,7 @@
   var STAGE_H = 1080;
 
   var TV = {};
-  TV.version = '1.1.0';
+  TV.version = '1.2.0';
 
   /* ------------------------------------------------------------------------
      Platform: 'tizen' (Samsung), 'webos' (LG) or 'browser' (desktop testing)
@@ -147,7 +147,7 @@
   /* ------------------------------------------------------------------------
      State
      ------------------------------------------------------------------------ */
-  var cfg = { id: 'tvgame', title: '', autoSfx: true, exitConfirm: true, pointer: null };
+  var cfg = { id: 'tvgame', title: '', autoSfx: true, exitConfirm: true, pointer: null, keepAwake: true };
   var inited = false;
   var stage = null;
   var scale = 1;
@@ -167,6 +167,56 @@
     var t = top();
     return t ? t.root : null;
   }
+
+  /* ------------------------------------------------------------------------
+     Keep the screen awake (kit 1.2). Party games are played from phones, so the remote may stay untouched
+     for a long time and the TV would start its screensaver / "auto protection". While a kit app is in the
+     foreground the kit asks the TV to keep the screen on, and gives it back when the app is hidden or exits.
+       Samsung: tizen.power.request('SCREEN', 'SCREEN_NORMAL') (privilege http://tizen.org/privilege/power,
+                in config.template.xml) + webapis.appcommon.setScreenSaver(SCREEN_SAVER_OFF) (webapis.js, which
+                build.py adds to index.html of the .wgt as <script src="$WEBAPIS/webapis/webapis.js">; without it
+                only the power request is made). If "Auto Protection Time" is off in the TV settings, the
+                screensaver call has no effect (Samsung guide) — nothing to keep on then.
+       LG webOS: no runtime API for web apps (LG: "the screensaver always works except while playing a video in
+                full screen"). build.py writes "screenSaverProperties": {"preferredType": 2} into appinfo.json
+                (documented; OLED + webOS 5+: 30-minute timeout, dims instead of the full screensaver).
+     TV.init({keepAwake: false}) opts out; TV.keepAwake(false/true) switches it at run time.
+     ------------------------------------------------------------------------ */
+  var awake = { want: false, on: false, wapi: 'none', log: [] };
+  function awakeLog(s) { awake.log.push(s); if (awake.log.length > 30) { awake.log.shift(); } }
+  /* webapis.js is put into the .wgt by build.py (Samsung documents a static <script> in index.html). The kit
+     does not load it on its own: a missing file would only add console noise on a desktop with a tizen shim. */
+  function withWebapis(cb) {
+    var w = window.webapis;
+    if (w && w.appcommon && typeof w.appcommon.setScreenSaver === 'function') { awake.wapi = 'loaded'; cb(w); return; }
+    if (awake.wapi !== 'missing') { awake.wapi = 'missing'; awakeLog('webapis.appcommon not available'); }
+  }
+  function applyAwake(on) {
+    on = !!on;
+    if (on === awake.on) { return; }
+    awake.on = on;
+    if (PLATFORM !== 'tizen') { return; }
+    try {
+      if (window.tizen && window.tizen.power) {
+        if (on) { window.tizen.power.request('SCREEN', 'SCREEN_NORMAL'); } else { window.tizen.power.release('SCREEN'); }
+        awakeLog('power ' + (on ? 'request SCREEN_NORMAL' : 'release SCREEN'));
+      }
+    } catch (e) { awakeLog('power failed: ' + e); }
+    withWebapis(function (w) {
+      try {
+        var st = w.appcommon.AppCommonScreenSaverState || {};
+        w.appcommon.setScreenSaver(awake.on ? st.SCREEN_SAVER_OFF : st.SCREEN_SAVER_ON,
+          function () { awakeLog('screensaver ' + (awake.on ? 'off' : 'on')); },
+          function (err) { awakeLog('screensaver failed: ' + (err && err.message)); });
+      } catch (e) { awakeLog('screensaver failed: ' + e); }
+    });
+  }
+  function syncAwake() { applyAwake(awake.want && !document.hidden && !TV.exited); }
+  /* TV.keepAwake(true|false) — switch; TV.keepAwake() -> {want, on, platform, webapis, log} */
+  TV.keepAwake = function (on) {
+    if (on !== undefined) { awake.want = !!on; syncAwake(); }
+    return { want: awake.want, on: awake.on, platform: PLATFORM, webapis: awake.wapi, log: awake.log.slice(0) };
+  };
 
   /* ------------------------------------------------------------------------
      Init / stage
@@ -200,6 +250,11 @@
     document.addEventListener('keyup', onKeyUp, false);
     window.addEventListener('blur', function () { held = {}; });
     document.addEventListener('visibilitychange', function () { held = {}; });
+    /* keep the screen on while the app is in the foreground (see TV.keepAwake) */
+    awake.want = cfg.keepAwake !== false;
+    document.addEventListener('visibilitychange', syncAwake);
+    window.addEventListener('pagehide', function () { applyAwake(false); });
+    syncAwake();
     stage.addEventListener('click', onStageClickCapture, true);
     stage.addEventListener('click', onStageClick, false);
     /* Magic Remote pointer (LG): on by default on webOS; TV.init({pointer: true}) forces it elsewhere */
@@ -1004,6 +1059,7 @@
   /* TV.exit() — close the app */
   TV.exit = function () {
     TV.exited = true;
+    applyAwake(false);
     try {
       if (window.tizen && window.tizen.application) {
         window.tizen.application.getCurrentApplication().exit();

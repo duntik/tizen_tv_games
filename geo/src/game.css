@@ -64,6 +64,7 @@
 .q-top { display: flex; align-items: center; justify-content: space-between; height: 72px; }
 .q-top .tv-num { font-size: 84px; line-height: 72px; }
 .q-prompt { margin-top: 6px; font-size: 50px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; min-height: 110px; }
+.q-prompt-next { display: block; margin-top: 8px; font-size: 32px; font-weight: 700; letter-spacing: .01em; color: var(--accent); }
 .q-bar { margin-top: 18px; }
 .q-bar .tv-progress-bar { transition: transform 1s linear; }
 .q-bar.is-reset .tv-progress-bar { transition: none; }
@@ -84,6 +85,7 @@
   background: rgba(4, 9, 18, .93); border-top: 3px solid var(--line);
   transform: translateY(102%); transition: transform var(--t-med) var(--ease); }
 .clue-answer.is-on { transform: none; }
+.clue-answer.is-snap { transition: none; }
 .clue-answer img { flex: none; width: 96px; height: 72px; border-radius: 8px; margin-right: 28px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .2); }
 .clue-answer-name { font-size: 50px; font-weight: 800; line-height: 1.05; }
 .clue-answer-sub { margin-top: 4px; font-size: 30px; color: var(--text-dim); }
@@ -188,6 +190,8 @@
 .lobby-set > .tv-eyebrow { display: block; margin-bottom: 16px; color: var(--text-faint); }
 .lobby-set .tv-chips { margin: -4px -8px; }
 .lobby-set .tv-chips > * { margin: 4px 8px; }
+.lobby-pair { display: flex; }
+.lobby-pair > .lobby-set + .lobby-set { margin-left: 56px; }
 .lobby-foot { margin-top: auto; padding-top: 16px; display: flex; align-items: center; }
 .lobby-foot .tv-small { margin-left: 36px; color: var(--text-dim); max-width: 620px; line-height: 1.25; }
 
