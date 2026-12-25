@@ -10,7 +10,7 @@
   var STAGE_H = 1080;
 
   var TV = {};
-  TV.version = '1.3.0';
+  TV.version = '1.4.0';
 
   /* ------------------------------------------------------------------------
      Platform: 'tizen' (Samsung), 'webos' (LG) or 'browser' (desktop testing)
@@ -331,8 +331,9 @@
   TV.config = function () { return cfg; };
 
   /* Scale the 1920x1080 stage to the window (1:1 on the TV and in 1920x1080 screenshots). */
-  function fit() {
-    if (!stage) { return; }
+  function fit() { fitStage(stage); }
+  function fitStage(el) {
+    if (!el) { return; }
     var w = window.innerWidth || STAGE_W;
     var h = window.innerHeight || STAGE_H;
     var s = Math.min(w / STAGE_W, h / STAGE_H);
@@ -341,15 +342,101 @@
     var ox = Math.round((w - STAGE_W * s) / 2);
     var oy = Math.round((h - STAGE_H * s) / 2);
     if (s === 1 && ox === 0 && oy === 0) {
-      stage.style.transform = '';
-      stage.style.webkitTransform = '';
+      el.style.transform = '';
+      el.style.webkitTransform = '';
     } else {
       var t = 'translate(' + ox + 'px,' + oy + 'px) scale(' + s + ')';
-      stage.style.transform = t;
-      stage.style.webkitTransform = t;
+      el.style.transform = t;
+      el.style.webkitTransform = t;
     }
   }
   TV.fit = fit;
+
+  /* ------------------------------------------------------------------------
+     First paint (kit 1.4)
+     The page is "ready" once its first screen is on the stage and has settled: no DOM changes in the
+     stage for READY_QUIET ms (a home screen redrawn when the hub answers, a loading screen replaced by
+     the real one…), at most READY_MAX ms after the first screen. Short entrance animations still running
+     then are finished, and after two frames the kit fires `tvkit:ready` on document, adds the class
+     `tv-ready` to <html> and calls the TV.onReady callbacks. The TV shell keeps its launch screen up
+     until then, so the first thing the player sees is the finished screen, not the page being built.
+     window.TV_BOOT_BUSY (a function, set by the shell) can hold the ready while the page's first
+     requests to the hub are still running (also capped by READY_MAX).
+     The very first screen also has no entrance animation.
+     ------------------------------------------------------------------------ */
+  var READY_QUIET = 200;
+  var READY_MAX = 2000;
+  var boot = { started: false, done: false, cbs: [], first: true };
+  TV.isReady = function () { return boot.done; };
+  TV.onReady = function (cb) {
+    if (typeof cb !== 'function') { return TV; }
+    if (boot.done) { window.setTimeout(cb, 0); } else { boot.cbs.push(cb); }
+    return TV;
+  };
+
+  function nextFrame(fn) {
+    /* rAF, or a timer when the page is not being drawn (hidden WebView, background tab) */
+    var called = false;
+    function once() { if (!called) { called = true; fn(); } }
+    try { if (window.requestAnimationFrame) { window.requestAnimationFrame(once); } } catch (e) { /* ignore */ }
+    window.setTimeout(once, 100);
+  }
+
+  function finishEntranceAnimations() {
+    if (!document.getAnimations) { return; }
+    var list;
+    try { list = document.getAnimations(); } catch (e) { return; }
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var t = list[i].effect && list[i].effect.getComputedTiming ? list[i].effect.getComputedTiming() : null;
+        if (t && isFinite(t.endTime) && t.endTime <= READY_MAX && list[i].playState === 'running') { list[i].finish(); }
+      } catch (e2) { /* infinite or detached: leave it */ }
+    }
+  }
+
+  function bootReady() {
+    if (boot.done) { return; }
+    boot.done = true;
+    try { document.documentElement.classList.add('tv-ready'); } catch (e) { /* ignore */ }
+    var ev;
+    try { ev = new window.CustomEvent('tvkit:ready'); } catch (e2) {
+      try { ev = document.createEvent('Event'); ev.initEvent('tvkit:ready', false, false); } catch (e3) { ev = null; }
+    }
+    if (ev) { try { document.dispatchEvent(ev); } catch (e4) { report(e4); } }
+    var cbs = boot.cbs; boot.cbs = [];
+    for (var i = 0; i < cbs.length; i++) { try { cbs[i](); } catch (e5) { report(e5); } }
+  }
+
+  function bootWatch() {
+    if (boot.started) { return; }
+    boot.started = true;
+    var t0 = new Date().getTime(), last = t0, obs = null, timer = null;
+    function now() { return new Date().getTime(); }
+    function busy() {
+      try { return typeof window.TV_BOOT_BUSY === 'function' && !!window.TV_BOOT_BUSY(); } catch (e) { return false; }
+    }
+    function check() {
+      timer = null;
+      var t = now();
+      if (t - t0 < READY_MAX && (t - last < READY_QUIET || busy())) {
+        timer = window.setTimeout(check, Math.max(30, READY_QUIET - (t - last)));
+        return;
+      }
+      if (obs) { try { obs.disconnect(); } catch (e) { /* ignore */ } }
+      finishEntranceAnimations();
+      nextFrame(function () { nextFrame(bootReady); });
+    }
+    if (window.MutationObserver && stage) {
+      try {
+        obs = new window.MutationObserver(function () { last = now(); });
+        obs.observe(stage, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+      } catch (e) { obs = null; }
+    }
+    timer = window.setTimeout(check, READY_QUIET);
+  }
+
+  /* Scale the stage before the first paint: tvkit.js is loaded right after <div class="tv-stage"> */
+  try { fitStage(document.querySelector('.tv-stage')); } catch (e) { /* TV.init fits it again */ }
 
   /* ------------------------------------------------------------------------
      Storage
@@ -1015,6 +1102,7 @@
 
   function showEntry(entry, restoreFocus) {
     entry.root.hidden = false;
+    bootWatch();
     /* a dialog opened from render() keeps the focus */
     if (!topDialog()) { initialFocus(entry.root, restoreFocus ? entry.lastFocus : null); }
     if (entry.def.onShow) {
@@ -1027,6 +1115,8 @@
     var def = need(name);
     var root = TV.el('div', 'tv-screen');
     root.setAttribute('data-screen', name);
+    /* the very first screen appears without the kit's entrance animation (see "First paint") */
+    if (boot.first) { boot.first = false; root.className += ' tv-screen--first'; }
     var entry = { name: name, def: def, root: root, params: params || {}, lastFocus: null, timers: [] };
     stage.appendChild(root);
     return entry;

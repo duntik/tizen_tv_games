@@ -1,1 +1,9 @@
-{"id": "KadrGame01", "name": "Кадр", "version": "0.2.0", "name_en": "Frame"}
+{
+  "id": "KadrGame01",
+  "name": "Кадр",
+  "name_en": "Frame",
+  "version": "1.0.0",
+  "description_en": "Guess the film from a frame that sharpens every few seconds, or by its year or plot. With the remote or with phones.",
+  "description": "Угадай фильм по кадру, который становится всё чётче, по году или по описанию. С одним пультом или с телефонами.",
+  "repo": "duntik/tizen_game_frame"
+}

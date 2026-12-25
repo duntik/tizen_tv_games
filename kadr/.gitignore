@@ -1,2 +1,7 @@
-packs/kadr_config.json
+__pycache__/
+*.pyc
 tests/node_modules/
+shots/
+dist/
+# the TMDB key lives only on the server
+packs/kadr_config.json

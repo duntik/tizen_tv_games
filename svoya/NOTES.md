@@ -2,10 +2,10 @@
 
 Jeopardy-style quiz for the Samsung TV in the classic Russian format: a blue board, themes on the left and prices to
 the right, phones as buzzers, a host who judges answers said aloud, «Кот в мешке», «Аукцион» and a final with stakes.
-id `SvoyaIgra1`, version 0.2.0 (English + Russian).
+id `SvoyaIgra1`, version 1.0.0 (English + Russian), repository duntik/tizen_game_quizboard.
 
 ```
-game.json  src/  packs/  tools/  tests/  shots/  dist/SvoyaIgra1.wgt
+game.json  src/  packs/  tools/  tests/  docs/  catalog/  README.md  CHANGELOG.md  (+ shots/, dist/: build and test output)
 src/engine.js    rules and state, no DOM (global Svoya; also loads in Node)
 src/app.js       shared state: data sets, prefs, stats, New Year look, party hub, phone sync
 src/play.js      game controller (timers, buzz, verdicts, cat, auction, final), phone views, the game screen
@@ -19,6 +19,26 @@ packs/svoya_siq.py        hub pack: the owner's own SIGame .siq packages from pa
 
 Build: `python3 ../kit/build.py .` → `dist/SvoyaIgra1.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
 Tests: `sh tests/run_all.sh` (needs `npm install` in `tests/` once: acorn for ES5, jsqr + pngjs for the QR check).
+
+## 1.0.0 — standalone repository (25 Dec 2026)
+
+- Moves to its own repository `duntik/tizen_game_quizboard` (copied by `tools/export_game.py svoya …`): game.json has
+  `name_en`, `description(_en)`, `repo`; README.md (English, then Russian), CHANGELOG.md, `docs/screenshots/` +
+  `docs/preview.png` (made by `python3 tests/docs_shots.py`, hub port 8943, English player names, bundled themes only),
+  `catalog/` (Apps2Samsung manifest, validated against packages.schema.json, and the pull-request text).
+- Clean-up, no behaviour change: removed the old `dist/com.duntik.svoya.ipk` (built before the English version), the
+  test screenshots of older runs, `__pycache__`; removed two unused engine functions (`auctionSet`, `roundOver`);
+  `tests/run_all.sh` now prints every test's result and exits non-zero when one fails (before, `| tail -1` hid it).
+  `test_party.py`: the false-start check accepts a lockout that already ran out on a slow machine (the 1 s window
+  was missed under load; the button must then be live again).
+- **Home use only, never in git or a release:** SIGame `.siq` files and anything built by `svoya_chgk`/`svoya_siq`.
+  The cloud build skips both packs (cloud/packs.json). `tools/export_game.py --packs DIR` copies every pack JSON of
+  this game found in DIR into `packs-data/` (shipped in the .tpk) — never point it at a folder that holds
+  `svoya_chgk.json` or `svoya_siq.json`.
+- Tests after the clean-up (25 Dec 2026): ES5 9, engine 90, pack 55; English: remote 97, newyear 31, sources 13,
+  many 32, party 183; Russian: remote 97, newyear 31, sources 27, many 32, party 184; lang 24 — all passing.
+  (test_party failed in both languages in the first run at «the early presser is still locked» while the machine
+  was under heavy load — also before any change — and passed after the fix above, run alone.)
 
 ## Languages (0.2.0, December 2026)
 

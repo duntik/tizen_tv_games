@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this game are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-25
+
+First standalone release.
+
+### Added
+- Game with phones: up to 30 players or teams answer on their own phones; ten kinds of rounds mixed into a game and a Stake final.
+- One remote: up to four players or teams take turns, no phones needed.
+- Daily ten: the same ten questions for everyone that day, with the best result kept.
+- About 900 Russian and 300 English questions written for the game, plus picture, true-or-false, order, clue, letters and other round content.
+- Optional hub packs with questions and photos from Wikidata and Wikimedia Commons.
+- English and Russian; English by default, the choice is remembered.
+- Christmas quiz from 1 December to 15 January, with its own questions, garland and snow (can be switched off).
+
+[1.0.0]: https://github.com/duntik/tizen_game_quiz/releases/tag/v1.0.0

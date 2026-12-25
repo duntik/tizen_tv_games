@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Festive mode «Новогодний квиз»: the seasonal tile and category, the settings switch, the festive look (snow),
-a hot-seat game and a phone game (local hub on 127.0.0.1:8805, three emulated iPhones) with festive questions.
+a hot-seat game and a phone game (local hub on 127.0.0.1:8944, three emulated iPhones) with festive questions.
 The TV clock is faked per browser context, so the test does not depend on today's date.
 
     python3 tests/test_newyear.py
@@ -11,7 +11,7 @@ from common import *
 from playwright.sync_api import sync_playwright
 
 TMP = tempfile.mkdtemp(prefix="quiz-ny-")
-NOHUB = "http://127.0.0.1:8809"             # nothing listens here: the remote-only part
+NOHUB = "http://127.0.0.1:8949"             # nothing listens here: the remote-only part
 NAMES = ["Аня", "Борис", "Виктория"]
 
 FAKE_DATE = """(function () {

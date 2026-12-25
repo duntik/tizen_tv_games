@@ -8,7 +8,7 @@
   function L(ru, en) { return EN ? en : ru; }
   Kadr.setLang(TV.lang);
   var GAME_TITLE = L('Кадр', 'Frame');
-  var VERSION = '0.2.0';
+  var VERSION = '1.0.0';
   TV.init({ id: 'kadr', title: GAME_TITLE });
 
   var K = TV.KEY;

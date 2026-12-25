@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Drop lines whose word is not 5 letters or is a duplicate (authoring helper for words/en/hints-*.txt)."""
+"""Drop lines whose word is not 5 letters or is a duplicate (authoring helper for tools/words/en/hints-*.txt)."""
 import re, sys
 from pathlib import Path
-D = Path(__file__).resolve().parent.parent / 'words' / 'en'
+D = Path(__file__).resolve().parent / 'words' / 'en'
 seen = set()
 drop = set(sys.argv[1:])
 for p in sorted(D.glob('hints-*.txt')):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phone mode end to end: a local hub (port 8805, localhost only), the TV page from file:// driven
+"""Phone mode end to end: a local hub (port 8944, localhost only), the TV page from file:// driven
 ONLY with the keyboard, and emulated phones (iPhone viewport, touch).
 
     python3 tests/test_party.py

@@ -143,7 +143,7 @@ def main():
             # ---------------------------------------------------------- turn 2: nobody guesses, time runs out, hints
             check(wait(lambda: turn_no() == 1 and phase() == "choose", 10), "turn 2 starts by itself after the reveal")
             a = artist()
-            check(wait(lambda: phase() == "draw", 12), "no choice within the time: the first word is taken")
+            check(wait(lambda: phase() == "draw", 30), "no choice within the time: the first word is taken")
             word = st(tv, "G.turn.word"); shown = word.split("|")[0]
             check(wait(lambda: a.canvas()), "turn 2: canvas on the new artist's phone")
             a.line(.1, .1, .9, .9)

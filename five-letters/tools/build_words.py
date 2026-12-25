@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Rebuild words/answers.txt + words/guesses.txt from the derived candidates and tools/curation.py.
+"""Rebuild tools/words/answers.txt + tools/words/guesses.txt from the derived candidates and tools/curation.py.
    Inputs (written by tools/derive_candidates.py into /tmp/wl): cands.txt, guess.txt
    After this, run tools/make_data.py to regenerate src/words-*.js.
-   NOTE: words/answers.txt is the source of truth afterwards and may be edited by hand."""
+   NOTE: tools/words/answers.txt is the source of truth afterwards and may be edited by hand."""
 import re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -23,6 +23,6 @@ for w in cands + C.ADD:
     if k not in guess: print('not in guess list, skipped:', w); continue
     seen.add(k); ans.append(w)
 ans.sort(key=norm)
-(ROOT / 'words' / 'answers.txt').write_text('\n'.join(ans) + '\n', encoding='utf-8')
-(ROOT / 'words' / 'guesses.txt').write_text('\n'.join(sorted(guess)) + '\n', encoding='utf-8')
+(ROOT / 'tools' / 'words' / 'answers.txt').write_text('\n'.join(ans) + '\n', encoding='utf-8')
+(ROOT / 'tools' / 'words' / 'guesses.txt').write_text('\n'.join(sorted(guess)) + '\n', encoding='utf-8')
 print('answers', len(ans), 'guesses', len(guess), 'with ё', sum('ё' in a for a in ans))

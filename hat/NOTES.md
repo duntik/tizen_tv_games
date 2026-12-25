@@ -1,16 +1,21 @@
 # «Шляпа» — notes
 
+Version **1.0.0** — first standalone release (repo `duntik/tizen_game_hat`, English name Hat Game, id `HatPartyTV`).
+User docs: `README.md` (EN + RU), `CHANGELOG.md`; Apps2Samsung manifest and PR text in `catalog/`.
+
 Samsung TV party game: explain words to your team against the clock. Variants: «Шляпа» (three rounds with the same
 words: словами → жестами → одно слово), «Крокодил» (gestures, fixed number of laps), «Алиас» (words, play to a target).
 The secret word goes to the explainer's phone through the party hub; without the hub (or for a team without phones)
 the word is shown on the TV after an explicit «Отвернитесь!» screen and the remote judges (OK / ▶ / ◀).
 
 ```
-game.json  src/  packs/hat_words.py  tools/  tests/  shots/  dist/HatPartyTV.wgt
+game.json  src/  packs/hat_words.py  tools/  tests/  docs/  catalog/  README.md  CHANGELOG.md  (shots/, dist/ are build output)
 src/engine.js   rules, no DOM (global Hat; also loads in Node)
 src/game.js     screens, remote, phones (party hub), storage
 src/words.js    GENERATED word sets — edit tools/wordsrc/*.txt and run tools/build_words.py
 src/party.js    copy of ../party/party.js (unmodified)
+tests/run_all.sh      every suite (both languages), exits non-zero if one fails; hub on 127.0.0.1:8931
+tests/screenshots.py  docs/screenshots/*.png + docs/preview.png (hub on 127.0.0.1:8933, English phone names)
 ```
 
 Build: `python3 ../kit/build.py .` → `dist/HatPartyTV.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.

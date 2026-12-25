@@ -49,7 +49,7 @@ def data_checks():
     print("== hint data")
     src = (ROOT / "src" / "words-hints.js").read_text(encoding="utf-8")
     H = json.loads(src[src.index("{"):src.rindex("}") + 1])
-    answers = (ROOT / "words" / "answers.txt").read_text(encoding="utf-8").split()
+    answers = (ROOT / "tools" / "words" / "answers.txt").read_text(encoding="utf-8").split()
     xs = (ROOT / "src" / "words-xmas.js").read_text(encoding="utf-8")
     xmas = json.loads(xs[xs.index("{"):xs.rindex("}") + 1])["words"]
 
@@ -89,7 +89,7 @@ def data_checks():
     # the text sources and the generated file agree (tools/make_data.py was run)
     for name, key in (("hints.txt", "words"), ("hints-xmas.txt", "xmas")):
         rows = {}
-        for line in (ROOT / "words" / name).read_text(encoding="utf-8").splitlines():
+        for line in (ROOT / "tools" / "words" / name).read_text(encoding="utf-8").splitlines():
             if line.strip() and not line.startswith("#"):
                 w, c, a = line.split("|")
                 assert w not in rows, "%s: %s listed twice" % (name, w)

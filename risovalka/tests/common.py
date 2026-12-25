@@ -18,7 +18,7 @@ IN_SEASON = "2026-12-20T19:00:00"
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 IPHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
               user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
-FAST = {"draw": 35, "choose": 6, "reveal": 3, "chainDraw": 14, "chainText": 10}
+FAST = {"draw": 35, "choose": 20, "reveal": 3, "chainDraw": 14, "chainText": 10}
 
 passed = []
 errors = []

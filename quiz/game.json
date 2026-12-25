@@ -1,1 +1,9 @@
-{"id": "PartyQuizT", "name": "Квиз", "version": "0.4.0", "name_en": "Quiz"}
+{
+  "id": "PartyQuizT",
+  "name": "Квиз",
+  "name_en": "Quiz",
+  "version": "1.0.0",
+  "description_en": "Party quiz for the TV: phones are the answer buttons, ten kinds of rounds, plus a one-remote mode and a daily ten.",
+  "description": "Квиз для компании: вопрос на телевизоре, ответы на телефонах, десять видов раундов, игра с одним пультом и вопросы дня.",
+  "repo": "duntik/tizen_game_quiz"
+}

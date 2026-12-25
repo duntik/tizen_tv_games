@@ -5,7 +5,8 @@ Guess the film by a frame, for the Samsung TV. Remote-only (solo) or with phones
 owner's own free TMDB key. Without the key/hub the game is fully playable in the text modes from the bundled set.
 
 ```
-game.json            {"id": "KadrGame01", "name": "Кадр", "version": "0.2.0"}
+game.json            KadrGame01 / Кадр / Frame / 1.0.0 (+ descriptions, repo duntik/tizen_game_frame)
+README.md, CHANGELOG.md, docs/ (screenshots + preview.png from tests/docs_shots.py), catalog/ (Apps2Samsung)
 src/engine.js        rules without DOM (global Kadr; loads in Node): titles, typed-answer matching, pools, options, scoring
 src/films.js         bundled set: 120 films with a one-line plot written for this game (CC0), no images
 src/films-en.js      0.2: the English bundled set — 108 films/series for an English-speaking family (CC0)
@@ -20,6 +21,21 @@ tests/               engine, ES5, pack, solo, offline, party, 8 phones, New Year
 ```
 
 Build: `python3 ../kit/build.py .` → `dist/KadrGame01.wgt`. Tests: `sh tests/run_all.sh` (`npm install` in tests/ once).
+
+## 1.0.0 — standalone repository (25 Dec 2026)
+
+- Moves to its own repository `duntik/tizen_game_frame`: game.json has `name_en`, `description(_en)`, `repo`; the
+  version on «Об игре» (`VERSION` in game.js) is 1.0.0 and `tests/test_es5.js` now checks it equals game.json.
+  README.md (English, then Russian, with the TMDB notice), CHANGELOG.md, `docs/screenshots/` + `docs/preview.png`
+  (made by `python3 tests/docs_shots.py`, ports 8946/8947; the play and phone shots use «По описанию» with the bundled
+  films, because real frames are copyrighted and the fake-TMDB frames carry made-up titles), `catalog/`
+  (Apps2Samsung manifest + pull-request text).
+- Clean-up, no behaviour change: removed the old `dist/com.duntik.kadr.ipk`, stale screenshots, `__pycache__`; the
+  owner's LAN address in packs/README.md became `<адрес-хаба>`; `tests/run_all.sh` reports failures and exits non-zero.
+- The TMDB key never goes into the repository: `packs/kadr_config.json` is git-ignored and skipped by the export;
+  only `kadr_config.example.json` (a placeholder) is committed.
+- Tests after the clean-up (25 Dec 2026): engine 74, ES5 5 (+1 version check, 6), pack 51; English and Russian each:
+  solo 154, offline 47, party 79, many 24, newyear 49; lang 24 — all passing.
 
 ## Languages (0.2.0, December 2026)
 

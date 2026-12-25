@@ -535,17 +535,8 @@
     C.ans = A.leader;
     return true;
   };
-  /* remote mode: the host sets winner and stake directly */
-  S.auctionSet = function (G, pid, bid) {
-    var C = G.cur;
-    if (!C || C.kind !== 'auction' || !G.P[pid]) { return false; }
-    C.auc.leader = pid; C.auc.bid = Math.max(1, bid | 0);
-    C.stage = 'answer'; C.ans = pid;
-    return true;
-  };
 
   /* ------------------------------------------------------- rounds */
-  S.roundOver = function (G) { return G.phase === 'board' && S.cellsLeft(G) === 0; };
   S.endRound = function (G) {
     var R = S.board(G);
     if (R) { for (var i = 0; i < R.rows.length; i++) { for (var j = 0; j < R.rows[i].cells.length; j++) { R.rows[i].cells[j].done = true; } } }

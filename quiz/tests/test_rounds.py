@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.3.0 round types end to end: a local hub (port 8805), the TV page driven ONLY with the keyboard, four emulated
+"""0.3.0 round types end to end: a local hub (port 8944), the TV page driven ONLY with the keyboard, four emulated
 iPhones. A fixed plan (test hook Quiz.testKinds) plays every new kind once, then «Кто быстрее» with the answer
 time running out, and the final «Ставка» with typed stakes / ва-банк. Also: the picture pack from the hub with
 local images (Commons URLs routed to local PNGs), a broken picture replaced by an ordinary question, layout checks

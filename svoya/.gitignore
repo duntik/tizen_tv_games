@@ -1,2 +1,7 @@
+__pycache__/
+*.pyc
 tests/node_modules/
+shots/
+dist/
+# your own SIGame packages stay on the home server, never in git
 packs/svoya_siq/*.siq

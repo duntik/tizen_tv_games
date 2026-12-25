@@ -47,8 +47,8 @@ The Movie Database (TMDB) по **вашему личному бесплатно�
 экране). Хаб начнёт сборку, экран сам покажет, когда кадры готовы. Либо с сервера:
 
 ```sh
-curl -X POST http://192.168.55.78:8787/packs/kadr_films/rebuild
-curl http://192.168.55.78:8787/packs          # статус: kadr_films → ok, count
+curl -X POST http://<адрес-хаба>:8787/packs/kadr_films/rebuild
+curl http://<адрес-хаба>:8787/packs          # статус: kadr_films → ok, count
 ```
 
 Проверить сборку вручную (печатает сводку и первые фильмы):

@@ -1,1 +1,9 @@
-{"id": "Bukvy5Game", "name": "5 букв", "version": "0.4.0", "name_en": "Five Letters"}
+{
+  "id": "Bukvy5Game",
+  "name": "5 букв",
+  "name_en": "Five Letters",
+  "version": "1.0.0",
+  "description_en": "Guess the five-letter word in six tries with the TV remote. A daily word, free play and hints.",
+  "description": "Угадай слово из пяти букв за шесть попыток с пульта. Слово дня, свободная игра и подсказки.",
+  "repo": "duntik/tizen_game_5letters"
+}

@@ -1,1 +1,9 @@
-{"id": "HatPartyTV", "name": "Шляпа", "version": "0.3.0", "name_en": "Hat Game"}
+{
+  "id": "HatPartyTV",
+  "name": "Шляпа",
+  "name_en": "Hat Game",
+  "version": "1.0.0",
+  "description_en": "Explain words to your team against the clock: Hat Game, Charades and Alias. Phones are optional.",
+  "description": "Объясняй слова своей команде на время: «Шляпа», «Крокодил» и «Алиас». Телефоны — по желанию.",
+  "repo": "duntik/tizen_game_hat"
+}

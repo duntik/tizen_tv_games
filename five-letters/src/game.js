@@ -8,7 +8,6 @@
   var EN = LANG === 'en';
   var L = TV.L;
   function switchLang() { TV.setLang(EN ? 'ru' : 'en'); }
-  function langButton(cls) { return TV.langButton(cls); }
 
   var ROWS = 6;
   var LEN = 5;
@@ -407,7 +406,7 @@
       TV.el('p', 'tv-lead fl-home-lead', L('Загадано существительное из пяти букв. После каждой попытки буквы подскажут, насколько ты близко.',
         'A five-letter word is hidden. After every try the letters show how close you are.'), intro);
       var lrow = TV.el('div', 'tv-row fl-home-lang', null, intro);
-      lrow.appendChild(langButton('fl-lang'));
+      lrow.appendChild(TV.langButton('fl-lang'));
 
       var fest = festive();
       this.festiveShown = fest;

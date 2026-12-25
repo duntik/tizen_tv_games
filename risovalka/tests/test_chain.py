@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import *
 from playwright.sync_api import sync_playwright
 
-TIMES = {"draw": 35, "choose": 6, "reveal": 3, "chainDraw": 30, "chainText": 45}
+TIMES = {"draw": 35, "choose": 20, "reveal": 3, "chainDraw": 30, "chainText": 45}
 PHRASES = {"Аня": "Кот на велосипеде", "Борис": "Слон в ванной", "Вика": "Робот печёт блины", "Гоша": "Пингвин на пляже"}
 
 

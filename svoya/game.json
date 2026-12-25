@@ -1,1 +1,9 @@
-{"id": "SvoyaIgra1", "name": "Своя игра", "version": "0.2.0", "name_en": "Quiz Board"}
+{
+  "id": "SvoyaIgra1",
+  "name": "Своя игра",
+  "name_en": "Quiz Board",
+  "version": "1.0.0",
+  "description_en": "Board of themes and prices on the TV, phones as buzzers, a host who judges, a cat in the bag, auctions and a final.",
+  "description": "Табло тем и цен на телевизоре, телефоны — кнопки, ведущий судит ответы; кот в мешке, аукцион и финал со ставками.",
+  "repo": "duntik/tizen_game_quizboard"
+}

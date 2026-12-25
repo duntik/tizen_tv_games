@@ -6,4 +6,9 @@ files.forEach(function (f) {
   try { acorn.parse(src, { ecmaVersion: 5, sourceType: 'script' }); n++; console.log('  ok  ' + f + ' parses as ES5'); }
   catch (e) { console.error('FAIL: ' + f + ': ' + e.message); process.exit(1); }
 });
+/* the version on the «About» screen (VERSION in game.js) must be the one in game.json */
+var meta = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'game.json'), 'utf8'));
+var m = /var VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', 'src', 'game.js'), 'utf8'));
+if (!m || m[1] !== meta.version) { console.error('FAIL: game.js VERSION ' + (m && m[1]) + ' != game.json ' + meta.version); process.exit(1); }
+n++; console.log('  ok  game.js VERSION = game.json version (' + meta.version + ')');
 console.log('\n' + n + ' checks passed');

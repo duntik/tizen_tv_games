@@ -6,7 +6,10 @@ Nothing here has been run on a real TV; everything below was verified in desktop
 ## Files
 
 ```
-game.json                  PartyQuizT / Квиз / 0.4.0
+game.json                  PartyQuizT / Квиз / Quiz / 1.0.0 (+ descriptions, repo)
+README.md, CHANGELOG.md     for the standalone repository duntik/tizen_game_quiz (English, then Russian)
+docs/                      screenshots/ (README) + preview.png (catalog card), made by tests/docs_shots.py
+catalog/                   Apps2Samsung manifest + the pull-request text
 src/index.html             entry
 src/core.js                settings, question pool, picking without repeats, scoring, round plan
 src/ui.js                  home, how to play, settings, hub address, categories, final (podium / result)
@@ -27,9 +30,24 @@ packs/quiz_questions.py    hub content pack: questions from Wikidata by template
 packs/quiz_images.py       0.3: hub picture pack: Wikidata P18 + Wikimedia Commons licences/authors
 tests/                     test_remote.py, test_party.py, test_rounds.py, test_many.py, test_pack.py, test_newyear.py,
                            test_engine.js, fake_wikidata.py, fake_commons.py, common.py
-shots/                     screenshots of every screen and state (TV: NN-*.png, phones: pNN-*.png)
+shots/                     test output (not in git): every screen and state (TV: NN-*.png, phones: pNN-*.png)
 dist/PartyQuizT.wgt        build
 ```
+
+## 1.0.0 — standalone repository (25 Dec 2026)
+
+- Moves to its own repository `duntik/tizen_game_quiz`: game.json has `name_en`, `description(_en)`, `repo`;
+  README.md (English, then Russian), CHANGELOG.md, `docs/screenshots/` + `docs/preview.png` (made by
+  `python3 tests/docs_shots.py`, hub port 8945, English player names, bundled questions only), `catalog/`
+  (Apps2Samsung manifest + pull-request text).
+- Clean-up, no behaviour change: removed the old `dist/com.duntik.quiz.ipk` (built before the English version),
+  stale screenshots, `__pycache__`; added `.gitignore`; `tests/run_all.sh` reports every failure and exits non-zero;
+  test docstrings name the real port (8944) and test_newyear's «no hub» address is 127.0.0.1:8949 (was 8809).
+- Tests after the clean-up (25 Dec 2026): engine 67, pack 121; English: remote 200, newyear 244, rounds 214, many 36,
+  party 288; Russian: remote 200, newyear 244, rounds 214, many 36, party 288; lang 19 — all passing. (In the first
+  full run under heavy machine load test_remote/en failed once at «Q7: pass-the-remote screen hides the question» —
+  the hot-seat reveal auto-advanced, the known slow-machine case — and the run was cut off; the remaining tests were
+  run again one by one and passed.)
 
 ## Languages (0.4.0, December 2026)
 

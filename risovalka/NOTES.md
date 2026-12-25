@@ -1,7 +1,7 @@
 # «Рисовалка» — notes
 
-`id` RisovalkaG · version 0.1.0 · needs the party hub **1.2.0** (the `draw` view). Visual identity: a sketchbook on a
-night desk — cream ruled paper with a red margin, spiral rings, doodles in marker strokes, amber highlighter accent.
+`id` RisovalkaG · version **1.0.0** (first standalone release, repo `duntik/tizen_game_doodle`, English name Doodle Party) ·
+needs the party hub **1.2.0** (the `draw` view). Visual identity: a sketchbook on a night desk — cream ruled paper with a red margin, spiral rings, doodles in marker strokes, amber highlighter accent.
 
 ## English (BRIEF3, December 2026) — version 0.2.0
 
@@ -79,8 +79,8 @@ guess counts («большой снеговик»); up to 2 more typos, or most 
 and chains), `ink` (finished drawings of the running game, cleared when it ends; a chain game of 8 players is roughly
 100–300 KB). TV reload → home shows «Продолжить игру» → the game continues with the same room and players.
 
-## Tests (all on port 8814 with a temporary hub; Chromium 1920×1080 for the TV, iPhone 390×844 with touch)
-`tests/run_all.sh`:
+## Tests (now on port 8932 with a temporary hub; Chromium 1920×1080 for the TV, iPhone 390×844 with touch)
+`tests/run_all.sh` (every suite, both languages; exits non-zero if one fails — it used to report only the last line of each):
 - `test_engine.js` — 49 checks: matching (case, ё, spaces, hyphens, typos, «почти», short words), hints, scoring,
   word-list sizes/uniqueness/stop-list, dealing without repeats, chain plans for 3/4/7/10 players.
 - `test_es5.js` — every TV script parses as ES5 (acorn), incl. the phone page script; `src/party.js` == hub 1.2.0.
@@ -107,3 +107,9 @@ to a fixed day) and shorten the timers through `window.RISO_TEST`.
 - Players are addressed without gender (names only); the album says «Аня рисует:», «Вика думает, что это:».
 - A player can still write the word as letters on the drawing — that is a rule for people, not enforced.
 - Teams variant of «Угадай рисунок» is not implemented.
+
+## Repository layout (1.0.0)
+`game.json`, `src/` (ships), `tests/` (`run_all.sh`, `screenshots.py` → `docs/screenshots/*.png` + `docs/preview.png`,
+hub on 127.0.0.1:8934, English phone names), `tools/` (word lists → `src/words*.js`), `docs/`, `catalog/` (Apps2Samsung
+manifest + PR text), `README.md` (EN + RU), `CHANGELOG.md`. `shots/` and `dist/` are build output. Test timers: the
+word choice now gets 20 s in tests (was 6 s), so a loaded machine no longer misses the choose phase.

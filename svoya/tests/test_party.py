@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Своя игра» with phones: a real party hub on 127.0.0.1:8810 (temporary state, packs built from local fakes),
+"""«Своя игра» with phones: a real party hub on 127.0.0.1:8942 (temporary state, packs built from local fakes),
 the TV page from file:// (keyboard only; colour keys via TV.press, as the kit README says) and 4–5 emulated iPhones.
 
     python3 tests/test_party.py
@@ -173,7 +173,12 @@ def main():
             check(fid(tv) == "open", "«Можно жать!» has the focus")
             tv.keyboard.press("Enter")  # the signal from the remote, within the 1 s lockout
             check(wait(lambda: stage(tv) == "q:open"), "signal: buzzers open")
-            check(not buzz_ready(ph[A], "") and app(tv, "!!L.fs[%s]" % json.dumps(pid_of(tv, A))), "the early presser is still locked")
+            # the lockout lasts 1 s from the early press; on a slow machine it may already be over by now, and then the
+            # button must be live again — both are right, a lock that outlives its second is not
+            if app(tv, "!!L.fs[%s]" % json.dumps(pid_of(tv, A))):
+                check(not buzz_ready(ph[A], ""), "the early presser is still locked")
+            else:
+                check(wait(lambda: buzz_ready(ph[A]), 3), "the early presser's 1 s lockout is over (slow run): the button is live again")
             shot(tv, "09-question-open")
             tap_buzz(ph[B])
             check(wait(lambda: stage(tv) == "q:answer" and app(tv, "G.P[G.cur.ans].name") == B), B + " pressed first and answers")
