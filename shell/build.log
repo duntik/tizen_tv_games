@@ -1,20 +1,19 @@
-===== codenames
+===== higher-lower
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj (in 699 ms).
-/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj]
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/TvShell.dll
-  TizenTpkFiles : res/game/core.js
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 1.09 sec).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/data-en.js
+  TizenTpkFiles : res/game/data.js
+  TizenTpkFiles : res/game/engine.js
   TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/game.js
   TizenTpkFiles : res/game/icon.png
   TizenTpkFiles : res/game/icon.svg
   TizenTpkFiles : res/game/index.html
-  TizenTpkFiles : res/game/main.js
   TizenTpkFiles : res/game/party.js
-  TizenTpkFiles : res/game/play.js
   TizenTpkFiles : res/game/tvkit.css
   TizenTpkFiles : res/game/tvkit.js
-  TizenTpkFiles : res/game/ui.js
-  TizenTpkFiles : res/game/words.js
   TizenTpkFiles : res/packs/brekhnya_facts.json
   TizenTpkFiles : res/packs/codenames_words.json
   TizenTpkFiles : res/packs/countries.json
@@ -30,15 +29,15 @@
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
   TizenTpkFiles : shared/res/splash.png
-  TizenTpkFiles : shared/res/tvcodenames.png
+  TizenTpkFiles : shared/res/tvhigherlower.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/org.duntik.tvcodenames-1.0.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/org.duntik.tvhigherlower-1.0.0.tpk
 
 Build succeeded.
 
-/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj]
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj]
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:04.77
+Time Elapsed 00:00:09.58
