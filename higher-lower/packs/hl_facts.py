@@ -324,8 +324,8 @@ def image_url(url):
 
 # --- photo credits (Wikimedia Commons) -------------------------------------
 # Every Commons photo has its own free licence that asks for the author to be named.
-# After the items are collected, build() asks the Commons API for the author and the
-# licence of every distinct file and stores "credit": "<author> · <licence>" on the item
+# As soon as each category is collected, build() asks the Commons API for the author and the
+# licence of every distinct file in it and stores "credit": "<author> · <licence>" on the item
 # (just "<licence>" when there is no usable author, e.g. an anonymous public-domain file).
 # Commons being slow or down never fails the pack: items without a credit simply have none,
 # the game then says only "Wikimedia Commons".
@@ -417,39 +417,92 @@ def parse_credits(doc):
     return out
 
 
-def fetch_credits(ctx, files):
-    """{file name: credit} for as many of `files` as Commons answers for. Never raises."""
-    files = sorted(set(f for f in files if f))
-    batches, cur, size = [], [], 0
-    for f in files:
-        enc = len(("File:" + f).encode("utf-8")) * 3 + 3       # worst case after URL encoding, plus the "|"
-        if cur and (len(cur) >= COMMONS_BATCH or size + enc > COMMONS_URL_MAX):
+class CreditBook(object):
+    """Photo credits for one build. build() asks Commons right after each category is collected
+    (not once at the end), so slow Wikidata queries late in the build cannot use up the build's
+    time budget before any credit was asked for; files already asked about are not asked again.
+    Never raises out of ask(): a failed request costs only its batch, COMMONS_MAX_FAILS failures
+    in a row stop asking for the rest of the build."""
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.found = {}             # file name -> credit
+        self.asked = set()          # file names Commons answered for (with or without a credit)
+        self.unanswered = set()     # file names whose request failed or was never made
+        self.requests = self.failed = self.fails = self.reused = 0
+        self.stopped = False
+        self.prev = previous_credits(getattr(ctx, "previous", None) or {})
+
+    def ask(self, files):
+        todo = sorted(set(f for f in files if f) - self.asked)
+        batches, cur, size = [], [], 0
+        for f in todo:
+            enc = len(("File:" + f).encode("utf-8")) * 3 + 3       # worst case after URL encoding, plus the "|"
+            if cur and (len(cur) >= COMMONS_BATCH or size + enc > COMMONS_URL_MAX):
+                batches.append(cur)
+                cur, size = [], 0
+            cur.append(f)
+            size += enc
+        if cur:
             batches.append(cur)
-            cur, size = [], 0
-        cur.append(f)
-        size += enc
-    if cur:
-        batches.append(cur)
-    out, fails, failed = {}, 0, 0
-    for batch in batches:
+        for batch in batches:
+            if self.stopped:
+                self.unanswered.update(batch)
+                continue
+            self.requests += 1
+            try:
+                doc = self.ctx.commons_api({"action": "query", "prop": "imageinfo", "iiprop": "extmetadata",
+                                            "iiextmetadatafilter": "Artist|LicenseShortName|UsageTerms",
+                                            "redirects": "1", "titles": "|".join("File:" + f for f in batch)})
+                got = parse_credits(doc)
+                self.fails = 0
+            except Exception as e:                   # Commons down / slow / budget gone: no credits for this batch
+                self.failed += 1
+                self.fails += 1
+                self.unanswered.update(batch)
+                self.ctx.log("photo credits: Commons request failed: %s" % e)
+                if self.fails >= COMMONS_MAX_FAILS:
+                    self.stopped = True
+                    self.ctx.log("photo credits: %d failures in a row, giving up on the rest" % self.fails)
+                continue
+            for f in batch:
+                self.asked.add(f)
+                self.unanswered.discard(f)
+                if ("File:" + f) in got:
+                    self.found[f] = got["File:" + f]
+
+    def apply(self, items):
+        """Put "credit" on every item of `items` that has a photo Commons has an author/licence for
+        (or, when Commons did not answer for it this time, the credit of the same photo in the last good pack)."""
+        items = [it for it in items if "img" in it]
         try:
-            doc = ctx.commons_api({"action": "query", "prop": "imageinfo", "iiprop": "extmetadata",
-                                   "iiextmetadatafilter": "Artist|LicenseShortName|UsageTerms",
-                                   "redirects": "1", "titles": "|".join("File:" + f for f in batch)})
-            found = parse_credits(doc)
-            fails = 0
-        except Exception as e:                       # Commons down / slow / budget gone: no credits for this batch
-            failed += 1
-            fails += 1
-            ctx.log("photo credits: Commons request failed: %s" % e)
-            if fails >= COMMONS_MAX_FAILS:
-                ctx.log("photo credits: %d failures in a row, giving up on the rest" % fails)
-                break
-            continue
-        for f in batch:
-            if ("File:" + f) in found:
-                out[f] = found["File:" + f]
-    return out, len(batches), failed
+            files = dict((it["img"], file_of(it["img"])) for it in items)
+            self.ask(files.values())
+            for it in items:
+                f = files[it["img"]]
+                credit = self.found.get(f)
+                if not credit and f in self.unanswered and self.prev.get(it["img"]):
+                    credit = self.prev[it["img"]]
+                    self.reused += 1
+                if credit:
+                    it["credit"] = credit
+        except Exception as e:                       # a bug here must not cost the whole pack
+            self.ctx.log("photo credits: skipped: %s" % e)
+            for it in items:
+                it.pop("credit", None)
+
+    def report(self, categories):
+        items = [it for cat in categories for it in cat["items"] if "img" in it]
+        self.ctx.log("photo credits: %d of %d photos (%d files, %d requests, %d failed, %d reused from the previous pack)"
+                     % (sum(1 for it in items if "credit" in it), len(items),
+                        len(set(file_of(it["img"]) for it in items)), self.requests, self.failed, self.reused))
+
+
+def fetch_credits(ctx, files):
+    """{file name: credit} for as many of `files` as Commons answers for, number of requests, failed requests."""
+    book = CreditBook(ctx)
+    book.ask(files)
+    return book.found, book.requests, book.failed
 
 
 def previous_credits(previous):
@@ -465,29 +518,15 @@ def previous_credits(previous):
     return out
 
 
-def add_credits(ctx, categories):
-    """Put "credit" on every item that has a photo and that Commons has an author/licence for."""
-    items = [it for cat in categories for it in cat["items"] if "img" in it]
-    if not items:
-        return
-    try:
-        files = dict((it["img"], file_of(it["img"])) for it in items)
-        got, requests, failed = fetch_credits(ctx, files.values())
-        prev = previous_credits(getattr(ctx, "previous", None) or {})
-        reused = 0
-        for it in items:
-            credit = got.get(files[it["img"]])
-            if not credit and prev.get(it["img"]) and failed:
-                credit, reused = prev[it["img"]], reused + 1
-            if credit:
-                it["credit"] = credit
-        with_credit = sum(1 for it in items if "credit" in it)
-        ctx.log("photo credits: %d of %d photos (%d files, %d requests, %d failed, %d reused from the previous pack)"
-                % (with_credit, len(items), len(set(files.values())), requests, failed, reused))
-    except Exception as e:                           # a bug here must not cost the whole pack
-        ctx.log("photo credits: skipped: %s" % e)
-        for it in items:
-            it.pop("credit", None)
+def add_credits(ctx, categories, book=None):
+    """Credit the photos of `categories` (one book per build; a new one if none is given) and log the count."""
+    own = book is None
+    book = book or CreditBook(ctx)
+    for cat in categories:
+        book.apply(cat["items"])
+    if own:
+        book.report(categories)
+    return book
 
 
 def collect(spec, rows):
@@ -549,6 +588,7 @@ def collect(spec, rows):
 
 def build(ctx):
     categories = []
+    credits = CreditBook(ctx)
     for spec in CATEGORIES:
         rows, failed = [], 0
         for query in spec["queries"]:
@@ -565,10 +605,11 @@ def build(ctx):
             continue
         cat = dict((k, spec[k]) for k in META_KEYS)
         cat["items"] = items
+        add_credits(ctx, [cat], credits)             # now, while the build's time budget still has room
         categories.append(cat)
     if len(categories) < MIN_CATEGORIES:
         raise RuntimeError("only %d of %d categories could be built" % (len(categories), len(CATEGORIES)))
-    add_credits(ctx, categories)
+    credits.report(categories)
     return {"version": VERSION, "built": time.strftime("%Y-%m-%d", time.gmtime()),
             "source": "wikidata", "categories": categories}
 

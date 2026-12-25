@@ -6,6 +6,7 @@
 Opens src/index.html from file:// at 1920x1080 and drives it with arrows, Enter and Escape (= Back)."""
 import sys
 import tempfile
+import time
 from playwright.sync_api import sync_playwright
 from common import *
 
@@ -191,6 +192,7 @@ def main():
         check("12" in t(page, ".tv-header-right"), "home shows the best streak")
 
         print("== records survive an app restart")
+        page.close(); time.sleep(1)         # page first: Chromium then writes localStorage to disk at once
         ctx.close()                         # a real app restart: new browser process, same profile on disk
         ctx, page = tv_app(pw, profile, errors=errors, requests=requests)
         check("12" in t(page, ".tv-header-right"), "best streak still 12 after an app restart", [t(page, ".tv-header-right"), page.evaluate("() => JSON.stringify(TV.store.get('rec', null))")])

@@ -121,6 +121,27 @@ prev = {"categories": [{"items": [{"img": cats[0]["items"][3]["img"], "credit": 
 cats = pack(); ctx = Ctx(fail_from=0, previous=prev); hl.add_credits(ctx, cats)
 check(cats[0]["items"][3].get("credit") == "Old Author · CC BY 2.0", "Commons down: the credit of the previous pack is kept for the same photo")
 
+# build() credits each category as soon as it is collected, with one book for the whole build
+class Late(Ctx):                                 # the build's time budget runs out after the 2nd request
+    def commons_api(self, params):
+        if len(self.calls) >= 2:
+            self.calls.append(params)
+            raise RuntimeError("build time budget exhausted (no attempt made)")
+        return Ctx.commons_api(self, params)
+c1 = pack()[0]; c2 = pack()[0]; c3 = pack()[0]
+for it in [i for i in c2["items"] if "img" in i]:
+    it["img"] = it["img"].replace("Pic%20", "Other%20")
+ctx = Ctx(); book = hl.CreditBook(ctx)
+hl.add_credits(ctx, [c1], book); hl.add_credits(ctx, [c3], book); book.report([c1, c3])
+check(len(ctx.calls) == 3 and all("credit" in it for it in c3["items"] if "img" in it),
+      "one book per build: a photo already asked about (same file in a later category) is not asked again", len(ctx.calls))
+check(any("photo credits: 240 of 240" in m for m in ctx.logs), "the book's report counts every category", ctx.logs[-1:])
+c1 = pack()[0]; ctx = Late(); book = hl.CreditBook(ctx)
+c1["items"] = c1["items"][:100]
+hl.add_credits(ctx, [c1], book); hl.add_credits(ctx, [c2], book)
+check(all("credit" in it for it in c1["items"] if "img" in it) and not any("credit" in it for it in c2["items"]),
+      "time budget gone late in the build: the categories credited before keep their credits")
+
 class Broken(Ctx):
     def commons_api(self, params): return {"query": {"pages": "junk"}}
 cats = pack(); hl.add_credits(Broken(), cats)

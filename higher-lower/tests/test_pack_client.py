@@ -83,7 +83,11 @@ def main():
             seen_img = seen_plain = 0
             credit_seen = {"with": 0, "without": 0}
             credit_bad = []
-            for n in range(12):
+            pairs = 0
+            for n in range(40):      # 12 pairs, more if no credited photo has been on screen yet (about 1 card in 8 shows a photo)
+                if n >= 12 and credit_seen["with"] and seen_img and seen_plain:
+                    break
+                pairs += 1
                 wait_ready(tv)
                 r = tv.evaluate(JS_ROUND)
                 a, b = r["names"][0], r["names"][-1]
@@ -110,7 +114,7 @@ def main():
                     shot(tv, "51-game-hub-photo-and-fallback")
                 answer(tv, "hi" if hub_names[b]["v"] > hub_names[a]["v"] else "lo")
                 tv.wait_for_function("() => document.querySelector('.hl-verdict') && document.querySelector('.hl-verdict').textContent.indexOf(%s) >= 0" % json.dumps(T('Верно')), timeout=4000)
-            check(True, "12 pairs from the hub pack answered correctly using the pack's values")
+            check(True, "%d pairs from the hub pack answered correctly using the pack's values" % pairs)
             check(seen_img > 0 and seen_plain > 0, "cards with a loaded photo (%d) and with the typographic fallback (%d) both occur" % (seen_img, seen_plain))
             check(pack and any("credit" in it for c in pack["categories"] for it in c["items"]), "the hub's pack carries photo credits from the (fake) Commons API")
             check(not credit_bad and credit_seen["with"] > 0, "every shown photo has its credit (%s), «%s<author · licence> / Wikimedia Commons» at 16–18 px; none on the fallback plates"
@@ -128,6 +132,9 @@ def main():
             r = read_round(tv)       # raises KeyError if the names are not in the bundled data
             check(r["a"] not in hub_names and r["b"] not in hub_names, "the daily pair comes from the bundled set (same for every TV)")
             key(tv, "Escape", 300); key(tv, "right"); key(tv, "Enter", 400)
+            # closing the page first makes Chromium write localStorage (the cached pack) to disk at once; a bare
+            # ctx.close() sometimes lost it (about 1 run in 3: the restart below then showed the bundled set)
+            tv.close(); time.sleep(1)
             ctx.close()
 
             print("== hub off: cached copy")

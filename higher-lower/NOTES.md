@@ -188,7 +188,7 @@ Least sure, all protected by the minimum gap but worth a look:
 - The release asset is called `HigherorLower.tpk` (tools/export_game.py strips the spaces of `name_en`); the catalog
   manifest saves it as `HigherOrLower.tpk`.
 - Photo credits (closes the open point of the first 1.0.0 draft):
-  - Pack: after the items are collected, `build()` asks the Commons API (`ctx.commons_api`, the hub's polite fetcher:
+  - Pack: right after each category is collected, `build()` asks the Commons API (`ctx.commons_api`, the hub's polite fetcher:
     its User-Agent, 1 request/s per host, retries with backoff on 429/5xx) for `prop=imageinfo&iiprop=extmetadata&
     iiextmetadatafilter=Artist|LicenseShortName|UsageTerms` of every distinct file, 50 titles a request (fewer when
     long non-Latin names would make the query string longer than 6000 bytes), `redirects=1`; normalised / redirected
@@ -196,8 +196,12 @@ Least sure, all protected by the minimum gap but worth a look:
     collapsed, cut to 40 characters with «…»; «Unknown author» and the like count as no author. Licence =
     `LicenseShortName` (else `UsageTerms`), 30 characters. Item field `credit` = `"<author> · <licence>"`, or just the
     licence (anonymous public-domain files), or just the author; absent when Commons has nothing.
+  - Why per category and not once at the end: the whole build shares the hub's 15-minute network budget, and the
+    first cloud build with credits (25 Dec 2026) spent all of it on Wikidata 500s/429s in the last category, so
+    the end-of-build credit step got "build time budget exhausted" and 0 of 1255 photos were credited. One
+    `CreditBook` per build remembers what was asked, so a file in two categories is asked about once.
   - Commons never fails the pack: a failed request costs only its batch, 3 failures in a row stop asking; then the
-    credit of the same photo from the previous good pack is reused; any bug in that step drops all credits and logs.
+    credit of the same photo from the previous good pack is reused; any bug in that step drops the credits of that category and logs.
     The log line is `photo credits: N of M photos (F files, R requests, X failed, Y reused …)`. `validate()` accepts
     `credit` only as text ≤ 80 characters without `<>`/newlines on an item that has `img`.
   - Game: `HL.localize` passes `credit` on (items with `img` only). `makeCard` adds `.hl-credit` to the photo band,
@@ -207,8 +211,8 @@ Least sure, all protected by the minimum gap but worth a look:
     without a credit just "Wikimedia Commons". It is the one deliberate exception to "no text < 28 px" (`JS_SMALL`
     skips it; `JS_CLIP` checks it stays inside the photo band, above the name and the value, clear of the tag).
   - Phones show no photos (text-only hub views), so there is nothing to credit there.
-  - Tests: `tests/test_credits.py` (32 checks, offline, canned API JSON: HTML stripping, formatting, aliases,
-    batching, outage, previous-pack reuse); `test_pack.py` gets a fake Commons API next to the fake SPARQL endpoint
+  - Tests: `tests/test_credits.py` (35 checks, offline, canned API JSON: HTML stripping, formatting, aliases,
+    batching, outage, previous-pack reuse, budget gone late in the build); `test_pack.py` gets a fake Commons API next to the fake SPARQL endpoint
     (credits, one request per distinct file, User-Agent, validate rules); `test_pack_client.py` checks the caption
     text in both languages on every shown photo and none on fallback plates (screenshot `53-game-hub-photo-credit`).
 - Festive home (5 tiles): the tiles are a little shorter now (`.hl-home.is-ny .hl-menu-tile`, padding 24 px,
