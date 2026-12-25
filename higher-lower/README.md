@@ -77,6 +77,8 @@ Tests: `higher-lower/tests/run_all.sh` (Python Playwright with Chromium, and Nod
 
 Code: MIT — see LICENSE. The data listed above keeps its own licence.
 
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_higherlower/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -159,3 +161,5 @@ GitHub Actions делает то же самое при каждом push и п�
 ## Лицензия
 
 Код — MIT, см. LICENSE. У данных из списка выше своя лицензия.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_higherlower/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.
