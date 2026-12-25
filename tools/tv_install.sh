@@ -8,6 +8,8 @@ cd /a2s/cli || exit 1
 for f in "$@"; do
   case "$f" in /*) ;; *) f="$HERE/$f" ;; esac
   echo "=== $f" >> "$LOG"
-  ./apps2samsung-cli install "$f" --tv "$TV" --no-browser --yes --plain 2>&1 | tail -3 >> "$LOG"
+  # TVI_REPLACE=1: an app with the same package id is already there (updating a .tpk)
+  if [ -n "$TVI_REPLACE" ]; then R="--replace"; else R=""; fi
+  ./apps2samsung-cli install "$f" --tv "$TV" --no-browser --yes --plain $R 2>&1 | tail -3 >> "$LOG"
 done
 echo "ALLDONE" >> "$LOG"

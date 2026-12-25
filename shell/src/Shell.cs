@@ -73,6 +73,8 @@ namespace TvShell
                 try { web.AddJavaScriptMessageHandler("shell", OnPageMessage); } catch (Exception e) { Log("bridge: " + e.Message); }
                 win.Add(web);
                 web.LoadUrl("http://127.0.0.1:" + Http.Port + "/game/index.html");
+                // the WebView needs the focus for the remote, but not NUI's blue focus frame around it
+                try { FocusManager.Instance.FocusIndicator = new View(); } catch (Exception e) { Log("focus frame: " + e.Message); }
                 FocusManager.Instance.SetCurrentFocusView(web);
             }
             catch (Exception e)
