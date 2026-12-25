@@ -1,1 +1,9 @@
-{"id": "ShpionGame", "name": "Шпион", "version": "0.2.0", "name_en": "Spy"}
+{
+  "id": "ShpionGame",
+  "name": "Шпион",
+  "name_en": "Spy",
+  "version": "1.0.0",
+  "description_en": "Party game for 3–12 players: everyone knows the secret place except the spy. Phones hold the cards.",
+  "description": "Игра для компании на 3–12 человек: все знают место, кроме шпиона. Карточки — на телефонах.",
+  "repo": "duntik/tizen_game_spy"
+}

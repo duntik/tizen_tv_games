@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var m = /[?&]hub=([^&#]+)/.exec(window.location.search || '');
-  TV.init({ id: 'codenames', title: TV.L('Кодовые имена', 'Codenames') });
+  TV.init({ id: 'codenames', title: TV.L('Кодовые имена', 'Codewords') });
   var savedHub = TV.store.get('hub', null);
   if (m) { Party.configure({ url: decodeURIComponent(m[1]) }); }
   else if (savedHub) { Party.configure({ url: savedHub }); }

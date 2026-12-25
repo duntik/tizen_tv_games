@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Кто я?» with phones: a real party hub on 127.0.0.1:8808 (temporary state), the TV page from file:// and 4-5
+"""«Кто я?» with phones: a real party hub on 127.0.0.1:8962 (English run) / 8963 (Russian run) (temporary state), the TV page from file:// and 4-5
 emulated iPhones. The TV is driven with keyboard events only; phones with touch taps.
 
     python3 tests/test_party.py
@@ -314,7 +314,7 @@ def main():
             wait_hidden(tv, D, "phone request: hidden after the show time")
 
             # «напомнить, кто …» from another phone
-            tap_opt(A, T("Напомнить, кто Борис", "Remind me who Борис"))
+            tap_opt(A, T("Напомнить, кто Борис", "Remind me who Борис is"))
             check(wait(lambda: word_on(B) == cards["Борис"], 7), "«Напомнить, кто Борис» from Аня's phone shows Борис's card on his phone")
             wait_hidden(tv, B, "and hides it")
 

@@ -1,4 +1,4 @@
-# Codenames — the English word lists (own content, not a translation of words.txt).
+# Codewords (Кодовые имена) — the English word lists (own content, not a translation of words.txt).
 # python3 tools/build_words.py builds them into src/words.js (CN_WORDS.en) and packs/codenames_words.json ("en").
 #
 # Format as in words.txt: «[id]» starts a set (same ids), words separated by commas, any number of lines.

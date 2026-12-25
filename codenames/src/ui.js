@@ -106,7 +106,7 @@
 
       var left = el('div', 'cn-home-left', null, home);
       this.eyebrow = el('div', 'tv-eyebrow cn-eyebrow', TV.L('Игра в слова для двух команд', 'A word game for two teams'), left);
-      this.mark = S.wordmark(left, [TV.L('КОДОВЫЕ', 'CODE'), TV.L('ИМЕНА', 'NAMES')], 'cn-mark--home');
+      this.mark = S.wordmark(left, [TV.L('КОДОВЫЕ', 'CODE'), TV.L('ИМЕНА', 'WORDS')], 'cn-mark--home');
       el('p', 'tv-lead cn-home-lead', TV.L('Капитан видит, где свои агенты, и подсказывает одним словом. Команда ищет их на поле — и обходит ловушку.', 'The captain sees where the agents are and gives a one-word clue. The team finds them on the board — and avoids the trap.'), left);
       this.stats = el('div', 'tv-chips cn-home-stats', null, left);
       el('div', 'cn-home-lang', [TV.langButton('tv-btn--small')], left);   /* Language: English / Язык: Русский */
@@ -114,7 +114,7 @@
       var menu = el('div', 'cn-home-menu tv-stagger', null, home);
       this.tPlay = tile('▶', TV.L('Играть', 'Play'), '', 'play', 'cn-tile--main tv-anim-rise');
       menu.appendChild(this.tPlay);
-      this.tFest = tile('\u2744', TV.L('Новогодние кодовые имена', 'Christmas Codenames'), TV.L('Праздничные слова — сюрприз', 'Festive words — a surprise'), 'fest', 'cn-tile--fest tv-anim-rise');
+      this.tFest = tile('\u2744', TV.L('Новогодние кодовые имена', 'Christmas Codewords'), TV.L('Праздничные слова — сюрприз', 'Festive words — a surprise'), 'fest', 'cn-tile--fest tv-anim-rise');
       menu.appendChild(this.tFest);
       var row = el('div', 'cn-home-row', null, menu);
       row.appendChild(tile('?', TV.L('Как играть', 'How to play'), TV.L('Правила за минуту', 'The rules in a minute'), 'howto', 'tv-tile--row cn-tile--small tv-anim-rise'));
@@ -171,7 +171,7 @@
         if (ok) { self.openLobby(fest); return; }
         TV.dialog({
           title: TV.L('Хаб не отвечает', 'The hub is not answering'),
-          text: TV.L('В «Кодовые имена» играют с телефонами: капитаны видят ключ у себя. Для этого нужен домашний сервер игр по адресу ', 'Codenames is played with phones: the captains see the key on theirs. That needs the home game server at ') +
+          text: TV.L('В «Кодовые имена» играют с телефонами: капитаны видят ключ у себя. Для этого нужен домашний сервер игр по адресу ', 'Codewords is played with phones: the captains see the key on theirs. That needs the home game server at ') +
                 S.hubHost() + TV.L('. Проверь, что он включён и телевизор в той же сети Wi-Fi.', '. Check that it is on and that the TV is on the same Wi-Fi.'),
           buttons: [
             { label: TV.L('Проверить снова', 'Check again'), primary: true, onPick: function () { self.tryPlay(fest); } },
@@ -267,8 +267,8 @@
       var n1 = S.words('classic').length, n2 = S.words('kids').length;
       this.bigEl.textContent = (n1 + n2) + ' ' + S.plural(n1 + n2, TV.L('слово', 'word'), TV.L('слова', 'words'), TV.L('слов', 'words'));
       this.dataEl.textContent = TV.L('Классика — ', 'Classic — ') + n1 + TV.L(', детский — ', ', kids — ') + n2 + (S.festVisible() && S.hasFest() ? TV.L(', и праздничный набор-сюрприз', ', and a festive surprise set') : '') + '. ' +
-        (S.source === 'hub' ? TV.L('Словари с хаба (codenames_words).', 'Word lists from the hub (codenames_words).') : (S.source === 'cache' ? TV.L('Словари с хаба из памяти телевизора.', 'Word lists from the hub, kept in the TV\'s memory.') : TV.L('Встроенные словари игры.', 'Built-in word lists.'))) +
-        TV.L(' Свои слова можно добавить в codenames_words.json на домашнем сервере.', ' You can add your own words to codenames_words.json on the home server.');
+        (S.source === 'hub' ? TV.L('Словари с хаба (codenames_words).', 'Word lists from the hub.') : (S.source === 'cache' ? TV.L('Словари с хаба из памяти телевизора.', 'Word lists from the hub, kept in the TV\'s memory.') : TV.L('Встроенные словари игры.', 'Built-in word lists.'))) +
+        TV.L(' Свои слова можно добавить в codenames_words.json на домашнем сервере.', ' You can add your own words to the word-list pack on the home server.');
       this.statEl.textContent = st.rounds ? TV.L('Раундов: ', 'Rounds: ') + st.rounds + TV.L('. Красные выиграли ', '. Red won ') + (st.r || 0) + TV.L(', синие — ', ', Blue ') + (st.b || 0) + '.' +
         (st.trap ? TV.L(' Чёрная карта сыграла ', ' The black card ended ') + st.trap + ' ' + S.plural(st.trap, TV.L('раз', 'round'), TV.L('раза', 'rounds'), TV.L('раз', 'round')) + '.' : '') : TV.L('Пока не сыграно ни одного раунда.', 'No rounds played yet.');
     }

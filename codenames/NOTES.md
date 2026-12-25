@@ -1,25 +1,29 @@
-# «Кодовые имена» — notes
+# «Кодовые имена» / Codewords — notes
 
-A Codenames-style word game for two teams for the Samsung Tizen TV game family. TV = the shared 5×5 board, turn,
+A word-association game for two teams for the Samsung Tizen TV game family. TV = the shared 5×5 board, turn,
 clue, words left, timer; phones = the captains' secret key and clue input, the guessers' word buttons. Phones are
 required (party hub). 4–24 players, at least 2 per team.
 
 ```
-game.json                 {"id": "KodNames01", "name": "Кодовые имена", "version": "0.1.0"}
+game.json                 id KodNames01 (10 chars, never change), name/name_en («Codewords»), version, descriptions, repo
+README.md CHANGELOG.md    for the repository (English, then Russian)
 src/index.html            kit skeleton
-src/words.js              bundled word lists (GENERATED from tools/words.txt)
+src/words.js              bundled word lists (GENERATED from tools/words.txt + words-en.txt)
 src/core.js               pure logic: settings, season, deal, clue check, rules, paging (tested in Node)
 src/ui.js                 home, how-to, settings, hub address, game options, festive decor, wordmark
 src/play.js               room, lobby (teams, captains), phone views, round flow, board, result, match
 src/main.js               start-up; ?hub=http://host:port overrides the hub for testing
 src/game.css              ink-blue table with cream word cards; festive overrides at the end
 src/icon.svg / icon.png   512x512
-tools/words.txt           THE content source (human-editable); tools/build_words.py -> words.js + pack json
+src/party.js tvkit.*      copies of ../party/party.js and ../kit
+tools/words*.txt          THE content source (human-editable); tools/build_words.py -> words.js + pack json
 packs/codenames_words.py  hub pack: serves packs/codenames_words.json (no network), validate() rejects junk
 packs/codenames_words.json same data, same shape (version 1)
-tests/                    test_engine.js, test_pack.py, test_party.py, test_ui.py, run_all.sh, common.py
-shots/                    screenshots (TV 1920x1080, phones iPhone 13)
-dist/KodNames01.wgt
+tests/                    run_all.sh (both languages), test_engine.js, test_pack.py, test_party.py, test_ui.py,
+                          common.py, docs_shots.py (README screenshots), package.json (acorn, jsqr, pngjs)
+docs/                     screenshots/*.png for the README, preview.png for the Apps2Samsung card
+catalog/                  Apps2Samsung manifest + pull request text
+shots/ dist/              test screenshots / build output (not in the repository)
 ```
 
 ## Rules as implemented (Russian edition terms: капитан, агенты, мирные жители, убийца)
@@ -89,7 +93,7 @@ dist/KodNames01.wgt
 
 ## Content
 
-`tools/words.txt` — written for this game, not copied from any published Codenames list:
+`tools/words.txt` — written for this game, not copied from any published word list:
 
 | set | words | what |
 |---|---|---|
@@ -109,16 +113,16 @@ No Wikidata/Wikipedia: there is no internet source of good game words; the pack 
 
 ## Research (sources) and what was taken from them
 
-- Codenames rules (en.wikipedia.org/wiki/Codenames_(board_game)): 5×5 board, one-word clue + number, cannot be or
+- Rules of the 2015 word-association board game this genre comes from (its English Wikipedia article): 5×5 board, one-word clue + number, cannot be or
   contain a board word, at least one guess, up to number + 1, bystander or rival agent ends the turn, assassin loses,
   a team can win on the rival's turn; Pictures (5×4, 200 picture cards) and Duet (co-op) variants.
 - Russian edition rules «Кодовые имена» (igroved.ru/rules/2308.pdf): terms капитаны / агенты / мирные жители /
   убийца, 9/8/7/1, forms of a codename and parts of compound codenames are banned while visible (СВЕТ -> «светлый»),
   foreign words only if common in Russian, 0 and «неограниченно».
-- Designer interview (tabletopgaming.co.uk, "The Making of Codenames"): the game plays differently per language —
+- Designer interview (tabletopgaming.co.uk): the game plays differently per language —
   English has many short words with many meanings; Czech/Russian are inflected — hence the stem-based clue check and
   the emphasis on Russian homonyms in the classic list.
-- "Playing Codenames with Language Graphs and Word Embeddings" (arXiv 2105.05885): good clues rest on semantic
+- A paper on clue-giving with language graphs and word embeddings (arXiv 2105.05885): good clues rest on semantic
   relations, notably polysemy — the reason the classic list is built around words with several meanings.
 
 ## Hub limitations worked around
@@ -152,3 +156,15 @@ No Wikidata/Wikipedia: there is no internet source of good game words; the pack 
 - Tests: `tests/run_all.sh` runs everything with `GAME_LANG=en` (hub 8964) and `GAME_LANG=ru` (`?lang=ru`, hub 8965).
   `test_ui.py` [L] has the language checks. Screenshots `shots/en-*.png`, `shots/ru-*.png`.
 - Known: a match saved in one language and resumed in the other keeps the board words of the old language.
+
+## Release 1.0.0 (December 2026, BRIEF4)
+
+- Repository `duntik/tizen_game_codewords`. **English name «Codewords»** everywhere in English text (title, wordmark
+  CODE/WORDS, festive tile «Christmas Codewords», hub dialog, README, catalog): the other name is a trademark of
+  another company. Internal ids stay as they were so saved data and the hub pack keep working: folder `codenames/`,
+  storage id `codenames`, game id `codenames`, pack `codenames_words`. The English Settings text no longer shows the
+  pack file name.
+- Clean-up: removed the old LG `.ipk` from dist/, `__pycache__`, the dependency on ../quiz/tests/node_modules (tests
+  have their own `package.json`; `run_all.sh` runs `npm install` once and exits 1 when a test fails).
+- `python3 tests/docs_shots.py` (hub on port 8966) makes `docs/screenshots/*.png` and `docs/preview.png` with English
+  player names. Re-run it after visual changes.

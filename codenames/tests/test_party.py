@@ -219,8 +219,7 @@ def run(pw):
     check(code, "room created, code %s" % code)
     tvshot("02-lobby-empty")
     tv.locator(".cn-qr").screenshot(path=os.path.join(TMP, "qr.png"))
-    dec = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True,
-                         env=dict(os.environ, NODE_PATH=os.path.join(FAMILY, "quiz", "tests", "node_modules")))
+    dec = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True)
     check(dec.stdout.strip() == "%s/?r=%s&l=%s" % (HUB, code, LANG), "the QR code decodes to the join URL", dec.stdout + dec.stderr)
     check(tv.evaluate("document.querySelector('.cn-start').hasAttribute('data-disabled')"), "empty lobby: «Начать» is disabled")
 

@@ -1,0 +1,27 @@
+Title: Add Spy (duntik/tizen_game_spy)
+
+---
+
+Adds `packages/duntik__tizen_game_spy.json`.
+
+**What it is.** A party game for 3–12 players: everyone gets the same secret place on their phone, except the spy, who has to work it out from the questions. The TV shows the clock and the field of possible places; the phones are the secret cards and do the accusations and votes. Phones join by scanning a QR code on the TV; they only need a browser, no app. English and
+Russian interface (English by default, switchable on the home screen). Seasonal Christmas mode from 1 December to
+15 January. Free, no ads, no accounts, no tracking.
+
+**Open source.** https://github.com/duntik/tizen_game_spy — code under the MIT licence; the game content (word lists, cards,
+places) was written for the game and is in the repository.
+
+**The package.** `Spy.tpk` is a C# (.NET) Tizen app built by GitHub Actions in the repository
+(`.github/workflows/build.yml`) from the tagged source and attached to each release. It wraps the web game and runs
+its own small game server on the TV, so the phones connect to the TV on the home Wi-Fi: it needs no internet and
+contacts no outside server. The release also carries `Spy.wgt` (the web app alone, which needs a separate Party Hub
+for the phones), so the manifest picks the `.tpk` with `assets[].match`.
+
+**Tested** on a Samsung QE65S99HATXXU (Tizen 10): installed with Apps2Samsung, played with the remote and phones.
+
+**Checklist**
+- [x] File named `packages/duntik__tizen_game_spy.json`, valid against `packages.schema.json`
+- [x] `category: games`; `source: release` with `branch` and `assets[]` (the release has two files)
+- [x] No `|` or newlines in `name` / `description`
+- [x] Open source, no paid features, not self-updating, no root, public certificate
+- [x] `preview_image`: a 16:9 screenshot in the repository

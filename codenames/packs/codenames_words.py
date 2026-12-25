@@ -2,7 +2,7 @@
 """
 Content pack for «Кодовые имена»: the word lists, served by the hub at /packs/codenames_words.json.
 
-The lists are written by hand (there is no internet source of "good Codenames words"), so this pack makes no
+The lists are written by hand (there is no internet source of good words for a word-association game), so this pack makes no
 network requests. It exists so that the owner can add or remove words ON THE HOME SERVER without rebuilding the TV
 app: edit codenames_words.json next to this file (or tools/words.txt of the game + `python3 tools/build_words.py`),
 then `POST /packs/codenames_words/rebuild` (or wait for the TTL). validate() rejects junk, and a failed build never

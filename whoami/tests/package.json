@@ -1,1 +1,10 @@
-{"name":"whoami-tests","private":true,"description":"dev-only: decode the QR screenshot","dependencies":{"acorn":"^8.19.2","jsqr":"^1.4.0","pngjs":"^7.0.0"}}
+{
+  "name": "whoami-tests",
+  "private": true,
+  "description": "dev-only test helpers: acorn (ES5 check of the TV code), jsqr + pngjs (decode the QR screenshot)",
+  "dependencies": {
+    "acorn": "^8.15.0",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0"
+  }
+}

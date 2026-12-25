@@ -1,1 +1,9 @@
-{"id": "KtoYaGame1", "name": "Кто я?", "version": "0.2.0", "name_en": "Who Am I?"}
+{
+  "id": "KtoYaGame1",
+  "name": "Кто я?",
+  "name_en": "Who Am I?",
+  "version": "1.0.0",
+  "description_en": "Guess who you are: your phone on your forehead shows a name to everyone but you. Yes/no questions.",
+  "description": "Угадай, кто ты: телефон у лба показывает имя всем, кроме тебя. Вопросы — только «да» или «нет».",
+  "repo": "duntik/tizen_game_whoami"
+}

@@ -1,1 +1,9 @@
-{"id": "KodNames01", "name": "Кодовые имена", "version": "0.2.0", "name_en": "Codewords"}
+{
+  "id": "KodNames01",
+  "name": "Кодовые имена",
+  "name_en": "Codewords",
+  "version": "1.0.0",
+  "description_en": "Word-association game for two teams: captains give one-word clues, teams find their agents on the board.",
+  "description": "Игра в ассоциации для двух команд: капитаны подсказывают одним словом, команды ищут своих агентов.",
+  "repo": "duntik/tizen_game_codewords"
+}

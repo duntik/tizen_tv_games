@@ -5,15 +5,21 @@ Party game for the Samsung TV: everybody gets a secret identity shown on their *
 (party hub); the TV is the host, the scoreboard and the remote-controlled referee.
 
 ```
-game.json  src/  packs/whoami_cards.py  tools/  tests/  shots/  dist/KtoYaGame1.wgt
+game.json       id KtoYaGame1 (10 chars, never change), name/name_en, version, descriptions, repo
+README.md CHANGELOG.md   for the repository (English, then Russian)
 src/engine.js   rules and state, no DOM (global Who; also loads in Node)
 src/game.js     screens, remote, phones (party hub), storage, New Year mode
-src/cards.js    GENERATED card sets — edit tools/cards/*.txt and run tools/build_cards.py
-src/party.js    copy of ../party/party.js (unmodified)
+src/cards.js    GENERATED card sets — edit tools/cards/*.txt, tools/cards_en/*.txt and run tools/build_cards.py
+src/party.js    copy of ../party/party.js (unmodified); tvkit.* copies of ../kit
+packs/whoami_cards.py   hub pack (Wikidata famous people, optional)
+tests/          run_all.sh (both languages) + test_*.py/js, docs_shots.py (README screenshots), package.json
+docs/           screenshots/*.png for the README, preview.png for the Apps2Samsung card
+catalog/        Apps2Samsung manifest + pull request text
+shots/ dist/    test screenshots / build output (not in the repository)
 ```
 
 Build: `python3 ../kit/build.py .` → `dist/KtoYaGame1.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
-Tests: `sh tests/run_all.sh` (needs `npm install` in `tests/` once: jsqr + pngjs for the QR, acorn for the ES5 check).
+Tests: `sh tests/run_all.sh` (runs `npm install` in `tests/` on the first run: jsqr + pngjs for the QR, acorn for the ES5 check).
 
 ## Research (how the originals work → what was picked)
 
@@ -116,7 +122,7 @@ The phone page is the hub's universal page; the game cannot change fonts or colo
   round, standings, no repeats next round, late joiner/removal, free + endless, quick round with teams (turn order,
   marks, the word on screen at time-out does not count, corrections, late joiner, team switch, JSON round trip).
 - `node tests/test_es5.js` — 5 files parse as ES5 (acorn).
-- `python3 tests/test_party.py` — ~225 checks, real hub on 127.0.0.1:8808 (temp state), TV + 4-5 emulated iPhones:
+- `python3 tests/test_party.py` — ~225 checks, real hub on 127.0.0.1:8962 (English run) / 8963 (Russian run) (temp state), TV + 4-5 emulated iPhones:
   QR decodes to the join URL; distinct cards; raise → 3-2-1 → card → hidden, DOM checks on phones and TV; classic
   turns with phone «Да», GREEN/RED keys; hint and cost; show again from TV, from own phone, «Напомнить» from another
   phone; correct guess by majority vote, wrong guess, host verdict with GREEN; late joiner; phone reload (also
@@ -166,3 +172,12 @@ The phone page is the hub's universal page; the game cannot change fonts or colo
   (port 8968/8967); **the real query has still not been executed** (query.wikidata.org blocked here).
 - Tests: `tests/run_all.sh` runs everything with `GAME_LANG=en` (hub 8962) and `GAME_LANG=ru` (`?lang=ru`, hub 8963).
   `test_offline.py` has the language checks. Screenshots `shots/en-*.png`, `shots/ru-*.png`.
+
+## Release 1.0.0 (December 2026, BRIEF4)
+
+- Repository `duntik/tizen_game_whoami`, English name «Who Am I?». `README.md`, `CHANGELOG.md`, `docs/`, `catalog/` added.
+- Clean-up: removed the old LG `.ipk` from dist/, `__pycache__`, the folder's own `.gitignore` (the repository one
+  covers node_modules); `run_all.sh` exits 1 when a test fails.
+- Text fix: the phone button «Remind me who X» now reads “Remind me who X is”.
+- `python3 tests/docs_shots.py` (hub on port 8966) makes `docs/screenshots/*.png` and `docs/preview.png` with English
+  player names. Re-run it after visual changes.

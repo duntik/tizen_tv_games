@@ -2,8 +2,9 @@
    round set-up, scoring, tallies, paging. Run: node tests/test_engine.js */
 var fs = require('fs'), path = require('path');
 var SRC = path.join(__dirname, '..', 'src');
-var acornPath = ['/opt/node-tools/node_modules/acorn', '/opt/npm-tools/node_modules/acorn', 'acorn'].filter(function (p) {
-  try { require.resolve(p); return true; } catch (e) { return false; } })[0];
+var acornPath = [path.join(__dirname, 'node_modules', 'acorn'), 'acorn'].filter(function (p) {   /* tests/node_modules: npm install */
+  try { require.resolve(p); return true; } catch (e) { return false; }
+})[0];
 var acorn = require(acornPath);
 var n = 0, bad = 0;
 function check(c, label, extra) { n++; if (!c) { bad++; console.log('  FAIL  ' + label + (extra !== undefined ? ' -- ' + JSON.stringify(extra) : '')); } else { console.log('  ok    ' + label); } }

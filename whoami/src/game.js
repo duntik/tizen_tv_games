@@ -678,7 +678,7 @@
       var head = p.done === 'gave' ? TV.L('Ты был(а): ', 'You were: ') + p.card.t : TV.L('Угадано: ', 'Guessed: ') + p.card.t;
       if (mode === 'classic' && G.turn) {
         return { type: 'choice', title: head, text: TV.L('Ходит ', 'Turn: ') + nameOf(G.turn) + TV.L(' — отвечай вслух. Можно жать тут: телевизор посчитает вопрос.', ' — answer out loud. You can also tap here: the TV counts the question.'),
-          options: [{ id: 'yes', text: TV.L('Да', 'Yes'), color: 'green' }, { id: 'no', text: TV.L('Нет', 'No'), color: 'red' }, { id: 'remind', text: TV.L('Напомнить, кто ', 'Remind me who ') + nameOf(G.turn), color: 'blue' }] };
+          options: [{ id: 'yes', text: TV.L('Да', 'Yes'), color: 'green' }, { id: 'no', text: TV.L('Нет', 'No'), color: 'red' }, { id: 'remind', text: TV.L('Напомнить, кто ' + nameOf(G.turn), 'Remind me who ' + nameOf(G.turn) + ' is'), color: 'blue' }] };
       }
       return { type: 'message', state: p.done === 'gave' ? 'neutral' : 'good', title: head,
         text: (p.place ? ord(p.place) + TV.L(' место · ', ' place · ') : '') + pts(p.pts) + TV.L('\nПомогай остальным — отвечай на их вопросы.', '\nHelp the others — answer their questions.') };
@@ -694,7 +694,7 @@
       }
       opts.push({ id: 'yes', text: TV.L('Да', 'Yes'), color: 'green' });
       opts.push({ id: 'no', text: TV.L('Нет', 'No'), color: 'red' });
-      if (G.turn) { opts.push({ id: 'remind', text: TV.L('Напомнить, кто ', 'Remind me who ') + nameOf(G.turn), color: 'blue' }); }
+      if (G.turn) { opts.push({ id: 'remind', text: TV.L('Напомнить, кто ' + nameOf(G.turn), 'Remind me who ' + nameOf(G.turn) + ' is'), color: 'blue' }); }
       opts.push({ id: 'again', text: TV.L('Покажите меня ещё раз', 'Show me to them again'), color: 'gray' });
       return { type: 'choice', title: G.turn ? TV.L('Ходит ', 'Turn: ') + nameOf(G.turn) : TV.L('Жди своего хода', 'Wait for your turn'),
         text: TV.L('Отвечай вслух: да или нет. Можно жать тут — телевизор посчитает вопрос.', 'Answer out loud: yes or no. You can also tap here — the TV counts the question.') + hintsText(p), options: opts };

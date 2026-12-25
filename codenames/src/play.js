@@ -86,7 +86,7 @@
   function ui(id) { return U[id] || (U[id] = { page: 0, confirm: null, step: null, draft: null, err: null, warn: null, tries: 0 }); }
 
   /* ------------------------------------------------------------ phone views */
-  function gameTitle() { return G && G.fest ? TV.L('Новогодние имена', 'Christmas Codenames') : TV.L('Кодовые имена', 'Codenames'); }
+  function gameTitle() { return G && G.fest ? TV.L('Новогодние имена', 'Christmas Codewords') : TV.L('Кодовые имена', 'Codewords'); }
   function scoreStr() { return G.wins.r + ' : ' + G.wins.b; }
   function word(i) { return S.cap(G.R.words[i]); }
   function wordsOf(color) {
@@ -210,7 +210,7 @@
   function openRoom() {
     if (room) { return; }
     hubStatus = 'connected';
-    room = Party.host({ game: S.GAME, title: S.mode === 'fest' ? TV.L('Новогодние кодовые имена', 'Christmas Codenames') : TV.L('Кодовые имена', 'Codenames') }, {
+    room = Party.host({ game: S.GAME, title: S.mode === 'fest' ? TV.L('Новогодние кодовые имена', 'Christmas Codewords') : TV.L('Кодовые имена', 'Codewords') }, {
       onReady: function (i) {
         info = i;
         var saved = TV.store.get('party', null);

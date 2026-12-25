@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """«Новогодний "Кто я?"»: the seasonal tile by the TV clock (faked with window.WHO_TODAY), the «Новогодний режим»
 and «Снег» settings, the festive lobby (New Year set preselected, snow behind the content), a short festive game
-with 3 phones on a real hub (127.0.0.1:8808), and the festive set offered in a normal game in season only.
+with 3 phones on a real hub (127.0.0.1:8962 (English run) / 8963 (Russian run)), and the festive set offered in a normal game in season only.
 
     python3 tests/test_newyear.py
 """

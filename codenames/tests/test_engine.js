@@ -1,7 +1,7 @@
 /* «Кодовые имена» engine tests in Node: ES5 parse of every source file (acorn, ecmaVersion 5), the bundled word
    lists, the clue checker, dealing, the turn rules, paging.   node tests/test_engine.js */
 var fs = require('fs'), path = require('path');
-var acornPath = ['/opt/node-tools/node_modules/acorn', '/opt/npm-tools/node_modules/acorn', 'acorn'].filter(function (p) {
+var acornPath = [path.join(__dirname, 'node_modules', 'acorn'), 'acorn'].filter(function (p) {   /* tests/node_modules: npm install */
   try { require.resolve(p); return true; } catch (e) { return false; }
 })[0];
 var acorn = require(acornPath);

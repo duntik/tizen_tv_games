@@ -4,21 +4,25 @@ Spyfall-style social deduction for the Samsung Tizen TV game family. TV = shared
 places, votes, reveal, scores); phones = secret cards. Phones are required (party hub). 3–12 players per round.
 
 ```
-game.json                 {"id": "ShpionGame", "name": "Шпион", "version": "0.1.0"}
+game.json                 id ShpionGame (10 chars, never change), name/name_en, version, descriptions, repo
+README.md CHANGELOG.md    for the repository (English, then Russian)
 src/index.html            kit skeleton
-src/locations.js          bundled locations (GENERATED from tools/locations.txt)
+src/locations.js          bundled locations (GENERATED from tools/locations.txt + locations-en.txt)
 src/core.js               pure logic: settings, season, round set-up, voting, scoring, paging (tested in Node)
 src/ui.js                 home, how-to, settings, hub address, sets, game options, festive decor
 src/play.js               room, lobby, round flow, votes, spy guess, reveal, scores, podium
 src/main.js               start-up; ?hub=http://host:port overrides the hub for testing
 src/game.css              noir dossier look; festive overrides at the end
 src/icon.svg / icon.png   512x512
-tools/locations.txt       THE content source (human-editable); tools/build_locations.py -> js + pack json
+src/party.js tvkit.*      copies of ../party/party.js and ../kit (tools/build_all.py / kit/build.py --dev refresh them)
+tools/locations*.txt      THE content source (human-editable); tools/build_locations.py -> js + pack json
 packs/spy_locations.py    hub pack: serves packs/spy_locations.json (validate() rejects junk)
 packs/spy_locations.json  same data, same shape (version 1)
-tests/                    test_engine.js, test_party.py, test_ui.py, test_many.py, run_all.sh
-shots/                    screenshots (TV 1920x1080, phones iPhone 13)
-dist/ShpionGame.wgt
+tests/                    run_all.sh (both languages), test_engine.js, test_party.py, test_ui.py, test_many.py,
+                          docs_shots.py (README screenshots), package.json (acorn, jsqr, pngjs: `npm install`)
+docs/                     screenshots/*.png for the README, preview.png for the Apps2Samsung card
+catalog/                  Apps2Samsung manifest + pull request text
+shots/ dist/              test screenshots / build output (not in the repository)
 ```
 
 ## Rules as implemented
@@ -147,3 +151,11 @@ See the final report / `tests/run_all.sh`. Nothing was run on the TV.
   saved across a reload, `?lang=ru` override. Screenshots: `shots/en-*.png`, `shots/ru-*.png`.
 - Known: a game saved in one language and resumed in the other keeps the place names of the old language (they are
   in the saved round). The `game.json` name (shown by the TV launcher) stays «Шпион».
+
+## Release 1.0.0 (December 2026, BRIEF4)
+
+- Repository `duntik/tizen_game_spy`, English name «Spy». `README.md`, `CHANGELOG.md`, `docs/`, `catalog/` added.
+- Clean-up: removed the old LG `.ipk` from dist/, `__pycache__`, the `tests/node_modules` symlink into ../quiz (tests
+  now have their own `package.json`; `run_all.sh` runs `npm install` once and exits 1 when a test fails).
+- `python3 tests/docs_shots.py` (hub on port 8966) makes `docs/screenshots/*.png` and `docs/preview.png` with English
+  player names. Re-run it after visual changes.
