@@ -1177,7 +1177,7 @@ input { -webkit-user-select: text; user-select: text; }
     var btn = el('button', 'btn primary', v.button || t('send'));
     btn.type = 'submit';
     var upd = function () {
-      l.draft = inp.value; cnt.textContent = inp.value.length + '/' + max;
+      l.draft = inp.value; cnt.textContent = String(inp.value.length);
       btn.disabled = !act || !inp.value.replace(/\s/g, '');
       btn.className = 'btn primary' + (btn.disabled ? ' is-off' : '');
     };
