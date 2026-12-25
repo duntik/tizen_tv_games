@@ -104,7 +104,14 @@ for raw, want in [("See File history below for details.", "CC BY-SA 4.0"), ("See
                   ("David C. Thomas (en:User:DavidThomas71)", "David C. Thomas · CC BY-SA 4.0"),
                   ("Drawn by User:SKopp", "Drawn by SKopp · CC BY-SA 4.0"),
                   ("Nightstallion et al., see File history for details", "Nightstallion et al. · CC BY-SA 4.0"),
-                  ('<a href="//commons.wikimedia.org/wiki/User:A.Savin" title="User:A.Savin">A.Savin</a>', "A.Savin · CC BY-SA 4.0")]:
+                  ('<a href="//commons.wikimedia.org/wiki/User:A.Savin" title="User:A.Savin">A.Savin</a>', "A.Savin · CC BY-SA 4.0"),
+                  ("see upload history", "CC BY-SA 4.0"), ("See above.", "CC BY-SA 4.0"),
+                  ("SKopp & others (see upload log)", "SKopp & others · CC BY-SA 4.0"),
+                  ("The original uploader was Vizu at Russian Wikipedia.", "Vizu · CC BY-SA 4.0"),
+                  ("Original upload by Nightstallion", "Nightstallion · CC BY-SA 4.0"),
+                  ("Sorens at English Wikipedia", "Sorens · CC BY-SA 4.0"), ("Fred Hsu on en.wikipedia", "Fred Hsu · CC BY-SA 4.0"),
+                  ("Tonio94 (talk · contribs)", "Tonio94 · CC BY-SA 4.0"), ("SVG by Vzb83~commonswiki et al.", "SVG by Vzb83 et al. · CC BY-SA 4.0"),
+                  ("Samuel Wiki", "Samuel Wiki · CC BY-SA 4.0"), ("Petrus Potgieter, Petrus at en.wikipedia", "Petrus Potgieter, Petrus · CC BY-SA 4.0")]:
     got = hl.format_credit(meta(raw, "CC BY-SA 4.0"))
     check(got == want, "%r -> %r" % (raw[:44], want), got)
 

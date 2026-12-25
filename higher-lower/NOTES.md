@@ -195,8 +195,9 @@ Least sure, all protected by the minimum gap but worth a look:
     titles are mapped back. `Artist` is HTML: hidden spans, scripts and tags are stripped, entities decoded, spaces
     collapsed, cut to 40 characters with «…»; «Unknown author» and the like count as no author. Commons
     boilerplate seen in the first real build is cleaned (`clean_artist`): «See File history below for details.» /
-    «See below.» / «File:…» = no author; «No machine-readable author provided. X assumed …» and «Original uploader
-    was X at en.wikipedia» = X; «User:», «(talk) 17:55, 1 June 2009 (UTC)», «(en:User:…)», «, see File history …» dropped. Licence =
+    «See below.» / «see upload history» / «File:…» = no author; «No machine-readable author provided. X assumed …»,
+    «(The) original uploader was X …», «X at English Wikipedia», «X on en.wikipedia» = X; «User:», «~commonswiki»,
+    «(talk · contribs)», «(talk) 17:55, 1 June 2009 (UTC)», «(en:User:…)», «, see File history …», «(see upload log)» dropped. Licence =
     `LicenseShortName` (else `UsageTerms`), 30 characters. Item field `credit` = `"<author> · <licence>"`, or just the
     licence (anonymous public-domain files), or just the author; absent when Commons has nothing.
   - Why per category and not once at the end: the whole build shares the hub's 15-minute network budget, and the
@@ -214,7 +215,7 @@ Least sure, all protected by the minimum gap but worth a look:
     without a credit just "Wikimedia Commons". It is the one deliberate exception to "no text < 28 px" (`JS_SMALL`
     skips it; `JS_CLIP` checks it stays inside the photo band, above the name and the value, clear of the tag).
   - Phones show no photos (text-only hub views), so there is nothing to credit there.
-  - Tests: `tests/test_credits.py` (46 checks, offline, canned API JSON: HTML stripping, formatting, aliases,
+  - Tests: `tests/test_credits.py` (57 checks, offline, canned API JSON: HTML stripping, formatting, aliases,
     batching, outage, previous-pack reuse, budget gone late in the build); `test_pack.py` gets a fake Commons API next to the fake SPARQL endpoint
     (credits, one request per distinct file, User-Agent, validate rules); `test_pack_client.py` checks the caption
     text in both languages on every shown photo and none on fallback plates (screenshot `53-game-hub-photo-credit`).

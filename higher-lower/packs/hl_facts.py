@@ -361,13 +361,16 @@ def cut(t, limit):
 
 
 # Boilerplate seen in real Commons "Artist" fields (first cloud build, Dec 2026), most common first.
-_NOT_AN_AUTHOR = re.compile(r"^(see (the )?(file history|below|source|file description|author)\b.*|file:.*)$", re.I)
+_NOT_AN_AUTHOR = re.compile(r"^(see (the )?(file history|upload history|upload log|below|above|source|file description|author)\b.*"
+                            r"|file:.*)$", re.I)
 _ASSUMED = re.compile(r"^no machine-readable author provided\.\s*(.+?)\s+assumed\b.*$", re.I)
-_UPLOADER = re.compile(r"^original uploader was\s+(.+?)\s+at\s+\S+?\.wiki[a-z]*\b.*$", re.I)
-_SIGNATURE = re.compile(r"\s*\((talk|обсуждение|discussion)\)(\s*\d{1,2}:\d{2},.*?\(UTC\))?", re.I)
+_UPLOADER = re.compile(r"^(?:the )?original upload(?:er was| by)\s+(.+)$", re.I)
+_SIGNATURE = re.compile(r"\s*\((?:talk|обсуждение|discussion)(?:\s*·\s*contribs)?\)(\s*\d{1,2}:\d{2},.*?\(UTC\))?", re.I)
 _USER_PREFIX = re.compile(r"\b(?:[a-z]{2,3}:)?(?:User|Участник|Участница):\s*", re.I)
-_SEE_HISTORY = re.compile(r"[,;]?\s*\(?see (the )?file history\b.*$", re.I)       # "X et al., see File history …"
+_SEE_TAIL = re.compile(r"\s*(?:[,;]\s*\(?|\()see\b.*$", re.I)               # "X et al., see File history …", "X (see upload log)"
 _WIKI_ACCOUNT = re.compile(r"\s*\((?:[a-z]{2,3}:)?(?:User|Участник):[^)]*\)", re.I)
+_AT_WIKI = re.compile(r"\s+(?:at|on|of|from)\s+(?:the\s+)?(?:[A-Z][a-z]+\s+Wikipedia|[a-z\-]{2,12}\.wikipedia(?:\.org)?)\b.*$")
+_COMMONSWIKI = re.compile(r"~commonswiki\b", re.I)
 
 
 def clean_artist(t):
@@ -377,7 +380,9 @@ def clean_artist(t):
     if m:
         t = m.group(1)
     t = _SIGNATURE.sub("", t)
-    t = _SEE_HISTORY.sub("", t)
+    t = _SEE_TAIL.sub("", t)
+    t = _AT_WIKI.sub("", t)                  # "Sorens at English Wikipedia", "Fred Hsu on en.wikipedia"
+    t = _COMMONSWIKI.sub("", t)
     t = _USER_PREFIX.sub("", t).strip(" ,;:-")
     if _NOT_AN_AUTHOR.match(t) or _UNKNOWN.match(t):
         return ""
