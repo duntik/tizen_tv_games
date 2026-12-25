@@ -1,5 +1,5 @@
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj (in 957 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj (in 938 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvDance.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/TvDance.csproj]
   TvDance -> /home/runner/work/tizen_tv_games/tizen_tv_games/dance-cs/bin/Release/tizen10.0/TvDance.dll
   TizenTpkFiles : res/diag.html
@@ -15,23 +15,23 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:03.04
+Time Elapsed 00:00:03.11
 Archive:  dance-cs/dist/dance.tpk
   Length      Date    Time    Name
 ---------  ---------- -----   ----
-     6497  2026-12-25 16:42   author-signature.xml
-     6605  2026-12-25 16:42   signature1.xml
-      761  2026-12-25 16:42   tizen-manifest.xml
-        0  2026-12-25 16:42   lib/
-     3353  2026-12-25 16:42   TvDance.deps.json
-    13265  2026-12-25 16:42   res/diag.html
-    28201  2026-12-25 16:42   res/tvd.js
+     6497  2026-12-25 17:12   author-signature.xml
+     6605  2026-12-25 17:12   signature1.xml
+      761  2026-12-25 17:12   tizen-manifest.xml
+        0  2026-12-25 17:12   lib/
+     3353  2026-12-25 17:12   TvDance.deps.json
+    13265  2026-12-25 17:12   res/diag.html
+    31542  2026-12-25 17:12   res/tvd.js
     18024  2021-10-22 23:40   bin/System.Runtime.CompilerServices.Unsafe.dll
     19104  2023-10-31 14:58   bin/Microsoft.Bcl.AsyncInterfaces.dll
    608520  2024-09-16 23:14   bin/System.Text.Json.dll
-    29152  2026-12-25 16:42   bin/TvDance.pdb
-    63488  2026-12-25 16:42   bin/TvDance.dll
+    29152  2026-12-25 17:12   bin/TvDance.pdb
+    63488  2026-12-25 17:12   bin/TvDance.dll
     79120  2023-10-31 15:01   bin/System.Text.Encodings.Web.dll
-    26685  2026-12-25 16:42   shared/res/tvdance.png
+    26685  2026-12-25 17:12   shared/res/tvdance.png
 ---------                     -------
-   902775                     14 files
+   906116                     14 files
