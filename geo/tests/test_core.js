@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-/* Logic tests for src/core.js (no browser):  node tests/test_core.js */
+/* Logic tests for src/core.js (no browser):  node tests/test_core.js [en|ru]   (default: both are run by the caller; en if omitted) */
 var fs = require('fs'), vm = require('vm'), path = require('path');
 var SRC = path.join(__dirname, '..', 'src');
-var ctx = {}; vm.createContext(ctx);
+var LANG = process.argv[2] === 'ru' ? 'ru' : 'en', EN = LANG === 'en';
+console.log('language:', LANG);
+var ctx = { TV: { lang: LANG } }; vm.createContext(ctx);
 ['data-geo.js', 'data-countries.js', 'core.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f }); });
 vm.runInContext('this.GEO = GEO; this.GEO_COUNTRIES = GEO_COUNTRIES; this.GeoCore = GeoCore;', ctx);
 var G = ctx.GeoCore, GEO = ctx.GEO, pass = 0, fail = 0;
@@ -14,9 +16,9 @@ check(all.length === 193, '193 countries');
 var names = {}, caps = {};
 all.forEach(function (iso) {
   var c = G.country(iso);
-  check(G.isRu(c.name), 'name is Russian: ' + iso);
+  check(G.isText(c.name), 'name is in the TV language: ' + iso + ' ' + c.name);
   check(!names[c.name], 'unique name: ' + c.name); names[c.name] = 1;
-  check(G.isRu(c.capital, 44), 'capital is Russian: ' + iso + ' ' + c.capital);
+  check(G.isText(c.capital, 44), 'capital is in the TV language: ' + iso + ' ' + c.capital);
   check(!caps[c.capital], 'unique capital: ' + c.capital); caps[c.capital] = 1;
   check(['europe', 'asia', 'africa', 'america', 'oceania'].indexOf(c.region) >= 0, 'region: ' + iso);
   check(c.pop > 5000, 'population: ' + iso);
@@ -102,6 +104,8 @@ for (i = 0; i < N; i++) { if (G.makeRound({ type: 'flag', diff: 'hard', region: 
 check(hits > hits0 * 3, 'weak country returns more often', hits + ' vs ' + hits0);
 
 /* pack merge */
+if (!EN) {
+/* pack merge */
 var used = G.applyPack({ version: 1, items: [
   { iso: 'KZ', name: 'Казахстан', capital: 'Новая Столица', population: 21000000, region: 'asia' },
   { iso: 'FR', name: 'France', capital: 'Paris', population: 68000000 },           /* not Russian: ignored field by field */
@@ -122,6 +126,26 @@ check(G.applyPack({ version: 2, items: [{ iso: 'FR', name: 'Галлия' }] }, 
 check(G.applyPack(ctx.GEO_COUNTRIES, 'bundled') === 0 && G.source() === 'bundled', 'bundled source');
 /* the example pack shape of the hub (no region, no capitals) is accepted too */
 check(G.applyPack({ version: 1, items: [{ id: 'Q142', iso: 'FR', name: 'Франция', capital: 'Париж', population: 68000000, area: 643801, flag: 'https://x' }] }, 'cache') === 1 && G.source() === 'cache', 'example pack shape accepted');
+} else {
+  /* English: name_en / capital_en / capitals_en from the pack; Russian-only items change only the population */
+  var usedEn = G.applyPack({ version: 1, items: [
+    { iso: 'KZ', name: 'Казахстан', name_en: 'Kazakhstan', capital: 'Астана', capital_en: 'New Capital', population: 21000000, region: 'asia' },
+    { iso: 'FR', name: 'Франция', capital: 'Париж', population: 68000000 },                          /* no English: kept */
+    { iso: 'DE', name: 'Германия', name_en: 'Q183', capital_en: 'Берлин', population: -5 },             /* junk: ignored */
+    { iso: 'XX', name_en: 'Nowhere', capital_en: 'None', population: 1 },
+    { iso: 'IT', name: 'Италия', name_en: 'Italy', capital_en: 'Rome', capitalUnclear: true, population: 59000000 },
+    { iso: 'ES', name: 'Испания', name_en: 'Italy', capital_en: 'Madrid', population: 48000000 },       /* duplicate name */
+    { iso: 'ST', name_en: 'São Tomé and Príncipe', capital_en: 'São Tomé', capitals_en: ['São Tomé', 'Sao Tome'], population: 220000 }
+  ] }, 'hub');
+  check(usedEn === 6, 'en pack: known codes used', String(usedEn));
+  check(G.country('KZ').capital === 'New Capital' && G.country('KZ').capitals.indexOf('Astana') >= 0, 'en: pack capital wins, the old one is kept');
+  check(G.country('FR').name === 'France' && G.country('FR').capital === 'Paris', 'en: item without English keeps the bundled English');
+  check(G.country('DE').name === 'Germany' && G.country('DE').capital === 'Berlin' && G.country('DE').pop > 1e7, 'en: junk values ignored');
+  check(G.country('ES').name === 'Spain', 'en: duplicate name rejected');
+  check(G.country('ST').capitals.indexOf('Sao Tome') >= 0 && G.norm('São Tomé') === G.norm('Sao Tome'), 'en: accents are folded for comparisons');
+  check(G.applyPack(ctx.GEO_COUNTRIES, 'bundled') === 0 && G.country('FR').name === 'France', 'en: bundled source');
+  check(!G.eligible('cap', 'MX') && !G.eligible('cap', 'KW') && G.eligible('cap', 'FR'), 'en: "Mexico City"-style capitals are not asked (the answer is in the question)');
+}
 G.init();
 
 check(G.points(true, 1, 'easy') === 150 && G.points(true, 0, 'hard') === 200 && G.points(false, 1, 'hard') === 0, 'points');

@@ -193,3 +193,33 @@ Nothing was checked against an online source.
 6. In «Всё вместе» with a very long line (30+ cards) map year labels thin out — only those that fit are printed; the two neighbours are always printed.
 7. Classic mode does not save an unfinished game: leaving it loses the line (the player is asked first).
 8. Machine-built hub cards are less elegant than the hand-written ones and are mixed into the same halls; there is no switch to play "bundled only".
+
+## English + Russian (BRIEF3, December 2026)
+
+- Follows the kit 1.3 language (`TV.lang`; first start English; `localStorage['tv.lang']`; `?lang=ru` in tests).
+  `TV.langButton()` sits next to «Настройки» on the home screen and first in «Настройки» (rows are 84 px now, 7 rows).
+- Every TV text, phone view (`order` prompt, results, places "2nd place", letters A–F), how-to, settings, toasts and
+  dialogs are translated (`TV.L`); BC years read "776 BC".
+- Content in English is its own bundled set, `src/data-en.js`: `TIMELINE_BUNDLED_EN` (504 cards) and
+  `TIMELINE_NEWYEAR_EN` (122 festive cards, 10 fixed decks of 11 cards, distinct years in each deck):
+  - «История России» → **British history** (`britain`, 67 cards, 43 → 2022: Hadrian's Wall, Magna Carta, Bannockburn,
+    Gunpowder Plot, Great Fire, Acts of Union, Culloden, Penny Black, NHS, Channel Tunnel…). Russian history is not shown
+    in English; British history is not shown in Russian (different hall ids, so records do not mix).
+  - «Русские реалити» → **Reality TV** (`tvshows`, 54 cards, British and American shows 2000–2023: Big Brother, Survivor,
+    Pop Idol, American Idol, The X Factor, Strictly, Britain's Got Talent, Bake Off, Gogglebox, The Traitors…).
+  - World history 108, Inventions & discoveries 69, Space 80 — the same events as the Russian halls, in English (the
+    British events moved from «Всемирная история» to the British hall); Film & animation 65 and Music 61 keep the
+    international titles and replace Soviet/Russian ones with British/American ones.
+  - Festive hall: Christmas films, cartoons, songs (Slade, Band Aid, Mariah Carey), stories (Dickens, Narnia, The
+    Snowman), traditions (first Christmas card, royal Christmas message, Trafalgar Square tree), winter sport, polar
+    history. Tile and deck descriptions give no content examples.
+  - `forgetGoneHalls()` keeps the records of the other language's halls (a switch no longer deletes them).
+- Pack `timeline_events`: optional `?labelEn` / `?extraEn` in every query; items get `t_en` / `d_en` built with English
+  templates ("“The Matrix”", "film · dir. …", "album · …", "Premiere of the opera “…”", "Launch of “…”", "battle",
+  "chemical element — when was it found?"); «события в России» stay Russian-only. English texts follow the same rules
+  (no 4-digit number, no own year, Latin, no Cyrillic, length) and duplicates lose their English twin. `validate()`
+  checks them. The game's English mode takes only hub items with `t_en`.
+- English facts I was least sure of: Big Ben first strike 1859 (clock from May 1859), British Museum opening 1759,
+  "Rockefeller Center tree officially lit" 1933, Hamilton on Broadway 2015, Michael Jackson's first TV moonwalk 1983.
+- Tests: `python3 tests/<test>.py [ru]`; hubs on 127.0.0.1:8955 (party) and 8956 (festive), fake SPARQL 8957, "absent
+  hub" 8959. Screenshots: `shots/en/`, `shots/ru/`.

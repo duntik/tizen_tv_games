@@ -18,7 +18,7 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.dirname(HERE)
 SERVER = os.path.join(os.path.dirname(GAME), "party", "server.py")
-PORT = 8812
+PORT = 8957
 passed = []
 
 
@@ -49,7 +49,7 @@ def num(n):
     return {"type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#integer", "value": str(n)}
 
 
-def row(q, label, y, links=80, extra=None, kind=None, label_en=None, bc=False):
+def row(q, label, y, links=80, extra=None, kind=None, label_en=None, bc=False, extra_en=None):
     r = {"item": uri(q), "date": date(y, bc), "links": num(links)}
     if label:
         r["label"] = lit(label, "ru")
@@ -57,6 +57,8 @@ def row(q, label, y, links=80, extra=None, kind=None, label_en=None, bc=False):
         r["labelEn"] = lit(label_en, "en")
     if extra:
         r["extra"] = lit(extra, "ru")
+    if extra_en:
+        r["extraEn"] = lit(extra_en, "en")
     if kind:
         r["kind"] = uri(kind)
     return r
@@ -66,7 +68,8 @@ def canned():
     films = [row("Q%d" % (1000 + i), "Фильм номер %s" % "абвгдежзиклмнопрстуфхцчшщэюя"[i % 27] * (1 + i // 27), 1950 + i % 60, 200 - i, "Режиссёр %d" % (i % 7))
              for i in range(150)]
     films += [
-        row("Q83495", "Матрица", 1999, 142, "Лана Вачовски"), row("Q83495", "Матрица", 1999, 142, "Лилли Вачовски"),
+        row("Q83495", "Матрица", 1999, 142, "Лана Вачовски", label_en="The Matrix", extra_en="Lana Wachowski"),
+        row("Q83495", "Матрица", 1999, 142, "Лилли Вачовски", label_en="The Matrix", extra_en="Lilly Wachowski"),
         row("Q2001", "Двухлетний фильм", 1968, 90, "А"), row("Q2001", "Двухлетний фильм", 1969, 90, "А"),       # two years
         row("Q2002", "Бегущий по лезвию 2049", 2017, 90, "Дени Вильнёв"),                                         # digits
         row("Q2003", "Q2003", 1990, 90),                                                                          # no label
@@ -76,22 +79,26 @@ def canned():
         row("Q2008", "Король Лев (мультфильм)", 1994, 130, "Роджер Аллерс"),
         row("Q2009", "Древний фильм", 44, 90, "В", bc=True),
         row("Q2010", "Only English Title", 1980, 90),                                                              # no Cyrillic anywhere but d has
+        row("Q2011", "Остров", 2006, 95, label_en="The Island"), row("Q2012", "Остров сокровищ", 1990, 94, label_en="The Island"),  # one English title twice
+        row("Q2013", "Бегущий по лезвию", 1982, 120, "Ридли Скотт", label_en="Blade Runner 1982 cut", extra_en="Ridley Scott"),   # digits only in English
+        row("Q2014", "Амели", 2001, 110, "Жан-Пьер Жёне", label_en="Амели"),                                        # Cyrillic «English» label
+        row("Q2015", "Шрек", 2001, 130, "Эндрю Адамсон", label_en="Shrek"),                                         # director without English name
     ]
-    albums = [row("Q3001", None, 1982, 120, "Майкл Джексон", label_en="Thriller"),
+    albums = [row("Q3001", None, 1982, 120, "Майкл Джексон", label_en="Thriller", extra_en="Michael Jackson"),
               row("Q3002", "Группа крови", 1988, 60, "Кино"),
               row("Q3003", None, 1975, 60, None, label_en="No Performer")]
-    singles = [row("Q3101", None, 1971, 90, "Джон Леннон", label_en="Imagine")]
-    operas = [row("Q3201", "Кармен", 1875, 70, "Жорж Бизе")]
-    launches = [row("Q4001", "Вояджер-1", 1977, 110), row("Q4002", "Спутник-1", 1957, 150),
+    singles = [row("Q3101", None, 1971, 90, "Джон Леннон", label_en="Imagine", extra_en="John Lennon")]
+    operas = [row("Q3201", "Кармен", 1875, 70, "Жорж Бизе", label_en="Carmen", extra_en="Georges Bizet")]
+    launches = [row("Q4001", "Вояджер-1", 1977, 110, label_en="Voyager 1"), row("Q4002", "Спутник-1", 1957, 150, label_en="Sputnik 1"),
                 row("Q4003", "Космос-954", 1977, 90),                       # deny word: numbered Kosmos satellites
                 row("Q4004", "Метеосат-7", 1997, 45)]                       # an ordinary satellite: too few languages
-    disc = [row("Q560", "гелий", 1868, 180, kind="Q11344"), row("Q12138", "пенициллин", 1928, 120),
-            row("Q339", "Плутон", 1930, 200, kind="Q2199"), row("Q3123", "Европа", 1610, 120, kind="Q2537"),
+    disc = [row("Q560", "гелий", 1868, 180, kind="Q11344", label_en="helium"), row("Q12138", "пенициллин", 1928, 120, label_en="penicillin"),
+            row("Q339", "Плутон", 1930, 200, kind="Q2199", label_en="Pluto"), row("Q3123", "Европа", 1610, 120, kind="Q2537"),
             row("Q4100", "Паллада", 1802, 95, kind="Q3863"),                # asteroid: needs 130
             row("Q4101", "Дальний спутник", 1999, 60, kind="Q2537")]        # obscure moon: needs 80
     disc += [row("Q%d" % (7100 + i), "элемент %s" % "абвгдежзиклмнопрстуфхцчшщ"[i], 1700 + 3 * i, 100 + i, kind="Q11344")
              for i in range(25)]                                            # 25 elements: only the 20 best are kept
-    battles = [row("Q5001", "Битва при Гастингсе", 1066, 90), row("Q5002", "Битва при Пуатье (1356)", 1356, 60),
+    battles = [row("Q5001", "Битва при Гастингсе", 1066, 90, label_en="Battle of Hastings"), row("Q5002", "Битва при Пуатье (1356)", 1356, 60),
                row("Q5003", "Марафонская битва", 490, 90, bc=True),
                row("Q5004", "Битва у деревни Малые Кочки", 1659, 47),      # local battle: 47 languages < 80
                row("Q5005", "Битва при Аустерлице", 1805, 120), row("Q5006", "Битва при Ватерлоо", 1815, 130),
@@ -102,7 +109,7 @@ def canned():
                 row("Q5102", "Пакт о ненападении между кем-то", 1934, 90),  # pacts are dropped
                 row("Q5103", "Ништадтский мирный договор", 1721, 70),
                 row("Q5104", "Версальский мирный договор", 1919, 120)]       # allow-listed
-    russia = [row("Q6001", "Отмена крепостного права", 1861, 60), row("Q6002", "Теракт на станции", 1977, 40),
+    russia = [row("Q6001", "Отмена крепостного права", 1861, 60, label_en="Emancipation reform of 1861"), row("Q6002", "Теракт на станции", 1977, 40),
               row("Q6003", "Выборы президента", 1996, 60), row("Q6004", "Летние Олимпийские игры 1980", 1980, 150),
               row("Q6005", "Конференция в Петербурге", 1899, 70),          # conference: niche word
               row("Q6006", "Тильзитский мир", 1807, 75),                    # «мир» = treaty: niche word
@@ -180,7 +187,22 @@ def main():
     check(not any(it["c"] in ("sport", "reality") for it in data["items"]), "the pack adds nothing to «Русские реалити» and has no sport")
     by = dict((it["id"], it) for it in data["items"])
     check(len(by) == len(data["items"]), "ids are unique")
-    check(set(by["Q83495"].keys()) == {"id", "t", "d", "y", "c", "n"}, "item shape is {id,t,d,y,c,n}")
+    check(set(by["Q83495"].keys()) == {"id", "t", "d", "y", "c", "n", "t_en", "d_en"}, "item shape is {id,t,d,y,c,n} + English twins t_en, d_en")
+    check(set(by["Q5001"].keys()) == {"id", "t", "d", "y", "c", "n", "t_en", "d_en"} and set(by["Q2003" if "Q2003" in by else "Q2004"].keys()) <= {"id", "t", "d", "y", "c", "n"}, "items without an English label have no English twin")
+    print("English twins (BRIEF3)")
+    check(all("?labelEn" in q.split("WHERE")[0] and 'LANG(?labelEn) = "en"' in q for q in SEEN), "every query selects an optional English label")
+    check(by["Q83495"]["t_en"] == "“The Matrix”" and by["Q83495"]["d_en"] == "film · dir. Lana Wachowski, Lilly Wachowski", "film: English title and directors", by["Q83495"])
+    check(by["Q3001"].get("t_en") == "“Thriller”" and by["Q3001"].get("d_en") == "album · Michael Jackson", "album in English")
+    check(by["Q3101"].get("d_en") == "song · John Lennon" and by["Q3201"].get("t_en") == "Premiere of the opera “Carmen”" and by["Q3201"].get("d_en") == "composer: Georges Bizet", "single and opera in English")
+    check(by["Q4001"].get("t_en") == "Launch of “Voyager 1”" and by["Q4001"].get("d_en") == "spacecraft", "launch in English")
+    check(by["Q560"].get("t_en") == "Helium" and by["Q560"].get("d_en") == "chemical element — when was it found?", "discovery in English, capitalised")
+    check(by["Q339"].get("d_en", "").startswith("dwarf planet"), "dwarf planet in English")
+    check(by["Q5001"].get("t_en") == "Battle of Hastings" and by["Q5001"].get("d_en") == "battle", "battle in English")
+    check("t_en" not in by["Q6001"], "events in Russia stay Russian-only")
+    check("Q2011" in by and "Q2012" in by and "t_en" not in by["Q2011"] and "t_en" not in by["Q2012"], "one English title twice: both lose the English twin, keep the Russian card")
+    check("t_en" not in by["Q2013"] and "t_en" not in by["Q2014"], "English text with digits or Cyrillic is dropped")
+    check(by["Q2015"].get("t_en") == "“Shrek”" and by["Q2015"].get("d_en") == "film", "a film whose director has no English name: English card without the director")
+    check(sum(1 for it in data["items"] if "t_en" in it) >= 10, "English twins come through")
     m = by["Q83495"]
     check(m["t"] == "«Матрица»" and m["y"] == 1999 and m["c"] == "cinema" and m["d"] == "фильм · реж. Лана Вачовски, Лилли Вачовски", "two rows of one film are merged: %s" % m)
     check("Q2001" not in by, "item with two different years is dropped")
@@ -246,6 +268,12 @@ def main():
     check(any("gives the year away" in p for p in probs(lambda d: d["items"][0].update(t="Only latin", d=None))), "no Russian text at all")
     check(any("duplicate text" in p for p in probs(lambda d: d["items"][1].update(t=d["items"][0]["t"], d=d["items"][0].get("d")))), "duplicate text")
     check(any("categories differ" in p for p in probs(lambda d: d["categories"].pop())), "changed category list")
+    check(any("English text" in p for p in probs(lambda d: d["items"][0].update(t_en="Event of 1999"))), "English text with a year")
+    check(any("English text" in p for p in probs(lambda d: d["items"][0].update(t_en="Событие"))), "Cyrillic English text")
+    def two_en(d):
+        e = [it for it in d["items"] if "t_en" in it]
+        e[1]["t_en"], e[1]["d_en"] = e[0]["t_en"], e[0].get("d_en")
+    check(any("duplicate English text" in p for p in probs(two_en)), "duplicate English text")
 
     print("bundled starter set has the same shape and obeys the same rules")
     node = subprocess.run(["node", "-e", "var window=globalThis, fs=require('fs');"
@@ -268,6 +296,24 @@ def main():
     check(not any(it["c"] == "sport" for it in b["items"]), "bundled: no sport hall any more")
     niche = [it["t"] for it in b["items"] if it["c"] in ("world", "russia") and mod._NICHE.search(it["t"]) and "Версальский" not in it["t"] and "независимости США" not in it["t"]]
     check(not niche, "bundled history halls contain no pact / treaty / conference cards except Versailles and the US Declaration of Independence", niche)
+
+    print("English bundled starter set (data-en.js) obeys the English text rules")
+    node = subprocess.run(["node", "-e", "var window=globalThis, fs=require('fs');"
+                           "eval(fs.readFileSync(process.argv[1],'utf8')+';process.stdout.write(JSON.stringify([TIMELINE_BUNDLED_EN, TIMELINE_NEWYEAR_EN]))');",
+                           os.path.join(GAME, "src", "data-en.js")], capture_output=True, text=True)
+    be, nye = json.loads(node.stdout)
+    check(be["version"] == 2 and [c["id"] for c in be["categories"]] == ["britain", "world", "science", "cinema", "music", "space", "tvshows"], "English: version 2, Russia-specific halls replaced by britain / tvshows")
+    check(all(set(it.keys()) <= {"id", "t", "d", "y", "c"} for it in be["items"]), "English: item keys are a subset of the pack's")
+    bad_en = [it["t"] for it in be["items"] + nye["items"] if not mod._acceptable_en(it["t"], it.get("d"), abs(it["y"]))]
+    check(not bad_en, "English: every card passes the English text rules (no year, Latin, no Cyrillic)", bad_en[:5])
+    check(len(set(it["id"] for it in be["items"])) == len(be["items"]) and len(set(it["t"] for it in be["items"])) == len(be["items"]), "English: unique ids and texts")
+    pe = {}
+    for it in be["items"]:
+        pe.setdefault(it["c"], []).append(it["y"])
+    check(all(len(set(pe[k])) == len(pe[k]) for k in ("britain", "world", "science", "cinema", "music")), "English history halls: every event of a different year")
+    check(all(len(set(v)) >= 50 for k, v in pe.items() if k != "tvshows") and len(set(pe["tvshows"])) >= 12, "English: ≥ 50 distinct years per hall, Reality TV ≥ 12", dict((k, len(set(v))) for k, v in pe.items()))
+    ny_by = dict((it["id"], it) for it in nye["items"])
+    check(len(nye["decks"]) == 10 and all(len(dk["ids"]) == 11 and len(set(ny_by[i]["y"] for i in dk["ids"])) == 11 for dk in nye["decks"]), "English festive: 10 decks of 11 cards, distinct years in each")
 
     print("timeline_curation.json: the owner's allow / deny lists and thresholds")
     cur = mod.load_curation()

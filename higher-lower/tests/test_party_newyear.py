@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phone mode with the New Year theme, against a real local hub.   python3 tests/test_party_newyear.py
 
-Hub on 127.0.0.1:8802 (8801 is test_party.py's). TV clock shifted to 20 December. Lobby theme cycle offers
+Hub on 127.0.0.1:8953 (8952 is test_party.py's). TV clock shifted to 20 December. Lobby theme cycle offers
 «Всё новогоднее» right after «Всё подряд»; a 10-round festive game with two phones; every round comes
 from the festive themes; festive look and snow on the TV; out of season the theme is not offered."""
 import json
@@ -12,14 +12,13 @@ import test_party as tp
 from playwright.sync_api import sync_playwright
 from common import *
 
-tp.PORT = 8802
-tp.HUB = HUB = "http://127.0.0.1:8802"
+tp.PORT = 8953
+tp.HUB = HUB = "http://127.0.0.1:8953"
 errors = []
 
 
 def newyear_titles():
-    js = "var fs=require('fs');eval(fs.readFileSync(%s,'utf8'));console.log(JSON.stringify(HL_NEWYEAR))" % json.dumps(str(ROOT / "src" / "data.js"))
-    ny = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    ny = bundled("HL_NEWYEAR")
     return ny, {c["title"]: c for c in ny["categories"]}
 
 
@@ -28,7 +27,7 @@ tp.BY_TITLE.update(NY_BY_TITLE)          # tv_round() looks the truth up by the 
 
 
 def open_lobby(tv):
-    tv.wait_for_function("() => document.querySelector('[data-id=party] .tv-tile-sub').textContent.indexOf('Каждый') === 0", timeout=8000)
+    tv.wait_for_function("() => document.querySelector('[data-id=party] .tv-tile-sub').textContent.indexOf(%s) === 0" % json.dumps(T('Каждый', 'Everyone')), timeout=8000)
     tv.evaluate("() => TV.focus(document.querySelector('[data-id=party]'))")
     key(tv, "Enter", 500)
     check(screen(tv) == "party", "lobby opens")
@@ -52,7 +51,7 @@ def main():
             for _ in range(10):
                 key(tv, "Enter", 200)
                 seen.append(t(tv, "[data-id=cat] .tv-btn-note"))
-            check(NY["title"] not in seen and "Всё подряд" in seen, "March: the theme cycle has no «%s»" % NY["title"], seen)
+            check(NY["title"] not in seen and T("Всё подряд") in seen, "March: the theme cycle has no «%s»" % NY["title"], seen)
             key(tv, "Escape", 300); key(tv, "right"); key(tv, "Enter", 400)
             ctx.close()
 
@@ -93,7 +92,7 @@ def main():
                 key(tv, "Enter", 500)
             check(len(set(cats)) >= 3, "the 10 rounds cover at least 3 festive themes (%s)" % sorted(set(cats)))
             check(tp.wait(lambda: screen(tv) == "pfinal"), "podium after 10 rounds")
-            check(tp.wait(lambda: "Победа" in phones[0].inner_text("#view")), "the player who was always right wins on the phone")
+            check(tp.wait(lambda: T("Победа") in phones[0].inner_text("#view")), "the player who was always right wins on the phone")
             shot(tv, "84-party-newyear-final")
             for c in pctx:
                 c.close()

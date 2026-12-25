@@ -14,6 +14,8 @@ Served by the hub at  /packs/timeline_events.json  as
     y  year, 1 .. last year. This pack emits no BC dates (see _year()).
     c  category id, one of CATEGORIES.
     n  number of sitelinks (notability; the game ignores it).
+    t_en, d_en  English twins of t / d (BRIEF3), when Wikidata has clean English labels; the game's
+       English mode shows only items that have t_en. History of Russia is Russian-only in the game.
 
 The game bundles a hand-checked starter set in exactly this shape and merges
 this pack into it, so a category that fails here simply contributes nothing.
@@ -89,18 +91,20 @@ def _date_any(a, b):
             "?dv wikibase:timeValue ?date ; wikibase:timePrecision ?prec . FILTER(?prec >= 9)" % (a, b, a, b))
 
 
-_RU = '?item rdfs:label ?label . FILTER(LANG(?label) = "ru")'
+_RU = ('?item rdfs:label ?label . FILTER(LANG(?label) = "ru") '
+       'OPTIONAL { ?item rdfs:label ?labelEn . FILTER(LANG(?labelEn) = "en") }')
+_EXTRA_EN = 'OPTIONAL { ?x rdfs:label ?extraEn . FILTER(LANG(?extraEn) = "en") }'
 
 
 def _extra(prop):
-    return ('OPTIONAL { ?item wdt:%s ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru") }' % prop)
+    return ('OPTIONAL { ?item wdt:%s ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru") %s }' % (prop, _EXTRA_EN))
 
 
 # Each query returns ?item ?label ?date ?links and optionally ?extra / ?kind.
 QUERIES = [
     # ---- cinema: feature films and animated films, by publication date (P577)
     {"cat": "cinema", "kind": "film", "query": """
-SELECT ?item ?label ?date ?links ?extra WHERE {
+SELECT ?item ?label ?labelEn ?date ?links ?extra ?extraEn WHERE {
   VALUES ?type { wd:Q11424 wd:Q202866 }
   ?item wdt:P31 ?type ; wikibase:sitelinks ?links . FILTER(?links >= 70)
   %s
@@ -110,34 +114,37 @@ SELECT ?item ?label ?date ?links ?extra WHERE {
 
     # ---- music: albums and singles (P577) with their performer (P175)
     {"cat": "music", "kind": "album", "query": """
-SELECT ?item ?label ?labelEn ?date ?links ?extra WHERE {
+SELECT ?item ?label ?labelEn ?date ?links ?extra ?extraEn WHERE {
   ?item wdt:P31 wd:Q482994 ; wikibase:sitelinks ?links . FILTER(?links >= 45)
   %s
   OPTIONAL { ?item rdfs:label ?label . FILTER(LANG(?label) = "ru") }
   OPTIONAL { ?item rdfs:label ?labelEn . FILTER(LANG(?labelEn) = "en") }
   ?item wdt:P175 ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru")
+  OPTIONAL { ?x rdfs:label ?extraEn . FILTER(LANG(?extraEn) = "en") }
 }""" % _date("P577")},
     {"cat": "music", "kind": "single", "query": """
-SELECT ?item ?label ?labelEn ?date ?links ?extra WHERE {
+SELECT ?item ?label ?labelEn ?date ?links ?extra ?extraEn WHERE {
   VALUES ?type { wd:Q134556 wd:Q7366 }
   ?item wdt:P31 ?type ; wikibase:sitelinks ?links . FILTER(?links >= 40)
   %s
   OPTIONAL { ?item rdfs:label ?label . FILTER(LANG(?label) = "ru") }
   OPTIONAL { ?item rdfs:label ?labelEn . FILTER(LANG(?labelEn) = "en") }
   ?item wdt:P175 ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru")
+  OPTIONAL { ?x rdfs:label ?extraEn . FILTER(LANG(?extraEn) = "en") }
 }""" % _date("P577")},
     # operas by date of first performance (P1191) with the composer (P86)
     {"cat": "music", "kind": "opera", "query": """
-SELECT ?item ?label ?date ?links ?extra WHERE {
+SELECT ?item ?label ?labelEn ?date ?links ?extra ?extraEn WHERE {
   ?item wdt:P31 wd:Q1344 ; wikibase:sitelinks ?links . FILTER(?links >= 25)
   %s
   %s
   ?item wdt:P86 ?x . ?x rdfs:label ?extra . FILTER(LANG(?extra) = "ru")
+  OPTIONAL { ?x rdfs:label ?extraEn . FILTER(LANG(?extraEn) = "en") }
 }""" % (_date("P1191"), _RU)},
 
     # ---- space: anything with a spacecraft launch date (P619)
     {"cat": "space", "kind": "launch", "query": """
-SELECT ?item ?label ?date ?links WHERE {
+SELECT ?item ?label ?labelEn ?date ?links WHERE {
   %s
   ?item wikibase:sitelinks ?links . FILTER(?links >= 35)
   %s
@@ -145,7 +152,7 @@ SELECT ?item ?label ?date ?links WHERE {
 
     # ---- science: time of discovery or invention (P575); ?kind tells elements from the rest
     {"cat": "science", "kind": "discovery", "query": """
-SELECT ?item ?label ?date ?links ?kind WHERE {
+SELECT ?item ?label ?labelEn ?date ?links ?kind WHERE {
   %s
   ?item wikibase:sitelinks ?links . FILTER(?links >= 70)
   %s
@@ -154,13 +161,13 @@ SELECT ?item ?label ?date ?links ?kind WHERE {
 
     # ---- world history: battles and treaties by point in time (P585)
     {"cat": "world", "kind": "battle", "query": """
-SELECT ?item ?label ?date ?links WHERE {
+SELECT ?item ?label ?labelEn ?date ?links WHERE {
   ?item wdt:P31 wd:Q178561 ; wikibase:sitelinks ?links . FILTER(?links >= 45)
   %s
   %s
 }""" % (_date("P585"), _RU)},
     {"cat": "world", "kind": "treaty", "query": """
-SELECT ?item ?label ?date ?links WHERE {
+SELECT ?item ?label ?labelEn ?date ?links WHERE {
   VALUES ?type { wd:Q131569 wd:Q625298 }
   ?item wdt:P31 ?type ; wikibase:sitelinks ?links . FILTER(?links >= 35)
   %s
@@ -169,7 +176,7 @@ SELECT ?item ?label ?date ?links WHERE {
 
     # ---- Russia: dated events located in Russia or one of its predecessor states
     {"cat": "russia", "kind": "event", "query": """
-SELECT ?item ?label ?date ?links WHERE {
+SELECT ?item ?label ?labelEn ?date ?links WHERE {
   VALUES ?country { wd:Q159 wd:Q34266 wd:Q15180 wd:Q186096 }
   ?item wdt:P17 ?country ; wikibase:sitelinks ?links . FILTER(?links >= 30)
   %s
@@ -338,6 +345,55 @@ def curate(items, cur, log=None):
 
 _KIND_NAMES = {"Q11344": u"химический элемент", "Q634": u"планета", "Q2537": u"спутник планеты",
                "Q3863": u"астероид", "Q2199": u"карликовая планета"}
+_KIND_NAMES_EN = {"Q11344": u"chemical element", "Q634": u"planet", "Q2537": u"moon",
+                  "Q3863": u"asteroid", "Q2199": u"dwarf planet"}
+_LATIN = re.compile(r"[A-Za-z]")
+
+
+def _quote_en(s):
+    s = s.replace(u"“", u"‘").replace(u"”", u"’").replace(u'"', u"’")
+    return u"“%s”" % s
+
+
+def _card_en(kind, label, extras, kinds):
+    """English twin of _card(): -> (t_en, d_en) or None."""
+    if not label:
+        return None
+    extra = sorted(extras)[0] if extras else None
+    if kind == "film":
+        d = u"film"
+        if extra:
+            d = u"film · dir. %s" % (u", ".join(sorted(extras)) if len(extras) == 2 else extra)
+        return _quote_en(label), d
+    if kind in ("album", "single"):
+        if not extra or len(extras) > 2:
+            return None
+        return _quote_en(label), (u"album · %s" if kind == "album" else u"song · %s") % u", ".join(sorted(extras))
+    if kind == "opera":
+        if not extra or len(extras) > 1:
+            return None
+        return u"Premiere of the opera %s" % _quote_en(label), u"composer: %s" % extra
+    if kind == "launch":
+        return u"Launch of %s" % _quote_en(label), u"spacecraft"
+    if kind == "discovery":
+        names = sorted(_KIND_NAMES_EN[k] for k in kinds if k in _KIND_NAMES_EN)
+        if names:
+            return _cap(label), u"%s — when was it found?" % names[0]
+        return _cap(label), u"when was it found or invented?"
+    if kind == "battle":
+        return _cap(label), u"battle"
+    if kind == "treaty":
+        return _cap(label), u"treaty"
+    return None                                  # «события в России»: Russian only
+
+
+def _acceptable_en(t, d, y):
+    both = t + u" " + (d or u"")
+    if len(t) < 3 or len(t) > MAX_T or (d and len(d) > MAX_D):
+        return False
+    if _DIGITS4.search(both) or re.search(r"(^|\D)%d(\D|$)" % y, both):
+        return False
+    return bool(_LATIN.search(both)) and not _CYR.search(both)
 
 
 def _year(date):
@@ -428,7 +484,11 @@ def _rows_to_items(rows, cat, kind, this_year, log):
             continue
         e = by_id.get(qid)
         if e is None:
-            e = by_id[qid] = {"label": label, "years": set(), "bad_date": False, "extras": set(), "kinds": set(), "links": 0}
+            e = by_id[qid] = {"label": label, "label_en": None, "years": set(), "bad_date": False, "extras": set(),
+                              "extras_en": set(), "kinds": set(), "links": 0}
+        le = row.get("labelEn")
+        if isinstance(le, str) and _clean(le) and not _QID.match(_clean(le)) and e["label_en"] is None:
+            e["label_en"] = _clean(le).replace(u"'", u"’")
         y = _year(row.get("date"))
         if y is None:
             e["bad_date"] = True
@@ -437,6 +497,9 @@ def _rows_to_items(rows, cat, kind, this_year, log):
         x = row.get("extra")
         if isinstance(x, str) and _clean(x) and not _QID.match(_clean(x)):
             e["extras"].add(_clean(x))
+        xe = row.get("extraEn")
+        if isinstance(xe, str) and _clean(xe) and not _QID.match(_clean(xe)):
+            e["extras_en"].add(_clean(xe).replace(u"'", u"’"))
         k = row.get("kind")
         if isinstance(k, str):
             e["kinds"].add(k)
@@ -477,6 +540,15 @@ def _rows_to_items(rows, cat, kind, this_year, log):
         it = {"id": qid, "t": t, "y": y, "c": c, "n": e["links"], "_rule": rule, "_label": label, "_kinds": kinds}
         if d:
             it["d"] = d
+        label_en = e["label_en"]
+        if label_en and not (_PAREN.search(label_en) and re.search(r"\d", _PAREN.search(label_en).group(0))):
+            label_en = _PAREN.sub(u"", label_en) or label_en
+            # the English second line needs every Russian extra (director, performer) to have an English name too
+            card_en = _card_en(kind, label_en, e["extras_en"] if len(e["extras_en"]) == len(e["extras"]) else set(), e["kinds"])
+            if card_en and _acceptable_en(card_en[0], card_en[1], y):
+                it["t_en"] = card_en[0]
+                if card_en[1]:
+                    it["d_en"] = card_en[1]
         items.append(it)
     log("%s/%s: %d rows -> %d cards (%d dropped)" % (cat, kind, len(rows), len(items), dropped))
     return items
@@ -517,6 +589,17 @@ def build(ctx):
         for it in per_cat[cat]:
             key = (it["t"].lower(), (it.get("d") or u"").lower())
             count[key] = count.get(key, 0) + 1
+    # the same holds for the English texts: the duplicates lose their English twin (they stay Russian cards)
+    count_en = {}
+    for cat in CAT_IDS:
+        for it in per_cat[cat]:
+            if "t_en" in it:
+                key = (it["t_en"].lower(), (it.get("d_en") or u"").lower())
+                count_en[key] = count_en.get(key, 0) + 1
+    for cat in CAT_IDS:
+        for it in per_cat[cat]:
+            if "t_en" in it and count_en[(it["t_en"].lower(), (it.get("d_en") or u"").lower())] > 1:
+                it.pop("t_en"); it.pop("d_en", None)
     items, seen = [], set()
     for cat in CAT_IDS:
         good = [it for it in per_cat[cat]
@@ -525,7 +608,7 @@ def build(ctx):
         good = good[:PER_CATEGORY]
         seen.update(it["id"] for it in good)
         items.extend(good)
-        ctx.log("%s: %d cards" % (cat, len(good)))
+        ctx.log("%s: %d cards, %d in English" % (cat, len(good), sum(1 for it in good if "t_en" in it)))
     if len(items) < MIN_TOTAL:
         raise RuntimeError("only %d cards (expected at least %d): the queries are broken or the service is down"
                            % (len(items), MIN_TOTAL))
@@ -572,4 +655,13 @@ def validate(data):
         if key in texts:
             problems.append("duplicate text: " + tag)
         texts.add(key)
+        if "t_en" in it or "d_en" in it:
+            te, de = it.get("t_en"), it.get("d_en")
+            if not isinstance(te, str) or (de is not None and not isinstance(de, str)) or not _acceptable_en(te, de, y):
+                problems.append("English text gives the year away, is too long or is not English: " + tag)
+            else:
+                key = ("en", te.lower(), (de or u"").lower())
+                if key in texts:
+                    problems.append("duplicate English text: " + tag)
+                texts.add(key)
     return problems

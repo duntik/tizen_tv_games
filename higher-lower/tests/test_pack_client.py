@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The game with a live hub that serves the hl_facts pack.   python3 tests/test_pack_client.py
 
-Hub on 127.0.0.1:8801 builds packs/hl_facts.py from the fake SPARQL endpoint of test_pack.py,
+Hub on 127.0.0.1:8954 builds packs/hl_facts.py from the fake SPARQL endpoint of test_pack.py,
 then the TV page must: take the pack from the hub, merge it over the bundled set, show item
 photos (and fall back to the typographic plate when a photo fails), keep the daily game on the
 bundled data, and use the cached copy when the hub is gone."""
@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 from common import *
 import test_pack
 
-PORT = 8801
+PORT = 8954
 HUB = "http://127.0.0.1:%d" % PORT
 PARTY = ROOT.parent / "party"
 errors = []
@@ -21,7 +21,8 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4
 
 def main():
     tmp = tempfile.mkdtemp(prefix="hl-packhub-")
-    fake = ThreadingHTTPServer(("127.0.0.1", test_pack.FAKE_PORT), test_pack.Fake)
+    fake = ThreadingHTTPServer(("127.0.0.1", 0), test_pack.Fake)           # any free port: a fake SPARQL endpoint
+    test_pack.FAKE_PORT = fake.server_address[1]
     threading.Thread(target=fake.serve_forever, daemon=True).start()
     hub = subprocess.Popen([sys.executable, str(PARTY / "server.py"), "--host", "127.0.0.1", "--port", str(PORT), "--no-state",
                             "--packs-dir", str(ROOT / "packs"), "--data-dir", os.path.join(tmp, "data"),
@@ -60,23 +61,24 @@ def main():
             tv.on("pageerror", lambda e: errors.append("pageerror: %s" % e))
             tv.goto(URL)
             tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
-            hub_items = sum(len(c["items"]) for c in pack["categories"])
-            check(wait_text(tv, "[data-id=play] .tv-tile-sub", "8 тем · %d" % hub_items), "home counts the hub's facts (%d), not the bundled 648" % hub_items, t(tv, "[data-id=play] .tv-tile-sub"))
+            # what the TV shows: in English only the items with an English name (and categories with English texts)
+            hub_items = sum(len([i for i in c["items"] if (not EN or "name_en" in i)]) for c in pack["categories"] if not EN or c.get("title_en"))
+            check(wait_text(tv, "[data-id=play] .tv-tile-sub", T("8 тем · %d") % hub_items if not EN or hub_items < 1000 else "8 topics · {:,}".format(hub_items)), "home counts the hub's facts (%d), not the bundled 648" % hub_items, t(tv, "[data-id=play] .tv-tile-sub"))
             key(tv, "down"); key(tv, "down"); key(tv, "down"); key(tv, "right"); key(tv, "Enter", 400)
-            check("свежие, с сервера" in t(tv, ".hl-set-side") and "на связи" in t(tv, ".hl-set-side"), "settings: facts come from the hub")
+            check(T("свежие, с сервера") in t(tv, ".hl-set-side") and T("на связи") in t(tv, ".hl-set-side"), "settings: facts come from the hub")
             built = pack["built"].split("-")
-            check("%s.%s.%s" % (built[2], built[1], built[0]) in t(tv, ".hl-set-side"), "settings show the pack's build date")
+            check(("%s/%s/%s" if EN else "%s.%s.%s") % (built[2], built[1], built[0]) in t(tv, ".hl-set-side"), "settings show the pack's build date")
             shot(tv, "50-settings-hub-pack")
             key(tv, "Escape", 300); key(tv, "up"); key(tv, "up"); key(tv, "up")
 
             print("== a hub category with photos")
             key(tv, "Enter", 400)
             names = tv.evaluate("() => TV.focusables().map(e => e.querySelector('.tv-tile-title').textContent)")
-            i = names.index("Высота гор")
+            i = names.index(T("Высота гор"))
             for _ in range(i // 3): key(tv, "down")
             for _ in range(i % 3): key(tv, "right")
             key(tv, "Enter", 600)
-            hub_names = {it["name"]: it for c in pack["categories"] if c["id"] == "mountains" for it in c["items"]}
+            hub_names = {it["name_en" if EN else "name"]: it for c in pack["categories"] if c["id"] == "mountains" for it in c["items"] if not EN or "name_en" in it}
             seen_img = seen_plain = 0
             for n in range(12):
                 wait_ready(tv)
@@ -91,7 +93,7 @@ def main():
                 if seen_img and seen_plain and not os.path.exists(str(SHOTS / "51-game-hub-photo-and-fallback.png")) and state[0][0] != state[1][0]:
                     shot(tv, "51-game-hub-photo-and-fallback")
                 answer(tv, "hi" if hub_names[b]["v"] > hub_names[a]["v"] else "lo")
-                tv.wait_for_function("() => document.querySelector('.hl-verdict') && document.querySelector('.hl-verdict').textContent.indexOf('Верно') >= 0", timeout=4000)
+                tv.wait_for_function("() => document.querySelector('.hl-verdict') && document.querySelector('.hl-verdict').textContent.indexOf(%s) >= 0" % json.dumps(T('Верно')), timeout=4000)
             check(True, "12 pairs from the hub pack answered correctly using the pack's values")
             check(seen_img > 0 and seen_plain > 0, "cards with a loaded photo (%d) and with the typographic fallback (%d) both occur" % (seen_img, seen_plain))
             check(len(img_requests) > 0 and all(u.startswith("https://commons.wikimedia.org/wiki/Special:FilePath/") for u in img_requests), "photos are requested from Wikimedia Commons only")
@@ -116,10 +118,10 @@ def main():
             tv = ctx.pages[0]
             tv.goto(URL)
             tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
-            check(wait_text(tv, "[data-id=play] .tv-tile-sub", "8 тем · %d" % hub_items), "after a restart with the hub off the cached pack is used")
+            check(wait_text(tv, "[data-id=play] .tv-tile-sub", T("8 тем · %d") % hub_items if not EN or hub_items < 1000 else "8 topics · {:,}".format(hub_items)), "after a restart with the hub off the cached pack is used", [hub_items, t(tv, "[data-id=play] .tv-tile-sub")])
             key(tv, "down"); key(tv, "down"); key(tv, "down"); key(tv, "right"); key(tv, "Enter", 400)
-            check(wait_text(tv, ".hl-set-side", "из памяти телевизора"), "settings: facts come from the TV's cache")
-            check("не отвечает" in t(tv, ".hl-set-side"), "…and the hub is reported as not answering")
+            check(wait_text(tv, ".hl-set-side", T("из памяти телевизора")), "settings: facts come from the TV's cache")
+            check(T("не отвечает") in t(tv, ".hl-set-side"), "…and the hub is reported as not answering")
             shot(tv, "52-settings-cached-pack")
 
             print("== a pack of another version is ignored")
@@ -130,12 +132,12 @@ def main():
             tv.goto(URL)
             tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
             tv.wait_for_timeout(1500)
-            check("8 тем · 648" in t(tv, "[data-id=play] .tv-tile-sub"), "version 2 in the cache -> the bundled 648 facts are used", t(tv, "[data-id=play] .tv-tile-sub"))
+            check(T("8 тем · 648") in t(tv, "[data-id=play] .tv-tile-sub"), "version 2 in the cache -> the bundled 648 facts are used", t(tv, "[data-id=play] .tv-tile-sub"))
             merged = tv.evaluate("""() => { const p = JSON.parse(JSON.stringify(HL_BUNDLED)); p.source = 'x';
                 p.categories = [ { id: 'broken' }, Object.assign({}, p.categories[0], { id: 'planets', title: 'Планеты', items: p.categories[0].items.slice(0, 20).concat([{id: 1, name: 'x'}, {id: 'a', name: 'Latin', v: 5}]) }),
                                  Object.assign({}, p.categories[2], { items: p.categories[2].items.slice(0, 5) }) ];
-                const m = HL.merge(HL_BUNDLED, p); return { n: m.categories.length, last: m.categories[m.categories.length - 1].items.length, rej: m.rejected, mountains: m.categories[2].items.length }; }""")
-            check(merged["n"] == 9 and merged["last"] == 20 and merged["mountains"] == 58 and len(merged["rej"]) == 2,
+                const m = HL.merge(HL.localizeSet(HL_BUNDLED), p); return { n: m.categories.length, last: m.categories[m.categories.length - 1].items.length, rej: m.rejected, mountains: m.categories[2].items.length }; }""")
+            check(merged["n"] == 9 and merged["last"] == 20 and merged["mountains"] == len([c for c in DATA["categories"] if c["id"] == "mountains"][0]["items"]) and len(merged["rej"]) == 2,
                   "merge: a new hub category is added (junk items dropped), broken or tiny ones are rejected and the bundled category stays", merged)
             check(not errors, "no console errors", errors[:3])
             ctx.close()

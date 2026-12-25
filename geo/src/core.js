@@ -4,17 +4,25 @@ var GeoCore = (function () {
   'use strict';
 
   var PACK_VERSION = 1;
+  /* the TV language (kit 1.3 TV.lang); fixed for the life of the page */
+  var EN = typeof TV !== 'undefined' && TV.lang === 'en';
   var REGIONS = ['world', 'europe', 'asia', 'africa', 'america', 'oceania'];
-  var REGION_NAME = { world: 'Весь мир', europe: 'Европа', asia: 'Азия', africa: 'Африка', america: 'Америка', oceania: 'Океания' };
+  var REGION_NAME = EN ? { world: 'Whole world', europe: 'Europe', asia: 'Asia', africa: 'Africa', america: 'Americas', oceania: 'Oceania' } :
+    { world: 'Весь мир', europe: 'Европа', asia: 'Азия', africa: 'Африка', america: 'Америка', oceania: 'Океания' };
   var DIFFS = ['easy', 'medium', 'hard'];
-  var DIFF_NAME = { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
+  var DIFF_NAME = EN ? { easy: 'Easy', medium: 'Medium', hard: 'Hard' } : { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
   var DIFF_MULT = { easy: 1, medium: 1.5, hard: 2 };
   /* a "type" is what the player picks; a "kind" is one concrete question form */
   var TYPES = ['mix', 'flag', 'shape', 'capital', 'map'];
-  var TYPE_NAME = { mix: 'Микс', flag: 'Флаги', shape: 'Силуэты', capital: 'Столицы', map: 'На карте' };
+  var TYPE_NAME = EN ? { mix: 'Mix', flag: 'Flags', shape: 'Outlines', capital: 'Capitals', map: 'On the map' } :
+    { mix: 'Микс', flag: 'Флаги', shape: 'Силуэты', capital: 'Столицы', map: 'На карте' };
   var TYPE_KINDS = { mix: ['flag', 'shape', 'cap', 'capr', 'map'], flag: ['flag'], shape: ['shape'], capital: ['cap', 'capr'], map: ['map'] };
-  var KIND_LABEL = { flag: 'Флаг', shape: 'Силуэт', cap: 'Столица', capr: 'Столица', map: 'Карта' };
-  var KIND_PROMPT = {
+  var KIND_LABEL = EN ? { flag: 'Flag', shape: 'Outline', cap: 'Capital', capr: 'Capital', map: 'Map' } :
+    { flag: 'Флаг', shape: 'Силуэт', cap: 'Столица', capr: 'Столица', map: 'Карта' };
+  var KIND_PROMPT = EN ? {
+    flag: 'Whose flag is this?', shape: 'Which country is this?', map: 'Which country is marked on the map?',
+    cap: 'What is the capital of this country?', capr: 'This is the capital of…?'
+  } : {
     flag: 'Чей это флаг?', shape: 'Что это за страна?', map: 'Какая страна отмечена на карте?',
     cap: 'Какая столица у этой страны?', capr: 'Столица какой страны?'
   };
@@ -57,13 +65,31 @@ var GeoCore = (function () {
     return typeof s === 'string' && s.length > 0 && s.length <= (max || 40) &&
       /^[А-ЯЁа-яё0-9 .,'’()«»—–-]+$/.test(s) && /[А-ЯЁа-яё]/.test(s);
   }
-  function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, ''); }
+  /* English text: Latin letters (with the accents of names like São Tomé), digits, a little punctuation */
+  function isEn(s, max) {
+    return typeof s === 'string' && s.length > 0 && s.length <= (max || 40) &&
+      /^[A-Za-z\u00c0-\u024f0-9 .,'’()—–-]+$/.test(s) && /[A-Za-z]/.test(s) && !/^Q\d+$/.test(s);
+  }
+  /* a name in the language of this TV */
+  function isText(s, max) { return EN ? isEn(s, max) : isRu(s, max); }
+  var ACCENTS = { 'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ç': 'c', 'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e',
+    'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ø': 'o', 'ù': 'u', 'ú': 'u',
+    'û': 'u', 'ü': 'u', 'ý': 'y', 'ș': 's', 'ş': 's', 'ț': 't', 'ţ': 't', 'ă': 'a' };
+  function norm(s) {
+    return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[\u00c0-\u024f]/g, function (ch) { return ACCENTS[ch] || ''; })
+      .replace(/[^a-zа-я0-9]/g, '');
+  }
 
+  /* the language-specific fields of an item: name / capital / capitals, or their _en twins */
+  function langFields(it) {
+    if (!EN) { return { name: it.name, capital: it.capital, capitals: it.capitals }; }
+    return { name: it.name_en, capital: it.capital_en, capitals: it.capitals_en };
+  }
   function record(it) {
-    var caps = [], i;
-    if (it.capital) { caps.push(it.capital); }
-    if (it.capitals) { for (i = 0; i < it.capitals.length; i++) { if (caps.indexOf(it.capitals[i]) < 0) { caps.push(it.capitals[i]); } } }
-    return { iso: it.iso, name: it.name, capital: it.capital || null, capitals: caps, unclear: !!it.capitalUnclear,
+    var caps = [], i, f = langFields(it);
+    if (f.capital) { caps.push(f.capital); }
+    if (f.capitals) { for (i = 0; i < f.capitals.length; i++) { if (caps.indexOf(f.capitals[i]) < 0) { caps.push(f.capitals[i]); } } }
+    return { iso: it.iso, name: f.name || it.name, capital: f.capital || null, capitals: caps, unclear: !!it.capitalUnclear,
       region: it.region, pop: it.population || 0 };
   }
 
@@ -114,9 +140,10 @@ var GeoCore = (function () {
   }
 
   /* Merge a content pack over the bundled data, country by country. Anything that does not
-   * look right (not Russian, duplicate, unknown code) is ignored and the bundled value stays. */
+   * look right (not in the TV's language, duplicate, unknown code) is ignored and the bundled value stays.
+   * English: name_en / capital_en / capitals_en; a pack without them changes only the population. */
   function applyPack(data, src) {
-    var i, it, r, used = 0, names = {}, k, c;
+    var i, it, r, used = 0, names = {}, k, c, f;
     for (i = 0; i < order.length; i++) { live[order[i]] = copy(base[order[i]]); }
     source = 'bundled'; packCount = 0;
     if (!data || data.version !== PACK_VERSION || !data.items || !data.items.length || src === 'bundled') { rank(live); return 0; }
@@ -124,15 +151,16 @@ var GeoCore = (function () {
       it = data.items[i];
       if (!it || !has(base, it.iso)) { continue; }
       r = live[it.iso];
-      if (isRu(it.name) && !names[norm(it.name)]) { r.name = it.name; }
+      f = langFields(it);
+      if (isText(f.name) && !names[norm(f.name)]) { r.name = f.name; }
       names[norm(r.name)] = 1;
       if (typeof it.population === 'number' && it.population >= 5000 && it.population < 2e9) { r.pop = it.population; }
-      if (isRu(it.capital, 44)) {
-        if (r.capitals.indexOf(it.capital) < 0) { r.capitals.unshift(it.capital); }
-        r.capital = it.capital;
+      if (isText(f.capital, 44)) {
+        if (r.capitals.indexOf(f.capital) < 0) { r.capitals.unshift(f.capital); }
+        r.capital = f.capital;
       }
-      if (it.capitals && it.capitals.length) {
-        for (k = 0; k < it.capitals.length; k++) { c = it.capitals[k]; if (isRu(c, 44) && r.capitals.indexOf(c) < 0) { r.capitals.push(c); } }
+      if (f.capitals && f.capitals.length) {
+        for (k = 0; k < f.capitals.length; k++) { c = f.capitals[k]; if (isText(c, 44) && r.capitals.indexOf(c) < 0) { r.capitals.push(c); } }
       }
       if (it.capitalUnclear) { r.unclear = true; }
       used++;
@@ -163,7 +191,9 @@ var GeoCore = (function () {
   /* The smallest panel the map is ever drawn in (the party screen). Wrong answers are chosen
    * for this size, so they are also fair on the bigger panel of the one-TV game. */
   var MAP_PANEL = [1034, 560];
-  var WINDOW_LABEL = { world: 'Мир', europe: 'Европа', asia: 'Азия', africa: 'Африка', namerica: 'Северная Америка', samerica: 'Южная Америка',
+  var WINDOW_LABEL = EN ? { world: 'World', europe: 'Europe', asia: 'Asia', africa: 'Africa', namerica: 'North America', samerica: 'South America',
+    oceania: 'Oceania', camerica: 'Central America and the Caribbean', mideast: 'Middle East' } :
+    { world: 'Мир', europe: 'Европа', asia: 'Азия', africa: 'Африка', namerica: 'Северная Америка', samerica: 'Южная Америка',
     oceania: 'Океания', camerica: 'Центральная Америка и Карибы', mideast: 'Ближний Восток' };
   var REGION_WINDOWS = { europe: ['europe'], asia: ['mideast', 'asia', 'europe'], africa: ['africa'], america: ['camerica', 'samerica', 'namerica'], oceania: ['oceania', 'asia'] };
   /* The view for a map question: the window of the country's own part of the world if the
@@ -364,6 +394,6 @@ var GeoCore = (function () {
     init: init, applyPack: applyPack, country: function (iso) { return live[iso] || null; }, baseCountry: function (iso) { return base[iso] || null; },
     all: function () { return order.slice(); }, source: function () { return source; }, packCount: function () { return packCount; },
     eligible: eligible, mapView: mapView, makeQuestion: makeQuestion, makeRound: makeRound, poolSize: poolSize, points: points,
-    allowed: allowed, isRu: isRu, norm: norm, shuffle: shuffle, flagMates: function (iso) { return (flagMates[iso] || []).slice(); }
+    allowed: allowed, isRu: isRu, isEn: isEn, isText: isText, EN: EN, norm: norm, shuffle: shuffle, flagMates: function (iso) { return (flagMates[iso] || []).slice(); }
   };
 })();

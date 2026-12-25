@@ -3,14 +3,15 @@
 
     python3 tests/test_solo.py            # ~4 min; writes screenshots to shots/
 """
+import json
 import subprocess
 import sys
 
 from playwright.sync_api import sync_playwright
 
-from common import GAME, KIT, OFF_SEASON, SHOTS, check, clock_script, cur, explore, focus_text, look, passed, screen, url
+from common import GAME, KIT, OFF_SEASON, SHOTS, check, clock_script, cur, explore, focus_text, look, passed, screen, url, T, EN, LANG
 
-DEAD_HUB = "http://127.0.0.1:8899"          # nothing listens here: "hub absent"
+DEAD_HUB = "http://127.0.0.1:8959"          # nothing listens here: "hub absent"
 errors = []
 requests = []
 
@@ -99,8 +100,42 @@ def visible_neighbours(page):
       return out; }""")
 
 
+def lang_switch(browser):
+    """BRIEF3: English on first launch, the switch on home and in settings, the choice survives a restart."""
+    print("language: default, switch, persistence (no ?lang in the address)")
+    base = (GAME / "src" / "index.html").as_uri() + "?hub=" + DEAD_HUB
+    ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+    page = ctx.new_page()
+    page.goto(base)
+    page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+
+    def reach(want, moves):
+        for m in moves:
+            if page.evaluate("() => TV.focused() && TV.focused().getAttribute('data-id')") == want:
+                return True
+            page.keyboard.press(m); page.wait_for_timeout(60)
+        return page.evaluate("() => TV.focused() && TV.focused().getAttribute('data-id')") == want
+    check(page.evaluate("() => TV.lang") == "en" and "Play" in page.inner_text('[data-id="play"]'), "first launch: English")
+    check(reach("lang", ["ArrowDown"] * 4 + ["ArrowRight"] * 2 + ["ArrowDown"] * 3) and "Language: English" in focus_text(page), "home: arrows reach «Language: English»")
+    page.keyboard.press("Enter")
+    page.wait_for_function("() => window.TV && TV.lang === 'ru' && TV.current() && TV.current().name === 'home'", timeout=8000)
+    check(page.evaluate("() => localStorage.getItem('tv.lang')") == "ru" and "Играть" in page.inner_text('[data-id="play"]'), "after the switch: Russian, tv.lang = ru")
+    page.reload()
+    page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+    check(page.evaluate("() => TV.lang") == "ru" and page.evaluate("() => document.documentElement.lang") == "ru", "Russian survives a restart")
+    check(reach("settings", ["ArrowDown"] * 4 + ["ArrowLeft"] * 2 + ["ArrowDown"] * 3), "home: arrows reach «Настройки»")
+    page.keyboard.press("Enter"); page.wait_for_timeout(300)
+    check(screen(page) == "settings" and reach("lang", ["ArrowUp"] * 3) and "Язык: Русский" in focus_text(page), "settings: the language switch is above «Звук»")
+    page.keyboard.press("Enter")
+    page.wait_for_function("() => window.TV && TV.lang === 'en' && TV.current()", timeout=8000)
+    page.reload()
+    page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+    check(page.evaluate("() => TV.lang") == "en" and page.evaluate("() => localStorage.getItem('tv.lang')") == "en", "back to English, survives a restart")
+    ctx.close()
+
+
 def main():
-    SHOTS.mkdir(exist_ok=True)
+    SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.check_call([sys.executable, str(KIT / "build.py"), "--dev", str(GAME)], stdout=subprocess.DEVNULL)
 
     with sync_playwright() as p:
@@ -142,17 +177,19 @@ def main():
         print("home")
         box = page.evaluate("() => { const r = document.querySelector('.tv-stage').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }")
         check(box == [0, 0, 1920, 1080], "stage is exactly 1920x1080 at 1:1")
-        check(screen(page) == "home" and "Играть" in focus_text(page), "starts on home, «Играть» focused")
+        check(screen(page) == "home" and T("Играть") in focus_text(page), "starts on home, «Играть» focused")
         page.wait_for_function("() => Timeline.hub.ok === false", timeout=6000)
-        check("Недоступно" in page.inner_text('[data-id="party"]'), "phone mode is marked unavailable when the hub is absent")
+        check(T("Недоступно") in page.inner_text('[data-id="party"]'), "phone mode is marked unavailable when the hub is absent")
         look(page, "01-home")
         explore(page, "home")
-        NB = page.evaluate("() => TIMELINE_BUNDLED.items.length")
-        check(page.evaluate("() => Timeline.src.source") == "bundled" and page.evaluate("() => Timeline.src.bundled") == NB and NB >= 600,
+        NB = page.evaluate("() => (TV.lang === 'en' ? TIMELINE_BUNDLED_EN : TIMELINE_BUNDLED).items.length")
+        check(page.evaluate("() => Timeline.src.source") == "bundled" and page.evaluate("() => Timeline.src.bundled") == NB and NB >= (500 if EN else 600),
               "data: the whole bundled set of %d events is in use" % NB)
         cats = page.evaluate("() => Timeline.cats().map(c => c.id)")
-        check(cats == ["all", "russia", "world", "science", "cinema", "music", "space", "reality"], "halls: «Спорт» is gone, «Русские реалити» is in (%s)" % cats)
-        check(page.evaluate("() => Timeline.catName('reality')") == "Русские реалити" and page.evaluate("() => Timeline.uniqueYears(Timeline.pool('reality')).length") >= 20,
+        check(cats == (["all", "britain", "world", "science", "cinema", "music", "space", "tvshows"] if EN else ["all", "russia", "world", "science", "cinema", "music", "space", "reality"]),
+              "halls: «Спорт» is gone, «Русские реалити» is in (English: British history and Reality TV instead) (%s)" % cats)
+        RH = "tvshows" if EN else "reality"
+        check(page.evaluate("() => Timeline.catName('%s')" % RH) == T("Русские реалити") and page.evaluate("() => Timeline.uniqueYears(Timeline.pool('%s')).length" % RH) >= 20,
               "«Русские реалити» has cards over 20+ different years")
 
         print("every bundled card fits its label")
@@ -163,17 +200,17 @@ def main():
 
         print("phone mode without the hub")
         page.keyboard.press("ArrowDown")
-        check("С телефонами" in focus_text(page), "Down -> «С телефонами»")
+        check(T("С телефонами") in focus_text(page), "Down -> «С телефонами»")
         page.keyboard.press("Enter")
         page.wait_for_function("() => TV.dialogOpen()", timeout=6000)
-        check("Хаб не отвечает" in page.inner_text(".tv-dialog-title"), "OK on the phone mode explains that the hub is unreachable")
+        check(T("Хаб не отвечает") in page.inner_text(".tv-dialog-title"), "OK on the phone mode explains that the hub is unreachable")
         look(page, "02-home-hub-down")
         page.keyboard.press("Escape")
         check(not page.evaluate("() => TV.dialogOpen()") and screen(page) == "home", "Back closes the explanation")
 
         print("how to play")
         page.keyboard.press("ArrowRight")
-        check("Как играть" in focus_text(page), "Right -> «Как играть»")
+        check(T("Как играть") in focus_text(page), "Right -> «Как играть»")
         page.keyboard.press("Enter")
         check(screen(page) == "how", "how-to screen")
         look(page, "03-how")
@@ -183,18 +220,21 @@ def main():
 
         print("settings")
         page.keyboard.press("ArrowDown")
-        check("Настройки" in focus_text(page), "Down -> «Настройки»")
+        if page.evaluate("() => TV.focused().getAttribute('data-id')") == "lang":
+            check(T("Язык: Русский", "Language: English") in focus_text(page), "Down from «Как играть» -> the language switch")
+            page.keyboard.press("ArrowLeft")
+        check(T("Настройки") in focus_text(page), "Down (Left) -> «Настройки»")
         page.keyboard.press("Enter")
         check(screen(page) == "settings", "settings screen")
         page.wait_for_function("() => Timeline.hub.ok === false && !Timeline.hub.checking")
         page.wait_for_timeout(300)
         look(page, "04-settings")
         explore(page, "settings")
-        check("Не отвечает" in page.inner_text('[data-id="hub"]'), "settings show the hub as not answering")
+        check(T("Не отвечает") in page.inner_text('[data-id="hub"]'), "settings show the hub as not answering")
         check(str(NB) in page.inner_text('[data-id="data"]'), "settings show the bundled data set size")
         page.keyboard.press("Enter")
-        check(page.evaluate("() => TV.sound()") is False and "Выключен" in page.inner_text('[data-id="sound"]'), "OK toggles the sound off")
-        check("Звук" in focus_text(page), "focus stays on the toggled row")
+        check(page.evaluate("() => TV.sound()") is False and T("Выключен") in page.inner_text('[data-id="sound"]'), "OK toggles the sound off")
+        check(T("Звук") in focus_text(page), "focus stays on the toggled row")
         page.keyboard.press("Enter")
         check(page.evaluate("() => TV.sound()") is True, "and on again")
         page.keyboard.press("Escape")
@@ -202,7 +242,7 @@ def main():
 
         print("halls")
         page.keyboard.press("ArrowUp"); page.keyboard.press("ArrowUp"); page.keyboard.press("ArrowLeft")
-        check("Играть" in focus_text(page), "back on «Играть»")
+        check(T("Играть") in focus_text(page), "back on «Играть»")
         page.keyboard.press("Enter")
         check(screen(page) == "halls", "hall selection")
         check(page.locator(".halls-grid .tv-tile").count() == 8, "8 halls: all + 7 categories")
@@ -244,12 +284,12 @@ def main():
         page.wait_for_selector(".tl-cur--bad")
         page.wait_for_timeout(350)
         page.screenshot(path=str(SHOTS / "08-game-wrong-revealed.png"))
-        check(page.locator(".tl-cur--bad").count() == 1 and "мимо" in page.inner_text(".tl-cur-year").lower(), "wrong: the card flips to its year and is marked")
+        check(page.locator(".tl-cur--bad").count() == 1 and T("мимо") in page.inner_text(".tl-cur-year").lower(), "wrong: the card flips to its year and is marked")
         check(str(abs(before["curYear"])) in page.inner_text(".tl-cur-year"), "the revealed year is the event's year")
         check(page.locator(".tl-life.is-lost").count() == 1, "a life is lost")
         # keys during the animation are ignored
         page.keyboard.press("Enter"); page.keyboard.press("ArrowLeft")
-        page.wait_for_function("() => document.querySelector('.tl-ask').textContent.indexOf('Правильное место') >= 0", timeout=5000)
+        page.wait_for_function("() => document.querySelector('.tl-ask').textContent.indexOf(%s) >= 0" % json.dumps(T("Правильное место")), timeout=5000)
         check(True, "the line moves to the right place and says so")
         page.wait_for_timeout(450)
         page.screenshot(path=str(SHOTS / "09-game-wrong-relocated.png"))
@@ -296,8 +336,8 @@ def main():
 
         print("Back asks before abandoning")
         page.keyboard.press("Escape")
-        check(page.evaluate("() => TV.dialogOpen()") and "Закончить игру?" in page.inner_text(".tv-dialog-title"), "Back opens «Закончить игру?»")
-        check(focus_text(page) == "Играть дальше", "the safe button is focused")
+        check(page.evaluate("() => TV.dialogOpen()") and T("Закончить игру?") in page.inner_text(".tv-dialog-title"), "Back opens «Закончить игру?»")
+        check(focus_text(page) == T("Играть дальше"), "the safe button is focused")
         look(page, "14-game-back-dialog")
         page.keyboard.press("Escape")
         check(not page.evaluate("() => TV.dialogOpen()") and screen(page) == "game" and state(page)["n"] == 15, "Back again keeps playing")
@@ -314,7 +354,7 @@ def main():
         check(page.evaluate("() => TV.current().depth") == 3, "the result replaced the game on the stack")
         look(page, "15-result-classic")
         explore(page, "result")
-        check("Новый рекорд" in page.inner_text(".res-title") and "13" in page.inner_text(".res-score"), "result shows the score and the record")
+        check(T("Новый рекорд") in page.inner_text(".res-title") and "13" in page.inner_text(".res-score"), "result shows the score and the record")
 
         print("second game: no record, 'Ещё раз'")
         page.keyboard.press("Enter")
@@ -325,11 +365,11 @@ def main():
         page.wait_for_function("() => TV.current().name === 'result'", timeout=15000)
         r = page.evaluate("() => TV.current().params")
         check(r["score"] == 1 and r["record"] is False and r["prev"] == 13, "worse game does not overwrite the record")
-        check("13" in page.inner_text(".res-note") or "не хватило" in page.inner_text(".res-note"), "result says how far the record is")
+        check("13" in page.inner_text(".res-note") or T("не хватило") in page.inner_text(".res-note"), "result says how far the record is")
         look(page, "16-result-no-record")
         page.keyboard.press("Escape")
         check(screen(page) == "halls", "Back from the result goes to the halls, not into the finished game")
-        check("Рекорд: 13" in page.inner_text('[data-id="hall-all"]'), "the hall tile shows the record")
+        check(T("Рекорд: 13") in page.inner_text('[data-id="hall-all"]'), "the hall tile shows the record")
 
         print("abandon flow")
         page.keyboard.press("Enter")
@@ -352,9 +392,9 @@ def main():
 
         print("BC years: hall «Всемирная история»")
         page.keyboard.press("Enter")
-        check(screen(page) == "halls" and "Всё вместе" in focus_text(page), "last played hall is focused")
+        check(screen(page) == "halls" and T("Всё вместе") in focus_text(page), "last played hall is focused")
         page.keyboard.press("ArrowRight"); page.keyboard.press("ArrowRight")
-        check("Всемирная история" in focus_text(page), "Right x2 -> «Всемирная история»")
+        check(T("Всемирная история") in focus_text(page), "Right x2 -> «Всемирная история»")
         page.keyboard.press("Enter")
         seen_bc = False
         for _ in range(66):
@@ -370,7 +410,7 @@ def main():
             page.keyboard.press("ArrowRight")
         while state(page)["gap"] > want:
             page.keyboard.press("ArrowLeft")
-        check("до н. э." in page.inner_text(".tl-ask") and "до н. э." in " ".join(page.locator(".tl-card.is-near .tl-card-year").all_inner_texts()), "BC years are written «до н. э.» on the card and in the prompt")
+        check(T("до н. э.") in page.inner_text(".tl-ask") and T("до н. э.") in " ".join(page.locator(".tl-card.is-near .tl-card-year").all_inner_texts()), "BC years are written «до н. э.» on the card and in the prompt")
         check(not page.evaluate("() => /[-−]\\d/.test(document.querySelector('.tl-strip').textContent + document.querySelector('.tl-map').textContent)"), "no negative numbers are shown anywhere")
         v = visible_neighbours(page)
         check(v["ok"], "layout holds with BC labels", v)
@@ -381,7 +421,7 @@ def main():
         NS = page.evaluate("() => Timeline.uniqueYears(Timeline.pool('space')).length")
         print("win: the whole deck of «Космос» (%d cards)" % NS)
         page.keyboard.press("ArrowDown")
-        check("Космос" in focus_text(page), "Down -> «Космос» (%s)" % focus_text(page))
+        check(T("Космос") in focus_text(page), "Down -> «Космос» (%s)" % focus_text(page))
         page.keyboard.press("Enter")
         st = ready(page)
         total = len(st["deck"]) + 2
@@ -404,17 +444,17 @@ def main():
         page.wait_for_function("() => TV.current().name === 'result'", timeout=15000)
         r = page.evaluate("() => TV.current().params")
         check(r["score"] == NS - 1 and r["deckDone"] is True and r["lives"] == 3 and len(r["line"]) == NS, "all %d cards placed without a mistake: deck completed" % (NS - 1))
-        check("Колода пройдена" in page.inner_text(".res-title"), "result congratulates on finishing the deck")
+        check(T("Колода пройдена") in page.inner_text(".res-title"), "result congratulates on finishing the deck")
         look(page, "19-result-deck-done")
         explore(page, "result (deck done)")
         page.keyboard.press("ArrowRight"); page.keyboard.press("ArrowRight")
-        check(focus_text(page) == "В меню", "Right x2 -> «В меню»")
+        check(focus_text(page) == T("В меню"), "Right x2 -> «В меню»")
         page.keyboard.press("Enter")
         check(screen(page) == "home" and page.evaluate("() => TV.current().depth") == 1, "«В меню» returns to the root")
 
         print("daily game")
         page.keyboard.press("ArrowRight")
-        check("Игра дня" in focus_text(page) and "Выпуск" in focus_text(page), "«Игра дня» tile shows the issue number")
+        check(T("Игра дня") in focus_text(page) and T("Выпуск") in focus_text(page), "«Игра дня» tile shows the issue number")
         page.keyboard.press("Enter")
         d1 = ready(page)
         ids1 = d1["first"] + [d1["cur"]] + d1["deck"]
@@ -448,9 +488,9 @@ def main():
         explore(page, "result (daily)")
         check(page.locator(".res-mark.is-ok").count() == 7 and page.locator(".res-mark.is-no").count() == 3, "daily result shows 7 hits and 3 misses")
         page.keyboard.press("Escape")
-        check(screen(page) == "home" and "Сегодня: 7 из 10" in page.inner_text('[data-id="daily"]'), "home tile shows today's result")
+        check(screen(page) == "home" and T("Сегодня: 7 из 10") in page.inner_text('[data-id="daily"]'), "home tile shows today's result")
         page.keyboard.press("Enter")
-        check(page.evaluate("() => TV.dialogOpen()") and "уже сыграна" in page.inner_text(".tv-dialog-title"), "second daily start warns that it does not count")
+        check(page.evaluate("() => TV.dialogOpen()") and T("уже сыграна") in page.inner_text(".tv-dialog-title"), "second daily start warns that it does not count")
         look(page, "23-daily-again-dialog")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
         ready(page)
@@ -466,13 +506,17 @@ def main():
         print("exit dialog + reset")
         check(screen(page) == "home", "home")
         page.keyboard.press("Escape")
-        check(page.evaluate("() => TV.dialogOpen()") and "Выйти" in page.inner_text(".tv-dialog-title"), "Back at home asks to exit")
+        check(page.evaluate("() => TV.dialogOpen()") and T("Выйти") in page.inner_text(".tv-dialog-title"), "Back at home asks to exit")
         page.keyboard.press("Escape")
-        page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
+        for k in ["ArrowDown"] * 4 + ["ArrowLeft"] * 2:
+            if page.evaluate("() => TV.focused().getAttribute('data-id')") == "settings":
+                break
+            page.keyboard.press(k)
+        page.keyboard.press("Enter")
         check(screen(page) == "settings", "settings")
         for _ in range(5):
             page.keyboard.press("ArrowDown")
-        check("Сбросить" in focus_text(page), "Down x5 -> «Сбросить рекорды»")
+        check(T("Сбросить") in focus_text(page), "Down x5 -> «Сбросить рекорды»")
         page.keyboard.press("Enter")
         look(page, "25-settings-reset-dialog")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
@@ -504,6 +548,7 @@ def main():
         page3.wait_for_timeout(400)
         page3.screenshot(path=str(SHOTS / "26-scaled-1280x800.png"))
         page3.close()
+        lang_switch(browser)
         browser.close()
 
     print("")

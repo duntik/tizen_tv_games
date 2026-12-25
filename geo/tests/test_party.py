@@ -3,7 +3,7 @@
 
     python3 tests/test_party.py
 
-Starts party/server.py on 127.0.0.1:8804 (temporary state and data folders) with this game's
+Starts party/server.py on 127.0.0.1:8950 (temporary state and data folders) with this game's
 packs/ folder and a fake SPARQL endpoint, so the hub really builds the `countries` pack and the
 game really loads it. Then: one TV page (file://, keyboard only) + emulated phones (iPhone-size
 viewport with touch) through a full game: join, answers, speed bonus, a phone reload mid-question,
@@ -30,10 +30,11 @@ import test_game as T          # explore(), go_to(), layout checks, shot()
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT.parent / "party" / "server.py"
-PORT = 8804
+PORT = 8950
 HUB = "http://127.0.0.1:%d" % PORT
-URL = (ROOT / "src" / "index.html").as_uri() + "?hub=" + HUB
-SHOTS = ROOT / "shots"
+LANG, EN, tr = T.LANG, T.EN, T.T                  # python3 tests/test_party.py [ru]  (English by default)
+URL = (ROOT / "src" / "index.html").as_uri() + "?hub=" + HUB + ("&lang=ru" if LANG == "ru" else "")
+SHOTS = T.SHOTS
 TMP = tempfile.mkdtemp(prefix="geo-party-")
 IPHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
               user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
@@ -51,9 +52,13 @@ def sparql_doc():
     rows = []
     for n, it in enumerate(BUNDLED["items"]):
         name = "Республика Вануату" if it["iso"] == "VU" else it["name"]      # a visible difference from the bundled set
+        name_en = "Republic of Vanuatu" if it["iso"] == "VU" else it["name_en"]
+        caps_en = it.get("capitals_en") or [it["capital_en"]]
         for i, cap in enumerate(it.get("capitals") or [it["capital"]]):
             rows.append({"country": {"type": "uri", "value": "http://www.wikidata.org/entity/Q%d" % (1000 + n)},
                          "countryLabel": {"type": "literal", "xml:lang": "ru", "value": name}, "iso": {"type": "literal", "value": it["iso"]},
+                         "countryEn": {"type": "literal", "xml:lang": "en", "value": name_en},
+                         "capitalEn": {"type": "literal", "xml:lang": "en", "value": caps_en[min(i, len(caps_en) - 1)]},
                          "capital": {"type": "uri", "value": "http://www.wikidata.org/entity/Q%d" % (90000 + n * 10 + i)},
                          "capitalLabel": {"type": "literal", "xml:lang": "ru", "value": cap},
                          "capitalRank": {"type": "uri", "value": "http://wikiba.se/ontology#NormalRank"},
@@ -174,7 +179,7 @@ def to_next_ok(tv, qi):
     """«По кнопке OK»: nothing moves by itself; OK -> scoreboard, OK -> next question."""
     check(wait(lambda: party(tv, "S.phase === 'reveal'"), 30), "q%d: reveal reached" % (qi + 1))
     tv.wait_for_timeout(3800)
-    check(party(tv, "S.phase === 'reveal' && P.view === 'question'") and "OK — счёт" in tv.inner_text(".q-prompt"), "q%d «По OK»: the reveal waits (3.8 s), the TV says «OK — счёт»" % (qi + 1))
+    check(party(tv, "S.phase === 'reveal' && P.view === 'question'") and tr("OK — счёт", "OK — scores") in tv.inner_text(".q-prompt"), "q%d «По OK»: the reveal waits (3.8 s), the TV says «OK — счёт»" % (qi + 1))
     tv.keyboard.press("Enter")
     check(wait(lambda: party(tv, "P.view === 'board'"), 3), "q%d «По OK»: OK -> scoreboard" % (qi + 1))
     label = tv.inner_text('[data-id="next"]')
@@ -198,7 +203,8 @@ def auto_pace(tv, qi, reveal, board, label):
 
 
 def main():
-    SHOTS.mkdir(exist_ok=True)
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    print("== language under test:", LANG)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     fake_url = "http://127.0.0.1:%d/sparql" % httpd.server_address[1]
@@ -215,10 +221,10 @@ def main():
 
         print("== data from the hub")
         check(wait(lambda: tv.evaluate("() => GeoCore.source() === 'hub' && GeoCore.packCount() === 193")), "game uses the hub pack (193 countries)")
-        check(tv.evaluate("() => GeoCore.country('VU').name") == "Республика Вануату", "a name that differs on the hub is shown from the hub")
-        check(wait(lambda: "Каждый отвечает" in tv.inner_text('[data-id="party"]')), "home: phone mode available")
+        check(tv.evaluate("() => GeoCore.country('VU').name") == tr("Республика Вануату", "Republic of Vanuatu"), "a name that differs on the hub is shown from the hub")
+        check(wait(lambda: tr("Каждый отвечает", "Everyone answers") in tv.inner_text('[data-id="party"]')), "home: phone mode available")
         T.go_to(tv, "settings"); tv.keyboard.press("Enter")
-        check(wait(lambda: "на связи" in tv.inner_text('[data-id="hub"]')) and "с хаба, свежие (193)" in tv.inner_text(".set-info"), "settings: hub on line, data from the hub")
+        check(wait(lambda: tr("на связи", "online") in tv.inner_text('[data-id="hub"]')) and tr("с хаба, свежие (193)", "from the hub, fresh (193)") in tv.inner_text(".set-info"), "settings: hub on line, data from the hub")
         shot(tv, "40-settings-hub-online")
         tv.keyboard.press("Escape")
 
@@ -229,13 +235,13 @@ def main():
         check(len(code) == 4 and tv.inner_text(".lobby-code").strip() == code, "room code shown (%s)" % code)
         qr = tv.evaluate("() => { const r = document.querySelector('.lobby-qr svg').getBoundingClientRect(); return [r.width, r.height]; }")
         check(qr[0] >= 340 and qr[1] >= 340, "QR code is %dx%d px" % (qr[0], qr[1]))
-        check("127.0.0.1:8804" in tv.inner_text(".lobby-join"), "address shown next to the QR code")
+        check("127.0.0.1:%d" % PORT in tv.inner_text(".lobby-join"), "address shown next to the QR code")
         check(tv.locator('[data-id="start"].is-disabled').count() == 1, "«Начать игру» disabled with no players")
         T.layout_ok(tv, "lobby empty"); shot(tv, "41-lobby-empty")
         T.explore(tv, "lobby empty")
         check(tv.evaluate("() => !TV.focused() || TV.focused().getAttribute('data-id') !== 'start'"), "the disabled start button cannot be focused")
 
-        names = ["Аня", "Борис", "Вера"]
+        names = ["Аня", "Борис", "Вера"] if not EN else ["Anna", "Ben", "Vera"]
         phones = [join(browser, code, n) for n in names]
         check(wait(lambda: tv.locator(".lobby-players .pchip").count() == 3), "TV shows three players")
         check(wait(lambda: all(ph.locator(".lobby").count() == 1 for ph in phones)), "phones show the lobby view")
@@ -273,7 +279,7 @@ def main():
         check(wait(lambda: all(ph.locator(".result").count() == 1 for ph in phones)), "every phone shows its result")
         T.layout_ok(tv, "party reveal"); shot(tv, "47-party-reveal"); shot(phones[0], "48-phone-right"); shot(phones[1], "49-phone-wrong")
         check(wait(lambda: party(tv, "P.view === 'board'"), 6), "scoreboard appears by itself")
-        check(tv.locator(".board-row").count() == 3 and tv.locator(".board-row").first.inner_text().find("Аня") >= 0, "scoreboard: three rows, the leader first")
+        check(tv.locator(".board-row").count() == 3 and tv.locator(".board-row").first.inner_text().find(names[0]) >= 0, "scoreboard: three rows, the leader first")
         T.layout_ok(tv, "party board"); shot(tv, "50-party-board"); T.explore(tv, "party board")
         tv.keyboard.press("Enter")
 
@@ -291,7 +297,7 @@ def main():
         wait_question(tv, 2, phones)
         c = correct(tv)
         tv.wait_for_timeout(2500)
-        late = join(browser, code, "Гоша")
+        late = join(browser, code, tr("Гоша", "George"))
         check(wait(lambda: late.locator(".opts .btn:not(:disabled)").count() == 4, 8), "late joiner gets the current question")
         check(wait(lambda: tv.locator(".p-strip .pchip").count() == 4), "TV shows the fourth player")
         tap_answer(late, c); tap_answer(phones[0], c); tap_answer(phones[1], c)
@@ -300,7 +306,7 @@ def main():
         check(wait(lambda: tv.locator(".q-top .tv-num.is-urgent").count() == 1, 20), "TV countdown turns urgent")
         shot(tv, "51-party-urgent", 100)
         check(wait(lambda: party(tv, "S.phase === 'reveal'"), 12), "reveal when the time is up")
-        check(wait(lambda: "Нет ответа" in phones[2].inner_text("#view") or "Время" in phones[2].inner_text("#view")), "the silent phone is told it gave no answer", phones[2].inner_text("#view"))
+        check(wait(lambda: any(w in phones[2].inner_text("#view") for w in ("Нет ответа", "Время", "No answer", "Time"))), "the silent phone is told it gave no answer", phones[2].inner_text("#view"))
         late_id = party(tv, "P.room.players()[3].id")
         lp = party(tv, "S.scores['%s'].pts" % late_id)
         check(100 < lp <= 200, "late joiner scored (%s)" % lp)
@@ -314,7 +320,7 @@ def main():
         tap_answer(phones[0], correct(tv))
         tv.reload()
         tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
-        check(wait(lambda: "незаконченная" in tv.inner_text('[data-id="party"]')), "home offers to continue the unfinished game")
+        check(wait(lambda: tr("незаконченная", "unfinished") in tv.inner_text('[data-id="party"]')), "home offers to continue the unfinished game")
         shot(tv, "53-home-resume-offer")
         T.go_to(tv, "party"); tv.keyboard.press("Enter")
         check(wait(lambda: party(tv, "P.view === 'lobby' && P.resumeOffer === true")), "same room resumed after the restart")
@@ -355,7 +361,7 @@ def main():
         sc6 = party(tv, "JSON.stringify(S.scores)")
         tv.reload()
         tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
-        check(wait(lambda: "незаконченная" in tv.inner_text('[data-id="party"]')), "home offers to continue (restart during the reveal)")
+        check(wait(lambda: tr("незаконченная", "unfinished") in tv.inner_text('[data-id="party"]')), "home offers to continue (restart during the reveal)")
         T.go_to(tv, "party"); tv.keyboard.press("Enter")
         check(wait(lambda: party(tv, "P.view === 'lobby' && P.resumeOffer === true")), "resumed after a restart during the reveal")
         check(party(tv, "JSON.stringify(S.scores)") == sc6, "points of the revealed question are kept")
@@ -393,7 +399,7 @@ def main():
             if qi == 9:
                 check(wait(lambda: party(tv, "S.phase === 'reveal'"), 5), "last reveal")
                 tv.keyboard.press("Enter")
-                check(wait(lambda: "Итоги" in tv.inner_text('[data-id="next"]')), "last scoreboard offers «Итоги»")
+                check(wait(lambda: tr("Итоги", "Results") in tv.inner_text('[data-id="next"]')), "last scoreboard offers «Итоги»")
                 shot(tv, "55-party-last-board", 120)
                 check(party(tv, "P.view === 'board'"), "still on the last scoreboard")
                 tv.wait_for_timeout(200)
@@ -401,9 +407,9 @@ def main():
             else:
                 to_next(tv)
         check(wait(lambda: party(tv, "P.view === 'final'")), "podium shown")
-        check("Аня" in tv.inner_text(".pod--1") and tv.locator(".pod").count() == 3, "winner on the top step, three steps")
-        check(wait(lambda: phones[0].locator(".msg.good").count() == 1 and "Победа" in phones[0].inner_text("#view")), "winner's phone says «Победа!»")
-        check(wait(lambda: "место" in phones[2].inner_text("#view")), "other phones show their place")
+        check(names[0] in tv.inner_text(".pod--1") and tv.locator(".pod").count() == 3, "winner on the top step, three steps")
+        check(wait(lambda: phones[0].locator(".msg.good").count() == 1 and tr("Победа", "You won") in phones[0].inner_text("#view")), "winner's phone says «Победа!»")
+        check(wait(lambda: tr("место", "place") in phones[2].inner_text("#view")), "other phones show their place")
         T.layout_ok(tv, "podium"); shot(tv, "56-podium"); shot(phones[0], "57-phone-winner"); shot(phones[2], "58-phone-place")
         T.explore(tv, "podium")
 
@@ -424,7 +430,7 @@ def main():
         wait_question(tv, 1, phones)
         tv.keyboard.press("Escape")
         tv.wait_for_selector(".tv-dialog")
-        check("Завершить игру" in tv.inner_text(".tv-dialog"), "Back during a party game asks first")
+        check(tr("Завершить игру", "End the game") in tv.inner_text(".tv-dialog"), "Back during a party game asks first")
         shot(tv, "59-party-quit-dialog")
         tv.keyboard.press("Escape")
         check(tv.locator(".tv-dialog").count() == 0 and party(tv, "S.phase") == "question", "Back closes the dialog, the game goes on")
@@ -466,10 +472,10 @@ def main():
         tv.reload()
         tv.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
         check(wait(lambda: tv.evaluate("() => GeoCore.source()") == "cache", 8), "with the hub down the last copy stored on the TV is used")
-        check(tv.evaluate("() => GeoCore.country('VU').name") == "Республика Вануату", "cached data is the hub's data")
-        check(wait(lambda: "Недоступно" in tv.inner_text('[data-id="party"]'), 8), "phone mode shown as unavailable")
+        check(tv.evaluate("() => GeoCore.country('VU').name") == tr("Республика Вануату", "Republic of Vanuatu"), "cached data is the hub's data")
+        check(wait(lambda: tr("Недоступно", "Unavailable") in tv.inner_text('[data-id="party"]'), 8), "phone mode shown as unavailable")
         T.go_to(tv, "settings"); tv.keyboard.press("Enter")
-        check(wait(lambda: "сохранённая копия" in tv.inner_text(".set-info")), "settings say the data is a stored copy")
+        check(wait(lambda: tr("сохранённая копия", "saved copy") in tv.inner_text(".set-info")), "settings say the data is a stored copy")
         shot(tv, "62-settings-cache")
 
         check(not errors, "no console errors / page errors on the TV or the phones", errors[:4])

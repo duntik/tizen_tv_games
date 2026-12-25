@@ -6,23 +6,31 @@ var HL = (function () {
   var NBSP = '\u00a0';
   var HL = {};
   HL.PACK_VERSION = 1;
+  /* the TV language (kit 1.3 TV.lang); fixed for the life of the page. English numbers: 17,098,246 and 146.2 */
+  var EN = HL.EN = typeof TV !== 'undefined' && TV.lang === 'en';
+  var SEP = EN ? ',' : NBSP;
   HL.FMTS = { people: 1, km2: 1, m: 1, km: 1, year: 1, temp: 1, kg: 1 };
 
   /* ---------------------------------------------------------------- numbers */
-  function group(n) {                       /* 17098246 -> "17 098 246" (NBSP between groups) */
+  function group(n) {                       /* 17098246 -> "17 098 246" (NBSP between groups; "17,098,246" in English) */
     var s = String(Math.round(Math.abs(n)));
     var out = '';
     while (s.length > 3) {
-      out = NBSP + s.slice(-3) + out;
+      out = SEP + s.slice(-3) + out;
       s = s.slice(0, -3);
     }
     return (n < 0 ? '−' : '') + s + out;
   }
   HL.group = group;
 
-  function fixed(x, d) {                    /* 146.2 -> "146,2" */
-    return x.toFixed(d).replace('.', ',');
+  function fixed(x, d) {                    /* 146.2 -> "146,2" (English: "146.2") */
+    return EN ? x.toFixed(d) : x.toFixed(d).replace('.', ',');
   }
+  /* unit names */
+  var U = EN ? { bn: 'billion people', mn: 'million people', th: 'thousand people', ppl: 'people', mkm2: 'million km²', km2: 'km²', m: 'm', km: 'km',
+    bc: 'BC', yr: '', t: 't', kg: 'kg', g: 'g' } :
+    { bn: 'млрд человек', mn: 'млн человек', th: 'тыс. человек', ppl: 'человек', mkm2: 'млн км²', km2: 'км²', m: 'м', km: 'км',
+    bc: 'до н. э.', yr: 'год', t: 'т', kg: 'кг', g: 'г' };
 
   function decimalsFor(m, max) {            /* how many decimals the final value really needs */
     var d = max;
@@ -36,29 +44,29 @@ var HL = (function () {
     var d;
     if (fmt === 'people') {
       if (v >= 1e9) {
-        return { unit: 'млрд человек', at: function (x) { return fixed(x / 1e9, 2); } };
+        return { unit: U.bn, at: function (x) { return fixed(x / 1e9, 2); } };
       }
       if (v >= 1e6) {
         d = v >= 1e8 ? 0 : decimalsFor(v / 1e6, v >= 1e7 ? 1 : 2);
-        return { unit: 'млн человек', at: function (x) { return fixed(x / 1e6, d); } };
+        return { unit: U.mn, at: function (x) { return fixed(x / 1e6, d); } };
       }
       if (v >= 1e4) {
-        return { unit: 'тыс. человек', at: function (x) { return fixed(x / 1e3, 0); } };
+        return { unit: U.th, at: function (x) { return fixed(x / 1e3, 0); } };
       }
-      return { unit: 'человек', at: function (x) { return group(x); } };
+      return { unit: U.ppl, at: function (x) { return group(x); } };
     }
     if (fmt === 'km2') {
       if (v >= 1e6) {
         d = v >= 1e7 ? 1 : 2;
-        return { unit: 'млн км²', at: function (x) { return fixed(x / 1e6, d); } };
+        return { unit: U.mkm2, at: function (x) { return fixed(x / 1e6, d); } };
       }
-      return { unit: 'км²', at: function (x) { return group(x); } };
+      return { unit: U.km2, at: function (x) { return group(x); } };
     }
-    if (fmt === 'm') { return { unit: 'м', at: function (x) { return group(x); } }; }
-    if (fmt === 'km') { return { unit: 'км', at: function (x) { return group(x); } }; }
+    if (fmt === 'm') { return { unit: U.m, at: function (x) { return group(x); } }; }
+    if (fmt === 'km') { return { unit: U.km, at: function (x) { return group(x); } }; }
     if (fmt === 'year') {
-      if (v < 0) { return { unit: 'до н. э.', at: function (x) { return String(Math.round(Math.abs(x))); } }; }
-      return { unit: 'год', at: function (x) { return String(Math.round(x)); } };
+      if (v < 0) { return { unit: U.bc, at: function (x) { return String(Math.round(Math.abs(x))); } }; }
+      return { unit: U.yr, at: function (x) { return String(Math.round(x)); } };
     }
     if (fmt === 'temp') {                   /* −39 °C, +27 °C, 0 °C (whole degrees) */
       return { unit: '°C', at: function (x) {
@@ -67,12 +75,12 @@ var HL = (function () {
       } };
     }
     if (fmt === 'kg') {                     /* 80 т, 1 200 кг, 3,5 кг, 30 г */
-      if (v >= 10000) { return { unit: 'т', at: function (x) { return group(x / 1000); } }; }
+      if (v >= 10000) { return { unit: U.t, at: function (x) { return group(x / 1000); } }; }
       if (v >= 1) {
         d = v < 10 ? decimalsFor(v, 1) : 0;
-        return { unit: 'кг', at: function (x) { return d ? fixed(x, d) : group(x); } };
+        return { unit: U.kg, at: function (x) { return d ? fixed(x, d) : group(x); } };
       }
-      return { unit: 'г', at: function (x) { return group(x * 1000); } };
+      return { unit: U.g, at: function (x) { return group(x * 1000); } };
     }
     return { unit: '', at: function (x) { return group(x); } };
   };
@@ -228,6 +236,47 @@ var HL = (function () {
 
   /* ------------------------------------------------------------------- data */
   var CYR = /[А-Яа-яЁё]/;
+  var LAT = /[A-Za-z]/;
+  var TEXT = EN ? LAT : CYR;               /* a name must be written in the TV language */
+  var LANG_KEYS = ['title', 'q', 'measure', 'hi', 'lo', 'asof'];
+
+  /* The category as this TV shows it: in English the *_en twins (title_en, q_en, …, items name_en / sub_en)
+     become the plain fields, in Russian the plain fields stay; items without a name in the language are
+     dropped. A category with no English texts at all is null in English (the game keeps its bundled one). */
+  HL.localize = function (c, en) {
+    if (!c || typeof c !== 'object') { return c; }
+    if (en === undefined) { en = EN; }
+    var out = {}, k, i, it, o, name;
+    for (k in c) { if (Object.prototype.hasOwnProperty.call(c, k) && !/_en$/.test(k) && k !== 'items') { out[k] = c[k]; } }
+    if (en) {
+      if (typeof c.title_en !== 'string' || typeof c.q_en !== 'string') { return null; }
+      for (i = 0; i < LANG_KEYS.length; i++) {
+        k = LANG_KEYS[i];
+        out[k] = c[k + '_en'] !== undefined ? c[k + '_en'] : (k === 'asof' ? null : c[k]);
+      }
+    }
+    out.items = [];
+    for (i = 0; c.items && i < c.items.length; i++) {
+      it = c.items[i];
+      if (!it) { continue; }
+      name = en ? it.name_en : it.name;
+      if (typeof name !== 'string' || !name) { continue; }
+      o = { id: it.id, name: name, v: it.v };
+      if (en ? it.sub_en : it.sub) { o.sub = en ? it.sub_en : it.sub; }
+      if (it.img) { o.img = it.img; }
+      out.items.push(o);
+    }
+    return out;
+  };
+  /* a whole data set (HL_BUNDLED / HL_NEWYEAR shape) in this TV's language */
+  HL.localizeSet = function (set, en) {
+    var out = {}, k, i, c;
+    for (k in set) { if (Object.prototype.hasOwnProperty.call(set, k) && !/_en$/.test(k)) { out[k] = set[k]; } }
+    if ((en === undefined ? EN : en) && set.title_en) { out.title = set.title_en; }
+    out.categories = [];
+    for (i = 0; i < set.categories.length; i++) { c = HL.localize(set.categories[i], en); if (c) { out.categories.push(c); } }
+    return out;
+  };
 
   /* Is this category usable by the game? Returns '' or the reason. */
   HL.checkCategory = function (c) {
@@ -248,7 +297,8 @@ var HL = (function () {
     for (var i = 0; i < c.items.length; i++) {
       var it = c.items[i];
       if (!it || typeof it.id !== 'string' || typeof it.name !== 'string' || typeof it.v !== 'number' || !isFinite(it.v)) { continue; }
-      if (!CYR.test(it.name) && !/\d/.test(it.name)) { continue; }
+      if (!TEXT.test(it.name) && !/\d/.test(it.name)) { continue; }
+      if (EN && CYR.test(it.name)) { continue; }
       if (c.gap.mode === 'ratio' && !(it.v > 0)) { continue; }
       if (ids[it.id] || names[it.name]) { continue; }
       ids[it.id] = names[it.name] = true;
@@ -267,7 +317,8 @@ var HL = (function () {
     if (!pack || pack === bundled || pack.version !== HL.PACK_VERSION || !pack.categories || !pack.categories.length) { return out; }
     out.built = pack.built || bundled.built;
     for (var i = 0; i < pack.categories.length; i++) {
-      var c = pack.categories[i];
+      var c = HL.localize(pack.categories[i]);
+      if (c === null) { out.rejected.push(pack.categories[i].id + ': no English texts'); continue; }
       var why = HL.checkCategory(c);
       if (!why) {
         c = HL.cleanCategory(c);

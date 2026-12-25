@@ -8,11 +8,16 @@
   var PARTY_N = 10;
   var PARTY_SECONDS = 15;
   var NBSP = '\u00a0';
+  var L = TV.L, EN = TV.lang === 'en';
+  var NAME = L('Больше-меньше', 'Higher or Lower');
 
-  TV.init({ id: GAME, title: 'Больше-меньше' });
+  TV.init({ id: GAME, title: NAME });
+  document.title = NAME;
 
   /* ------------------------------------------------------------------ data */
-  var DATA = HL.merge(HL_BUNDLED, null);
+  /* the bundled set in this TV's language (English: the *_en twins, see data-en.js and HL.localize) */
+  var BUNDLED = HL.localizeSet(HL_BUNDLED);
+  var DATA = HL.merge(BUNDLED, null);
   var packSource = 'bundled';
   var hub = { checked: false, ok: false, checking: false };
 
@@ -20,7 +25,7 @@
     Party.pack(PACK, HL_BUNDLED, function (data, source) {
       packSource = source;
       if (source !== 'bundled') {
-        DATA = HL.merge(HL_BUNDLED, data);
+        DATA = HL.merge(BUNDLED, data);
         if (!DATA.fromHub) { packSource = 'bundled'; }
         var cur = TV.current();
         if (cur && (cur.name === 'home' || cur.name === 'cats' || cur.name === 'settings') && !TV.dialogOpen()) { TV.refresh(); }
@@ -49,13 +54,13 @@
   /* ------------------------------------------------------ New Year mode */
   /* Seasonal themes live in HL_NEWYEAR (data.js), apart from the hub pack and the daily game.
      Setting 'newyear': 'auto' (1 Dec - 15 Jan by the TV clock) | 'on' (always) | 'off'. */
-  var NY = window.HL_NEWYEAR || { categories: [], title: 'Всё новогоднее', season: { from: [12, 1], to: [1, 15] } };
+  var NY = window.HL_NEWYEAR ? HL.localizeSet(HL_NEWYEAR) : { categories: [], title: L('Всё новогоднее', 'Festive mix'), season: { from: [12, 1], to: [1, 15] } };
   var NY_KEY = 'newyear';
   var NY_IDS = {};
   for (var nyi = 0; nyi < NY.categories.length; nyi++) { NY_IDS[NY.categories[nyi].id] = true; }
   var NY_HUES = { ny_films: 354, ny_cold: 204, ny_animals: 146, ny_music: 40, ny_history: 336 };
   var NY_MODES = ['auto', 'on', 'off'];
-  var NY_MODE_NOTE = { auto: 'авто', on: 'всегда', off: 'выключен' };
+  var NY_MODE_NOTE = EN ? { auto: 'auto', on: 'always', off: 'off' } : { auto: 'авто', on: 'всегда', off: 'выключен' };
 
   function nyMode() {
     var v = TV.store.get('newyear', 'auto');
@@ -81,6 +86,11 @@
   function snowOn() { return TV.store.get('snow', true) !== false; }
   function greeting() {                      /* «С наступающим!» in December, «С Новым годом!» in early January */
     var d = new Date();
+    if (EN) {
+      if (d.getMonth() === 11 && d.getDate() <= 26) { return 'Merry Christmas!'; }
+      if (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 20)) { return 'Happy New Year!'; }
+      return 'Festive mode';
+    }
     if (d.getMonth() === 11) { return 'С наступающим!'; }
     if (d.getMonth() === 0 && d.getDate() <= 20) { return 'С Новым годом!'; }
     return 'Новогодний режим';
@@ -151,15 +161,29 @@
   }
 
   /* ----------------------------------------------------------------- words */
-  function plural(n, one, few, many) {
+  /* plural(n, 'факт', 'факта', 'фактов', 'fact', 'facts') — the last two are used in English */
+  function plural(n, one, few, many, en1, enN) {
     var a = Math.abs(n) % 100, b = a % 10;
+    if (EN && en1 !== undefined) { return n === 1 ? en1 : (enN === undefined ? en1 : enN); }
     if (a > 10 && a < 20) { return many; }
     if (b === 1) { return one; }
     if (b >= 2 && b <= 4) { return few; }
     return many;
   }
-  function nFacts(n) { return n + ' ' + plural(n, 'факт', 'факта', 'фактов'); }
-  function nPlayers(n) { return n + ' ' + plural(n, 'игрок', 'игрока', 'игроков'); }
+  function nFacts(n) { return (EN ? HL.group(n) : n) + ' ' + plural(n, 'факт', 'факта', 'фактов', 'fact', 'facts'); }
+  function nPlayers(n) { return n + ' ' + plural(n, 'игрок', 'игрока', 'игроков', 'player', 'players'); }
+  function nPoints(n) { return plural(n, 'очко', 'очка', 'очков', 'point', 'points'); }
+  function outOf(a, b) { return a + L(' из ', ' of ') + b; }
+  function ordinal(n) {
+    var a = n % 100, b = n % 10;
+    return n + (a >= 11 && a <= 13 ? 'th' : (b === 1 ? 'st' : (b === 2 ? 'nd' : (b === 3 ? 'rd' : 'th'))));
+  }
+  /* the kit's language switch (BRIEF3) */
+  function langBtn(cls) {
+    var b = TV.langButton(cls);
+    b.setAttribute('data-id', 'lang');
+    return b;
+  }
 
   /* ------------------------------------------------------------- records */
   function recs() { return TV.store.get('rec', {}) || {}; }
@@ -218,7 +242,7 @@
       var first = item.name.replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, '').charAt(0) || '?';
       TV.el('div', 'hl-art-letter', first, art);
     }
-    TV.el('div', 'hl-art-tag', mode === 'known' ? 'Подсказка' : (mode === 'ask' ? 'Угадай' : 'Угадайте'), art);
+    TV.el('div', 'hl-art-tag', mode === 'known' ? L('Подсказка', 'Clue') : (mode === 'ask' ? L('Угадай', 'Guess') : L('Угадайте', 'Guess')), art);
     if (item.img && /^https:\/\//.test(item.img)) {
       var img = document.createElement('img');
       img.alt = '';
@@ -268,7 +292,7 @@
       var w = TV.el('div', 'hl-wait', null, val);
       api.wait = w;
       TV.el('div', 'hl-wait-q', '?', w);
-      api.waitText = TV.el('div', 'hl-wait-t', 'Отвечайте на телефонах', w);
+      api.waitText = TV.el('div', 'hl-wait-t', L('Отвечайте на телефонах', 'Answer on your phones'), w);
     }
 
     /* Replace the buttons / the question mark with the value, counting up. ok: true/false/null (no verdict) */
@@ -375,52 +399,54 @@
     render: function (root) {
       var best = bestOfAll();
       var ui = TV.layout(root, {
-        right: TV.el('div', 'tv-chip', ['Лучшая серия', TV.el('b', '', String(best))]),
-        hints: [['▲ ▼ ◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'выход']]
+        right: TV.el('div', 'hl-head-right', [langBtn('tv-btn--small'), TV.el('div', 'tv-chip', [L('Лучшая серия', 'Best streak'), TV.el('b', '', String(best))])]),
+        hints: [['▲ ▼ ◀ ▶', L('выбор', 'choose')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('выход', 'exit')]]
       });
       var home = TV.el('div', 'hl-home', null, ui.body);
 
       var intro = TV.el('div', 'hl-home-intro', null, home);
-      TV.el('div', 'tv-eyebrow', 'Игра на интуицию и эрудицию', intro);
+      TV.el('div', 'tv-eyebrow', L('Игра на интуицию и эрудицию', 'A game of hunches and know-how'), intro);
       var logo = TV.el('h1', 'hl-logo', null, intro);
-      TV.el('div', 'hl-logo-row hl-logo-hot', [TV.el('span', 'hl-arrow hl-arrow--up'), 'Больше'], logo);
-      TV.el('div', 'hl-logo-row hl-logo-cold', [TV.el('span', 'hl-arrow hl-arrow--down'), 'меньше'], logo);
-      TV.el('p', 'tv-lead hl-home-lead', 'Две карточки. У левой значение известно — угадай, у правой оно больше или меньше. Одна ошибка — и серия обрывается.', intro);
+      TV.el('div', 'hl-logo-row hl-logo-hot', [TV.el('span', 'hl-arrow hl-arrow--up'), L('Больше', 'Higher')], logo);
+      TV.el('div', 'hl-logo-row hl-logo-cold', [TV.el('span', 'hl-arrow hl-arrow--down'), L('меньше', 'or lower')], logo);
+      TV.el('p', 'tv-lead hl-home-lead', L('Две карточки. У левой значение известно — угадай, у правой оно больше или меньше. Одна ошибка — и серия обрывается.',
+        'Two cards. You know the value on the left — guess if the right one is higher or lower. One mistake ends the streak.'), intro);
 
       var menu = TV.el('div', 'hl-home-menu tv-stagger', null, home);
       var daily = TV.store.get('daily', null);
       var today = TV.dayNumber();
       var dailySub = daily && daily.day === today
-        ? 'Сегодня сыграно: ' + daily.score + ' из ' + DAILY_N
-        : 'Выпуск № ' + (today + 1) + ' · 10 пар, одинаковых у всех';
+        ? L('Сегодня сыграно: ', 'Played today: ') + outOf(daily.score, DAILY_N)
+        : L('Выпуск № ' + (today + 1) + ' · 10 пар, одинаковых у всех', 'No. ' + (today + 1) + ' · 10 pairs, the same for everyone');
 
-      menu.appendChild(tile('▶', 'Играть', DATA.categories.length + ' ' + plural(DATA.categories.length, 'тема', 'темы', 'тем') + ' · ' + nFacts(countFacts()), 'play', true));
+      menu.appendChild(tile('▶', L('Играть', 'Play'), DATA.categories.length + ' ' + plural(DATA.categories.length, 'тема', 'темы', 'тем', 'topic', 'topics') + ' · ' + nFacts(countFacts()), 'play', true));
       if (nyOn()) {
         home.classList.add('is-ny');
         addSnow(root);
-        var nt = tile('', 'Новогодняя игра', NY.categories.length + ' зимних ' + plural(NY.categories.length, 'тема', 'темы', 'тем') + ' · ' + (recOf(NY_KEY) ? 'рекорд ' + recOf(NY_KEY) : 'какие — сюрприз'), 'newyear');
+        var nt = tile('', L('Новогодняя игра', 'Festive game'), NY.categories.length + L(' зимних ' + plural(NY.categories.length, 'тема', 'темы', 'тем'), ' festive topics') + ' · ' +
+          (recOf(NY_KEY) ? L('рекорд ', 'record ') + recOf(NY_KEY) : L('какие — сюрприз', 'which ones is a surprise')), 'newyear');
         nt.classList.add('hl-menu-tile--ny');
         var mk = nt.querySelector('.tv-tile-mark');
         mk.appendChild(flake('hl-mark-flake', 52, 'currentColor', 8));
         nt.insertBefore(garland('hl-garland--tile', 960), nt.firstChild);
         menu.appendChild(nt);
-        TV.el('div', 'hl-home-ny', [flake('hl-home-ny-flake', 40, 'currentColor', 8), greeting() + (greeting().indexOf('С ') === 0 ? ' Зимние темы уже здесь' : ' включён')], intro);
+        TV.el('div', 'hl-home-ny', [flake('hl-home-ny-flake', 40, 'currentColor', 8), greeting() + (EN ? (greeting() !== 'Festive mode' ? ' Festive topics are here' : ' is on') : (greeting().indexOf('С ') === 0 ? ' Зимние темы уже здесь' : ' включён'))], intro);
       }
-      menu.appendChild(tile('№', 'Игра дня', dailySub, 'daily'));
+      menu.appendChild(tile(L('№', 'No.'), L('Игра дня', 'Daily game'), dailySub, 'daily'));
 
       var saved = TV.store.get('party', null);
-      var partySub = !window.Party ? 'Недоступно в этой сборке'
-        : (!hub.checked ? 'Ищем домашний сервер…'
-          : (!hub.ok ? 'Недоступно: домашний сервер не отвечает'
-            : (saved && saved.phase && saved.phase !== 'lobby' ? 'Есть незаконченная игра — можно продолжить' : 'Каждый отвечает со своего телефона')));
-      var pt = tile('QR', 'С телефонами', partySub, 'party');
+      var partySub = !window.Party ? L('Недоступно в этой сборке', 'Not available in this build')
+        : (!hub.checked ? L('Ищем домашний сервер…', 'Looking for the home server…')
+          : (!hub.ok ? L('Недоступно: домашний сервер не отвечает', 'Unavailable: the home server does not answer')
+            : (saved && saved.phase && saved.phase !== 'lobby' ? L('Есть незаконченная игра — можно продолжить', 'An unfinished game is waiting — carry on') : L('Каждый отвечает со своего телефона', 'Everyone answers on their own phone'))));
+      var pt = tile('QR', L('С телефонами', 'With phones'), partySub, 'party');
       if (!hub.ok) { pt.classList.add('is-off'); }
       pt.setAttribute('data-nav-down', '[data-id="howto"]');   /* two buttons below a wide tile: always go to the left one */
       menu.appendChild(pt);
 
       var row = TV.el('div', 'hl-menu-row', null, menu);
-      row.appendChild(TV.button('Как играть', function () { TV.go('howto'); }, '', { id: 'howto' }));
-      row.appendChild(TV.button('Настройки', function () { TV.go('settings'); }, '', { id: 'settings' }));
+      row.appendChild(TV.button(L('Как играть', 'How to play'), function () { TV.go('howto'); }, '', { id: 'howto' }));
+      row.appendChild(TV.button(L('Настройки', 'Settings'), function () { TV.go('settings'); }, '', { id: 'settings' }));
     },
 
     onShow: function () {
@@ -443,14 +469,15 @@
       party: function () {
         if (hub.ok) { TV.go('party'); return; }
         TV.dialog({
-          title: 'Нет связи с сервером',
-          text: 'Для игры с телефонами нужен домашний сервер игр (хаб) в той же сети Wi-Fi. Сейчас он не отвечает по адресу ' + (window.Party ? Party.url() : '—') + '. Остальные режимы работают без него.',
+          title: L('Нет связи с сервером', 'No connection to the server'),
+          text: L('Для игры с телефонами нужен домашний сервер игр (хаб) в той же сети Wi-Fi. Сейчас он не отвечает по адресу ', 'Playing with phones needs the home game server (the hub) on the same Wi-Fi. Right now nothing answers at ') +
+            (window.Party ? Party.url() : '—') + L('. Остальные режимы работают без него.', '. All other modes work without it.'),
           wide: true,
           buttons: [
-            { label: 'Понятно', primary: true },
-            { label: 'Проверить ещё раз', onPick: function () {
+            { label: L('Понятно', 'OK'), primary: true },
+            { label: L('Проверить ещё раз', 'Check again'), onPick: function () {
               checkHub(function (ok) {
-                TV.toast(ok ? 'Сервер найден' : 'Сервер по-прежнему не отвечает');
+                TV.toast(ok ? L('Сервер найден', 'Server found') : L('Сервер по-прежнему не отвечает', 'The server still does not answer'));
                 var cur = TV.current();
                 if (cur && cur.name === 'home') { TV.refresh(); }
               });
@@ -477,19 +504,19 @@
   TV.screen('cats', {
     render: function (root) {
       var ui = TV.layout(root, {
-        sub: 'Выбор темы',
-        right: TV.el('div', 'tv-chip', ['Лучшая серия', TV.el('b', '', String(bestOfAll()))]),
-        hints: [['▲ ▼ ◀ ▶', 'выбор'], ['OK', 'играть'], ['Назад', 'меню']]
+        sub: L('Выбор темы', 'Pick a topic'),
+        right: TV.el('div', 'tv-chip', [L('Лучшая серия', 'Best streak'), TV.el('b', '', String(bestOfAll()))]),
+        hints: [['▲ ▼ ◀ ▶', L('выбор', 'choose')], ['OK', L('играть', 'play')], [L('Назад', 'Back'), L('меню', 'menu')]]
       });
       var scroll = TV.el('div', 'tv-scroll hl-cats', null, ui.body);
       var grid = TV.el('div', 'tv-grid tv-grid--3', null, scroll);
-      grid.appendChild(catTile('all', 'Всё подряд', 'Темы меняются каждые три хода', recOf('all'), true));
+      grid.appendChild(catTile('all', L('Всё подряд', 'Everything'), L('Темы меняются каждые три хода', 'The topic changes every three turns'), recOf('all'), true));
       for (var i = 0; i < DATA.categories.length; i++) {
         var c = DATA.categories[i];
         grid.appendChild(catTile(c.id, c.title, nFacts(c.items.length), recOf(c.id), false));
       }
       if (nyOn()) {
-        grid.appendChild(catTile(NY_KEY, NY.title, 'Новогодние темы вперемешку', recOf(NY_KEY), false, true));
+        grid.appendChild(catTile(NY_KEY, NY.title, L('Новогодние темы вперемешку', 'Festive topics, mixed'), recOf(NY_KEY), false, true));
         for (var j = 0; j < NY.categories.length; j++) {
           var n = NY.categories[j];
           grid.appendChild(catTile(n.id, n.title, nFacts(n.items.length), recOf(n.id), false, true));
@@ -506,7 +533,7 @@
     var t = TV.el('div', 'tv-tile hl-cat' + (ny ? ' hl-cat--ny' : ''), [
       TV.el('div', 'tv-tile-title', title),
       TV.el('div', 'tv-tile-sub', sub),
-      TV.el('div', 'hl-cat-rec', rec ? ['Рекорд', TV.el('b', '', String(rec))] : 'Ещё не играли')
+      TV.el('div', 'hl-cat-rec', rec ? [L('Рекорд', 'Record'), TV.el('b', '', String(rec))] : L('Ещё не играли', 'Not played yet'))
     ]);
     t.setAttribute('data-focus', '');
     t.setAttribute('data-action', 'start');
@@ -523,29 +550,29 @@
   /* ----------------------------------------------------------------- howto */
   TV.screen('howto', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Как играть', hints: [['OK', 'понятно'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Как играть', 'How to play'), hints: [['OK', L('понятно', 'got it')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var how = TV.el('div', 'hl-how', null, ui.body);
 
-      var s1 = step(how, '1', 'Сравни две карточки', 'Слева — подсказка с точным значением. Справа значение скрыто.');
-      s1.appendChild(mini('Эльбрус', '5 642 м', false));
-      s1.appendChild(mini('Монблан', '?', true));
+      var s1 = step(how, '1', L('Сравни две карточки', 'Compare two cards'), L('Слева — подсказка с точным значением. Справа значение скрыто.', 'The left card shows its exact value. The right one is hidden.'));
+      s1.appendChild(mini(L('Эльбрус', 'Ben Nevis'), L('5 642 м', '1,345 m'), false));
+      s1.appendChild(mini(L('Монблан', 'Mont Blanc'), '?', true));
 
-      var s2 = step(how, '2', 'Выбери ▲ или ▼ и нажми OK', 'Вверх — у правой карточки больше, вниз — меньше. Для дат: позже или раньше.');
+      var s2 = step(how, '2', L('Выбери ▲ или ▼ и нажми OK', 'Pick ▲ or ▼ and press OK'), L('Вверх — у правой карточки больше, вниз — меньше. Для дат: позже или раньше.', 'Up if the right card is higher, down if lower. For dates: later or earlier.'));
       var keys = TV.el('div', 'hl-how-keys', null, s2);
-      TV.el('div', 'hl-how-key hl-how-key--hi', [arrow(), 'Выше'], keys);
-      TV.el('div', 'hl-how-key hl-how-key--lo', [arrow(), 'Ниже'], keys);
+      TV.el('div', 'hl-how-key hl-how-key--hi', [arrow(), L('Выше', 'Higher')], keys);
+      TV.el('div', 'hl-how-key hl-how-key--lo', [arrow(), L('Ниже', 'Lower')], keys);
 
-      var s3 = step(how, '3', 'Держи серию', 'Каждый верный ответ — плюс один. Чем длиннее серия, тем ближе значения. Ошибка завершает игру.');
-      TV.el('div', 'hl-how-streak', ['12', TV.el('small', '', 'подряд')], s3);
+      var s3 = step(how, '3', L('Держи серию', 'Keep the streak'), L('Каждый верный ответ — плюс один. Чем длиннее серия, тем ближе значения. Ошибка завершает игру.', 'Every right answer adds one. The longer the streak, the closer the values. A mistake ends the game.'));
+      TV.el('div', 'hl-how-streak', ['12', TV.el('small', '', L('подряд', 'in a row'))], s3);
 
       var row = TV.el('div', 'tv-row tv-row--center tv-mt-3', null, ui.body);
-      row.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
+      row.appendChild(TV.button(L('Понятно', 'Got it'), function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
     }
   });
 
   function step(parent, no, title, text) {
     var s = TV.el('div', 'tv-card hl-how-step tv-anim-rise', null, parent);
-    TV.el('div', 'hl-how-no', 'Шаг ' + no, s);
+    TV.el('div', 'hl-how-no', L('Шаг ', 'Step ') + no, s);
     var pic = TV.el('div', 'hl-how-pic', null, s);
     TV.el('h3', '', title, s);
     TV.el('p', '', text, s);
@@ -558,48 +585,50 @@
   /* -------------------------------------------------------------- settings */
   TV.screen('settings', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Настройки', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Настройки', 'Settings'), hints: [['▲ ▼', L('выбор', 'choose')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var wrap = TV.el('div', 'hl-set', null, ui.body);
       var main = TV.el('div', 'hl-set-main', null, wrap);
 
-      var snd = TV.button(['Звук', TV.el('span', 'tv-btn-note', TV.sound() ? 'включён' : 'выключен')], function (b) {
+      var ON = L('включён', 'on'), OFF = L('выключен', 'off');
+      main.appendChild(langBtn('tv-btn--wide'));
+      var snd = TV.button([L('Звук', 'Sound'), TV.el('span', 'tv-btn-note', TV.sound() ? ON : OFF)], function (b) {
         var on = TV.sound(!TV.sound());
-        b.querySelector('.tv-btn-note').textContent = on ? 'включён' : 'выключен';
+        b.querySelector('.tv-btn-note').textContent = on ? ON : OFF;
         if (on) { TV.sfx('good'); }
       }, 'tv-btn--wide tv-btn--left', { autofocus: true, id: 'sound' });
       main.appendChild(snd);
 
-      main.appendChild(TV.button(['Новогодний режим', TV.el('span', 'tv-btn-note', NY_MODE_NOTE[nyMode()])], function (b) {
+      main.appendChild(TV.button([L('Новогодний режим', 'Festive mode'), TV.el('span', 'tv-btn-note', NY_MODE_NOTE[nyMode()])], function (b) {
         var m = NY_MODES[(NY_MODES.indexOf(nyMode()) + 1) % NY_MODES.length];
         TV.store.set('newyear', m);
         b.querySelector('.tv-btn-note').textContent = NY_MODE_NOTE[m];
-        TV.toast(m === 'off' ? 'Новогодние темы спрятаны' : (nyOn() ? 'Новогодние темы включены' : 'Новогодние темы появятся 1 декабря'));
+        TV.toast(m === 'off' ? L('Новогодние темы спрятаны', 'Festive topics hidden') : (nyOn() ? L('Новогодние темы включены', 'Festive topics on') : L('Новогодние темы появятся 1 декабря', 'Festive topics will appear on 1 December')));
         if (side) { paintSide(); }
       }, 'tv-btn--wide tv-btn--left', { id: 'newyear' }));
 
-      main.appendChild(TV.button(['Снег', TV.el('span', 'tv-btn-note', snowOn() ? 'идёт' : 'выключен')], function (b) {
+      main.appendChild(TV.button([L('Снег', 'Snow'), TV.el('span', 'tv-btn-note', snowOn() ? L('идёт', 'falling') : OFF)], function (b) {
         var on = !snowOn();
         TV.store.set('snow', on);
-        b.querySelector('.tv-btn-note').textContent = on ? 'идёт' : 'выключен';
+        b.querySelector('.tv-btn-note').textContent = on ? L('идёт', 'falling') : OFF;
       }, 'tv-btn--wide tv-btn--left', { id: 'snow' }));
 
-      main.appendChild(TV.button('Проверить сервер игр', function () {
+      main.appendChild(TV.button(L('Проверить сервер игр', 'Check the game server'), function () {
         checkHub(function (ok) {
-          TV.toast(ok ? 'Сервер на связи' : 'Сервер не отвечает');
+          TV.toast(ok ? L('Сервер на связи', 'Server online') : L('Сервер не отвечает', 'The server does not answer'));
           var cur = TV.current();
           if (cur && cur.name === 'settings') { TV.refresh(); }
         });
       }, 'tv-btn--wide tv-btn--left', { id: 'hub' }));
 
-      main.appendChild(TV.button('Сбросить рекорды', function () {
+      main.appendChild(TV.button(L('Сбросить рекорды', 'Reset records'), function () {
         TV.dialog({
-          title: 'Сбросить рекорды?',
-          text: 'Серии по всем темам, статистика и результаты игры дня будут удалены с этого телевизора.',
+          title: L('Сбросить рекорды?', 'Reset records?'),
+          text: L('Серии по всем темам, статистика и результаты игры дня будут удалены с этого телевизора.', 'Streaks in every topic, statistics and daily results will be deleted from this TV.'),
           buttons: [
-            { label: 'Оставить', primary: true },
-            { label: 'Сбросить', onPick: function () {
+            { label: L('Оставить', 'Keep'), primary: true },
+            { label: L('Сбросить', 'Reset'), onPick: function () {
               TV.store.remove('rec'); TV.store.remove('stats'); TV.store.remove('daily'); TV.store.remove('dailyStat');
-              TV.toast('Рекорды сброшены');
+              TV.toast(L('Рекорды сброшены', 'Records reset'));
               TV.refresh();
             } }
           ]
@@ -609,17 +638,17 @@
       var side = TV.el('div', 'tv-card hl-set-side', null, wrap);
       function paintSide() {
         TV.clear(side);
-        TV.el('div', 'tv-eyebrow', 'Данные и сервер', side);
+        TV.el('div', 'tv-eyebrow', L('Данные и сервер', 'Data and server'), side);
         var st = TV.store.get('stats', { games: 0, right: 0, total: 0 });
-        kv(side, 'Сервер игр', !window.Party ? 'нет' : (!hub.checked ? 'проверяем…' : (hub.ok ? 'на связи' : 'не отвечает')));
-        kv(side, 'Адрес', window.Party ? Party.url().replace(/^https?:\/\//, '') : '—');
-        kv(side, 'Факты', packSource === 'hub' ? 'свежие, с сервера' : (packSource === 'cache' ? 'из памяти телевизора' : 'встроенный набор'));
-        kv(side, 'Обновлены', ruDate(DATA.built));
-        kv(side, 'Тем и фактов', DATA.categories.length + ' / ' + countFacts());
+        kv(side, L('Сервер игр', 'Game server'), !window.Party ? L('нет', 'none') : (!hub.checked ? L('проверяем…', 'checking…') : (hub.ok ? L('на связи', 'online') : L('не отвечает', 'not answering'))));
+        kv(side, L('Адрес', 'Address'), window.Party ? Party.url().replace(/^https?:\/\//, '') : '—');
+        kv(side, L('Факты', 'Facts'), packSource === 'hub' ? L('свежие, с сервера', 'fresh, from the server') : (packSource === 'cache' ? L('из памяти телевизора', 'saved on this TV') : L('встроенный набор', 'built-in set')));
+        kv(side, L('Обновлены', 'Updated'), ruDate(DATA.built));
+        kv(side, L('Тем и фактов', 'Topics / facts'), DATA.categories.length + ' / ' + countFacts());
         var m = nyMode();
-        kv(side, 'Новогодние темы', m === 'off' ? 'спрятаны' : (m === 'on' ? 'показаны всегда' : (nyOn() ? 'показаны до 15 января' : 'появятся 1 декабря')));
-        kv(side, 'Сыграно игр', String(st.games));
-        kv(side, 'Верных ответов', st.total ? Math.round(st.right / st.total * 100) + '%' : '—');
+        kv(side, L('Новогодние темы', 'Festive topics'), m === 'off' ? L('спрятаны', 'hidden') : (m === 'on' ? L('показаны всегда', 'always shown') : (nyOn() ? L('показаны до 15 января', 'shown until 15 January') : L('появятся 1 декабря', 'appear on 1 December'))));
+        kv(side, L('Сыграно игр', 'Games played'), String(st.games));
+        kv(side, L('Верных ответов', 'Right answers'), st.total ? Math.round(st.right / st.total * 100) + '%' : '—');
       }
       paintSide();
     },
@@ -633,7 +662,7 @@
 
   function ruDate(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
-    return m ? m[3] + '.' + m[2] + '.' + m[1] : '—';
+    return m ? (EN ? m[3] + '/' + m[2] + '/' + m[1] : m[3] + '.' + m[2] + '.' + m[1]) : '—';
   }
   function kv(parent, k, v) {
     return TV.el('div', 'hl-kv', [TV.el('span', '', k), TV.el('span', '', v)], parent);
@@ -650,14 +679,14 @@
       };
       if (daily) {
         s.day = TV.dayNumber();
-        s.rounds = HL.plan(HL_BUNDLED.categories, TV.rng('hl-daily-' + s.day), DAILY_N);
+        s.rounds = HL.plan(BUNDLED.categories, TV.rng('hl-daily-' + s.day), DAILY_N);
       } else {
         var mixNY = params.cat === NY_KEY;
         var one = params.cat === 'all' || mixNY ? null : findCat(params.cat);
         var cats = one ? [one] : (mixNY ? NY.categories : DATA.categories);
         s.rng = TV.rng(params.seed !== undefined ? params.seed : (Date.now() % 2147483647));
         s.run = HL.run(cats, s.rng, { mix: cats.length > 1, seg: 3 });
-        s.title = one ? one.title : (mixNY ? NY.title : 'Всё подряд');
+        s.title = one ? one.title : (mixNY ? NY.title : L('Всё подряд', 'Everything'));
         if (isNYKey(params.cat)) {
           s.ny = true;
           root.classList.add('hl-ny');
@@ -666,15 +695,15 @@
       }
 
       var ui = TV.layout(root, {
-        sub: daily ? 'Игра дня № ' + (s.day + 1) : s.title,
-        hints: [['▲ ▼', 'выбор'], ['OK', 'ответить'], ['Назад', 'закончить']]
+        sub: daily ? L('Игра дня № ', 'Daily game No. ') + (s.day + 1) : s.title,
+        hints: [['▲ ▼', L('выбор', 'choose')], ['OK', L('ответить', 'answer')], [L('Назад', 'Back'), L('закончить', 'stop')]]
       });
       if (daily) {
         self.steps = TV.el('div', 'tv-steps', null, ui.right);
-        self.chip = TV.el('div', 'tv-chip tv-chip--accent', ['Счёт', TV.el('b', '', '0')], ui.right);
+        self.chip = TV.el('div', 'tv-chip tv-chip--accent', [L('Счёт', 'Score'), TV.el('b', '', '0')], ui.right);
       } else {
-        TV.el('div', 'tv-chip', ['Рекорд', TV.el('b', '', String(recOf(s.catKey)))], ui.right);
-        self.chip = TV.el('div', 'tv-chip tv-chip--accent hl-streak', ['Серия', TV.el('b', '', '0')], ui.right);
+        TV.el('div', 'tv-chip', [L('Рекорд', 'Record'), TV.el('b', '', String(recOf(s.catKey)))], ui.right);
+        self.chip = TV.el('div', 'tv-chip tv-chip--accent hl-streak', [L('Серия', 'Streak'), TV.el('b', '', '0')], ui.right);
       }
 
       var q = TV.el('div', 'hl-q', null, ui.body);
@@ -689,7 +718,7 @@
 
     drawHead: function (r) {
       var s = this.s;
-      this.eyebrow.textContent = r.cat.title + (s.daily ? ' · пара ' + (s.i + 1) + ' из ' + s.rounds.length : '');
+      this.eyebrow.textContent = r.cat.title + (s.daily ? L(' · пара ', ' · pair ') + outOf(s.i + 1, s.rounds.length) : '');
       this.question.textContent = r.cat.q;
       this.asof.textContent = r.cat.asof || '';
       if (s.daily) {
@@ -731,7 +760,7 @@
         var ok = (r.b.v > r.a.v) === (value === 'hi');
         s.results.push(ok);              /* the answer counts from this moment, even if the player leaves mid-reveal */
         if (ok) { s.streak++; }
-        self.arena.b.reveal(ok, ok ? '✓ Верно' : '✕ Мимо', function () {
+        self.arena.b.reveal(ok, ok ? L('✓ Верно', '✓ Right') : L('✕ Мимо', '✕ Wrong'), function () {
           self.arena.showSign(r, ok);
           TV.sfx(ok ? 'good' : 'bad');
           self.chip.querySelector('b').textContent = String(s.streak);
@@ -797,12 +826,12 @@
       if (key === TV.KEY.BACK) {
         if (s.over) { return true; }
         TV.dialog({
-          title: 'Закончить игру?',
-          text: s.daily ? 'Результат игры дня не сохранится — её можно будет начать заново.'
-            : (s.streak > 0 ? 'Серия из ' + s.streak + ' засчитается и игра завершится.' : 'Игра завершится.'),
+          title: L('Закончить игру?', 'Stop the game?'),
+          text: s.daily ? L('Результат игры дня не сохранится — её можно будет начать заново.', 'The daily result will not be saved — you can start it again.')
+            : (s.streak > 0 ? L('Серия из ' + s.streak + ' засчитается и игра завершится.', 'Your streak of ' + s.streak + ' counts and the game ends.') : L('Игра завершится.', 'The game ends.')),
           buttons: [
-            { label: 'Продолжить', primary: true },
-            { label: 'Закончить', onPick: function () {
+            { label: L('Продолжить', 'Keep playing'), primary: true },
+            { label: L('Закончить', 'Stop'), onPick: function () {
               if (s.daily || s.streak === 0) { s.over = true; TV.back(); } else { self.finish(null, true); }
             } }
           ]
@@ -819,26 +848,26 @@
     render: function (root, p) {
       var daily = p.mode === 'daily';
       var ui = TV.layout(root, {
-        sub: daily ? 'Игра дня · итог' : (p.title || 'Итог'),
+        sub: daily ? L('Игра дня · итог', 'Daily game · result') : (p.title || L('Итог', 'Result')),
         bodyClass: 'tv-body--middle',
-        hints: [['◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'меню']]
+        hints: [['◀ ▶', L('выбор', 'choose')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('меню', 'menu')]]
       });
       var res = TV.el('div', 'hl-res tv-anim-rise', null, ui.body);
       var stats = TV.el('div', 'tv-stats tv-mt-3', null, ui.body);
       var row = TV.el('div', 'tv-row tv-row--center tv-mt-3', null, ui.body);
 
       if (daily) {
-        TV.el('div', 'tv-eyebrow', p.first ? 'Игра дня пройдена' : 'Повторная попытка — в зачёт идёт первая', res);
+        TV.el('div', 'tv-eyebrow', p.first ? L('Игра дня пройдена', 'Daily game done') : L('Повторная попытка — в зачёт идёт первая', 'A replay — only the first try counts'), res);
         var sc = TV.el('div', 'tv-result-score', String(p.score), res);
         TV.el('small', '', '/ ' + p.total, sc);
         var steps = TV.el('div', 'tv-steps hl-res-steps', null, res);
         for (var i = 0; i < p.results.length; i++) { TV.el('div', 'tv-step ' + (p.results[i] ? 'is-good' : 'is-bad'), null, steps); }
         TV.el('div', 'tv-result-note', dailyVerdict(p.score, p.total), res);
-        stats.appendChild(stat(String(p.first ? p.score : p.firstScore) + ' из ' + p.total, 'в зачёте сегодня'));
-        stats.appendChild(stat(String(p.dailyStat.best) + ' из ' + p.total, 'лучший результат'));
-        stats.appendChild(stat(String(p.dailyStat.run), plural(p.dailyStat.run, 'день подряд', 'дня подряд', 'дней подряд')));
-        row.appendChild(TV.button('Свободная игра', function () { TV.replace('cats'); }, 'tv-btn--primary', { autofocus: true, id: 'free' }));
-        row.appendChild(TV.button('В меню', function () { TV.back(); }, '', { id: 'menu' }));
+        stats.appendChild(stat(outOf(String(p.first ? p.score : p.firstScore), p.total), L('в зачёте сегодня', 'counts today')));
+        stats.appendChild(stat(outOf(String(p.dailyStat.best), p.total), L('лучший результат', 'best result')));
+        stats.appendChild(stat(String(p.dailyStat.run), plural(p.dailyStat.run, 'день подряд', 'дня подряд', 'дней подряд', 'day in a row', 'days in a row')));
+        row.appendChild(TV.button(L('Свободная игра', 'Free play'), function () { TV.replace('cats'); }, 'tv-btn--primary', { autofocus: true, id: 'free' }));
+        row.appendChild(TV.button(L('В меню', 'Menu'), function () { TV.back(); }, '', { id: 'menu' }));
         TV.sfx(p.score >= 6 ? 'win' : 'bad');
       } else {
         if (p.ny) {
@@ -846,23 +875,23 @@
           addSnow(root);
           TV.el('div', 'hl-res-ny', [flake('hl-res-ny-flake', 44, 'currentColor', 8), greeting()], res);
         }
-        TV.el('div', 'tv-eyebrow', p.record ? 'Новый рекорд!' : (p.cleared ? 'Тема пройдена целиком' : (p.abandoned ? 'Игра остановлена' : 'Серия оборвалась')), res);
+        TV.el('div', 'tv-eyebrow', p.record ? L('Новый рекорд!', 'New record!') : (p.cleared ? L('Тема пройдена целиком', 'Topic cleared!') : (p.abandoned ? L('Игра остановлена', 'Game stopped') : L('Серия оборвалась', 'The streak is over'))), res);
         TV.el('div', 'tv-result-score', String(p.score), res);
-        TV.el('div', 'hl-res-label', plural(p.score, 'верный ответ подряд', 'верных ответа подряд', 'верных ответов подряд'), res);
+        TV.el('div', 'hl-res-label', plural(p.score, 'верный ответ подряд', 'верных ответа подряд', 'верных ответов подряд', 'right answer in a row', 'right answers in a row'), res);
         if (p.miss) {
           TV.el('div', 'hl-res-miss', [
-            'Подвела пара:  ', TV.el('b', '', p.miss.a), ' — ' + HL.text(p.miss.av, p.miss.fmt) + ',  ',
+            L('Подвела пара:  ', 'Tripped up by:  '), TV.el('b', '', p.miss.a), ' — ' + HL.text(p.miss.av, p.miss.fmt) + ',  ',
             TV.el('b', '', p.miss.b), ' — ' + HL.text(p.miss.bv, p.miss.fmt)
           ], res);
         } else {
-          TV.el('div', 'hl-res-miss', p.cleared ? 'Факты в этой теме закончились. Вот это серия!' : endlessVerdict(p.score), res);
+          TV.el('div', 'hl-res-miss', p.cleared ? L('Факты в этой теме закончились. Вот это серия!', 'You ran out of facts in this topic. What a streak!') : endlessVerdict(p.score), res);
         }
-        stats.appendChild(stat(String(p.best), 'рекорд темы'));
-        stats.appendChild(stat(String(p.stats.games), plural(p.stats.games, 'игра сыграна', 'игры сыграно', 'игр сыграно')));
-        stats.appendChild(stat(p.stats.total ? Math.round(p.stats.right / p.stats.total * 100) + '%' : '—', 'верных ответов'));
-        row.appendChild(TV.button('Ещё раз', function () { TV.replace('game', { mode: 'endless', cat: p.cat }); }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
-        row.appendChild(TV.button('Другая тема', function () { TV.back(); }, '', { id: 'other' }));
-        row.appendChild(TV.button('В меню', function () { TV.home(); }, '', { id: 'menu' }));
+        stats.appendChild(stat(String(p.best), L('рекорд темы', 'topic record')));
+        stats.appendChild(stat(String(p.stats.games), plural(p.stats.games, 'игра сыграна', 'игры сыграно', 'игр сыграно', 'game played', 'games played')));
+        stats.appendChild(stat(p.stats.total ? Math.round(p.stats.right / p.stats.total * 100) + '%' : '—', L('верных ответов', 'right answers')));
+        row.appendChild(TV.button(L('Ещё раз', 'Play again'), function () { TV.replace('game', { mode: 'endless', cat: p.cat }); }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
+        row.appendChild(TV.button(L('Другая тема', 'Another topic'), function () { TV.back(); }, '', { id: 'other' }));
+        row.appendChild(TV.button(L('В меню', 'Menu'), function () { TV.home(); }, '', { id: 'menu' }));
         TV.sfx(p.record || p.cleared ? 'win' : 'bad');
       }
     }
@@ -872,17 +901,17 @@
     return TV.el('div', 'tv-stat', [TV.el('div', 'tv-stat-value', value), TV.el('div', 'tv-stat-label', label)]);
   }
   function dailyVerdict(score, total) {
-    if (score === total) { return 'Без единой ошибки. Снимаем шляпу!'; }
-    if (score >= 8) { return 'Отличный результат!'; }
-    if (score >= 6) { return 'Хорошо. Завтра будет новый выпуск.'; }
-    if (score >= 4) { return 'Неплохо, но интуиция сегодня подводила.'; }
-    return 'Бывает. Завтра повезёт больше.';
+    if (score === total) { return L('Без единой ошибки. Снимаем шляпу!', 'Not a single mistake. Hats off!'); }
+    if (score >= 8) { return L('Отличный результат!', 'Great result!'); }
+    if (score >= 6) { return L('Хорошо. Завтра будет новый выпуск.', 'Good. A new one comes tomorrow.'); }
+    if (score >= 4) { return L('Неплохо, но интуиция сегодня подводила.', 'Not bad, but your hunches let you down today.'); }
+    return L('Бывает. Завтра повезёт больше.', 'It happens. Better luck tomorrow.');
   }
   function endlessVerdict(score) {
-    if (score >= 15) { return 'Впечатляющая серия.'; }
-    if (score >= 7) { return 'Хорошая серия!'; }
-    if (score >= 1) { return 'Начало положено.'; }
-    return 'Попробуй ещё раз.';
+    if (score >= 15) { return L('Впечатляющая серия.', 'An impressive streak.'); }
+    if (score >= 7) { return L('Хорошая серия!', 'A good streak!'); }
+    if (score >= 1) { return L('Начало положено.', 'A good start.'); }
+    return L('Попробуй ещё раз.', 'Have another go.');
   }
 
   /* =================================================================== party */
@@ -902,12 +931,12 @@
   function ptCatTitle() {
     if (PT.st.cat === NY_KEY) { return NY.title; }
     var c = PT.st.cat === 'all' ? null : findCat(PT.st.cat);
-    return c ? c.title : 'Всё подряд';
+    return c ? c.title : L('Всё подряд', 'Everything');
   }
   function ptRound(i) {
     var raw = PT.st.plan && PT.st.plan[i];
     if (!raw) { return null; }
-    var cat = findCat(raw.c) || findCat(raw.c, HL_BUNDLED.categories);
+    var cat = findCat(raw.c) || findCat(raw.c, BUNDLED.categories);
     return cat ? { cat: cat, a: raw.a, b: raw.b, fresh: raw.fresh } : null;
   }
   function ptNewPlan() {
@@ -924,15 +953,15 @@
     ptSave();
   }
 
-  function ptLobbyView() { return { type: 'lobby', header: 'Больше-меньше', text: 'Смотри на телевизор — скоро начнём' }; }
+  function ptLobbyView() { return { type: 'lobby', header: NAME, text: L('Смотри на телевизор — скоро начнём', 'Watch the TV — starting soon') }; }
 
   function ptQuestionView(p, r, seconds) {
     return {
       type: 'choice', id: PT.st.qid,
-      header: 'Раунд ' + (PT.st.round + 1) + ' из ' + PT.st.plan.length,
-      score: ptScore(p.id) + ' очк.',
+      header: L('Раунд ', 'Round ') + outOf(PT.st.round + 1, PT.st.plan.length),
+      score: ptScore(p.id) + L(' очк.', ' pts'),
       title: r.cat.title,
-      text: r.a.name + ': ' + HL.text(r.a.v, r.cat.fmt) + '. ' + r.b.name + ' — ' + r.cat.hi.toLowerCase() + ' или ' + r.cat.lo.toLowerCase() + '?',
+      text: r.a.name + ': ' + HL.text(r.a.v, r.cat.fmt) + '. ' + r.b.name + ' — ' + r.cat.hi.toLowerCase() + L(' или ', ' or ') + r.cat.lo.toLowerCase() + '?',
       options: [{ id: 'hi', text: '▲ ' + r.cat.hi, color: 'orange' }, { id: 'lo', text: '▼ ' + r.cat.lo, color: 'blue' }],
       timer: { seconds: seconds }
     };
@@ -956,8 +985,8 @@
     }
     if (PT.asked[p.id]) { return; }
     PT.room.send(p.id, {
-      type: 'message', header: 'Больше-меньше', title: 'Ты в игре!', score: ptScore(p.id) + ' очк.',
-      text: PT.resumable ? 'Игра скоро продолжится — смотри на телевизор.' : 'Раунд уже идёт — подключишься со следующего.'
+      type: 'message', header: NAME, title: L('Ты в игре!', 'You’re in!'), score: ptScore(p.id) + L(' очк.', ' pts'),
+      text: PT.resumable ? L('Игра скоро продолжится — смотри на телевизор.', 'The game continues soon — watch the TV.') : L('Раунд уже идёт — подключишься со следующего.', 'A round is on — you join from the next one.')
     });
   }
 
@@ -965,16 +994,16 @@
     var list = ptRanked(), place = 0;
     for (var i = 0; i < list.length; i++) { if (list[i].id === p.id) { place = i + 1; } }
     PT.room.send(p.id, {
-      type: 'message', header: 'Больше-меньше · итоги', state: place === 1 ? 'good' : 'neutral',
-      icon: String(place || '–'), title: place === 1 ? 'Победа!' : place + '-е место',
-      text: ptScore(p.id) + ' ' + plural(ptScore(p.id), 'очко', 'очка', 'очков'), score: ptScore(p.id) + ' очк.'
+      type: 'message', header: NAME + L(' · итоги', ' · results'), state: place === 1 ? 'good' : 'neutral',
+      icon: String(place || '–'), title: place === 1 ? L('Победа!', 'You won!') : L(place + '-е место', ordinal(place) + ' place'),
+      text: ptScore(p.id) + ' ' + nPoints(ptScore(p.id)), score: ptScore(p.id) + L(' очк.', ' pts')
     });
   }
 
   function ptOpen() {
     if (PT.room) { return; }
     PT.lost = false;
-    PT.room = Party.host({ game: GAME, title: 'Больше-меньше' }, {
+    PT.room = Party.host({ game: GAME, title: NAME }, {
       onReady: function (info) {
         var saved = TV.store.get('party', null);
         var old = PT.code;
@@ -990,7 +1019,7 @@
           PT.resumable = false;
           PT.live = false;
           ptSave();
-          if (old && old !== info.code) { TV.toast('Комната создана заново — код изменился'); ptNotify('lost'); }
+          if (old && old !== info.code) { TV.toast(L('Комната создана заново — код изменился', 'A new room was created — the code has changed')); ptNotify('lost'); }
         }
         ptNotify('ready');
       },
@@ -1011,7 +1040,7 @@
       },
       onStatus: function (s) { PT.status = s; ptNotify('status'); },
       onError: function (e) {
-        if (e && e.code === 'replaced') { TV.toast('Эта комната открыта на другом экране'); }
+        if (e && e.code === 'replaced') { TV.toast(L('Эта комната открыта на другом экране', 'This room is open on another screen')); }
         ptNotify('status');
       }
     });
@@ -1030,8 +1059,8 @@
       ptOpen();
       var st = PT.st;
       var ui = TV.layout(root, {
-        sub: 'Игра с телефонами',
-        hints: [['◀ ▶', 'выбор'], ['OK', 'нажать'], ['Назад', 'закрыть комнату']]
+        sub: L('Игра с телефонами', 'Playing with phones'),
+        hints: [['◀ ▶', L('выбор', 'choose')], ['OK', L('нажать', 'press')], [L('Назад', 'Back'), L('закрыть комнату', 'close the room')]]
       });
       self.statusChip = TV.el('div', 'tv-chip', '', ui.right);
       var wrap = TV.el('div', 'hl-lobby', null, ui.body);
@@ -1040,20 +1069,20 @@
       if (PT.code) {
         var qr = TV.el('div', 'hl-qr', null, join);
         qr.appendChild(Party.qr(PT.joinUrl, 380, { margin: 2 }));
-        TV.el('div', 'hl-code-label', 'Код комнаты', join);
+        TV.el('div', 'hl-code-label', L('Код комнаты', 'Room code'), join);
         TV.el('div', 'hl-code', PT.code, join);
-        TV.el('div', 'hl-url', ['или открой ', TV.el('b', '', Party.url().replace(/^https?:\/\//, '')), ' и введи код'], join);
+        TV.el('div', 'hl-url', [L('или открой ', 'or open '), TV.el('b', '', Party.url().replace(/^https?:\/\//, '')), L(' и введи код', ' and enter the code')], join);
       } else {
-        TV.el('div', 'hl-qr hl-qr--off', PT.status === 'offline' ? 'Сервер не отвечает. Пробуем подключиться снова…' : 'Создаём комнату…', join);
+        TV.el('div', 'hl-qr hl-qr--off', PT.status === 'offline' ? L('Сервер не отвечает. Пробуем подключиться снова…', 'The server does not answer. Trying again…') : L('Создаём комнату…', 'Creating the room…'), join);
       }
 
       var main = TV.el('div', 'hl-lobby-main', null, wrap);
       var players = PT.room ? PT.room.players() : [];
-      TV.el('div', 'tv-eyebrow', players.length ? 'В комнате: ' + nPlayers(players.length) : 'Ждём игроков', main);
-      TV.el('h2', 'tv-h2', PT.resumable ? 'Игра прервалась — можно продолжить' : 'Наведи камеру телефона на QR-код', main);
+      TV.el('div', 'tv-eyebrow', players.length ? L('В комнате: ', 'In the room: ') + nPlayers(players.length) : L('Ждём игроков', 'Waiting for players'), main);
+      TV.el('h2', 'tv-h2', PT.resumable ? L('Игра прервалась — можно продолжить', 'The game was interrupted — you can carry on') : L('Наведи камеру телефона на QR-код', 'Point your phone camera at the QR code'), main);
       var box = TV.el('div', 'tv-chips hl-players', null, main);
       if (!players.length) {
-        TV.el('p', 'tv-lead', 'Телефоны должны быть в той же сети Wi-Fi, что и телевизор. Приложение не нужно — игра откроется в браузере.', box);
+        TV.el('p', 'tv-lead', L('Телефоны должны быть в той же сети Wi-Fi, что и телевизор. Приложение не нужно — игра откроется в браузере.', 'Phones must be on the same Wi-Fi as the TV. No app needed — the game opens in the browser.'), box);
       }
       for (var i = 0; i < players.length; i++) {
         TV.el('div', 'hl-player' + (players[i].online ? '' : ' is-off'), [TV.el('i'), players[i].name], box);
@@ -1063,7 +1092,7 @@
       var can = !!(st && players.length);
       var start;
       if (PT.resumable && st) {
-        start = TV.button('Продолжить · раунд ' + Math.min(st.round + 1, st.plan.length) + ' из ' + st.plan.length, function () {
+        start = TV.button(L('Продолжить · раунд ', 'Continue · round ') + outOf(Math.min(st.round + 1, st.plan.length), st.plan.length), function () {
           PT.resumable = false;
           if (st.phase === 'final') { TV.go('pfinal'); return; }
           if (st.phase === 'reveal') { st.round++; }
@@ -1071,7 +1100,7 @@
           TV.go('pgame');
         }, 'tv-btn--primary', { autofocus: true, id: 'start' });
         actions.appendChild(start);
-        actions.appendChild(TV.button('Новая игра', function () {
+        actions.appendChild(TV.button(L('Новая игра', 'New game'), function () {
           PT.resumable = false;
           PT.st.phase = 'lobby'; PT.st.plan = null; PT.st.scores = {};
           ptSave();
@@ -1079,13 +1108,13 @@
           TV.refresh();
         }, '', { id: 'fresh' }));
       } else {
-        start = TV.button(can ? 'Начать игру' : 'Нужен хотя бы один игрок', function () {
-          if (!PT.st || !PT.room || !PT.room.players().length) { TV.toast('Сначала подключите хотя бы один телефон'); return; }
+        start = TV.button(can ? L('Начать игру', 'Start the game') : L('Нужен хотя бы один игрок', 'At least one player needed'), function () {
+          if (!PT.st || !PT.room || !PT.room.players().length) { TV.toast(L('Сначала подключите хотя бы один телефон', 'Connect at least one phone first')); return; }
           ptNewPlan();
           TV.go('pgame');
         }, 'tv-btn--primary' + (can ? '' : ' is-dim'), { autofocus: true, id: 'start' });
         actions.appendChild(start);
-        actions.appendChild(TV.button(['Тема', TV.el('span', 'tv-btn-note', st ? ptCatTitle() : '—')], function () {
+        actions.appendChild(TV.button([L('Тема', 'Topic'), TV.el('span', 'tv-btn-note', st ? ptCatTitle() : '—')], function () {
           if (!PT.st) { return; }
           var ids = ['all'];
           if (nyOn()) { ids.push(NY_KEY); }
@@ -1102,7 +1131,7 @@
     paintStatus: function () {
       if (!this.statusChip) { return; }
       var s = PT.status;
-      this.statusChip.textContent = s === 'connected' ? 'Сервер на связи' : (s === 'offline' ? 'Нет связи с сервером' : 'Подключаемся…');
+      this.statusChip.textContent = s === 'connected' ? L('Сервер на связи', 'Server online') : (s === 'offline' ? L('Нет связи с сервером', 'No connection to the server') : L('Подключаемся…', 'Connecting…'));
       this.statusChip.className = 'tv-chip' + (s === 'connected' ? ' tv-chip--accent' : '');
     },
 
@@ -1128,12 +1157,12 @@
       var self = this;
       if (key === TV.KEY.BACK) {
         TV.dialog({
-          title: 'Закрыть комнату?',
-          text: 'Телефоны отключатся, счёт этой игры пропадёт.',
+          title: L('Закрыть комнату?', 'Close the room?'),
+          text: L('Телефоны отключатся, счёт этой игры пропадёт.', 'The phones will be disconnected and the scores of this game lost.'),
           onClose: function () { if (self.dirty) { self.dirty = false; TV.refresh(); } },
           buttons: [
-            { label: 'Остаться', primary: true, onPick: function () { if (self.dirty) { self.dirty = false; TV.refresh(); } } },
-            { label: 'Закрыть комнату', onPick: function () { ptClose(); TV.back(); } }
+            { label: L('Остаться', 'Stay'), primary: true, onPick: function () { if (self.dirty) { self.dirty = false; TV.refresh(); } } },
+            { label: L('Закрыть комнату', 'Close the room'), onPick: function () { ptClose(); TV.back(); } }
           ]
         });
         return true;
@@ -1150,11 +1179,11 @@
       self.timer = null;
       self.revealed = false;
       var ui = TV.layout(root, {
-        sub: 'Игра с телефонами',
-        hints: [['OK', 'дальше'], ['Назад', 'прервать игру']]
+        sub: L('Игра с телефонами', 'Playing with phones'),
+        hints: [['OK', L('дальше', 'next')], [L('Назад', 'Back'), L('прервать игру', 'stop the game')]]
       });
       self.roundChip = TV.el('div', 'tv-chip', '', ui.right);
-      TV.el('div', 'tv-chip tv-chip--accent', ['Код', TV.el('b', '', PT.code)], ui.right);
+      TV.el('div', 'tv-chip tv-chip--accent', [L('Код', 'Code'), TV.el('b', '', PT.code)], ui.right);
 
       var pg = TV.el('div', 'hl-pg', null, ui.body);
       var main = TV.el('div', 'hl-pg-main', null, pg);
@@ -1173,7 +1202,7 @@
       self.bar = TV.el('div', 'tv-progress tv-mt-1', [TV.el('div', 'tv-progress-bar')], side);
       self.board = TV.el('div', 'hl-board', null, side);
       var nx = TV.el('div', 'hl-pg-next', null, side);
-      self.nextBtn = TV.button('Показать ответ', function () { self.onNext(); }, 'tv-btn--primary', { autofocus: true, id: 'next' });
+      self.nextBtn = TV.button(L('Показать ответ', 'Show the answer'), function () { self.onNext(); }, 'tv-btn--primary', { autofocus: true, id: 'next' });
       nx.appendChild(self.nextBtn);
 
       if (!st || !st.plan || !ptRound(st.round)) { TV.after(0, function () { TV.back(); }); return; }
@@ -1206,7 +1235,7 @@
       PT.live = true;
       PT.endsAt = Date.now() + PARTY_SECONDS * 1000;
 
-      self.roundChip.textContent = 'Раунд ' + (st.round + 1) + ' из ' + st.plan.length;
+      self.roundChip.textContent = L('Раунд ', 'Round ') + outOf(st.round + 1, st.plan.length);
       self.eyebrow.textContent = r.cat.title + (r.cat.asof ? ' · ' + r.cat.asof : '');
       self.question.textContent = r.cat.q;
       if (first || r.fresh) { self.arena.deal(r); } else { self.arena.slide(r); }
@@ -1217,10 +1246,10 @@
         PT.room.send(players[i].id, ptQuestionView(players[i], r, PARTY_SECONDS));
       }
 
-      self.nextBtn.textContent = 'Показать ответ';
+      self.nextBtn.textContent = L('Показать ответ', 'Show the answer');
       self.num.classList.remove('is-urgent');
       self.bar.classList.remove('is-urgent', 'is-hidden');
-      self.numLabel.textContent = 'секунд на ответ';
+      self.numLabel.textContent = L('секунд на ответ', 'seconds to answer');
       if (self.timer) { self.timer.stop(); }
       self.timer = TV.countdown(PARTY_SECONDS, function (left) {
         self.num.textContent = String(left);
@@ -1279,16 +1308,16 @@
         if (!PT.asked[p.id]) { continue; }
         var l = st.last[p.id];
         PT.room.update(p.id, {
-          reveal: { correct: right, text: l && l.ok ? '+' + l.delta + ' ' + plural(l.delta, 'очко', 'очка', 'очков') : rightText },
-          score: ptScore(p.id) + ' очк.'
+          reveal: { correct: right, text: l && l.ok ? '+' + l.delta + ' ' + nPoints(l.delta) : rightText },
+          score: ptScore(p.id) + L(' очк.', ' pts')
         });
       }
 
       self.num.classList.remove('is-urgent');
       self.bar.classList.add('is-hidden');
       self.num.textContent = nAns ? nOk + '/' + nAns : '—';
-      self.numLabel.textContent = nAns ? 'ответили верно' : 'никто не ответил';
-      self.nextBtn.textContent = st.round + 1 >= st.plan.length ? 'Итоги' : 'Дальше';
+      self.numLabel.textContent = nAns ? L('ответили верно', 'got it right') : L('никто не ответил', 'nobody answered');
+      self.nextBtn.textContent = st.round + 1 >= st.plan.length ? L('Итоги', 'Results') : L('Дальше', 'Next');
       self.arena.b.reveal(null, (right === 'hi' ? '▲ ' + r.cat.hi : '▼ ' + r.cat.lo), function () {
         self.arena.showSign(r, null);
         TV.sfx(nOk ? 'good' : 'bad');
@@ -1336,21 +1365,21 @@
         var rest = 0, restDone = 0;
         for (var j = show; j < list.length; j++) { rest++; if (PT.answers[list[j].id]) { restDone++; } }
         TV.el('div', 'hl-row', [
-          TV.el('div', 'hl-row-name tv-dim', 'и ещё ' + nPlayers(rest)),
+          TV.el('div', 'hl-row-name tv-dim', L('и ещё ', 'and ') + nPlayers(rest) + L('', ' more')),
           self.revealed ? null : TV.el('div', 'hl-row-score', restDone + '/' + rest)
         ], self.board);
       }
-      if (!list.length) { TV.el('p', 'tv-text tv-dim', 'Игроков нет. Подключитесь по коду ' + PT.code + '.', self.board); }
+      if (!list.length) { TV.el('p', 'tv-text tv-dim', L('Игроков нет. Подключитесь по коду ', 'No players. Join with the code ') + PT.code + '.', self.board); }
     },
 
     onKey: function (key) {
       if (key === TV.KEY.BACK) {
         TV.dialog({
-          title: 'Прервать игру?',
-          text: 'Все вернутся в комнату ожидания, счёт этой игры пропадёт. Комната останется открытой.',
+          title: L('Прервать игру?', 'Stop the game?'),
+          text: L('Все вернутся в комнату ожидания, счёт этой игры пропадёт. Комната останется открытой.', 'Everyone goes back to the waiting room and the scores of this game are lost. The room stays open.'),
           buttons: [
-            { label: 'Продолжить', primary: true },
-            { label: 'Прервать', onPick: function () { PT.live = false; TV.back(); } }
+            { label: L('Продолжить', 'Continue'), primary: true },
+            { label: L('Прервать', 'Stop'), onPick: function () { PT.live = false; TV.back(); } }
           ]
         });
         return true;
@@ -1363,11 +1392,11 @@
   TV.screen('pfinal', {
     render: function (root) {
       var ui = TV.layout(root, {
-        sub: 'Игра с телефонами · итоги',
+        sub: L('Игра с телефонами · итоги', 'Playing with phones · results'),
         bodyClass: 'tv-body--center',
-        hints: [['◀ ▶', 'выбор'], ['OK', 'нажать'], ['Назад', 'в комнату']]
+        hints: [['◀ ▶', L('выбор', 'choose')], ['OK', L('нажать', 'press')], [L('Назад', 'Back'), L('в комнату', 'to the room')]]
       });
-      TV.el('div', 'tv-chip tv-chip--accent', ['Код', TV.el('b', '', PT.code)], ui.right);
+      TV.el('div', 'tv-chip tv-chip--accent', [L('Код', 'Code'), TV.el('b', '', PT.code)], ui.right);
       var list = ptRanked();
       var pod = TV.el('div', 'hl-podium tv-anim-rise', null, ui.body);
       var order = [1, 0, 2];
@@ -1376,23 +1405,23 @@
         if (!p) { continue; }
         TV.el('div', 'hl-pod hl-pod--' + (order[k] + 1), [
           TV.el('div', 'hl-pod-name', p.name),
-          TV.el('div', 'hl-pod-score', HL.group(ptScore(p.id)) + ' ' + plural(ptScore(p.id), 'очко', 'очка', 'очков')),
+          TV.el('div', 'hl-pod-score', HL.group(ptScore(p.id)) + ' ' + nPoints(ptScore(p.id))),
           TV.el('div', 'hl-pod-block', String(order[k] + 1))
         ], pod);
       }
-      if (!list.length) { TV.el('p', 'tv-lead', 'Игроки отключились — итогов нет.', pod); }
+      if (!list.length) { TV.el('p', 'tv-lead', L('Игроки отключились — итогов нет.', 'The players left — no results.'), pod); }
       if (list.length > 3) {
         var rest = [];
         for (var i = 3; i < list.length && i < 12; i++) { rest.push((i + 1) + '. ' + list[i].name + ' — ' + ptScore(list[i].id)); }
         TV.el('div', 'hl-rest', rest.join('   ·   '), ui.body);
       }
       var row = TV.el('div', 'tv-row tv-row--center hl-final-actions', null, ui.body);
-      row.appendChild(TV.button('Сыграть ещё', function () {
-        if (!PT.room || !PT.room.players().length) { TV.toast('Нет подключённых игроков'); return; }
+      row.appendChild(TV.button(L('Сыграть ещё', 'Play again'), function () {
+        if (!PT.room || !PT.room.players().length) { TV.toast(L('Нет подключённых игроков', 'No players connected')); return; }
         ptNewPlan();
         TV.replace('pgame');
       }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
-      row.appendChild(TV.button('В комнату', function () { TV.back(); }, '', { id: 'lobby' }));
+      row.appendChild(TV.button(L('В комнату', 'To the room'), function () { TV.back(); }, '', { id: 'lobby' }));
 
       if (PT.room) {
         for (var j = 0; j < list.length; j++) { ptSendFinal(list[j]); }

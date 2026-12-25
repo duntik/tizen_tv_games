@@ -10,7 +10,7 @@
   var STAGE_H = 1080;
 
   var TV = {};
-  TV.version = '1.2.0';
+  TV.version = '1.3.0';
 
   /* ------------------------------------------------------------------------
      Platform: 'tizen' (Samsung), 'webos' (LG) or 'browser' (desktop testing)
@@ -24,6 +24,70 @@
   }
   var PLATFORM = detectPlatform();
   TV.platform = PLATFORM;
+
+  /* ------------------------------------------------------------------------
+     Language (kit 1.3): 'en' or 'ru', known as soon as this file has run (before TV.init).
+     One global choice for all games: localStorage['tv.lang'] (plain 'en' / 'ru'). The first start is
+     English. '?lang=ru' / '?lang=en' in the page address overrides it for debugging (not stored).
+       TV.L('Играть', 'Play')  -> the string for the current language (no `en` -> the Russian one)
+       TV.setLang('ru')        -> store the choice and reload the page (the game redraws in that language)
+       TV.langButton(cls?)     -> a focusable kit button «Language: English» / «Язык: Русский» that switches
+     ------------------------------------------------------------------------ */
+  var LANG_KEY = 'tv.lang';
+  function validLang(l) {
+    l = String(l === undefined || l === null ? '' : l).replace(/^["'\s]+|["'\s]+$/g, '').toLowerCase();
+    return l === 'en' || l === 'ru' ? l : null;
+  }
+  function urlLang() {
+    var m = null;
+    try { m = /[?&]lang=([^&#]*)/.exec(String(window.location.search || '')); } catch (e) { m = null; }
+    return m ? validLang(decodeURIComponent(m[1])) : null;
+  }
+  function storedLang() {
+    try { return validLang(window.localStorage.getItem(LANG_KEY)); } catch (e) { return null; }
+  }
+  TV.lang = urlLang() || storedLang() || 'en';
+  try { document.documentElement.lang = TV.lang; } catch (e) { /* ignore */ }
+
+  TV.L = function (ru, en) {
+    if (TV.lang === 'en' && en !== undefined && en !== null) { return en; }
+    return ru;
+  };
+
+  /* TV.setLang('en'|'ru' [, noReload]) -> false for an unknown language. Stores the choice and reloads the page;
+     a '?lang=' in the address is rewritten to the new value, so the reload does not switch back. */
+  TV.setLang = function (lang, noReload) {
+    var l = validLang(lang);
+    if (!l) { return false; }
+    try { window.localStorage.setItem(LANG_KEY, l); } catch (e) { /* storage full / disabled: this session only */ }
+    var fromUrl = urlLang();
+    if (l === TV.lang && !fromUrl) { return true; }
+    if (noReload) {
+      TV.lang = l;
+      try { document.documentElement.lang = l; } catch (e2) { /* ignore */ }
+      return true;
+    }
+    try {
+      if (fromUrl) {
+        var loc = window.location;
+        var search = String(loc.search).replace(/([?&]lang=)[^&#]*/, '$1' + l);
+        loc.replace(loc.pathname + search + (loc.hash || ''));
+      } else {
+        window.location.reload();
+      }
+    } catch (e3) { /* ignore */ }
+    return true;
+  };
+
+  /* TV.langButton('tv-btn--small') -> «Language: English» / «Язык: Русский»; OK switches to the other one */
+  TV.langButton = function (extraClass) {
+    var label = TV.lang === 'en' ? 'Language: English' : 'Язык: Русский';
+    var b = TV.button(label, function () {
+      TV.setLang(TV.lang === 'en' ? 'ru' : 'en');
+    }, 'tv-btn--lang' + (extraClass ? ' ' + extraClass : ''), { id: 'tv-lang' });
+    b.setAttribute('lang', TV.lang);
+    return b;
+  };
 
   /* ------------------------------------------------------------------------
      Keys
@@ -994,7 +1058,7 @@
     return TV;
   };
 
-  /* TV.back() — pop; at the root screen asks "Выйти из игры?" */
+  /* TV.back() — pop; at the root screen asks «Выйти из игры?» / “Exit the game?” */
   TV.back = function () {
     if (topDialog()) { closeDialog(topDialog()); return TV; }
     if (stack.length <= 1) {
@@ -1047,11 +1111,11 @@
 
   function confirmExit() {
     TV.dialog({
-      title: 'Выйти из игры?',
-      text: cfg.title ? '«' + cfg.title + '» закроется.' : '',
+      title: TV.L('Выйти из игры?', 'Exit the game?'),
+      text: cfg.title ? TV.L('«' + cfg.title + '» закроется.', '“' + cfg.title + '” will close.') : '',
       buttons: [
-        { label: 'Остаться', primary: true },
-        { label: 'Выйти', onPick: function () { TV.exit(); } }
+        { label: TV.L('Остаться', 'Stay'), primary: true },
+        { label: TV.L('Выйти', 'Exit'), onPick: function () { TV.exit(); } }
       ]
     });
   }
@@ -1158,6 +1222,15 @@
     return el;
   };
 
+  /* key caps the kit translates by itself in English: ['Назад', 'выход'] shows «Back» */
+  var KEY_CAPS_EN = { 'Назад': 'Back', 'назад': 'Back', 'ОК': 'OK', 'Ок': 'OK' };
+  function keyCap(cap) {
+    if (TV.lang === 'en' && typeof cap === 'string' && Object.prototype.hasOwnProperty.call(KEY_CAPS_EN, cap)) {
+      return KEY_CAPS_EN[cap];
+    }
+    return cap;
+  }
+
   var KBD_COLORS = { red: 'tv-kbd--red', green: 'tv-kbd--green', yellow: 'tv-kbd--yellow', blue: 'tv-kbd--blue' };
 
   /* TV.hints([['◀ ▶','выбор'],['OK','ответить'],['Назад','выход']], parent?) -> footer element.
@@ -1168,7 +1241,7 @@
     for (var i = 0; i < list.length; i++) {
       var item = TV.el('div', 'tv-hint', null, el);
       var cls = 'tv-kbd' + (list[i][2] && KBD_COLORS[list[i][2]] ? ' ' + KBD_COLORS[list[i][2]] : '');
-      TV.el('span', cls, list[i][0], item);
+      TV.el('span', cls, keyCap(list[i][0]), item);
       TV.el('span', '', list[i][1], item);
     }
     if (parent) {
@@ -1193,7 +1266,7 @@
       if (opts.right.nodeType) { right.appendChild(opts.right); } else { right.textContent = String(opts.right); }
     }
     var body = TV.el('div', 'tv-body' + (opts.bodyClass ? ' ' + opts.bodyClass : ''), null, root);
-    var hints = TV.hints(opts.hints || [['OK', 'выбрать'], ['Назад', 'назад']], root);
+    var hints = TV.hints(opts.hints || [['OK', TV.L('выбрать', 'select')], ['Назад', TV.L('назад', 'back')]], root);
     return { header: header, title: title, right: right, body: body, hints: hints };
   };
 

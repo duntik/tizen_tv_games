@@ -33,6 +33,9 @@
 .hl-menu-row { display: flex; margin-top: 6px; }
 .hl-menu-row .tv-btn { flex: 1 1 0; min-width: 0; }
 .hl-menu-row .tv-btn + .tv-btn { margin-left: 32px; }
+/* header of the home screen: the language switch next to the best-streak chip */
+.hl-head-right { display: flex; align-items: center; }
+.hl-head-right .tv-btn--lang { margin-right: 24px; }
 
 /* ------------------------------------------------------------ categories */
 .hl-cats { flex: 1 1 0; min-height: 0; padding: 22px 26px; margin: 0 -26px; }

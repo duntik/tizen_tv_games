@@ -214,7 +214,7 @@
 
 /* ---------------------------------------------------------------- настройки */
 .set { width: 1240px; margin: 0 auto; }
-.set .tv-btn { height: 94px; margin-bottom: 16px; }
+.set .tv-btn { height: 84px; margin-bottom: 12px; }   /* 7 rows with the language switch */
 .set-note { margin-top: 10px; font-size: 28px; line-height: 1.3; color: var(--text-faint); }
 .tl-dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 14px; background: var(--text-faint); }
 .tl-dot.is-on { background: var(--good); }

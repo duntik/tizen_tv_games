@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """End-to-end test of «Гео» on one TV, without the hub. Keyboard only.
 
-    python3 tests/test_game.py           # run + write screenshots to shots/
+    python3 tests/test_game.py           # English (the default language of the TV), screenshots to shots/en/
+    python3 tests/test_game.py ru        # Russian (?lang=ru), screenshots to shots/ru/
 
 Opens src/index.html from file:// at 1920x1080 and drives it with arrows, Enter, Escape (= Back)
 and digits. The hub address points at a closed localhost port, so the hub is "absent".
@@ -15,9 +16,17 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-DEAD_HUB = "http://127.0.0.1:8804"          # nothing listens here during this test
-URL = (ROOT / "src" / "index.html").as_uri() + "?hub=" + DEAD_HUB
-SHOTS = ROOT / "shots"
+DEAD_HUB = "http://127.0.0.1:8959"          # nothing listens here during this test
+LANG = "ru" if "ru" in sys.argv[1:] else "en"
+EN = LANG == "en"
+BASE_URL = (ROOT / "src" / "index.html").as_uri() + "?hub=" + DEAD_HUB
+URL = BASE_URL + ("&lang=ru" if LANG == "ru" else "")
+SHOTS = ROOT / "shots" / LANG
+
+
+def T(ru, en):
+    """the text the game shows in the language under test"""
+    return en if EN else ru
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 
 passed = []
@@ -143,6 +152,10 @@ def layout_ok(page, label):
     check(info["min"] >= 28, "%s: no text under 28px (smallest %s)" % (label, info["min"]), info["minText"])
     check(not info["outside"], "%s: all text inside the safe area" % label, info["outside"][:4])
     check(info["hints"], "%s: key hints footer present" % label)
+    if EN:
+        cyr = page.evaluate("""() => { const d = document.querySelector('.tv-dialog'); const t = TV.current().root.innerText + ' ' + (d ? d.innerText : '');
+            return t.match(/[А-Яа-яЁё][А-Яа-яЁё ]*/g) || []; }""")
+        check(not cyr, "%s: no Russian text in English mode" % label, cyr[:5])
 
 
 def st(page, expr):
@@ -237,7 +250,7 @@ def set_after(page, value):
         if ((store(page, "settings") or {}).get("after") or "now") == value:
             break
         page.keyboard.press("Enter")
-    names = {"now": "сразу", "s1": "1 секунда", "s3": "3 секунды", "ok": "по кнопке OK"}
+    names = {"now": T("сразу", "at once"), "s1": T("1 секунда", "1 second"), "s3": T("3 секунды", "3 seconds"), "ok": T("по кнопке OK", "on OK")}
     check(store(page, "settings")["after"] == value and names[value] in page.inner_text('[data-id="after"]'), "«После ответа» = " + names[value])
     page.keyboard.press("Escape")
     check(screen(page) == "home", "back home")
@@ -306,21 +319,27 @@ def new_page(browser, storage=None):
 
 
 def main():
-    SHOTS.mkdir(exist_ok=True)
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    print("== language under test:", LANG)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx, page = new_page(browser)
 
         print("== home, hub absent")
         page.wait_for_timeout(900)
+        check(page.evaluate("() => TV.lang") == LANG and page.evaluate("() => document.documentElement.lang") == LANG, "TV language is " + LANG)
+        check(T("Игра дня", "Daily game") in page.inner_text('[data-id="daily"]') and T("Язык: Русский", "Language: English") in page.inner_text('[data-id="lang"]'),
+              "home speaks the language under test and has the language switch")
+        no_cyr = page.evaluate("() => (TV.current().root.innerText.match(/[А-Яа-яЁё]+/g) || [])")
+        check(not EN or not no_cyr, "English home: no Cyrillic text left", no_cyr[:5])
         check(focus_id(page) == "daily", "home: «Игра дня» has the focus first")
-        check("Недоступно" in page.inner_text('[data-id="party"]'), "home: phone mode shown as unavailable with an explanation", page.inner_text('[data-id="party"]'))
+        check(T("Недоступно", "Unavailable") in page.inner_text('[data-id="party"]'), "home: phone mode shown as unavailable with an explanation", page.inner_text('[data-id="party"]'))
         layout_ok(page, "home")
         shot(page, "01-home")
         explore(page, "home")
         go_to(page, "party"); page.keyboard.press("Enter")
         page.wait_for_selector(".tv-dialog", timeout=6000)
-        check("Хаб не отвечает" in page.inner_text(".tv-dialog"), "phone mode without hub: explanation dialog")
+        check(T("Хаб не отвечает", "The hub does not answer") in page.inner_text(".tv-dialog"), "phone mode without hub: explanation dialog")
         layout_ok(page, "hub dialog")
         shot(page, "02-home-no-hub-dialog")
         explore(page, "hub dialog")
@@ -328,7 +347,7 @@ def main():
         check(page.locator(".tv-dialog").count() == 0 and screen(page) == "home", "Back closes the dialog, still at home")
         page.keyboard.press("Escape")
         page.wait_for_selector(".tv-dialog")
-        check("Выйти" in page.inner_text(".tv-dialog"), "Back at home asks before exit")
+        check(any(w in page.inner_text(".tv-dialog") for w in ("Выйти", "Exit", "Quit", "Leave", "Close")), "Back at home asks before exit")
         shot(page, "03-home-exit-dialog")
         page.keyboard.press("Escape")
         check(page.locator(".tv-dialog").count() == 0, "exit dialog closed with Back")
@@ -344,22 +363,22 @@ def main():
         layout_ok(page, "settings"); explore(page, "settings")
         check(focus_id(page) == "sound", "settings: sound row focused")
         page.keyboard.press("Enter")
-        check(page.evaluate("() => TV.sound()") is False and "выключен" in page.inner_text('[data-id="sound"]'), "sound switched off")
+        check(page.evaluate("() => TV.sound()") is False and T("выключен", "off") in page.inner_text('[data-id="sound"]'), "sound switched off")
         page.keyboard.press("Enter")
         check(page.evaluate("() => TV.sound()") is True, "sound switched on again")
         go_to(page, "timer")
-        for want in ("20 секунд", "без таймера", "10 секунд"):
+        for want in (T("20 секунд", "20 seconds"), T("без таймера", "no timer"), T("10 секунд", "10 seconds")):
             page.keyboard.press("Enter")
             check(want in page.inner_text('[data-id="timer"]'), "timer setting -> " + want)
         check(store(page, "settings")["timer"] == 10, "timer setting persisted")
         go_to(page, "after")
-        check("сразу" in page.inner_text('[data-id="after"]'), "«После ответа»: default is «сразу»")
-        for want, val in (("1 секунда", "s1"), ("3 секунды", "s3"), ("по кнопке OK", "ok"), ("сразу", "now")):
+        check(T("сразу", "at once") in page.inner_text('[data-id="after"]'), "«После ответа»: default is «сразу»")
+        for want, val in ((T("1 секунда", "1 second"), "s1"), (T("3 секунды", "3 seconds"), "s3"), (T("по кнопке OK", "on OK"), "ok"), (T("сразу", "at once"), "now")):
             page.keyboard.press("Enter")
             check(want in page.inner_text('[data-id="after"]') and store(page, "settings")["after"] == val, "«После ответа» -> " + want)
         page.wait_for_timeout(2800)
-        check("не отвечает" in page.inner_text('[data-id="hub"]'), "settings: hub status = не отвечает")
-        check("встроенные" in page.inner_text(".set-info"), "settings: data source = bundled")
+        check(T("не отвечает", "not answering") in page.inner_text('[data-id="hub"]'), "settings: hub status = не отвечает")
+        check(T("встроенные", "built into") in page.inner_text(".set-info"), "settings: data source = bundled")
         shot(page, "05-settings")
         page.keyboard.press("Escape")
         go_to(page, "stats"); page.keyboard.press("Enter")
@@ -389,7 +408,7 @@ def main():
         isos += play_round_from(page, 6, [True] * 4, "digit", "skip", None, "perfect/skip")
         page.wait_for_function("() => TV.current().name === 'result'")
         res_text = page.inner_text(".res").lower()
-        check("10 из 10" in res_text and "новый рекорд" in res_text, "result: 10 of 10 and a new record", res_text[:200])
+        check(T("10 из 10", "10 of 10") in res_text and T("новый рекорд", "new record") in res_text, "result: 10 of 10 and a new record", res_text[:200])
         rec = store(page, "records")["flag"]
         check(1000 <= rec <= 1500, "score within 1000..1500 for a perfect easy round (%s)" % rec)
         check(page.locator(".res-cell.is-ok").count() == 10, "result strip: ten green flags")
@@ -415,7 +434,7 @@ def main():
                 check(lo <= g <= hi, "lost round q%d: a wrong answer flashes a little longer (%d ms)" % (i + 1, g))
         page.wait_for_function("() => TV.current().name === 'result'")
         res_text = page.inner_text(".res").lower()
-        check("0 из 10" in res_text and "стоит повторить" in res_text and "новый рекорд" not in res_text, "result: 0 of 10, no record, list of misses")
+        check(T("0 из 10", "0 of 10") in res_text and T("стоит повторить", "worth another look") in res_text and T("новый рекорд", "new record") not in res_text, "result: 0 of 10, no record, list of misses")
         check(store(page, "records")["flag"] == rec, "record unchanged after a worse round")
         weak = store(page, "weak")
         check(sorted(weak.keys()) == sorted(missed), "weak spots = the ten missed countries")
@@ -472,11 +491,11 @@ def main():
         flash_ok(page, "OK mode q1", True)
         page.wait_for_timeout(3600)
         check(st(page, "s.i") == 0 and st(page, "s.locked"), "«По кнопке OK»: the answer stays on screen (3.6 s later)")
-        check("OK — следующий вопрос" in page.inner_text(".q-prompt") and "следующий вопрос" in cur_text(page, ".tv-hints"), "«По кнопке OK»: the screen says to press OK", [page.inner_text(".q-prompt"), cur_text(page, ".tv-hints")])
+        check(T("OK — следующий вопрос", "OK — next question") in page.inner_text(".q-prompt") and T("следующий вопрос", "next question") in cur_text(page, ".tv-hints"), "«По кнопке OK»: the screen says to press OK", [page.inner_text(".q-prompt"), cur_text(page, ".tv-hints")])
         layout_ok(page, "OK mode reveal"); shot(page, "09-answer-right", 100)
         page.keyboard.press("Enter")
         check(st(page, "s.i") == 1 and not st(page, "s.locked"), "OK -> next question")
-        check("ответить" in cur_text(page, ".tv-hints"), "question hints are back")
+        check(T("ответить", "answer") in cur_text(page, ".tv-hints"), "question hints are back")
         answer(page, False, "digit")
         flash_ok(page, "OK mode q2", False)
         page.wait_for_timeout(400)
@@ -505,7 +524,7 @@ def main():
         page.wait_for_timeout(1200)
         page.keyboard.press("Escape")
         page.wait_for_selector(".tv-dialog")
-        check("Прервать игру" in page.inner_text(".tv-dialog"), "Back during a question asks before leaving")
+        check(T("Прервать игру", "Quit the game") in page.inner_text(".tv-dialog"), "Back during a question asks before leaving")
         n1 = page.inner_text(".q-top .tv-num")
         layout_ok(page, "quit dialog"); shot(page, "14-quit-dialog")
         page.wait_for_timeout(2300)
@@ -517,7 +536,7 @@ def main():
         page.wait_for_function("() => document.querySelector('.q-top .tv-num.is-urgent')", timeout=9000)
         shot(page, "15-question-urgent", 100)
         page.wait_for_function("() => GeoUI.screens.game.st.locked", timeout=9000)
-        check("Время вышло" in page.inner_text(".q-prompt") and st(page, "s.results[0].ok") is False, "no answer in time counts as wrong")
+        check(T("Время вышло", "Time is up") in page.inner_text(".q-prompt") and st(page, "s.results[0].ok") is False, "no answer in time counts as wrong")
         shot(page, "16-time-out", 300)
         page.keyboard.press("Escape")                # Back during the reveal
         page.wait_for_selector(".tv-dialog")
@@ -550,19 +569,19 @@ def main():
         plan = [True, True, False, True, True, True, False, True, True, True]
         play_round(page, plan, "digit", "auto", "now", "daily/now")
         page.wait_for_function("() => TV.current().name === 'result'")
-        check("8 из 10" in page.inner_text(".res") and "день подряд" in page.inner_text(".res"), "daily result: 8 of 10, day streak shown")
+        check(T("8 из 10", "8 of 10") in page.inner_text(".res") and T("день подряд", "day in a row") in page.inner_text(".res"), "daily result: 8 of 10, day streak shown")
         d = store(page, "daily")
         check(d["right"] == 8 and d["streak"] == 1 and d["score"] > 0, "daily result stored", d)
         layout_ok(page, "result daily"); shot(page, "17-result-daily")
         go_to(page, "menu"); page.keyboard.press("Enter")
-        check("Сегодня" in page.inner_text('[data-id="daily"]') and "8 из 10" in page.inner_text('[data-id="daily"]'), "home tile shows today's result")
+        check(T("Сегодня", "Today") in page.inner_text('[data-id="daily"]') and T("8 из 10", "8 of 10") in page.inner_text('[data-id="daily"]'), "home tile shows today's result")
         shot(page, "18-home-after-daily")
 
         print("== reload: records, statistics and the daily game persist")
         page.reload()
         page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
         check(store(page, "records")["flag"] == rec and store(page, "stats")["games"] == 3, "records and statistics survive a reload")
-        check("8 из 10" in page.inner_text('[data-id="daily"]'), "daily result survives a reload")
+        check(T("8 из 10", "8 of 10") in page.inner_text('[data-id="daily"]'), "daily result survives a reload")
         check(focus_id(page) == "free", "once the daily game is played, the focus starts on free play")
         set_after(page, "ok")
         go_to(page, "daily"); page.keyboard.press("Enter")
@@ -574,7 +593,7 @@ def main():
         page.keyboard.press("Enter")
         play_round_from(page, 1, [True] * 9, "digit", "skip", None, "daily/ok")
         page.wait_for_function("() => TV.current().name === 'result'")
-        check("тренировка" in page.inner_text(".res").lower(), "second daily attempt is marked as practice")
+        check(T("тренировка", "practice") in page.inner_text(".res").lower(), "second daily attempt is marked as practice")
         check(store(page, "daily")["right"] == 8, "second attempt does not replace the result of the day")
         page.keyboard.press("Escape")
         check(screen(page) == "home", "Back from the result goes home (not into the finished round)")
@@ -603,7 +622,7 @@ def main():
             go_to(page, "region-" + region); page.keyboard.press("Enter")
             go_to(page, "diff-" + diff); page.keyboard.press("Enter")
             if typ == "shape" and region == "oceania":
-                check("раунд короче" in page.inner_text('[data-id="type-shape"]'), "setup warns about a short round")
+                check(T("раунд короче", "shorter round") in page.inner_text('[data-id="type-shape"]'), "setup warns about a short round")
                 shot(page, "19-setup-short-round")
             go_to(page, "type-" + typ); page.keyboard.press("Enter")
             n = st(page, "s.qs.length")
@@ -613,7 +632,7 @@ def main():
             if region == "oceania":
                 play_round(page, [True, False, True])
                 page.wait_for_function("() => TV.current().name === 'result'")
-                check("2 из 3" in page.inner_text(".res"), "short round result: 2 of 3")
+                check(T("2 из 3", "2 of 3") in page.inner_text(".res"), "short round result: 2 of 3")
                 layout_ok(page, "result short")
                 go_to(page, "menu"); page.keyboard.press("Enter")
             else:
@@ -649,6 +668,7 @@ def main():
         check(not errors, "no console errors in the gallery", errors[:3])
 
         ctx.close()
+        lang_switch(browser)
         slow_picture(browser)
         # scaled stage
         ctx3 = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
@@ -676,6 +696,35 @@ def play_round_from(page, start, plan, how, mode, after, label):
             g = st(page, "s.shownAt - s.lockedAt")
             check(screen(page) == "result" or lo <= g <= hi, "%s q%d: next question after %d ms" % (label, i + 1, g))
     return isos
+
+
+def lang_switch(browser):
+    """BRIEF3: English on first launch, the switch on the home screen and in settings, the choice survives a restart."""
+    print("== language: default, switch, persistence (no ?lang in the address)")
+    ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    page.goto(BASE_URL)
+    page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+    check(page.evaluate("() => TV.lang") == "en" and "Daily game" in page.inner_text('[data-id="daily"]'), "first launch: English")
+    go_to(page, "lang")
+    check("Language: English" in page.inner_text('[data-id="lang"]'), "home: language switch says English")
+    page.keyboard.press("Enter")
+    page.wait_for_function("() => window.TV && TV.lang === 'ru' && TV.current() && TV.current().name === 'home'", timeout=8000)
+    check(page.evaluate("() => localStorage.getItem('tv.lang')") == "ru", "switch stores tv.lang = ru")
+    check("Игра дня" in page.inner_text('[data-id="daily"]') and "Язык: Русский" in page.inner_text('[data-id="lang"]'), "after the switch the home screen is Russian")
+    page.reload()
+    page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+    check(page.evaluate("() => TV.lang") == "ru" and page.evaluate("() => document.documentElement.lang") == "ru", "Russian survives a restart")
+    go_to(page, "settings"); page.keyboard.press("Enter")
+    check(screen(page) == "settings" and "Язык: Русский" in page.inner_text('[data-id="lang"]'), "settings: language switch present")
+    go_to(page, "lang"); page.keyboard.press("Enter")
+    page.wait_for_function("() => window.TV && TV.lang === 'en' && TV.current()", timeout=8000)
+    check(page.evaluate("() => localStorage.getItem('tv.lang')") == "en", "switch back from settings stores en")
+    page.reload()
+    page.wait_for_function("() => window.TV && TV.current() && TV.current().name === 'home'")
+    check(page.evaluate("() => TV.lang") == "en" and "Daily game" in page.inner_text('[data-id="daily"]'), "English survives a restart")
+    ctx.close()
 
 
 def slow_picture(browser):

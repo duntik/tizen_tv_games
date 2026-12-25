@@ -11,6 +11,30 @@
 
    Hand-checked from memory, rounded, see NOTES.md. Written compactly as rows
    [name, value, sub] and expanded below into exactly the pack shape. */
+/* English twins of the pack fields from data-en.js (HL_EN): category title_en, q_en, measure_en, hi_en,
+   lo_en, asof_en; items name_en, sub_en; English-only rows get ids "<cat>:en<n>" and no Russian name. */
+function HL_EN_ADD(meta) {
+  'use strict';
+  var E = window.HL_EN, m, names, extra, i, it, tr, k;
+  if (!E) { return meta; }
+  m = E.meta[meta.id];
+  if (m) { for (k in m) { if (Object.prototype.hasOwnProperty.call(m, k)) { meta[k + '_en'] = m[k]; } } }
+  names = E.names[meta.id] || {};
+  for (i = 0; i < meta.items.length; i++) {
+    it = meta.items[i];
+    tr = names[it.name];
+    if (!tr) { continue; }
+    if (typeof tr === 'string') { it.name_en = tr; } else { it.name_en = tr[0]; if (tr[1]) { it.sub_en = tr[1]; } }
+  }
+  extra = E.extra[meta.id] || [];
+  for (i = 0; i < extra.length; i++) {
+    it = { id: meta.id + ':en' + i, name_en: extra[i][0], v: extra[i][1] };
+    if (extra[i][2]) { it.sub_en = extra[i][2]; }
+    meta.items.push(it);
+  }
+  return meta;
+}
+
 var HL_BUNDLED = (function () {
   'use strict';
 
@@ -22,7 +46,7 @@ var HL_BUNDLED = (function () {
       items.push(it);
     }
     meta.items = items;
-    return meta;
+    return HL_EN_ADD(meta);
   }
 
   var MLN = 1000000;
@@ -316,7 +340,7 @@ var HL_NEWYEAR = (function () {
       items.push(it);
     }
     meta.items = items;
-    return meta;
+    return HL_EN_ADD(meta);
   }
 
   var categories = [];
@@ -467,7 +491,7 @@ var HL_NEWYEAR = (function () {
   return {
     version: 1, built: '2026-12-19', source: 'bundled',
     season: { from: [12, 1], to: [1, 15] },          /* [month, day], inclusive, by the TV clock */
-    title: 'Всё новогоднее',
+    title: 'Всё новогоднее', title_en: (window.HL_EN && HL_EN.newyearTitle) || 'Festive mix',
     categories: categories
   };
 })();

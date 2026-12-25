@@ -9,10 +9,17 @@ Served by the hub at  /packs/hl_facts.json  as
        {"id": "mountains", "title": "Высота гор", "q": "Гора — выше или ниже?",
         "measure": "высота", "hi": "Выше", "lo": "Ниже", "fmt": "m",
         "asof": null, "gap": {"mode": "ratio", "min": 1.06, "max": 2.6},
-        "items": [{"id": "Q513", "name": "Джомолунгма", "v": 8849,
-                   "sub": "Непал", "img": "https://commons.wikimedia.org/wiki/Special:FilePath/...?width=640"},
+        "title_en": "Mountains", "q_en": "Mountain — higher or lower?", "measure_en": "height",
+        "hi_en": "Higher", "lo_en": "Lower", "asof_en": null,
+        "items": [{"id": "Q513", "name": "Джомолунгма", "v": 8849, "sub": "Непал",
+                   "name_en": "Mount Everest", "sub_en": "Nepal",
+                   "img": "https://commons.wikimedia.org/wiki/Special:FilePath/...?width=640"},
                   ...]},
        ...]}
+
+English (BRIEF3): the *_en fields are the English twins, in the same pack. Items keep
+needing a Russian label; name_en / sub_en are added when Wikidata has a clean
+English label, and the game's English mode shows only items that have name_en.
 
 fmt:  people | km2 | m | km | year            (the game formats the number)
 gap:  pairs are only asked when the two values differ by at least `min` and at
@@ -45,9 +52,12 @@ MIN_CATEGORIES = 4          # fewer than this = something is badly wrong, fail t
 # --- SPARQL building blocks -------------------------------------------------
 # Labels are taken straight from rdfs:label in Russian, so an item without a
 # Russian label never comes back (the label service would return its Q-id).
-LABEL = '?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru")'
+# The English label (?itemEn) is optional: an item without one is simply Russian-only.
+LABEL = ('?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru") '
+         'OPTIONAL { ?item rdfs:label ?itemEn . FILTER(LANG(?itemEn) = "en") }')
+SUB_EN = 'OPTIONAL { ?subItem rdfs:label ?subEn . FILTER(LANG(?subEn) = "en") }'
 COUNTRY = ('OPTIONAL { ?item wdt:P17 ?subItem . ?subItem rdfs:label ?subLabel . '
-           'FILTER(LANG(?subLabel) = "ru") }')
+           'FILTER(LANG(?subLabel) = "ru") ' + SUB_EN + ' }')
 IMAGE = 'OPTIONAL { ?item wdt:P18 ?img }'
 
 
@@ -124,10 +134,10 @@ SELECT ?item ?itemLabel ?v ?sl ?subLabel ?img WHERE {
   FILTER(?sl >= 50)
   %s
   BIND(?si / 1000 AS ?v)
-  OPTIONAL { ?item wdt:P403 ?subItem . ?subItem rdfs:label ?subLabel . FILTER(LANG(?subLabel) = "ru") }
+  OPTIONAL { ?item wdt:P403 ?subItem . ?subItem rdfs:label ?subLabel . FILTER(LANG(?subLabel) = "ru") %s }
   %s
   %s
-}""" % (quantity("P2043"), IMAGE, LABEL)
+}""" % (quantity("P2043"), SUB_EN, IMAGE, LABEL)
 
 # Films: the earliest publication date. No images: P18 of a film is rarely its poster.
 Q_FILMS_WORLD = """# hl:films
@@ -181,7 +191,8 @@ SELECT ?item ?itemLabel ?v ?sl ?subLabel ?img WHERE {
   ?subItem rdfs:label ?subLabel . FILTER(LANG(?subLabel) = "ru")
   %s
   %s
-}""" % (occupations, year_of("P569"), IMAGE, LABEL)
+  %s
+}""" % (occupations, year_of("P569"), SUB_EN, IMAGE, LABEL)
 
 
 THIS_YEAR = time.gmtime().tm_year
@@ -226,7 +237,34 @@ CATEGORIES = [
      "queries": [people_query(g) for g in PEOPLE_GROUPS], "range": (1200, THIS_YEAR - 15), "keep": "min", "round": 0},
 ]
 
-META_KEYS = ("id", "title", "q", "measure", "hi", "lo", "fmt", "asof", "gap")
+# English texts of each category (BRIEF3), the same words as the game's bundled data-en.js
+CATEGORY_EN = {
+    "country_pop": ("Population", "Population — higher or lower?", "population", "Higher", "Lower", "latest Wikidata figures"),
+    "country_area": ("Country size", "Area — bigger or smaller?", "area", "Bigger", "Smaller", None),
+    "city_pop": ("City population", "Population — higher or lower?", "population", "Higher", "Lower", "within city limits, Wikidata figures"),
+    "mountains": ("Mountains", "Mountain — higher or lower?", "height", "Higher", "Lower", None),
+    "buildings": ("Tall buildings", "Structure — taller or shorter?", "height", "Taller", "Shorter", None),
+    "rivers": ("Rivers", "River — longer or shorter?", "length", "Longer", "Shorter", None),
+    "films": ("Films: release year", "Did the film come out earlier or later?", "release year", "Later", "Earlier", None),
+    "cities_founded": ("Cities: which is older", "Was the city founded earlier or later?", "year founded", "Later", "Earlier", "year founded, per Wikidata"),
+    "people_born": ("Who was born first", "Year of birth — earlier or later?", "year of birth", "Later", "Earlier", None),
+}
+for _spec in CATEGORIES:
+    _en = CATEGORY_EN[_spec["id"]]
+    for _k, _v in zip(("title_en", "q_en", "measure_en", "hi_en", "lo_en", "asof_en"), _en):
+        _spec[_k] = _v
+_spec_rivers = [x for x in CATEGORIES if x["id"] == "rivers"][0]
+_spec_rivers["sub_prefix_en"] = "flows into: "
+# every query also selects the English labels
+for _spec in CATEGORIES:
+    _spec["queries"] = [q.replace("SELECT ?item ?itemLabel", "SELECT ?item ?itemLabel ?itemEn", 1)
+                        .replace("?subLabel ?img WHERE", "?subLabel ?subEn ?img WHERE", 1)
+                        .replace("GROUP BY ?item ?itemLabel", "GROUP BY ?item ?itemLabel ?itemEn", 1)
+                        for q in _spec["queries"]]
+
+META_KEYS = ("id", "title", "q", "measure", "hi", "lo", "fmt", "asof", "gap",
+             "title_en", "q_en", "measure_en", "hi_en", "lo_en", "asof_en")
+EN_META = ("title_en", "q_en", "measure_en", "hi_en", "lo_en")
 FMTS = ("people", "km2", "m", "km", "year")
 
 _QID = re.compile(r"^Q\d+$")
@@ -245,6 +283,20 @@ def good_label(text, max_len=70):
     if _CYR.search(text):
         return True
     return bool(re.search(r"\d", text)) and not _LATIN_WORD.search(text)
+
+
+def good_label_en(text, max_len=70):
+    """A usable English label: Latin letters, no Cyrillic, not a bare Q-id, not absurdly long."""
+    if not isinstance(text, str):
+        return False
+    text = text.strip()
+    return (bool(text) and len(text) <= max_len and not _QID.match(text) and not _CYR.search(text)
+            and bool(re.search(r"[A-Za-z]", text)))
+
+
+def en_text(text):
+    """Wikidata English labels use straight apostrophes; the game uses the typographic one."""
+    return text.strip().replace("'", "’") if isinstance(text, str) else text
 
 
 def image_url(url):
@@ -284,6 +336,12 @@ def collect(spec, rows):
         sub = row.get("subLabel")
         if "sub" not in it and good_label(sub, 40) and sub.strip() != it["name"]:
             it["sub"] = spec.get("sub_prefix", "") + sub.strip()
+        name_en = en_text(row.get("itemEn"))
+        if "name_en" not in it and good_label_en(name_en):
+            it["name_en"] = name_en
+        sub_en = en_text(row.get("subEn"))
+        if "sub_en" not in it and good_label_en(sub_en, 40) and sub_en != it.get("name_en"):
+            it["sub_en"] = spec.get("sub_prefix_en", "") + sub_en
         img = image_url(row.get("img"))
         if "img" not in it and img:
             it["img"] = img
@@ -292,8 +350,19 @@ def collect(spec, rows):
     for it in sorted(by_id.values(), key=lambda x: (-x["_sl"], x["id"])):
         by_name.setdefault(it["name"].lower(), it)
     items = sorted(by_name.values(), key=lambda x: (-x["_sl"], x["id"]))[:MAX_ITEMS]
+    # the same English name twice: the less notable item stays Russian-only
+    seen_en = set()
     for it in items:
         del it["_sl"]
+        if "name_en" in it:
+            if it["name_en"].lower() in seen_en:
+                del it["name_en"]
+                it.pop("sub_en", None)
+            else:
+                seen_en.add(it["name_en"].lower())
+        elif "sub_en" in it:
+            del it["sub_en"]
+    dropped["english"] = sum(1 for it in items if "name_en" in it)
     return items, dropped
 
 
@@ -308,8 +377,8 @@ def build(ctx):
                 failed += 1
                 ctx.log("%s: query failed: %s" % (spec["id"], e))
         items, dropped = collect(spec, rows)
-        ctx.log("%s: %d rows -> %d items (no Russian label: %d, out of range: %d, failed queries: %d)"
-                % (spec["id"], len(rows), len(items), dropped["label"], dropped["value"], failed))
+        ctx.log("%s: %d rows -> %d items, %d with English names (no Russian label: %d, out of range: %d, failed queries: %d)"
+                % (spec["id"], len(rows), len(items), dropped["english"], dropped["label"], dropped["value"], failed))
         if len(items) < MIN_ITEMS:
             ctx.log("%s: too few items, category left out (the game keeps its bundled one)" % spec["id"])
             continue
@@ -343,6 +412,11 @@ def validate(data):
         for key in ("title", "q", "measure", "hi", "lo"):
             if not isinstance(cat.get(key), str) or not cat[key] or not _CYR.search(cat[key]):
                 problems.append("%s: bad %s" % (tag, key))
+        for key in EN_META:
+            if not good_label_en(cat.get(key), 80):
+                problems.append("%s: bad %s" % (tag, key))
+        if cat.get("asof_en") is not None and not good_label_en(cat.get("asof_en"), 80):
+            problems.append("%s: bad asof_en" % tag)
         if cat.get("fmt") not in FMTS:
             problems.append("%s: unknown fmt %r" % (tag, cat.get("fmt")))
         gap = cat.get("gap") or {}
@@ -355,7 +429,7 @@ def validate(data):
         if len(items) > MAX_ITEMS:
             problems.append("%s: too many items (%d)" % (tag, len(items)))
         lo, hi = specs[cid]["range"]
-        ids, names = set(), set()
+        ids, names, names_en = set(), set(), set()
         for it in items:
             who = "%s: %s (%s)" % (cid, it.get("name"), it.get("id"))
             if not isinstance(it.get("id"), str) or not _QID.match(it["id"]):
@@ -363,12 +437,23 @@ def validate(data):
             elif it["id"] in ids:
                 problems.append("duplicate id: " + who)
             ids.add(it.get("id"))
-            if not good_label(it.get("name")):
+            if "name" not in it and "name_en" in it:
+                pass                                   # English-only row (the game's bundled set only)
+            elif not good_label(it.get("name")):
                 problems.append("bad or non-Russian label: " + who)
             elif it["name"].lower() in names:
                 problems.append("duplicate name: " + who)
             else:
                 names.add(it["name"].lower())
+            if "name_en" in it:
+                if not good_label_en(it["name_en"]):
+                    problems.append("bad English label: " + who)
+                elif it["name_en"].lower() in names_en:
+                    problems.append("duplicate English name: " + who)
+                else:
+                    names_en.add(it["name_en"].lower())
+            if "sub_en" in it and (not good_label_en(it["sub_en"], 60) or "name_en" not in it):
+                problems.append("bad sub_en: " + who)
             v = it.get("v")
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not (lo <= v <= hi):
                 problems.append("absurd value %r: %s" % (v, who))
@@ -376,7 +461,7 @@ def validate(data):
                 problems.append("bad sub: " + who)
             if "img" in it and not str(it["img"]).startswith("https://commons.wikimedia.org/"):
                 problems.append("bad image url: " + who)
-            extra = set(it.keys()) - set(("id", "name", "v", "sub", "img"))
+            extra = set(it.keys()) - set(("id", "name", "v", "sub", "img", "name_en", "sub_en"))
             if extra:
                 problems.append("unexpected fields %s: %s" % (sorted(extra), who))
         # the game needs fair pairs: at least half of the items must have a partner

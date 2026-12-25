@@ -4,24 +4,28 @@
 (function () {
   'use strict';
 
-  var U = GeoUI, G = U.G;
+  var U = GeoUI, G = U.G, L = TV.L;
   var SECONDS = 20;            /* time to answer on the phone */
   var GRACE_MS = 700;          /* the TV waits a little longer than the phones, so a last-moment tap still counts */
   /* how long the reveal and the scoreboard stay comes from the «После ответа» setting (GeoUI.partyPace) */
   var COLORS = ['red', 'blue', 'yellow', 'green'];
-  var HEADER = 'Гео';
+  var HEADER = L('Гео', 'Geo');
 
+  function ordinal(n) {
+    var a = n % 100, b = n % 10;
+    return n + (a >= 11 && a <= 13 ? 'th' : (b === 1 ? 'st' : (b === 2 ? 'nd' : (b === 3 ? 'rd' : 'th'))));
+  }
   function fresh(code) {
     return { code: code || null, phase: 'lobby', qi: 0, qs: null, scores: {}, gameNo: 1,
       cfg: { type: 'mix', region: 'world', diff: 'medium' } };
   }
   function phoneText(q) {
     var c = G.country(q.iso);
-    if (q.kind === 'flag') { return 'Чей это флаг? Смотри на экран телевизора'; }
-    if (q.kind === 'shape') { return 'Что это за страна? Силуэт — на экране телевизора'; }
-    if (q.kind === 'map') { return 'Какая страна отмечена на карте? Смотри на экран телевизора'; }
-    if (q.kind === 'cap') { return c.name + ': какая столица?'; }
-    return c.capital + ' — столица какой страны?';
+    if (q.kind === 'flag') { return L('Чей это флаг? Смотри на экран телевизора', 'Whose flag is it? Look at the TV'); }
+    if (q.kind === 'shape') { return L('Что это за страна? Силуэт — на экране телевизора', 'Which country is it? The outline is on the TV'); }
+    if (q.kind === 'map') { return L('Какая страна отмечена на карте? Смотри на экран телевизора', 'Which country is marked on the map? Look at the TV'); }
+    if (q.kind === 'cap') { return L(c.name + ': какая столица?', c.name + ': what is the capital?'); }
+    return L(c.capital + ' — столица какой страны?', c.capital + ' is the capital of…?');
   }
 
   U.reg('party', {
@@ -37,12 +41,12 @@
       self.room = null; self.ready = false; self.view = ''; self.answers = {}; self.asked = {}; self.vid = null;
       self.qStartAt = 0; self.timer = null; self.resumeOffer = false; self.nextT = null; self.clue = null;
       self.started = false; self.startedAt = 0; self.liveImgs = 0; self.revealAt = 0; self.boardAt = 0;
-      var ui = TV.layout(root, { sub: 'Игра с телефонами', hints: [['Назад', 'выйти']] });
+      var ui = TV.layout(root, { sub: L('Игра с телефонами', 'Playing with phones'), hints: [[L('Назад', 'Back'), L('выйти', 'leave')]] });
       self.ui = ui;
-      self.badge = TV.el('div', 'tv-chip hub-badge is-hidden', 'Хаб не отвечает…', ui.right);
-      self.codeChip = TV.el('div', 'tv-chip is-hidden', ['Код', TV.el('b', '', '')], ui.right);
+      self.badge = TV.el('div', 'tv-chip hub-badge is-hidden', L('Хаб не отвечает…', 'The hub does not answer…'), ui.right);
+      self.codeChip = TV.el('div', 'tv-chip is-hidden', [L('Код', 'Code'), TV.el('b', '', '')], ui.right);
       self.body = ui.body;
-      self.showWait('Подключаемся к хабу…', '');
+      self.showWait(L('Подключаемся к хабу…', 'Connecting to the hub…'), '');
       self.connect();
     },
     onHide: function () { /* the room stays; timers are stopped by the kit */ },
@@ -68,7 +72,7 @@
         onError: function (e) {
           if (!self.alive) { return; }
           if (e && e.code === 'unreachable' && !self.ready) { self.showOffline(); }
-          if (e && e.code === 'replaced') { TV.toast('Эту комнату открыли на другом экране', 4000); }
+          if (e && e.code === 'replaced') { TV.toast(L('Эту комнату открыли на другом экране', 'This room was opened on another screen'), 4000); }
         }
       });
     },
@@ -86,9 +90,10 @@
       var self = this, mid = self.S.phase === 'question' || self.S.phase === 'reveal';
       if (!self.ready) { self.quit(false); return; }
       TV.dialog({
-        title: mid ? 'Завершить игру?' : 'Закрыть комнату?',
-        text: mid ? 'Игра прервётся, а комната закроется: телефоны увидят «Игра завершена».' : 'Телефоны отключатся. Чтобы сыграть снова, нужно будет заново ввести код.',
-        buttons: [{ label: 'Остаться', primary: true }, { label: mid ? 'Завершить' : 'Закрыть', onPick: function () { self.quit(true); } }]
+        title: mid ? L('Завершить игру?', 'End the game?') : L('Закрыть комнату?', 'Close the room?'),
+        text: mid ? L('Игра прервётся, а комната закроется: телефоны увидят «Игра завершена».', 'The game stops and the room closes: the phones will see “Game over”.') :
+          L('Телефоны отключатся. Чтобы сыграть снова, нужно будет заново ввести код.', 'The phones will be disconnected. To play again, they will need to enter a new code.'),
+        buttons: [{ label: L('Остаться', 'Stay'), primary: true }, { label: mid ? L('Завершить', 'End') : L('Закрыть', 'Close'), onPick: function () { self.quit(true); } }]
       });
     },
 
@@ -111,7 +116,7 @@
       self.badge.className = 'tv-chip hub-badge is-hidden';
       mid = info.resumed && S.code === info.code && S.qs && (S.phase === 'question' || S.phase === 'reveal');
       if (!info.resumed || S.code !== info.code) {
-        if (S.code && S.code !== info.code && S.qs) { TV.toast('Комната создана заново — подключитесь по новому коду', 5000); }
+        if (S.code && S.code !== info.code && S.qs) { TV.toast(L('Комната создана заново — подключитесь по новому коду', 'A new room was created — join with the new code'), 5000); }
         S = self.S = fresh(info.code);
         S.cfg = { type: U.settings.partyType || 'mix', region: U.settings.partyRegion || 'world', diff: U.settings.partyDiff || 'medium' };
       }
@@ -129,18 +134,18 @@
       self.save();
       if (self.view === 'question' && S.phase === 'question' && !self.started) {
         /* the picture is still loading on the TV: the question goes to everybody in a moment */
-        self.room.send(p.id, { type: 'message', header: HEADER, title: 'Сейчас будет вопрос', text: 'Смотри на телевизор' });
+        self.room.send(p.id, { type: 'message', header: HEADER, title: L('Сейчас будет вопрос', 'A question is coming'), text: L('Смотри на телевизор', 'Look at the TV') });
       } else if (self.view === 'question' && S.phase === 'question' && self.timer) {
         /* late joiner: straight into the current question if there is still time to read it */
         left = Math.floor(self.timer.left());
         if (left >= 5) { self.sendQuestion(p, left); }
-        else { self.room.send(p.id, { type: 'message', header: HEADER, title: 'Игра уже идёт', text: 'Со следующего вопроса ты в игре' }); }
+        else { self.room.send(p.id, { type: 'message', header: HEADER, title: L('Игра уже идёт', 'The game is on'), text: L('Со следующего вопроса ты в игре', 'You are in from the next question') }); }
       } else if (self.view === 'question') {
-        self.room.send(p.id, { type: 'message', header: HEADER, title: 'Игра уже идёт', text: 'Со следующего вопроса ты в игре' });
+        self.room.send(p.id, { type: 'message', header: HEADER, title: L('Игра уже идёт', 'The game is on'), text: L('Со следующего вопроса ты в игре', 'You are in from the next question') });
       } else if (self.view === 'final') {
-        self.room.send(p.id, { type: 'lobby', header: HEADER, text: 'Раунд только что закончился. Следующий начнётся на телевизоре.' });
+        self.room.send(p.id, { type: 'lobby', header: HEADER, text: L('Раунд только что закончился. Следующий начнётся на телевизоре.', 'The round has just ended. The next one starts on the TV.') });
       } else {
-        self.room.send(p.id, { type: 'lobby', header: HEADER, text: self.resumeOffer ? 'Игра сейчас продолжится — смотри на телевизор.' : 'Ждём остальных. Игра начнётся на телевизоре.' });
+        self.room.send(p.id, { type: 'lobby', header: HEADER, text: self.resumeOffer ? L('Игра сейчас продолжится — смотри на телевизор.', 'The game is about to continue — look at the TV.') : L('Ждём остальных. Игра начнётся на телевизоре.', 'Waiting for the others. The game starts on the TV.') });
       }
       TV.sfx('ok');
       self.paintPlayers();
@@ -179,20 +184,20 @@
       if (text) { TV.el('p', 'tv-lead', text, w); }
       var row = TV.el('div', 'tv-row tv-row--center tv-mt-3', null, w);
       self.waitRow = row;
-      row.appendChild(TV.button('Назад', function () { self.quit(false); }, '', { autofocus: true, id: 'wait-back' }));
-      self.hints([['OK', 'выбрать'], ['Назад', 'меню']]);
+      row.appendChild(TV.button(L('Назад', 'Back'), function () { self.quit(false); }, '', { autofocus: true, id: 'wait-back' }));
+      self.hints([['OK', L('выбрать', 'select')], [L('Назад', 'Back'), L('меню', 'menu')]]);
       TV.focus(row.firstChild, true);
     },
     showOffline: function () {
       var self = this, btn;
       if (self.view === 'offline') { return; }
       U.Hub.state = 'off'; U.Hub.at = Date.now();
-      self.showWait('Хаб не отвечает', 'Игре с телефонами нужен хаб в домашней сети (' + Party.url().replace(/^https?:\/\//, '') +
-        '). Проверь, что сервер включён, и попробуй ещё раз. Остальные режимы работают без него.');
+      self.showWait(L('Хаб не отвечает', 'The hub does not answer'), L('Игре с телефонами нужен хаб в домашней сети (', 'Playing with phones needs the hub on the home network (') + Party.url().replace(/^https?:\/\//, '') +
+        L('). Проверь, что сервер включён, и попробуй ещё раз. Остальные режимы работают без него.', '). Check that the server is on and try again. All other modes work without it.'));
       self.view = 'offline';
-      btn = TV.button('Попробовать ещё раз', function () {
+      btn = TV.button(L('Попробовать ещё раз', 'Try again'), function () {
         if (self.room) { self.room.detach(); }
-        self.showWait('Подключаемся к хабу…', '');
+        self.showWait(L('Подключаемся к хабу…', 'Connecting to the hub…'), '');
         self.connect();
       }, 'tv-btn--primary', { id: 'wait-retry' });
       self.waitRow.insertBefore(btn, self.waitRow.firstChild);
@@ -207,42 +212,43 @@
       TV.clear(self.body);
       lobby = TV.el('div', 'lobby', null, self.body);
       join = TV.el('div', 'lobby-join', null, lobby);
-      TV.el('div', 'tv-small', 'Наведи камеру телефона на код', join);
+      TV.el('div', 'tv-small', L('Наведи камеру телефона на код', 'Point your phone camera at the code'), join);
       qr = TV.el('div', 'lobby-qr tv-mt-1', null, join);
       qr.appendChild(Party.qr(room.joinUrl, 380));
-      TV.el('div', 'tv-small tv-mt-1', 'или открой ' + room.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, '') + ' и введи', join);
+      TV.el('div', 'tv-small tv-mt-1', L('или открой ', 'or open ') + room.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, '') + L(' и введи', ' and enter'), join);
       TV.el('div', 'lobby-code', room.code, join);
 
       main = TV.el('div', 'lobby-main', null, lobby);
       self.lobbyEyebrow = TV.el('div', 'tv-eyebrow', '', main);
-      TV.el('div', 'lobby-title', self.resumeOffer ? 'Игра восстановлена' : 'Кто играет?', main);
+      TV.el('div', 'lobby-title', self.resumeOffer ? L('Игра восстановлена', 'Game restored') : L('Кто играет?', 'Who is playing?'), main);
       self.playersBox = TV.el('div', 'lobby-players', null, main);
 
       if (self.resumeOffer) {
-        TV.el('p', 'tv-lead', 'Телевизор перезапускался посреди игры. Счёт сохранён: остановились на вопросе ' +
-          Math.min(S.qi + 1, S.qs.length) + ' из ' + S.qs.length + '.', main);
+        TV.el('p', 'tv-lead', L('Телевизор перезапускался посреди игры. Счёт сохранён: остановились на вопросе ', 'The TV restarted in the middle of the game. The scores are kept: we stopped at question ') +
+          U.outOf(Math.min(S.qi + 1, S.qs.length), S.qs.length) + '.', main);
       } else {
-        set(main, 'Тема', G.TYPES, G.TYPE_NAME, S.cfg.type, 'ptype', function (v) { S.cfg.type = v; U.settings.partyType = v; U.saveSettings(); self.save(); });
-        set(main, 'Регион', G.REGIONS, G.REGION_NAME, S.cfg.region, 'pregion', function (v) { S.cfg.region = v; U.settings.partyRegion = v; U.saveSettings(); self.save(); });
+        set(main, L('Тема', 'Topic'), G.TYPES, G.TYPE_NAME, S.cfg.type, 'ptype', function (v) { S.cfg.type = v; U.settings.partyType = v; U.saveSettings(); self.save(); });
+        set(main, L('Регион', 'Region'), G.REGIONS, G.REGION_NAME, S.cfg.region, 'pregion', function (v) { S.cfg.region = v; U.settings.partyRegion = v; U.saveSettings(); self.save(); });
       }
       pair = TV.el('div', 'lobby-pair', null, main);
       if (!self.resumeOffer) {
-        set(pair, 'Сложность', G.DIFFS, G.DIFF_NAME, S.cfg.diff, 'pdiff', function (v) { S.cfg.diff = v; U.settings.partyDiff = v; U.saveSettings(); self.save(); });
+        set(pair, L('Сложность', 'Difficulty'), G.DIFFS, G.DIFF_NAME, S.cfg.diff, 'pdiff', function (v) { S.cfg.diff = v; U.settings.partyDiff = v; U.saveSettings(); self.save(); });
       }
       /* the same setting as «После ответа» in the settings screen */
-      set(pair, 'После ответа', U.AFTER, U.AFTER_SHORT, U.settings.after, 'pafter', function (v) { U.settings.after = v; U.saveSettings(); });
+      set(pair, L('После ответа', 'After an answer'), U.AFTER, U.AFTER_SHORT, U.settings.after, 'pafter', function (v) { U.settings.after = v; U.saveSettings(); });
       foot = TV.el('div', 'lobby-foot', null, main);
       if (self.resumeOffer) {
-        self.startBtn = TV.button('Продолжить', function () { self.resumeGame(); }, 'tv-btn--primary', { id: 'start' });
+        self.startBtn = TV.button(L('Продолжить', 'Continue'), function () { self.resumeGame(); }, 'tv-btn--primary', { id: 'start' });
         foot.appendChild(self.startBtn);
-        foot.appendChild(TV.button('Начать заново', function () { self.resumeOffer = false; S.phase = 'lobby'; S.qs = null; S.qi = 0; S.scores = {}; self.resetScores(); self.save(); self.showLobby(); }, '', { id: 'restart' }));
+        foot.appendChild(TV.button(L('Начать заново', 'Start over'), function () { self.resumeOffer = false; S.phase = 'lobby'; S.qs = null; S.qi = 0; S.scores = {}; self.resetScores(); self.save(); self.showLobby(); }, '', { id: 'restart' }));
         foot.lastChild.style.marginLeft = '32px';
       } else {
-        self.startBtn = TV.button('Начать игру', function () { self.startGame(); }, 'tv-btn--primary', { id: 'start' });
+        self.startBtn = TV.button(L('Начать игру', 'Start the game'), function () { self.startGame(); }, 'tv-btn--primary', { id: 'start' });
         foot.appendChild(self.startBtn);
-        note = TV.el('div', 'tv-small', 'Десять вопросов, ' + SECONDS + ' секунд на каждый. Чем быстрее верный ответ, тем больше очков.', foot);
+        note = TV.el('div', 'tv-small', L('Десять вопросов, ' + SECONDS + ' секунд на каждый. Чем быстрее верный ответ, тем больше очков.',
+          'Ten questions, ' + SECONDS + ' seconds each. The faster the right answer, the more points.'), foot);
       }
-      self.hints([['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'отметить или начать'], ['Назад', 'закрыть комнату']]);
+      self.hints([['◀ ▶ ▲ ▼', L('выбор', 'choose')], ['OK', L('отметить или начать', 'select or start')], [L('Назад', 'Back'), L('закрыть комнату', 'close the room')]]);
       self.lobbyHadStart = false; self.lobbyMoved = false;
       self.paintPlayers();
 
@@ -277,8 +283,8 @@
       if (self.view === 'lobby') {
         box = self.playersBox;
         TV.clear(box);
-        self.lobbyEyebrow.textContent = list.length ? 'В комнате: ' + list.length + (on < list.length ? ' · на связи ' + on : '') : 'Комната открыта';
-        if (!list.length) { TV.el('p', 'tv-lead', 'Пока никого. Сканируйте код — имена появятся здесь.', box); }
+        self.lobbyEyebrow.textContent = list.length ? L('В комнате: ', 'In the room: ') + list.length + (on < list.length ? L(' · на связи ', ' · online ') + on : '') : L('Комната открыта', 'The room is open');
+        if (!list.length) { TV.el('p', 'tv-lead', L('Пока никого. Сканируйте код — имена появятся здесь.', 'Nobody yet. Scan the code — names will appear here.'), box); }
         for (i = 0; i < list.length; i++) {
           chip = TV.el('div', 'pchip' + (list[i].online ? '' : ' is-away'), [TV.el('i'), list[i].name], box);
         }
@@ -297,8 +303,8 @@
           if (n > max) { continue; }
           chip = TV.el('div', 'pchip' + (p.online ? '' : ' is-away') + (self.answers[p.id] ? ' is-done' : ''), [TV.el('i'), p.name], box);
         }
-        if (n > max) { TV.el('div', 'p-strip-more', '+ ещё ' + (n - max), box); }
-        self.countEl.textContent = self.answeredCount() + ' из ' + n;
+        if (n > max) { TV.el('div', 'p-strip-more', L('+ ещё ', '+ ') + (n - max) + L('', ' more'), box); }
+        self.countEl.textContent = U.outOf(self.answeredCount(), n);
       }
     },
     answeredCount: function () { var n = 0, k; for (k in this.answers) { if (Object.prototype.hasOwnProperty.call(this.answers, k)) { n++; } } return n; },
@@ -306,9 +312,9 @@
     /* ------------------------------------------------------------ game flow */
     startGame: function () {
       var self = this, S = self.S;
-      if (!self.online().length) { TV.toast('Нужен хотя бы один игрок с телефоном'); return; }
+      if (!self.online().length) { TV.toast(L('Нужен хотя бы один игрок с телефоном', 'At least one player with a phone is needed')); return; }
       S.qs = G.makeRound({ type: S.cfg.type, region: S.cfg.region, diff: S.cfg.diff, count: U.ROUND, rng: Math.random });
-      if (!S.qs.length) { TV.toast('Для такого выбора не хватает стран'); return; }
+      if (!S.qs.length) { TV.toast(L('Для такого выбора не хватает стран', 'Not enough countries for this choice')); return; }
       S.qi = 0; S.gameNo = (S.gameNo || 0) + 1;
       self.resetScores();
       self.ask();
@@ -347,7 +353,7 @@
       self.answers = {}; self.asked = {}; self.qStartAt = 0;
       self.askedAt = Date.now();
       vid = self.vid = 'g' + S.gameNo + 'q' + S.qi + 'x' + (Date.now() % 100000);
-      self.eyebrow.textContent = 'Вопрос ' + (S.qi + 1) + ' из ' + S.qs.length;
+      self.eyebrow.textContent = L('Вопрос ', 'Question ') + U.outOf(S.qi + 1, S.qs.length);
       self.prompt.textContent = U.promptFor(q);
       self.clue.show(q, S.qi + 1, S.qs.length);
       self.optEls = [];
@@ -358,9 +364,9 @@
         self.optEls.push(o);
       }
       self.countEl = TV.el('span', 'hint-count', '');
-      self.hints([['Телефон', 'ответить'], ['Назад', 'завершить игру']]);
+      self.hints([[L('Телефон', 'Phone'), L('ответить', 'answer')], [L('Назад', 'Back'), L('завершить игру', 'end the game')]]);
       var hintBox = self.root.querySelector('.tv-hints');
-      if (hintBox) { TV.el('div', 'tv-hint', ['Ответили', self.countEl], hintBox); }
+      if (hintBox) { TV.el('div', 'tv-hint', [L('Ответили', 'Answered'), self.countEl], hintBox); }
 
       self.bar.classList.add('is-reset'); self.bar.style.setProperty('--p', '1'); void self.bar.offsetWidth; self.bar.classList.remove('is-reset');
       self.num.classList.remove('is-urgent'); self.bar.classList.remove('is-urgent');
@@ -395,7 +401,7 @@
       for (i = 0; i < q.options.length; i++) { opts.push({ id: 'o' + i, text: q.options[i], color: COLORS[i] }); }
       self.asked[p.id] = true;
       self.room.send(p.id, {
-        type: 'choice', id: self.vid, header: 'Вопрос ' + (S.qi + 1) + ' из ' + S.qs.length, score: U.fmt(sc ? sc.pts : 0),
+        type: 'choice', id: self.vid, header: L('Вопрос ', 'Question ') + U.outOf(S.qi + 1, S.qs.length), score: U.fmt(sc ? sc.pts : 0),
         title: G.KIND_LABEL[q.kind], text: phoneText(q), options: opts, timer: { seconds: seconds }
       }, function (err, res) {
         if (!err && res && res.at && !self.qStartAt && seconds === SECONDS) { self.qStartAt = res.at; }
@@ -428,7 +434,7 @@
         TV.el('div', 'popt-n', String(counts[i]), self.optEls[i]);
       }
       self.clue.reveal(null);
-      self.prompt.textContent = counts[q.correct] ? 'Верно ответили: ' + counts[q.correct] : 'Никто не угадал';
+      self.prompt.textContent = counts[q.correct] ? L('Верно ответили: ', 'Right answers: ') + counts[q.correct] : L('Никто не угадал', 'Nobody got it');
       self.num.textContent = '';
       self.bar.classList.add('is-hidden');
       TV.sfx(counts[q.correct] ? 'good' : 'bad');
@@ -438,14 +444,14 @@
         id = list[i].id;
         if (!self.asked[id]) { continue; }
         sc = S.scores[id];
-        text = self.deltas[id] ? '+' + self.deltas[id] + ' ' + U.plural(self.deltas[id], 'очко', 'очка', 'очков') : 'Правильный ответ: ' + q.options[q.correct];
+        text = self.deltas[id] ? '+' + self.deltas[id] + ' ' + U.plural(self.deltas[id], 'очко', 'очка', 'очков', 'point', 'points') : L('Правильный ответ: ', 'The right answer: ') + q.options[q.correct];
         self.room.update(id, { reveal: { correct: right, text: text }, score: U.fmt(sc ? sc.pts : 0) });
       }
-      self.hints([['OK', 'счёт'], ['Назад', 'завершить игру']]);
+      self.hints([['OK', L('счёт', 'scores')], [L('Назад', 'Back'), L('завершить игру', 'end the game')]]);
       self.revealAt = Date.now();
       pace = U.partyPace();
       if (pace.reveal) { self.nextT = TV.after(pace.reveal, function () { self.showBoard(); }); }
-      else { TV.el('span', 'q-prompt-next', 'OK — счёт', self.prompt); }
+      else { TV.el('span', 'q-prompt-next', L('OK — счёт', 'OK — scores'), self.prompt); }
     },
 
     ranking: function () {
@@ -467,7 +473,7 @@
       rank = self.ranking();
       self.side.className = 'board' + (rank.length > 6 ? ' board--dense' : '');
       TV.clear(self.side);
-      self.prompt.textContent = 'Счёт после вопроса ' + (S.qi + 1);
+      self.prompt.textContent = L('Счёт после вопроса ', 'Scores after question ') + (S.qi + 1);
       max = rank.length > 6 ? 9 : 6;
       for (i = 0; i < rank.length && i < max; i++) {
         d = self.deltas[rank[i].id];
@@ -477,7 +483,7 @@
           TV.el('div', 'board-pts', U.fmt(rank[i].pts))
         ], self.side);
       }
-      if (rank.length > max) { TV.el('div', 'tv-small tv-dim', 'и ещё ' + (rank.length - max), self.side); }
+      if (rank.length > max) { TV.el('div', 'tv-small tv-dim', L('и ещё ', 'and ') + (rank.length - max) + L('', ' more'), self.side); }
       foot = TV.el('div', 'board-foot', null, self.side.parentNode);
       self.boardFoot = foot;
       btn = TV.button('', function () { go(false); }, 'tv-btn--primary', { id: 'next' });
@@ -486,7 +492,7 @@
         var left = Math.max(1, Math.ceil((deadline - Date.now()) / 1000));
         if (left === shown) { return; }
         shown = left;
-        btn.textContent = (last ? 'Итоги' : 'Дальше') + (total ? ' · ' + left : '');
+        btn.textContent = (last ? L('Итоги', 'Results') : L('Дальше', 'Next')) + (total ? ' · ' + left : '');
       }
       function go(auto) {
         if (self.S.phase !== 'reveal' || self.view !== 'board') { return; }
@@ -499,7 +505,7 @@
       self.view = 'board';
       self.boardAt = Date.now();
       TV.focus(btn, true);
-      self.hints([['OK', last ? 'итоги' : 'следующий вопрос'], ['Назад', 'завершить игру']]);
+      self.hints([['OK', last ? L('итоги', 'results') : L('следующий вопрос', 'next question')], [L('Назад', 'Back'), L('завершить игру', 'end the game')]]);
       if (total) { self.boardT = TV.every(200, function () { if (Date.now() >= deadline) { go(true); } else { label(); } }); }
     },
 
@@ -511,37 +517,38 @@
       self.codeChip.classList.remove('is-hidden');
       TV.clear(self.body);
       pod = TV.el('div', 'podium', null, self.body);
-      TV.el('div', 'tv-eyebrow', 'Итоги · ' + G.TYPE_NAME[S.cfg.type] + ' · ' + G.DIFF_NAME[S.cfg.diff], pod);
-      TV.el('div', 'tv-h1 tv-mt-1', rank.length ? (rank.length > 1 && rank[0].pts === rank[1].pts ? 'Ничья на вершине!' : 'Победа: ' + rank[0].name) : 'Игра окончена', pod);
+      TV.el('div', 'tv-eyebrow', L('Итоги · ', 'Results · ') + G.TYPE_NAME[S.cfg.type] + ' · ' + G.DIFF_NAME[S.cfg.diff], pod);
+      TV.el('div', 'tv-h1 tv-mt-1', rank.length ? (rank.length > 1 && rank[0].pts === rank[1].pts ? L('Ничья на вершине!', 'A tie at the top!') : L('Победа: ', 'Winner: ') + rank[0].name) : L('Игра окончена', 'Game over'), pod);
       row = TV.el('div', 'podium-row tv-mt-2 tv-stagger', null, pod);
       order = [1, 0, 2];
       for (i = 0; i < order.length; i++) {
         r = rank[order[i]];
         if (!r) { continue; }
         TV.el('div', 'pod pod--' + (order[i] + 1) + ' tv-anim-rise', [
-          TV.el('div', 'pod-name', r.name), TV.el('div', 'pod-pts', U.pts(r.pts) + ' · ' + r.right + ' из ' + S.qs.length),
+          TV.el('div', 'pod-name', r.name), TV.el('div', 'pod-pts', U.pts(r.pts) + ' · ' + U.outOf(r.right, S.qs.length)),
           TV.el('div', 'pod-block', String(order[i] + 1))
         ], row);
       }
       rest = TV.el('div', 'podium-rest', null, pod);
       for (i = 3; i < rank.length && i < 8; i++) { TV.el('b', '', (i + 1) + '.', rest); rest.appendChild(document.createTextNode(rank[i].name + ' — ' + U.fmt(rank[i].pts))); }
-      if (rank.length > 8) { rest.appendChild(document.createTextNode('  и ещё ' + (rank.length - 8))); }
+      if (rank.length > 8) { rest.appendChild(document.createTextNode(L('  и ещё ', '  and ') + (rank.length - 8) + L('', ' more'))); }
       buttons = TV.el('div', 'tv-row tv-row--center podium-buttons', null, pod);
-      buttons.appendChild(TV.button('Ещё раунд', function () {
+      buttons.appendChild(TV.button(L('Ещё раунд', 'Another round'), function () {
         S.phase = 'lobby'; S.qs = null; S.qi = 0; self.resetScores(); self.save();
-        self.room.send('all', { type: 'lobby', header: HEADER, text: 'Новый раунд скоро начнётся на телевизоре.' });
+        self.room.send('all', { type: 'lobby', header: HEADER, text: L('Новый раунд скоро начнётся на телевизоре.', 'A new round starts on the TV soon.') });
         self.showLobby();
       }, 'tv-btn--primary', { id: 'again' }));
-      buttons.appendChild(TV.button('Закончить', function () { self.quit(true); }, '', { id: 'finish' }));
+      buttons.appendChild(TV.button(L('Закончить', 'Finish'), function () { self.quit(true); }, '', { id: 'finish' }));
       TV.focus(buttons.firstChild, true);
-      self.hints([['◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'закрыть комнату']]);
+      self.hints([['◀ ▶', L('выбор', 'choose')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('закрыть комнату', 'close the room')]]);
       TV.sfx('win');
       for (i = 0; i < rank.length; i++) {
         place = i + 1;
         for (k = 0; k < i; k++) { if (rank[k].pts === rank[i].pts) { place = k + 1; break; } }
         self.room.send(rank[i].id, {
-          type: 'message', header: 'Итоги', state: place === 1 ? 'good' : 'neutral', icon: String(place),
-          title: place === 1 ? 'Победа!' : place + '-е место', text: U.pts(rank[i].pts) + '\nВерных ответов: ' + rank[i].right + ' из ' + S.qs.length
+          type: 'message', header: L('Итоги', 'Results'), state: place === 1 ? 'good' : 'neutral', icon: String(place),
+          title: place === 1 ? L('Победа!', 'You won!') : L(place + '-е место', ordinal(place) + ' place'),
+          text: U.pts(rank[i].pts) + L('\nВерных ответов: ', '\nRight answers: ') + U.outOf(rank[i].right, S.qs.length)
         });
       }
     }

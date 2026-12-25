@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phone party mode, end to end, against a real local hub.   python3 tests/test_party.py
 
-Starts party/server.py on 127.0.0.1:8801 (temporary state, no packs), opens the TV page
+Starts party/server.py on 127.0.0.1:8952 (temporary state, no packs), opens the TV page
 from file:// (keyboard only) and emulated iPhones with touch, and plays a full 10-round game:
 early reveal, auto reveal when everybody answered, timer expiry, phone reload mid-round,
 late joiner, a player leaving, TV reload + resume, final podium, play again, abort, close."""
@@ -9,7 +9,7 @@ import os, signal, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 from common import *
 
-PORT = 8801
+PORT = 8952
 HUB = "http://127.0.0.1:%d" % PORT
 PARTY = ROOT.parent / "party"
 errors = []
@@ -67,11 +67,11 @@ def tap(p, i):
 
 
 def revealed(tv):
-    return tv.evaluate("() => { const b = TV.current().root.querySelector('[data-id=next]'); return !!b && b.textContent !== 'Показать ответ'; }")
+    return tv.evaluate("() => { const b = TV.current().root.querySelector('[data-id=next]'); return !!b && b.textContent !== %s; }" % json.dumps(T('Показать ответ', 'Show the answer')))
 
 
 def wait_question(tv, phones, rnd):
-    check(wait(lambda: ("Раунд %d из 10" % rnd) in tv_round(tv)["chip"] and not revealed(tv)), "TV asks round %d" % rnd)
+    check(wait(lambda: (T("Раунд %d из 10") % rnd) in tv_round(tv)["chip"] and not revealed(tv)), "TV asks round %d" % rnd)
     check(wait(lambda: all(phone_ready(p) for p in phones)), "round %d: every connected phone shows two live buttons" % rnd)
     tv.wait_for_timeout(650)          # let the slide finish so names are final
     return tv_round(tv)
@@ -88,7 +88,7 @@ def main():
             ctx, tv = tv_app(pw, profile, hub=HUB, errors=errors)
 
             print("== hub present: mode available")
-            check(wait(lambda: "Каждый отвечает" in t(tv, "[data-id=party] .tv-tile-sub")), "home: phone mode is available when the hub answers")
+            check(wait(lambda: T("Каждый отвечает") in t(tv, "[data-id=party] .tv-tile-sub")), "home: phone mode is available when the hub answers")
             check(not tv.evaluate("() => document.querySelector('[data-id=party]').classList.contains('is-off')"), "the tile is not dimmed")
             shot(tv, "30-home-hub-available")
             key(tv, "down"); key(tv, "down"); key(tv, "Enter", 500)
@@ -96,7 +96,7 @@ def main():
             check(wait(lambda: len(t(tv, ".hl-code")) == 4), "a 4-character room code is shown")
             code = t(tv, ".hl-code")
             check(tv.evaluate("() => { const s = TV.current().root.querySelector('.hl-qr svg'); return !!s && s.getBoundingClientRect().width >= 370; }"), "QR code is drawn at 380 px")
-            check(wait(lambda: "Сервер на связи" in t(tv, ".tv-header-right")), "lobby shows the hub as connected")
+            check(wait(lambda: T("Сервер на связи") in t(tv, ".tv-header-right")), "lobby shows the hub as connected")
             tidy(tv, "lobby (empty)"); explore(tv, "lobby (empty)")
             shot(tv, "31-lobby-empty")
             key(tv, "Enter", 300)
@@ -114,12 +114,12 @@ def main():
             tv.wait_for_timeout(2600)       # let the "connect a phone first" toast go away
             shot(tv, "32-lobby-players"); phones[0].screenshot(path=str(SHOTS / "33-phone-lobby.png"))
             key(tv, "right"); key(tv, "Enter", 300)
-            check("Население стран" in t(tv, "[data-id=cat]"), "OK on «Тема» cycles the theme", t(tv, "[data-id=cat]"))
+            check(T("Население стран") in t(tv, "[data-id=cat]"), "OK on «Тема» cycles the theme", t(tv, "[data-id=cat]"))
             for _ in range(8):
                 key(tv, "Enter", 200)
-            check("Всё подряд" in t(tv, "[data-id=cat]"), "…and wraps back to «Всё подряд»")
+            check(T("Всё подряд") in t(tv, "[data-id=cat]"), "…and wraps back to «Всё подряд»")
             key(tv, "left")
-            check("Начать игру" in focus_text(tv), "focus on «Начать игру»")
+            check(T("Начать игру") in focus_text(tv), "focus on «Начать игру»")
             key(tv, "Enter", 600)
             check(screen(tv) == "pgame", "the game starts")
 
@@ -142,9 +142,9 @@ def main():
             check(100 <= b["Аня"]["score"] <= 150 and b["Аня"]["mark"] == "✓" and b["Аня"]["delta"].startswith("+"), "right answer: 100 + speed bonus (%s)" % b["Аня"]["score"])
             check(b["Борис"]["score"] == 0 and b["Борис"]["mark"] == "✕" and b["Вера"]["score"] == 0 and b["Вера"]["mark"] == "–", "wrong answer and no answer score 0")
             check(board(tv)[0]["name"] == "Аня", "scoreboard is sorted")
-            check(wait(lambda: "Верно" in phones[0].inner_text("#view") and "+" in phones[0].inner_text("#view")), "phone of the right player: «Верно» and points")
-            check(wait(lambda: "Неверно" in phones[1].inner_text("#view")), "phone of the wrong player: «Неверно»")
-            check(wait(lambda: "Нет ответа" in phones[2].inner_text("#view")), "silent phone: «Нет ответа»")
+            check(wait(lambda: T("Верно", "Correct") in phones[0].inner_text("#view") and "+" in phones[0].inner_text("#view")), "phone of the right player: «Верно» and points")
+            check(wait(lambda: T("Неверно") in phones[1].inner_text("#view")), "phone of the wrong player: «Неверно»")
+            check(wait(lambda: T("Нет ответа") in phones[2].inner_text("#view")), "silent phone: «Нет ответа»")
             tidy(tv, "party reveal"); shot(tv, "37-party-reveal")
             phones[0].screenshot(path=str(SHOTS / "38-phone-reveal-right.png")); phones[1].screenshot(path=str(SHOTS / "39-phone-reveal-wrong.png"))
             scores = {n: b[n]["score"] for n in names}
@@ -202,8 +202,8 @@ def main():
             shot(tv, "42-party-timer-urgent")
             check(wait(lambda: revealed(tv), 9), "reveal when the 15 s run out (%.0f s)" % (time.time() - t0))
             tv.wait_for_timeout(1100)
-            check("никто не ответил" in t(tv, ".hl-pg-timer"), "TV says nobody answered")
-            check(wait(lambda: "Время вышло" in live[0].inner_text("body") or "Нет ответа" in live[0].inner_text("body")), "phones show the time-out")
+            check(T("никто не ответил") in t(tv, ".hl-pg-timer"), "TV says nobody answered")
+            check(wait(lambda: T("Время вышло") in live[0].inner_text("body") or T("Нет ответа") in live[0].inner_text("body")), "phones show the time-out")
             before = {x["name"]: x["score"] for x in board(tv)}
 
             print("== round 6: the TV app restarts mid-question and resumes")
@@ -212,12 +212,12 @@ def main():
             tap(live[0], r["right"])
             ctx.close()                     # the TV app is killed mid-question and started again
             ctx, tv = tv_app(pw, profile, hub=HUB, errors=errors)
-            check(wait(lambda: "незаконченная" in t(tv, "[data-id=party] .tv-tile-sub")), "home offers to continue the unfinished game",
+            check(wait(lambda: T("незаконченная") in t(tv, "[data-id=party] .tv-tile-sub")), "home offers to continue the unfinished game",
                   [t(tv, "[data-id=party] .tv-tile-sub"), tv.evaluate("() => JSON.stringify(TV.store.get('party', null)).slice(0, 200)"), tv.evaluate("() => Object.keys(localStorage).join(',')")])
             shot(tv, "43-home-unfinished-game")
             key(tv, "down"); key(tv, "down"); key(tv, "Enter", 500)
             check(wait(lambda: t(tv, ".hl-code") == code), "the same room (same code) is resumed")
-            check(wait(lambda: "Продолжить · раунд 6 из 10" in t(tv, "[data-id=start]")), "lobby offers «Продолжить · раунд 6 из 10»")
+            check(wait(lambda: T("Продолжить · раунд 6 из 10") in t(tv, "[data-id=start]")), "lobby offers «Продолжить · раунд 6 из 10»")
             check(wait(lambda: tv.evaluate("() => TV.current().root.querySelectorAll('.hl-player').length") == 4), "players are still in the room")
             tidy(tv, "lobby resume"); explore(tv, "lobby resume"); shot(tv, "44-lobby-resume")
             key(tv, "Enter", 600)
@@ -238,7 +238,7 @@ def main():
                 tap(live[2], 1 - r["right"])
                 check(wait(lambda: revealed(tv), 4), "round %d revealed" % rnd)
                 tv.wait_for_timeout(1100)
-            check("Итоги" in t(tv, "[data-id=next]"), "after round 10 the button says «Итоги»")
+            check(T("Итоги") in t(tv, "[data-id=next]"), "after round 10 the button says «Итоги»")
             final = {x["name"]: x["score"] for x in board(tv)}
             key(tv, "Enter", 600)
             check(screen(tv) == "pfinal", "podium screen")
@@ -247,8 +247,8 @@ def main():
             check(dict(pod)["1"] == order[0] == "Аня" and dict(pod)["2"] == order[1] and dict(pod)["3"] == order[2], "podium matches the scores", [pod, final])
             check(order[3] in t(tv, ".hl-rest"), "4th place listed under the podium")
             tidy(tv, "podium"); explore(tv, "podium"); shot(tv, "45-party-podium")
-            check(wait(lambda: "Победа" in live[0].inner_text("#view")), "winner's phone says «Победа!»")
-            check(wait(lambda: "место" in live[2].inner_text("#view")), "other phones show their place")
+            check(wait(lambda: T("Победа") in live[0].inner_text("#view")), "winner's phone says «Победа!»")
+            check(wait(lambda: T("место") in live[2].inner_text("#view")), "other phones show their place")
             live[0].screenshot(path=str(SHOTS / "46-phone-winner.png"))
 
             print("== play again, abort, close")
@@ -257,14 +257,14 @@ def main():
             r = wait_question(tv, live, 1)
             check(all(x["score"] == 0 for x in board(tv)), "scores are reset")
             key(tv, "Escape", 300)
-            check(tv.evaluate("() => TV.dialogOpen()") and "Прервать" in t(tv, ".tv-dialog-title"), "Back in a party game asks first")
+            check(tv.evaluate("() => TV.dialogOpen()") and T("Прервать") in t(tv, ".tv-dialog-title"), "Back in a party game asks first")
             explore(tv, "party abort dialog"); shot(tv, "47-party-abort-dialog")
             key(tv, "right"); key(tv, "Enter", 500)
             check(screen(tv) == "party", "aborting returns to the lobby")
             check(wait(lambda: all(p.locator(".lobby").count() == 1 for p in live)), "phones go back to the waiting view")
-            check("Начать игру" in t(tv, "[data-id=start]"), "lobby is ready for a new game")
+            check(T("Начать игру") in t(tv, "[data-id=start]"), "lobby is ready for a new game")
             key(tv, "Escape", 300)
-            check("Закрыть комнату" in t(tv, ".tv-dialog-title"), "Back in the lobby asks before closing the room")
+            check(T("Закрыть комнату") in t(tv, ".tv-dialog-title"), "Back in the lobby asks before closing the room")
             key(tv, "Enter", 300)
             check(screen(tv) == "party", "«Остаться» stays")
             key(tv, "Escape", 300); key(tv, "right"); key(tv, "Enter", 500)
@@ -276,7 +276,7 @@ def main():
             key(tv, "Enter", 500)
             check(wait(lambda: len(t(tv, ".hl-code")) == 4 and t(tv, ".hl-code") != code), "a new room gets a new code")
             hub.send_signal(signal.SIGTERM); hub.wait(timeout=5)
-            check(wait(lambda: "Нет связи" in t(tv, ".tv-header-right"), 20), "lobby reports the lost hub")
+            check(wait(lambda: T("Нет связи") in t(tv, ".tv-header-right"), 20), "lobby reports the lost hub")
             shot(tv, "48-lobby-hub-lost")
             key(tv, "Escape", 300); key(tv, "right"); key(tv, "Enter", 500)
             check(screen(tv) == "home", "Back still leaves the lobby with the hub down")

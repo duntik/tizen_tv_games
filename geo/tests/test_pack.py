@@ -36,6 +36,7 @@ def num(v): return {"type": "literal", "datatype": "http://www.w3.org/2001/XMLSc
 NORMAL = {"type": "uri", "value": "http://wikiba.se/ontology#NormalRank"}
 PREFERRED = {"type": "uri", "value": "http://wikiba.se/ontology#PreferredRank"}
 
+FORMAL_EN = {"CN": "People's Republic of China", "GM": "The Gambia", "US": "United States of America", "CZ": "Czech Republic"}
 FORMAL = {"CN": "Китайская Народная Республика", "US": "Соединённые Штаты Америки", "KR": "Республика Корея",
           "BY": "Белоруссия", "MD": "Молдавия", "CD": "Демократическая Республика Конго"}
 
@@ -48,14 +49,22 @@ def canned(mode="ok"):
         if mode == "few" and n > 1100:
             break
         caps = it.get("capitals") or [it["capital"]]
+        caps_en = it.get("capitals_en") or [it["capital_en"]]
         if iso == "KZ":
             caps = ["Астана"]
         for i, cap in enumerate(caps):
             row = {"country": uri("Q%d" % n), "countryLabel": lit(FORMAL.get(iso, it["name"])), "iso": {"type": "literal", "value": iso},
+                   "countryEn": lit(FORMAL_EN.get(iso, it["name_en"]).replace("’", "'"), "en"),
                    "capital": uri("Q%d" % (50000 + n * 10 + i)), "capitalLabel": lit(cap),
                    "capitalRank": PREFERRED if (iso == "MM" and i == 0) else NORMAL,
                    "population": num(it["population"]), "area": num("12345.6"),
                    "flag": {"type": "uri", "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Flag%20of%20" + iso + ".svg"}}
+            if i < len(caps_en):
+                row["capitalEn"] = lit(caps_en[i].replace("’", "'"), "en")
+            if iso == "BT":
+                del row["countryEn"], row["capitalEn"]                       # no English labels at all
+            if iso == "LS":
+                row["countryEn"] = lit("Лесото", "en")                        # junk in the English label
             if mode == "junk" and iso in ("FR", "DE", "IT", "ES", "PT", "SE", "NO", "FI"):
                 row["countryLabel"] = lit("Country " + iso, "en")          # no Russian label: English fallback text
             if iso == "TV":
@@ -70,7 +79,7 @@ def canned(mode="ok"):
     rows.append({"country": uri("Q1410"), "countryLabel": lit("Гибралтар"), "iso": {"type": "literal", "value": "GI"}, "population": num(34000)})
     rows.append({"country": uri("Q865"), "countryLabel": lit("Тайвань"), "iso": {"type": "literal", "value": "TW"}, "population": num(23000000)})
     rows.append({"country": uri("Q9"), "countryLabel": {"type": "literal", "value": "Q9"}, "iso": {"type": "literal", "value": "ZZ"}})
-    return {"head": {"vars": ["country", "countryLabel", "iso", "capital", "capitalLabel", "capitalRank", "population", "area", "flag"]},
+    return {"head": {"vars": ["country", "countryLabel", "countryEn", "iso", "capital", "capitalLabel", "capitalEn", "capitalRank", "population", "area", "flag"]},
             "results": {"bindings": rows}}
 
 
@@ -128,6 +137,20 @@ check(D["DE"]["flag"].startswith("https://commons.wikimedia.org/") and D["DE"]["
 check(all(set(it) >= {"iso", "name", "region", "population", "capital"} for it in data["items"]), "required fields in every item")
 check(all(D[i]["region"] == B[i]["region"] for i in B), "regions equal to the bundled set")
 
+print("== English labels (BRIEF3)")
+check("rdfs:label ?countryEn" in q and "rdfs:label ?capitalEn" in q and 'LANG(?countryEn) = "en"' in q, "query asks for English labels of country and capital")
+check(D["CN"]["name_en"] == "China" and D["GM"]["name_en"] == "Gambia" and D["CZ"]["name_en"] == "Czechia", "formal English labels replaced by display names")
+check(D["FR"]["name_en"] == "France" and D["FR"]["capital_en"] == "Paris", "English name and capital pass through")
+check(D["AG"]["capital_en"] == "St. John’s", "straight apostrophe becomes the typographic one", D["AG"].get("capital_en"))
+check(D["NL"]["capital_en"] == "Amsterdam" and "The Hague" in D["NL"].get("capitals_en", []), "NL: English capitals list mirrors the Russian one")
+check(D["MM"]["capital_en"] == "Naypyidaw", "preferred capital: English label of the same entity")
+check("name_en" not in D["BT"] and "capital_en" not in D["BT"] and D["BT"]["name"] == "Бутан", "no English label: fields left out, Russian intact")
+check("name_en" not in D["LS"], "Cyrillic in the English label is dropped")
+check("capital_en" not in D["TV"] and "capital_en" not in D["PW"], "no capital -> no English capital")
+check(sum(1 for it in data["items"] if "name_en" in it) >= 190, "English names for almost every country")
+check(all(D[i]["name_en"] == B[i]["name_en"] for i in D if "name_en" in D[i]), "English names agree with the bundled set",
+      [(i, D[i]["name_en"], B[i]["name_en"]) for i in D if D[i].get("name_en") not in (None, B[i]["name_en"])][:5])
+
 print("== broken data")
 r, data2 = build("few")
 check(r.returncode == 1 and data2 is None, "too few countries: build fails, nothing written", r.stdout[-300:])
@@ -148,6 +171,11 @@ check(len(mutated(lambda d: d["items"].pop())) == 1, "missing country reported")
 check(len(mutated(lambda d: d["items"][5].update(region="asia" if d["items"][5]["region"] != "asia" else "europe"))) == 1, "wrong region rejected")
 check(len(mutated(lambda d: d["items"][6].update(name=d["items"][7]["name"]))) == 1, "same name twice rejected")
 check(len(mutated(lambda d: d.update(version=2))) > pack.MAX_PROBLEMS, "wrong version rejects the build")
+check(len(mutated(lambda d: d["items"][0].update(name_en="Албания"))) == 1, "Cyrillic name_en rejected")
+check(len(mutated(lambda d: d["items"][1].update(name_en="Q42"))) == 1, "QID as name_en rejected")
+check(len(mutated(lambda d: d["items"][2].update(name_en=d["items"][3]["name_en"]))) == 1, "same English name twice rejected")
+check(len(mutated(lambda d: d["items"][4].update(capitals_en=["Somewhere"]))) == 1, "broken capitals_en rejected")
+check(mutated(lambda d: [it.pop("name_en", None) for it in d["items"][:20]]) == [], "missing English fields are allowed")
 
 print("== bundled fallback has the same shape and passes the same validation")
 check(bundled["version"] == pack.VERSION, "same version")
@@ -159,6 +187,12 @@ for iso in pack.CAPITAL_UNCLEAR:
     check(B[iso].get("capitalUnclear") is True, "bundled marks %s as unclear too" % iso)
 check(all(B[i]["name"] == v for i, v in pack.DISPLAY_NAME.items()), "display names agree with the bundled names",
       [(i, v, B[i]["name"]) for i, v in pack.DISPLAY_NAME.items() if B[i]["name"] != v])
+check(all(pack.is_english(B[i].get("name_en")) and pack.is_english(B[i].get("capital_en"), 44) for i in B), "bundled: English name and capital for all 193")
+check(len(set(B[i]["name_en"] for i in B)) == 193, "bundled: English names unique")
+check(all(B[i]["name_en"] == v for i, v in pack.DISPLAY_NAME_EN.items()), "English display names agree with the bundled names",
+      [(i, v, B[i]["name_en"]) for i, v in pack.DISPLAY_NAME_EN.items() if B[i]["name_en"] != v])
+check(all(B[i]["capital_en"] == v for i, v in pack.PRIMARY_CAPITAL_EN.items()), "English primary capitals agree with the bundled ones",
+      [(i, v, B[i]["capital_en"]) for i, v in pack.PRIMARY_CAPITAL_EN.items() if B[i]["capital_en"] != v])
 check(all(B[i]["capital"] == v for i, v in pack.PRIMARY_CAPITAL.items()), "primary capitals agree with the bundled capitals",
       [(i, v, B[i]["capital"]) for i, v in pack.PRIMARY_CAPITAL.items() if B[i]["capital"] != v])
 

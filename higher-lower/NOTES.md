@@ -145,3 +145,29 @@ Least sure, all protected by the minimum gap but worth a look:
 - The festive tiles sit after the 9 regular ones in the theme list, so they need two rows of scrolling; the home tile is the quick way in.
 - Season dates come from the TV clock; a TV with a wrong date shows or hides the mode wrongly (use «всегда» / «выкл»).
 - Party: the lobby itself has no festive look; the TV's party screen and the phones show the festive themes but phones are not decorated.
+
+## English + Russian (BRIEF3, December 2026)
+
+- Follows the kit 1.3 language (`TV.lang`; first start English; `localStorage['tv.lang']`; `?lang=ru` in tests).
+  `TV.langButton('tv-btn--small')` is in the home header next to «Лучшая серия», and first in «Настройки».
+- All TV texts, phone views (question, reveal, scores, «Ты в игре!», final place: "2nd place"), how-to, settings, toasts,
+  festive greeting ("Merry Christmas!" to 26 Dec, then "Happy New Year!") are in both languages. Numbers in English:
+  `17,098,246`, `1.43 billion people`, `146.2 million people`, `8,849 m`, years without «год», `776 BC`.
+- Content: `src/data-en.js` (HL_EN) holds the English texts of every category and a Russian → English name map; `data.js`
+  copies them into the bundled categories as `title_en, q_en, measure_en, hi_en, lo_en, asof_en` and items
+  `name_en, sub_en` (same pack shape). Russian items without an English name are not shown in English (Soviet films,
+  small Russian towns, Russian TV and sport stars); English-only rows (ids `<cat>:en<n>`, no `name`) add what a British /
+  American family knows: British and American films, people (Austen, Burns, Turing, Attenborough, Adele…), UK landmarks
+  (Gherkin, Blackpool Tower, Wallace Monument…), UK/US rivers and mountains, colonial-era city foundings, Christmas films
+  and songs. Totals: Russian 648 + 245 festive; English 641 + 209 festive.
+  `HL.localize()` / `HL.localizeSet()` (engine.js) turn a category into the TV language; the game and the tests use them.
+- Pack `hl_facts`: every query also selects optional `?itemEn` / `?subEn` labels; items get `name_en` / `sub_en`
+  (rivers: "flows into: …"), categories get the `*_en` texts (`CATEGORY_EN`, the same words as data-en.js). A duplicate
+  English name leaves the less notable item Russian-only. `validate()` checks the English fields. In English the game
+  ignores a hub category without English texts (the bundled one stays) and drops items without `name_en`.
+- English facts written from memory (all protected by the same minimum gaps): Trent 297 km, Severn 354, Shannon 360,
+  Waikato 425, Columbia 2000; Ben Macdui 1309 m, Snowdon 1085, Carrauntoohil 1039, Scafell Pike 978; One Canada Square
+  235 m, Gherkin 180, Blackpool Tower 158, Sydney Harbour Bridge 134 (arch top), Salisbury spire 123, Angel of the North 20.
+  Least sure: Liverpool 1207 (royal charter, not founding), Kolkata 1690, Miami 1896 (incorporation), Las Vegas 1905.
+- Tests: `node tests/engine_check.js en|ru`, `python3 tests/<test>.py [ru]`; hubs on 127.0.0.1:8952 (party), 8953
+  (festive party), 8954 (pack client); the "absent hub" is 8959. Screenshots: `shots/en/`, `shots/ru/`.

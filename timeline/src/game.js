@@ -11,14 +11,18 @@
   var THIS_YEAR = new Date().getFullYear();
 
   /* геометрия ленты (px сцены 1920) */
+  var L = TV.L, EN = TV.lang === 'en';
+  /* English (BRIEF3): its own bundled set and festive hall (data-en.js); hub items carry t_en / d_en */
+  var BUNDLED = EN && window.TIMELINE_BUNDLED_EN ? TIMELINE_BUNDLED_EN : TIMELINE_BUNDLED;
   var CX = 960, CARD_W = 372, CARD_GAP = 24, SLOT_W = 190;
   var MAP_W = 1728;
 
-  TV.init({ id: 'timeline', title: 'Хронология' });
+  TV.init({ id: 'timeline', title: L('Хронология', 'Timeline') });
+  document.title = L('Хронология', 'Timeline');
 
   /* ================================================================ данные */
   var CATS = [];              /* [{id, name}] — залы, кроме «Всё вместе» */
-  var CAT_NAME = { all: 'Всё вместе' };
+  var CAT_NAME = { all: L('Всё вместе', 'Everything') };
   var BASE = [];              /* проверенный встроенный набор */
   var POOL = [];              /* встроенный + с хаба */
   var SRC = { source: 'bundled', bundled: 0, extra: 0, loaded: false };
@@ -26,7 +30,7 @@
   var HOME = null;            /* определение главного экрана (он живёт всё время работы приложения) */
   var NY = [];                /* «Новогодний зал» — сезонный набор, отдельно от POOL (не попадает во «Всё вместе» и в игру дня) */
   var NY_ID = 'newyear';
-  var NY_DATA = window.TIMELINE_NEWYEAR || { category: { id: NY_ID, name: 'Новогодний зал' }, themes: {}, items: [], decks: [] };
+  var NY_DATA = (EN ? window.TIMELINE_NEWYEAR_EN : window.TIMELINE_NEWYEAR) || { category: { id: NY_ID, name: L('Новогодний зал', 'Festive hall') }, themes: {}, items: [], decks: [] };
   var NY_DECKS = NY_DATA.decks;
   var NY_N = 10;              /* карт в новогодней игре (плюс стартовая) */
 
@@ -44,7 +48,7 @@
     var both = t + ' ' + d;
     if (/\d{4}/.test(both)) { return null; }
     if (new RegExp('(^|[^0-9])' + Math.abs(y) + '([^0-9]|$)').test(both)) { return null; }
-    if (!/[А-Яа-яЁё]/.test(both)) { return null; }
+    if (EN ? (!/[A-Za-z]/.test(both) || /[А-Яа-яЁё]/.test(both)) : !/[А-Яа-яЁё]/.test(both)) { return null; }
     var out = { id: String(it.id || ('x-' + norm(t))), t: t, y: y, c: it.c };
     if (d) { out.d = d; }
     return out;
@@ -70,7 +74,16 @@
   /* Залы, где карта с хаба того же года, что и встроенная, — почти всегда то же событие другими
      словами («Запуск: Вояджер-1» и «Запущены „Вояджеры“…»): такие карты с хаба не берём. В кино
      встроенные карты — это просто названия, там дубль ловится по тексту, а фильмов одного года много. */
-  var SAME_YEAR_IS_SAME = { russia: true, world: true, science: true, music: true, space: true, reality: true };
+  var SAME_YEAR_IS_SAME = { russia: true, world: true, science: true, music: true, space: true, reality: true, britain: true, tvshows: true };
+
+  /* a hub item as this TV shows it: in English its t_en / d_en (an item without them is not shown) */
+  function langItem(it) {
+    if (!EN || !it || typeof it !== 'object') { return it; }
+    if (typeof it.t_en !== 'string') { return null; }
+    var o = { id: it.id, t: it.t_en, y: it.y, c: it.c };
+    if (typeof it.d_en === 'string') { o.d = it.d_en; }
+    return o;
+  }
 
   function mergePack(data, source) {
     if (!data || data.version !== PACK_VERSION || !data.items || !data.items.length) { return; }
@@ -82,7 +95,7 @@
       seenYear[BASE[i].c + ':' + BASE[i].y] = true;
     }
     for (i = 0; i < data.items.length; i++) {
-      it = clean(data.items[i], ok);
+      it = clean(langItem(data.items[i]), ok);
       if (!it) { continue; }
       key = norm(it.t + ' ' + (it.d || ''));
       if (seenId[it.id] || seenText[key] || seenText[norm(it.t)]) { continue; }
@@ -113,9 +126,15 @@
   /* Зал мог исчезнуть из набора (0.3.0: «Спорт» заменён на «Русские реалити»): его рекорд, последний
      выбранный зал и зал сохранённой комнаты тихо забываем, чтобы они нигде не всплывали. */
   function forgetGoneHalls() {
-    var ok = { all: true }, r = TV.store.get('rec', {}), k, changed = false, p;
+    var ok = { all: true }, r = TV.store.get('rec', {}), k, changed = false, p, both;
     ok[NY_ID] = true;
     for (k = 0; k < CATS.length; k++) { ok[CATS[k].id] = true; }
+    /* the halls of the other language are not gone: their records wait for a switch back */
+    both = [window.TIMELINE_BUNDLED, window.TIMELINE_BUNDLED_EN];
+    for (p = 0; p < both.length; p++) {
+      if (both[p]) { for (k = 0; k < both[p].categories.length; k++) { ok[both[p].categories[k].id] = true; } }
+    }
+    p = null;
     for (k in r) { if (r.hasOwnProperty(k) && !ok[k]) { delete r[k]; changed = true; } }
     if (changed) { TV.store.set('rec', r); }
     if (!ok[TV.store.get('lastCat', 'all')]) { TV.store.set('lastCat', 'all'); }
@@ -126,7 +145,7 @@
   }
 
   function loadData() {
-    setBase(TIMELINE_BUNDLED);
+    setBase(BUNDLED);
     setNewYear();
     forgetGoneHalls();
     SRC.loaded = false;
@@ -174,22 +193,31 @@
   }
 
   /* ================================================================ мелочи */
-  function plural(n, one, few, many) {
+  /* the kit's language switch (BRIEF3); data-id "lang" keeps the focus stable */
+  function langBtn(cls) {
+    var b = TV.langButton(cls);
+    b.setAttribute('data-id', 'lang');
+    return b;
+  }
+
+  /* plural(n, 'карта', 'карты', 'карт', 'card', 'cards') — the last two are used in English */
+  function plural(n, one, few, many, en1, enN) {
     var a = Math.abs(n) % 100, b = a % 10;
+    if (EN && en1 !== undefined) { return n === 1 ? en1 : (enN === undefined ? en1 : enN); }
     if (a > 10 && a < 20) { return many; }
     if (b === 1) { return one; }
     if (b >= 2 && b <= 4) { return few; }
     return many;
   }
-  function nEvents(n) { return n + ' ' + plural(n, 'событие', 'события', 'событий'); }
-  function nCards(n) { return n + ' ' + plural(n, 'карта', 'карты', 'карт'); }
-  function nPoints(n) { return n + ' ' + plural(n, 'очко', 'очка', 'очков'); }
+  function nEvents(n) { return n + ' ' + plural(n, 'событие', 'события', 'событий', 'event', 'events'); }
+  function nCards(n) { return n + ' ' + plural(n, 'карта', 'карты', 'карт', 'card', 'cards'); }
+  function nPoints(n) { return n + ' ' + plural(n, 'очко', 'очка', 'очков', 'point', 'points'); }
 
-  function yearText(y) { return y < 0 ? (-y) + ' до н. э.' : String(y); }
+  function yearText(y) { return y < 0 ? (-y) + L(' до н. э.', ' BC') : String(y); }
   /* <span class="yr">490<span class="yr-e">до н. э.</span></span> */
   function yearNode(y, cls) {
     var el = TV.el('span', 'yr' + (cls ? ' ' + cls : ''), String(Math.abs(y)));
-    if (y < 0) { TV.el('span', 'yr-e', 'до н. э.', el); }
+    if (y < 0) { TV.el('span', 'yr-e', L('до н. э.', 'BC'), el); }
     return el;
   }
 
@@ -280,7 +308,7 @@
     return n;
   }
   function nyById(id) { for (var i = 0; i < NY.length; i++) { if (NY[i].id === id) { return NY[i]; } } return null; }
-  function themeName(it) { return (it.k && NY_DATA.themes[it.k]) || CAT_NAME[it.c] || 'Событие'; }
+  function themeName(it) { return (it.k && NY_DATA.themes[it.k]) || CAT_NAME[it.c] || L('Событие', 'Event'); }
 
   var SVGNS = 'http://www.w3.org/2000/svg';
   function svg(tag, attrs, parent) {
@@ -381,13 +409,13 @@
       HOME = this;
       this.bestB = TV.el('b', '', '—');
       var ui = TV.layout(root, {
-        right: TV.el('div', 'tv-chip', ['Лучшая лента', this.bestB]),
-        hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть'], ['Назад', 'выход']]
+        right: TV.el('div', 'tv-chip', [L('Лучшая лента', 'Best timeline'), this.bestB]),
+        hints: [['◀ ▶ ▲ ▼', L('выбор', 'choose')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('выход', 'exit')]]
       });
       var home = TV.el('div', 'home', null, ui.body);
       var intro = TV.el('div', 'home-intro', null, home);
       this.eyebrow = TV.el('div', 'tv-eyebrow', '', intro);
-      TV.el('h1', 'tl-hero', 'Хронология', intro);
+      TV.el('h1', 'tl-hero', L('Хронология', 'Timeline'), intro);
       this.lead = TV.el('p', 'home-lead', '', intro);
       var rail = this.rail = TV.el('div', 'home-rail', null, intro);
       var ticks = [[90, 988], [280, 1492], [470, null], [660, 1961]];
@@ -400,29 +428,30 @@
       var ny = this.nyBox = TV.el('div', 'ny-panel', null, intro);
       ny.appendChild(garland(800));
       var row = TV.el('div', 'ny-row', null, ny);
-      var t1 = nyTile('Новогодняя хронология', '', 'nyplay', 'ny-tile--green');
+      var t1 = nyTile(L('Новогодняя хронология', 'Festive timeline'), '', 'nyplay', 'ny-tile--green');
       t1.setAttribute('data-autofocus', '');
       this.nyPlaySub = t1.querySelector('.tv-tile-sub');
       row.appendChild(t1);
-      var t2 = nyTile('Новогодние игры', '', 'nydecks', 'ny-tile--red');
+      var t2 = nyTile(L('Новогодние игры', 'Festive games'), '', 'nydecks', 'ny-tile--red');
       this.nyDecksSub = t2.querySelector('.tv-tile-sub');
       t2.setAttribute('data-nav-right', '[data-id="party"]');   /* вправо — в ряд «С телефонами», а не вниз на «Настройки» */
       row.appendChild(t2);
 
       var menu = TV.el('div', 'home-menu', null, home);
       var grid = TV.el('div', 'tv-grid tv-stagger', null, menu);
-      grid.appendChild(tile('I', 'Играть', 'Три жизни. Сколько карт поставишь?', 'play', true));
-      this.dailyTile = tile('№', 'Игра дня', '', 'daily');
+      grid.appendChild(tile('I', L('Играть', 'Play'), L('Три жизни. Сколько карт поставишь?', 'Three lives. How many cards can you place?'), 'play', true));
+      this.dailyTile = tile(L('№', '#'), L('Игра дня', 'Daily game'), '', 'daily');
       grid.appendChild(this.dailyTile);
-      var pt = tile('QR', 'С телефонами', partySub(), 'party');
+      var pt = tile('QR', L('С телефонами', 'With phones'), partySub(), 'party');
       this.partyTile = pt;
       if (HUB.ok === false) { pt.classList.add('is-off'); }
       grid.appendChild(pt);
-      grid.appendChild(tile('?', 'Как играть', 'Правила за полминуты', 'how'));
+      grid.appendChild(tile('?', L('Как играть', 'How to play'), L('Правила за полминуты', 'The rules in half a minute'), 'how'));
       var more = TV.el('div', 'home-more', null, menu);
-      var sb = TV.button('Настройки', null, '', { id: 'settings' });
+      var sb = TV.button(L('Настройки', 'Settings'), null, '', { id: 'settings' });
       sb.setAttribute('data-action', 'settings');
       more.appendChild(sb);
+      more.appendChild(langBtn());
       this.paintDyn();
     },
     paintParty: function () {
@@ -437,15 +466,15 @@
       for (k in r) { if (r.hasOwnProperty(k) && r[k] > best) { best = r[k]; } }
       this.bestB.textContent = best ? nCards(best) : '—';
       var on = festive();
-      this.eyebrow.textContent = on ? 'Новогодний зал открыт · ' + nEvents(NY.length) : 'Музей одной ленты · ' + nEvents(POOL.length);
-      this.lead.textContent = on ? 'Что было раньше — «Карнавальная ночь» или «Один дома»? Кино, песни, сказки и зимние рекорды — на одной ленте.'
-        : 'Что было раньше — полёт Гагарина или первый «Оскар»? Ставь события на ленту времени в правильном порядке.';
+      this.eyebrow.textContent = on ? L('Новогодний зал открыт · ', 'The festive hall is open · ') + nEvents(NY.length) : L('Музей одной ленты · ', 'A museum on one timeline · ') + nEvents(POOL.length);
+      this.lead.textContent = on ? L('Что было раньше — «Карнавальная ночь» или «Один дома»? Кино, песни, сказки и зимние рекорды — на одной ленте.', 'Films, songs, stories and winter records — the festive hall puts them all on one timeline.')
+        : L('Что было раньше — полёт Гагарина или первый «Оскар»? Ставь события на ленту времени в правильном порядке.', 'What came first — Gagarin’s flight or the first Oscars? Put events on the timeline in the right order.');
       if (on) { this.nyBox.removeAttribute('hidden'); this.rail.setAttribute('hidden', ''); } else { this.nyBox.setAttribute('hidden', ''); this.rail.removeAttribute('hidden'); }
       var nr = recs()[NY_ID];
-      this.nyPlaySub.textContent = nr ? 'Рекорд: ' + nCards(nr) : 'Классика · три жизни';
+      this.nyPlaySub.textContent = nr ? L('Рекорд: ', 'Record: ') + nCards(nr) : L('Классика · три жизни', 'Classic · three lives');
       var done = nyDone();
-      this.nyDecksSub.textContent = done ? 'Пройдено ' + done + ' из ' + NY_DECKS.length : NY_DECKS.length + ' партий по ' + NY_N + ' карт';
-      this.dailyTile.querySelector('.tv-tile-sub').textContent = d ? 'Сегодня: ' + d.score + ' из ' + DAILY_N : 'Выпуск ' + (TV.dayNumber() + 1) + ' · 10 карт, одинаковых у всех';
+      this.nyDecksSub.textContent = done ? L('Пройдено ', 'Done ') + done + L(' из ', ' of ') + NY_DECKS.length : NY_DECKS.length + L(' партий по ', ' games of ') + NY_N + L(' карт', ' cards');
+      this.dailyTile.querySelector('.tv-tile-sub').textContent = d ? L('Сегодня: ', 'Today: ') + d.score + L(' из ', ' of ') + DAILY_N : L('Выпуск ', 'No. ') + (TV.dayNumber() + 1) + L(' · 10 карт, одинаковых у всех', ' · 10 cards, the same for everyone');
     },
     onShow: function () {
       var self = this;
@@ -464,24 +493,24 @@
         var d = dailyRec();
         if (!d) { startDaily(); return; }
         TV.dialog({
-          title: 'Игра дня уже сыграна',
-          text: 'Сегодняшний результат — ' + d.score + ' из ' + DAILY_N + '. Можно пройти ещё раз, но в зачёт пойдёт первая попытка. Новый выпуск — завтра.',
-          buttons: [{ label: 'Понятно', primary: true }, { label: 'Пройти ещё раз', onPick: startDaily }]
+          title: L('Игра дня уже сыграна', 'Today’s game is already played'),
+          text: L('Сегодняшний результат — ', 'Today’s result: ') + d.score + L(' из ', ' of ') + DAILY_N + L('. Можно пройти ещё раз, но в зачёт пойдёт первая попытка. Новый выпуск — завтра.', '. You can play again, but only the first try counts. A new one comes tomorrow.'),
+          buttons: [{ label: L('Понятно', 'Got it'), primary: true }, { label: L('Пройти ещё раз', 'Play again'), onPick: startDaily }]
         });
       },
       party: function () {
         var self = this;
         if (HUB.ok) { TV.go('party'); return; }
-        TV.toast('Проверяем связь с хабом…', 1200);
+        TV.toast(L('Проверяем связь с хабом…', 'Checking the hub…'), 1200);
         checkHub(function (ok) {
           var c = TV.current();
           if (!c || c.name !== 'home') { return; }
           self.paintParty();
           if (ok) { TV.go('party'); return; }
           TV.dialog({
-            title: 'Хаб не отвечает',
-            text: 'Для игры с телефонами нужен домашний сервер «Party Hub» в той же сети Wi-Fi. Сейчас по адресу ' + Party.url().replace(/^https?:\/\//, '') + ' никто не отвечает. Остальные режимы работают без него.',
-            buttons: [{ label: 'Понятно', primary: true }]
+            title: L('Хаб не отвечает', 'The hub does not answer'),
+            text: L('Для игры с телефонами нужен домашний сервер «Party Hub» в той же сети Wi-Fi. Сейчас по адресу ', 'Playing with phones needs the home “Party Hub” server on the same Wi-Fi. Nothing answers at ') + Party.url().replace(/^https?:\/\//, '') + L(' никто не отвечает. Остальные режимы работают без него.', ' right now. All other modes work without it.'),
+            buttons: [{ label: L('Понятно', 'Got it'), primary: true }]
           });
         });
       },
@@ -491,10 +520,10 @@
   });
 
   function partySub() {
-    if (HUB.ok === false) { return 'Недоступно: хаб в домашней сети не отвечает'; }
+    if (HUB.ok === false) { return L('Недоступно: хаб в домашней сети не отвечает', 'Unavailable: the hub on the home network does not answer'); }
     var p = TV.store.get('party', null);
-    if (p && p.code && p.phase && p.phase !== 'lobby' && p.round) { return 'Продолжить игру · раунд ' + p.round + ' из ' + p.rounds; }
-    return HUB.ok ? 'Вся компания расставляет события на своих телефонах' : 'Вся компания играет со своих телефонов';
+    if (p && p.code && p.phase && p.phase !== 'lobby' && p.round) { return L('Продолжить игру · раунд ', 'Continue the game · round ') + p.round + L(' из ', ' of ') + p.rounds; }
+    return HUB.ok ? L('Вся компания расставляет события на своих телефонах', 'Everyone orders the events on their own phone') : L('Вся компания играет со своих телефонов', 'Everyone plays on their own phone');
   }
 
   function tile(mark, title, sub, action, autofocus) {
@@ -528,20 +557,20 @@
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   TV.screen('halls', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Выбор зала', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'играть'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Выбор зала', 'Pick a hall'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'choose')], ['OK', L('играть', 'play')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var head = TV.el('div', 'halls-head', null, ui.body);
-      TV.el('div', 'tv-eyebrow', 'Классическая игра · три права на ошибку', head);
-      TV.el('h1', 'tv-h1 tv-mt-1', 'В каком зале играем?', head);
+      TV.el('div', 'tv-eyebrow', L('Классическая игра · три права на ошибку', 'Classic game · three mistakes allowed'), head);
+      TV.el('h1', 'tv-h1 tv-mt-1', L('В каком зале играем?', 'Which hall shall we play in?'), head);
       var ny = festive();
       var grid = TV.el('div', 'halls-grid tv-stagger' + (ny ? ' halls-grid--ny' : ''), null, ui.body);
       grid.setAttribute('data-wrap', 'x');
-      var list = [{ id: 'all', name: 'Всё вместе' }].concat(CATS), last = TV.store.get('lastCat', 'all');
+      var list = [{ id: 'all', name: L('Всё вместе', 'Everything') }].concat(CATS), last = TV.store.get('lastCat', 'all');
       if (ny) {
         /* сезонный зал — высокая плитка в первой колонке */
         var h = TV.el('div', 'tv-tile tv-anim-rise hall-ny', [
-          TV.el('div', 'tv-tile-mark', 'Сезонный зал'),
+          TV.el('div', 'tv-tile-mark', L('Сезонный зал', 'Seasonal hall')),
           TV.el('div', 'tv-tile-title', CAT_NAME[NY_ID]),
-          TV.el('div', 'tv-tile-sub', nEvents(NY.length) + ': кино, песни, сказки, зима'),
+          TV.el('div', 'tv-tile-sub', nEvents(NY.length) + L(': кино, песни, сказки, зима', ': films, songs, stories, winter')),
           TV.el('div', 'hall-rec', '')
         ], grid);
         h.insertBefore(flakeSvg(190, 'hall-ny-flake'), h.firstChild);
@@ -555,7 +584,7 @@
       for (var i = 0; i < list.length; i++) {
         var n = uniqueYears(pool(list[i].id)).length;
         var t = TV.el('div', 'tv-tile tv-anim-rise', [
-          TV.el('div', 'tv-tile-mark', i === 0 ? 'Все залы' : 'Зал ' + ROMAN[i - 1]),
+          TV.el('div', 'tv-tile-mark', i === 0 ? L('Все залы', 'All halls') : L('Зал ', 'Hall ') + ROMAN[i - 1]),
           TV.el('div', 'tv-tile-title', list[i].name),
           TV.el('div', 'tv-tile-sub', nEvents(pool(list[i].id).length)),
           TV.el('div', 'hall-rec', '')
@@ -574,7 +603,7 @@
       var r = recs(), tiles = this.grid.children, i, id;
       for (i = 0; i < tiles.length; i++) {
         id = tiles[i].getAttribute('data-value');
-        tiles[i].querySelector('.hall-rec').textContent = r[id] ? 'Рекорд: ' + nCards(r[id]) : 'Рекорда пока нет';
+        tiles[i].querySelector('.hall-rec').textContent = r[id] ? L('Рекорд: ', 'Record: ') + nCards(r[id]) : L('Рекорда пока нет', 'No record yet');
       }
     },
     actions: {
@@ -588,7 +617,7 @@
   /* ================================================================ как играть */
   TV.screen('how', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Как играть', hints: [['OK', 'понятно'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Как играть', 'How to play'), hints: [['OK', L('понятно', 'got it')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var how = TV.el('div', 'how tv-stagger', null, ui.body);
       var s, art;
 
@@ -596,8 +625,8 @@
       TV.el('div', 'how-num', 'I', s);
       art = TV.el('div', 'how-art', null, s);
       plate(art, 80, '988'); plate(art, 245, '1703'); plate(art, 410, '1961');
-      TV.el('div', 'how-title', 'На ленте — события по порядку', s);
-      TV.el('div', 'how-text', 'Слева раньше, справа позже. У каждой карты на ленте виден год.', s);
+      TV.el('div', 'how-title', L('На ленте — события по порядку', 'The timeline shows events in order'), s);
+      TV.el('div', 'how-text', L('Слева раньше, справа позже. У каждой карты на ленте виден год.', 'Earlier on the left, later on the right. Every card on the line shows its year.'), s);
 
       s = TV.el('div', 'how-step tv-anim-rise', null, how);
       TV.el('div', 'how-num', 'II', s);
@@ -606,8 +635,8 @@
       plate(art, 245, '?', 'how-plate--new');
       TV.el('div', 'how-arrow', '◀', art).style.left = '128px';
       TV.el('div', 'how-arrow', '▶', art).style.left = '326px';
-      TV.el('div', 'how-title', 'Найди место новой карте', s);
-      TV.el('div', 'how-text', 'У новой карты года нет. Стрелками ◀ ▶ выбери, между какими событиями она была, и нажми OK.', s);
+      TV.el('div', 'how-title', L('Найди место новой карте', 'Find the place for the new card'), s);
+      TV.el('div', 'how-text', L('У новой карты года нет. Стрелками ◀ ▶ выбери, между какими событиями она была, и нажми OK.', 'The new card has no year. Use ◀ ▶ to pick which events it fits between and press OK.'), s);
 
       s = TV.el('div', 'how-step tv-anim-rise', null, how);
       TV.el('div', 'how-num', 'III', s);
@@ -615,12 +644,12 @@
       plate(art, 80, '1703'); plate(art, 245, '1812', 'how-plate--bad'); plate(art, 410, '1961');
       var lives = TV.el('div', 'how-lives', null, art);
       TV.el('div', 'tl-life', null, lives); TV.el('div', 'tl-life', null, lives); TV.el('div', 'tl-life is-lost', null, lives);
-      TV.el('div', 'how-title', 'Ошибка стоит жизни', s);
-      TV.el('div', 'how-text', 'Карта открывает год и встаёт на своё место. Жизней три. Чем длиннее лента, тем теснее промежутки.', s);
+      TV.el('div', 'how-title', L('Ошибка стоит жизни', 'A mistake costs a life'), s);
+      TV.el('div', 'how-text', L('Карта открывает год и встаёт на своё место. Жизней три. Чем длиннее лента, тем теснее промежутки.', 'The card shows its year and moves to its place. You have three lives. The longer the timeline, the tighter the gaps.'), s);
 
       var foot = TV.el('div', 'how-foot', null, ui.body);
-      TV.el('div', 'tv-text', '«Игра дня» — 10 карт, одинаковых у всех, без жизней: считаем точные попадания. «С телефонами» — вся компания расставляет одни и те же события, каждый на своём экране.', foot);
-      foot.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
+      TV.el('div', 'tv-text', L('«Игра дня» — 10 карт, одинаковых у всех, без жизней: считаем точные попадания. «С телефонами» — вся компания расставляет одни и те же события, каждый на своём экране.', '“Daily game”: 10 cards, the same for everyone, no lives — we count the exact hits. “With phones”: everyone orders the same events, each on their own screen.'), foot);
+      foot.appendChild(TV.button(L('Понятно', 'Got it'), function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
     },
     onShow: function () { look(null); }
   });
@@ -633,32 +662,34 @@
   /* ================================================================ настройки */
   TV.screen('settings', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Настройки', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Настройки', 'Settings'), hints: [['▲ ▼', L('выбор', 'choose')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var box = TV.el('div', 'set', null, ui.body);
       var b;
 
-      b = row('Звук', TV.sound() ? 'Включён' : 'Выключен', 'sound', true);
+      box.appendChild(langBtn('tv-btn--wide'));
+
+      b = row(L('Звук', 'Sound'), TV.sound() ? L('Включён', 'On') : L('Выключен', 'Off'), 'sound', true);
       box.appendChild(b);
 
       var m = nyMode();
-      b = row('Новогодний режим', m === 'on' ? 'Всегда' : m === 'off' ? 'Выключен' : 'Авто: 1 декабря — 15 января', 'festive');
+      b = row(L('Новогодний режим', 'Festive mode'), m === 'on' ? L('Всегда', 'Always') : m === 'off' ? L('Выключен', 'Off') : L('Авто: 1 декабря — 15 января', 'Auto: 1 December – 15 January'), 'festive');
       box.appendChild(b);
-      b = row('Снег на праздничных экранах', snowOn() ? 'Идёт' : 'Выключен', 'snow');
+      b = row(L('Снег на праздничных экранах', 'Snow on festive screens'), snowOn() ? L('Идёт', 'Falling') : L('Выключен', 'Off'), 'snow');
       box.appendChild(b);
 
       var dot = TV.el('span', 'tl-dot' + (HUB.ok === true ? ' is-on' : HUB.ok === false ? ' is-off' : ''));
-      b = row([dot, 'Хаб для телефонов'], HUB.ok === null ? 'Проверяем…' : HUB.ok ? 'На связи' : 'Не отвечает', 'hub');
+      b = row([dot, L('Хаб для телефонов', 'Hub for phones')], HUB.ok === null ? L('Проверяем…', 'Checking…') : HUB.ok ? L('На связи', 'Online') : L('Не отвечает', 'Not answering'), 'hub');
       box.appendChild(b);
 
-      var note = SRC.extra ? 'Встроенных: ' + SRC.bundled + ' · ' + (SRC.source === 'hub' ? 'с хаба' : 'из кэша хаба') + ': +' + SRC.extra
-        : 'Встроенный набор: ' + nEvents(SRC.bundled);
-      b = row('События', note, 'data');
+      var note = SRC.extra ? L('Встроенных: ', 'Built-in: ') + SRC.bundled + ' · ' + (SRC.source === 'hub' ? L('с хаба', 'from the hub') : L('из кэша хаба', 'from the hub cache')) + ': +' + SRC.extra
+        : L('Встроенный набор: ', 'Built-in set: ') + nEvents(SRC.bundled);
+      b = row(L('События', 'Events'), note, 'data');
       box.appendChild(b);
 
-      b = row('Сбросить рекорды', '', 'reset');
+      b = row(L('Сбросить рекорды', 'Reset records'), '', 'reset');
       box.appendChild(b);
 
-      TV.el('div', 'set-note', 'Адрес хаба: ' + Party.url().replace(/^https?:\/\//, '') + '. Хаб раздаёт телефонам страницу пульта и подгружает свежие события из Викиданных. Без него игра работает на встроенном наборе.', box);
+      TV.el('div', 'set-note', L('Адрес хаба: ', 'Hub address: ') + Party.url().replace(/^https?:\/\//, '') + L('. Хаб раздаёт телефонам страницу пульта и подгружает свежие события из Викиданных. Без него игра работает на встроенном наборе.', '. The hub serves the controller page to phones and loads fresh events from Wikidata. Without it the game uses its built-in set.'), box);
     },
     onShow: function () {
       look(festive() ? 'season' : null);
@@ -679,20 +710,20 @@
       },
       hub: function () {
         HUB.ok = null;
-        checkHub(function (ok) { repaintIf('settings'); TV.toast(ok ? 'Хаб на связи' : 'Хаб не отвечает'); });
+        checkHub(function (ok) { repaintIf('settings'); TV.toast(ok ? L('Хаб на связи', 'Hub online') : L('Хаб не отвечает', 'The hub does not answer')); });
         TV.refresh();
       },
       data: function () {
-        TV.toast('Обновляем события…', 1200);
+        TV.toast(L('Обновляем события…', 'Updating the events…'), 1200);
         loadData();
       },
       reset: function () {
         TV.dialog({
-          title: 'Сбросить рекорды?',
-          text: 'Рекорды залов, статистика, результат игры дня и новогодних игр будут удалены.',
-          buttons: [{ label: 'Оставить', primary: true }, { label: 'Сбросить', onPick: function () {
+          title: L('Сбросить рекорды?', 'Reset records?'),
+          text: L('Рекорды залов, статистика, результат игры дня и новогодних игр будут удалены.', 'Hall records, statistics, the daily result and the festive games will be deleted.'),
+          buttons: [{ label: L('Оставить', 'Keep'), primary: true }, { label: L('Сбросить', 'Reset'), onPick: function () {
             TV.store.remove('rec'); TV.store.remove('stats'); TV.store.remove('daily'); TV.store.remove('dailyStats'); TV.store.remove('nyDecks');
-            TV.toast('Рекорды сброшены');
+            TV.toast(L('Рекорды сброшены', 'Records reset'));
           } }]
         });
       }
@@ -726,8 +757,8 @@
   }
 
   function gameSub(s) {
-    if (s.mode === 'daily') { return 'Игра дня № ' + (TV.dayNumber() + 1); }
-    if (s.mode === 'deck') { return 'Новогодняя игра ' + (s.nyDeck + 1); }
+    if (s.mode === 'daily') { return L('Игра дня № ', 'Daily game No. ') + (TV.dayNumber() + 1); }
+    if (s.mode === 'deck') { return L('Новогодняя игра ', 'Festive game ') + (s.nyDeck + 1); }
     return CAT_NAME[s.cat];
   }
 
@@ -754,30 +785,30 @@
 
       var ui = self.ui = TV.layout(root, {
         sub: gameSub(s),
-        hints: [['◀ ▶', 'место на ленте'], ['OK', 'поставить карту'], ['Назад', 'закончить']]
+        hints: [['◀ ▶', L('место на ленте', 'place on the line')], ['OK', L('поставить карту', 'place the card')], [L('Назад', 'Back'), L('закончить', 'stop')]]
       });
       if (s.mode !== 'classic') {
         self.steps = TV.el('div', 'tv-steps', null, ui.right);
       } else {
         self.lives = TV.el('div', 'tl-lives', null, ui.right);
       }
-      self.scoreChip = TV.el('div', 'tv-chip tv-chip--accent', [s.mode !== 'classic' ? 'Верно' : 'На ленте', TV.el('b', '', '0')], ui.right);
+      self.scoreChip = TV.el('div', 'tv-chip tv-chip--accent', [s.mode !== 'classic' ? L('Верно', 'Right') : L('На ленте', 'On the line'), TV.el('b', '', '0')], ui.right);
 
       var top = TV.el('div', 'tl-top', null, ui.body);
       var left = TV.el('div', 'tl-side', null, top);
-      TV.el('div', 'tv-eyebrow', 'Карта', left);
+      TV.el('div', 'tv-eyebrow', L('Карта', 'Card'), left);
       self.turnNum = TV.el('div', 'tl-side-num', '', left);
       self.curBox = TV.el('div', '', null, top);
       self.curBox.style.width = '940px';
       self.curBox.style.flex = 'none';
       var right = TV.el('div', 'tl-side tl-side--r', null, top);
-      TV.el('div', 'tv-eyebrow', s.mode !== 'classic' ? 'Осталось' : 'В колоде', right);
+      TV.el('div', 'tv-eyebrow', s.mode !== 'classic' ? L('Осталось', 'Left') : L('В колоде', 'In the deck'), right);
       self.deckNum = TV.el('div', 'tl-side-num', '', right);
 
       self.ask = TV.el('div', 'tl-ask', '', ui.body);
 
       var strip = self.strip = TV.el('div', 'tl-strip', null, ui.body);
-      self.slot = TV.el('div', 'tl-slot', [TV.el('div', 'tl-slot-mark', '?'), TV.el('div', 'tl-slot-cap', 'сюда')], strip);
+      self.slot = TV.el('div', 'tl-slot', [TV.el('div', 'tl-slot-mark', '?'), TV.el('div', 'tl-slot-cap', L('сюда', 'here'))], strip);
       self.slot.setAttribute('data-focus', '');
       self.slot.setAttribute('data-autofocus', '');
       self.slot.setAttribute('data-silent', '');
@@ -824,8 +855,8 @@
       this.moreR.style.visibility = s.line.length - s.gap > 2 ? 'visible' : 'hidden';
       this.mapMark = drawMap(this.map, s.line, s.gapOpen === false ? null : s.gap);
       if (s.line.length > 1 || s.gapOpen === false) {
-        TV.el('div', 'tl-map-cap tl-map-cap--l', '◀ раньше', this.map);
-        TV.el('div', 'tl-map-cap tl-map-cap--r', 'позже ▶', this.map);
+        TV.el('div', 'tl-map-cap tl-map-cap--l', L('◀ раньше', '◀ earlier'), this.map);
+        TV.el('div', 'tl-map-cap tl-map-cap--r', L('позже ▶', 'later ▶'), this.map);
       }
       this.paintAsk();
     },
@@ -839,12 +870,12 @@
       if (s.gapOpen === false) { return; }
       if (text) { a.appendChild(document.createTextNode(' ')); }
       if (l && r) {
-        a.appendChild(document.createTextNode(text ? 'между' : 'Между'));
-        a.appendChild(yearNode(l.y)); a.appendChild(document.createTextNode('и')); a.appendChild(yearNode(r.y));
+        a.appendChild(document.createTextNode(text ? L('между', 'between') : L('Между', 'Between')));
+        a.appendChild(yearNode(l.y)); a.appendChild(document.createTextNode(L('и', 'and'))); a.appendChild(yearNode(r.y));
       } else if (r) {
-        a.appendChild(document.createTextNode(text ? 'раньше, чем' : 'Раньше, чем')); a.appendChild(yearNode(r.y));
+        a.appendChild(document.createTextNode(text ? L('раньше, чем', 'earlier than') : L('Раньше, чем', 'Earlier than'))); a.appendChild(yearNode(r.y));
       } else if (l) {
-        a.appendChild(document.createTextNode(text ? 'позже, чем' : 'Позже, чем')); a.appendChild(yearNode(l.y));
+        a.appendChild(document.createTextNode(text ? L('позже, чем', 'later than') : L('Позже, чем', 'Later than'))); a.appendChild(yearNode(l.y));
       }
       if (!text) { TV.el('span', 'tl-ask-q', '?', a); }
     },
@@ -864,7 +895,7 @@
       this.scoreChip.querySelector('b').textContent = String(s.score);
       TV.clear(this.turnNum);
       this.turnNum.appendChild(document.createTextNode(String(Math.max(1, s.turn))));
-      if (s.mode !== 'classic') { TV.el('small', '', 'из ' + DAILY_N, this.turnNum); }
+      if (s.mode !== 'classic') { TV.el('small', '', L('из ', 'of ') + DAILY_N, this.turnNum); }
       var leftN = s.mode !== 'classic' ? DAILY_N - s.turn : s.deck.length;
       this.deckNum.textContent = String(Math.max(0, leftN));
     },
@@ -920,18 +951,18 @@
       TV.after(260, function () {
         TV.clear(self.curYear);
         self.curYear.appendChild(yearNode(it.y, it.y < 0 ? 'is-bc' : 'is-year'));
-        TV.el('div', 'tl-cur-verdict', ok ? '✓ верно' : '✕ мимо', self.curYear);
+        TV.el('div', 'tl-cur-verdict', ok ? L('✓ верно', '✓ right') : L('✕ мимо', '✕ wrong'), self.curYear);
         cur.classList.add(ok ? 'tl-cur--good' : 'tl-cur--bad');
         TV.sfx(ok ? 'good' : 'bad');
         s.marks.push(ok);
         if (ok) {
           s.score++; s.streak++;
           if (s.streak > s.bestStreak) { s.bestStreak = s.streak; }
-          self.paintAsk('Точно!', 'good');
+          self.paintAsk(L('Точно!', 'Spot on!'), 'good');
         } else {
           s.streak = 0;
           if (s.mode === 'classic') { s.lives--; }
-          self.paintAsk('Не здесь.', 'bad');
+          self.paintAsk(L('Не здесь.', 'Not here.'), 'bad');
           self.strip.classList.remove('tv-anim-shake'); void self.strip.offsetWidth; self.strip.classList.add('tv-anim-shake');
         }
         self.paintHud();
@@ -942,7 +973,7 @@
         TV.after(t, function () {
           s.gap = right;
           self.layout();
-          self.paintAsk('Правильное место —', 'bad');
+          self.paintAsk(L('Правильное место —', 'The right place is'), 'bad');
         });
         t += 900;
       }
@@ -983,7 +1014,7 @@
       s.gap = Math.max(0, Math.min(s.line.length - 1, s.gap));
       self.layout();
       var out = saveResult(s);
-      self.paintAsk(s.mode === 'daily' ? 'Игра дня пройдена' : s.mode === 'deck' ? 'Новогодняя игра пройдена' : s.lives <= 0 ? 'Жизни закончились' : 'Колода закончилась', s.mode === 'classic' && s.lives <= 0 ? 'bad' : 'good');
+      self.paintAsk(s.mode === 'daily' ? L('Игра дня пройдена', 'Daily game done') : s.mode === 'deck' ? L('Новогодняя игра пройдена', 'Festive game done') : s.lives <= 0 ? L('Жизни закончились', 'Out of lives') : L('Колода закончилась', 'The deck is done'), s.mode === 'classic' && s.lives <= 0 ? 'bad' : 'good');
       TV.sfx(out.record || (s.mode !== 'classic' && s.score >= 8) ? 'win' : 'back');
       TV.after(1500, function () { TV.replace('result', out); });
     },
@@ -998,9 +1029,9 @@
       if (key === K.BACK) {
         if (s.over) { return true; }
         TV.dialog({
-          title: 'Закончить игру?',
-          text: s.mode === 'daily' ? 'Игра дня не будет засчитана — её можно начать заново.' : s.mode === 'deck' ? 'Результат этой игры не сохранится — её можно начать заново.' : 'Эта лента пропадёт, результат не сохранится.',
-          buttons: [{ label: 'Играть дальше', primary: true }, { label: 'Закончить', onPick: function () { TV.back(); } }]
+          title: L('Закончить игру?', 'Stop the game?'),
+          text: s.mode === 'daily' ? L('Игра дня не будет засчитана — её можно начать заново.', 'The daily game will not count — you can start it again.') : s.mode === 'deck' ? L('Результат этой игры не сохранится — её можно начать заново.', 'The result of this game will not be saved — you can start it again.') : L('Эта лента пропадёт, результат не сохранится.', 'This timeline will be lost and the result not saved.'),
+          buttons: [{ label: L('Играть дальше', 'Keep playing'), primary: true }, { label: L('Закончить', 'Stop'), onPick: function () { TV.back(); } }]
         });
         return true;
       }
@@ -1073,52 +1104,52 @@
       if (p.mode === 'deck') { renderDeckResult(root, p); return; }
       var daily = p.mode === 'daily';
       var ui = TV.layout(root, {
-        sub: daily ? 'Игра дня № ' + (TV.dayNumber() + 1) : CAT_NAME[p.cat],
-        hints: [['◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'меню']]
+        sub: daily ? L('Игра дня № ', 'Daily game No. ') + (TV.dayNumber() + 1) : CAT_NAME[p.cat],
+        hints: [['◀ ▶', L('выбор', 'choose')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('меню', 'menu')]]
       });
       var res = TV.el('div', 'res', null, ui.body);
       var main = TV.el('div', 'res-main', null, res);
       var title, note;
       if (daily) {
-        title = p.score === DAILY_N ? 'Безупречно!' : p.score >= 8 ? 'Отличный глазомер' : p.score >= 5 ? 'Неплохо' : 'История — дама капризная';
-        note = p.first ? 'Новый выпуск появится завтра.' : 'Повторная попытка. В зачёте остаётся ' + p.prev + ' из ' + DAILY_N + '.';
+        title = p.score === DAILY_N ? L('Безупречно!', 'Flawless!') : p.score >= 8 ? L('Отличный глазомер', 'A great eye') : p.score >= 5 ? L('Неплохо', 'Not bad') : L('История — дама капризная', 'History is a fickle lady');
+        note = p.first ? L('Новый выпуск появится завтра.', 'A new one comes tomorrow.') : L('Повторная попытка. В зачёте остаётся ', 'A replay. What counts is still ') + p.prev + L(' из ', ' of ') + DAILY_N + '.';
       } else {
-        title = p.deckDone ? 'Колода пройдена!' : p.record && p.score > 0 ? 'Новый рекорд зала!' : p.score >= 10 ? 'Солидная лента' : p.score >= 4 ? 'Лента собрана' : 'Музей закрылся рано';
-        note = p.record && p.prev ? 'Прошлый рекорд — ' + nCards(p.prev) + '.' : p.record ? 'Первый рекорд в этом зале.' : 'До рекорда зала не хватило: ' + nCards(p.prev - p.score + 1) + '.';
-        if (p.score === 0) { note = 'Ни одной карты на своём месте. Бывает — попробуй ещё.'; }
+        title = p.deckDone ? L('Колода пройдена!', 'Deck cleared!') : p.record && p.score > 0 ? L('Новый рекорд зала!', 'New hall record!') : p.score >= 10 ? L('Солидная лента', 'A solid timeline') : p.score >= 4 ? L('Лента собрана', 'Timeline built') : L('Музей закрылся рано', 'The museum closed early');
+        note = p.record && p.prev ? L('Прошлый рекорд — ', 'Previous record: ') + nCards(p.prev) + '.' : p.record ? L('Первый рекорд в этом зале.', 'Your first record in this hall.') : L('До рекорда зала не хватило: ', 'Short of the hall record by ') + nCards(p.prev - p.score + 1) + '.';
+        if (p.score === 0) { note = L('Ни одной карты на своём месте. Бывает — попробуй ещё.', 'No card in its place. It happens — try again.'); }
       }
-      TV.el('div', 'tv-eyebrow', daily ? 'Точных попаданий' : 'Карт поставлено верно', main);
+      TV.el('div', 'tv-eyebrow', daily ? L('Точных попаданий', 'Exact hits') : L('Карт поставлено верно', 'Cards placed right'), main);
       var sc = TV.el('div', 'res-score', String(p.score), main);
-      if (daily) { TV.el('small', '', 'из ' + DAILY_N, sc); }
+      if (daily) { TV.el('small', '', L('из ', 'of ') + DAILY_N, sc); }
       TV.el('h1', 'res-title', title, main);
       TV.el('div', 'res-note', note, main);
 
       var side = TV.el('div', 'res-side', null, res);
       var stt = TV.el('div', 'res-stats', null, side);
       if (daily) {
-        stat(stt, p.dayStreak, plural(p.dayStreak, 'день подряд', 'дня подряд', 'дней подряд'));
-        stat(stt, p.dayBest, 'лучший результат');
-        stat(stt, p.streak, 'лучшая серия');
+        stat(stt, p.dayStreak, plural(p.dayStreak, 'день подряд', 'дня подряд', 'дней подряд', 'day in a row', 'days in a row'));
+        stat(stt, p.dayBest, L('лучший результат', 'best result'));
+        stat(stt, p.streak, L('лучшая серия', 'best streak'));
         var marks = TV.el('div', 'res-marks', null, side);
         for (var i = 0; i < p.marks.length; i++) { TV.el('div', 'res-mark ' + (p.marks[i] ? 'is-ok' : 'is-no'), p.marks[i] ? '✓' : '✕', marks); }
       } else {
-        stat(stt, p.best, 'рекорд зала');
-        stat(stt, p.streak, 'лучшая серия');
-        stat(stt, LIVES - Math.max(0, p.lives), plural(LIVES - Math.max(0, p.lives), 'ошибка', 'ошибки', 'ошибок'));
+        stat(stt, p.best, L('рекорд зала', 'hall record'));
+        stat(stt, p.streak, L('лучшая серия', 'best streak'));
+        stat(stt, LIVES - Math.max(0, p.lives), plural(LIVES - Math.max(0, p.lives), 'ошибка', 'ошибки', 'ошибок', 'mistake', 'mistakes'));
       }
       var btns = TV.el('div', 'res-buttons', null, side);
       if (daily) {
-        btns.appendChild(TV.button('Классическая игра', function () { TV.replace('halls'); }, 'tv-btn--primary', { autofocus: true, id: 'a' }));
-        btns.appendChild(TV.button('В меню', function () { TV.home(); }, '', { id: 'b' }));
+        btns.appendChild(TV.button(L('Классическая игра', 'Classic game'), function () { TV.replace('halls'); }, 'tv-btn--primary', { autofocus: true, id: 'a' }));
+        btns.appendChild(TV.button(L('В меню', 'Menu'), function () { TV.home(); }, '', { id: 'b' }));
       } else {
-        btns.appendChild(TV.button('Ещё раз', function () { TV.replace('game', { mode: 'classic', cat: p.cat, seed: Math.floor(Math.random() * 1e9) }); }, 'tv-btn--primary', { autofocus: true, id: 'a' }));
-        btns.appendChild(TV.button('Другой зал', function () { TV.replace('halls'); }, '', { id: 'b' }));
-        btns.appendChild(TV.button('В меню', function () { TV.home(); }, '', { id: 'c' }));
+        btns.appendChild(TV.button(L('Ещё раз', 'Play again'), function () { TV.replace('game', { mode: 'classic', cat: p.cat, seed: Math.floor(Math.random() * 1e9) }); }, 'tv-btn--primary', { autofocus: true, id: 'a' }));
+        btns.appendChild(TV.button(L('Другой зал', 'Another hall'), function () { TV.replace('halls'); }, '', { id: 'b' }));
+        btns.appendChild(TV.button(L('В меню', 'Menu'), function () { TV.home(); }, '', { id: 'c' }));
       }
 
       var rib = TV.el('div', 'res-ribbon', null, ui.body);
       var from = p.line[0], to = p.line[p.line.length - 1];
-      TV.el('div', 'res-ribbon-cap', 'Твоя лента: ' + nEvents(p.line.length) + ' · от ' + yearText(from.y) + ' до ' + yearText(to.y), rib);
+      TV.el('div', 'res-ribbon-cap', L('Твоя лента: ', 'Your timeline: ') + nEvents(p.line.length) + L(' · от ', ' · from ') + yearText(from.y) + L(' до ', ' to ') + yearText(to.y), rib);
       drawMap(TV.el('div', 'tl-map', null, rib), p.line, null);
     }
   });
@@ -1126,62 +1157,62 @@
   function renderDeckResult(root, p) {
     var n = p.deck, deck = NY_DECKS[n] || NY_DECKS[0], last = n >= NY_DECKS.length - 1;
     var ui = TV.layout(root, {
-      sub: 'Новогодняя игра ' + (n + 1),
-      hints: [['◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'все игры']]
+      sub: L('Новогодняя игра ', 'Festive game ') + (n + 1),
+      hints: [['◀ ▶', L('выбор', 'choose')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('все игры', 'all games')]]
     });
     var res = TV.el('div', 'res', null, ui.body);
     var main = TV.el('div', 'res-main', null, res);
-    var title = p.score === NY_N ? 'Безупречно! С праздником!' : p.score >= 8 ? 'Праздничный глазомер' : p.score >= 5 ? 'Хороший улов' : 'Ёлки-палки!';
-    var note = p.first ? 'Первая попытка в игре «' + deck.title + '».'
-      : p.score > p.prev ? 'Новый лучший результат: было ' + p.prev + ' из ' + NY_N + '.'
-      : 'Лучший результат в этой игре — ' + p.deckBest + ' из ' + NY_N + '.';
-    TV.el('div', 'tv-eyebrow', 'Точных попаданий', main);
+    var title = p.score === NY_N ? L('Безупречно! С праздником!', 'Flawless! Happy holidays!') : p.score >= 8 ? L('Праздничный глазомер', 'A festive eye') : p.score >= 5 ? L('Хороший улов', 'A good catch') : L('Ёлки-палки!', 'Oh, crackers!');
+    var note = p.first ? L('Первая попытка в игре «', 'First try at “') + deck.title + '».'
+      : p.score > p.prev ? L('Новый лучший результат: было ', 'New best result: it was ') + p.prev + L(' из ', ' of ') + NY_N + '.'
+      : L('Лучший результат в этой игре — ', 'Best result in this game: ') + p.deckBest + L(' из ', ' of ') + NY_N + '.';
+    TV.el('div', 'tv-eyebrow', L('Точных попаданий', 'Exact hits'), main);
     var sc = TV.el('div', 'res-score', String(p.score), main);
-    TV.el('small', '', 'из ' + NY_N, sc);
+    TV.el('small', '', L('из ', 'of ') + NY_N, sc);
     TV.el('h1', 'res-title', title, main);
     TV.el('div', 'res-note', note, main);
 
     var side = TV.el('div', 'res-side', null, res);
     var stt = TV.el('div', 'res-stats', null, side);
-    stat(stt, p.deckBest, 'лучший в этой игре');
-    stat(stt, p.nyDone + ' / ' + NY_DECKS.length, 'игр пройдено');
-    stat(stt, p.streak, 'лучшая серия');
+    stat(stt, p.deckBest, L('лучший в этой игре', 'best in this game'));
+    stat(stt, p.nyDone + ' / ' + NY_DECKS.length, L('игр пройдено', 'games done'));
+    stat(stt, p.streak, L('лучшая серия', 'best streak'));
     var marks = TV.el('div', 'res-marks', null, side);
     for (var i = 0; i < p.marks.length; i++) { TV.el('div', 'res-mark ' + (p.marks[i] ? 'is-ok' : 'is-no'), p.marks[i] ? '✓' : '✕', marks); }
     var btns = TV.el('div', 'res-buttons', null, side);
     if (!last) {
-      btns.appendChild(TV.button('Игра ' + (n + 2), function () { TV.replace('game', { mode: 'deck', deck: n + 1 }); }, 'tv-btn--primary', { autofocus: true, id: 'a' }));
-      btns.appendChild(TV.button('Ещё раз', function () { TV.replace('game', { mode: 'deck', deck: n }); }, '', { id: 'b' }));
+      btns.appendChild(TV.button(L('Игра ', 'Game ') + (n + 2), function () { TV.replace('game', { mode: 'deck', deck: n + 1 }); }, 'tv-btn--primary', { autofocus: true, id: 'a' }));
+      btns.appendChild(TV.button(L('Ещё раз', 'Play again'), function () { TV.replace('game', { mode: 'deck', deck: n }); }, '', { id: 'b' }));
     } else {
-      btns.appendChild(TV.button('Ещё раз', function () { TV.replace('game', { mode: 'deck', deck: n }); }, 'tv-btn--primary', { autofocus: true, id: 'b' }));
+      btns.appendChild(TV.button(L('Ещё раз', 'Play again'), function () { TV.replace('game', { mode: 'deck', deck: n }); }, 'tv-btn--primary', { autofocus: true, id: 'b' }));
     }
-    btns.appendChild(TV.button('Все игры', function () { TV.back(); }, '', { id: 'c' }));
+    btns.appendChild(TV.button(L('Все игры', 'All games'), function () { TV.back(); }, '', { id: 'c' }));
 
     var rib = TV.el('div', 'res-ribbon', null, ui.body);
     var from = p.line[0], to = p.line[p.line.length - 1];
-    TV.el('div', 'res-ribbon-cap', 'Твоя лента: ' + nEvents(p.line.length) + ' · от ' + yearText(from.y) + ' до ' + yearText(to.y), rib);
+    TV.el('div', 'res-ribbon-cap', L('Твоя лента: ', 'Your timeline: ') + nEvents(p.line.length) + L(' · от ', ' · from ') + yearText(from.y) + L(' до ', ' to ') + yearText(to.y), rib);
     drawMap(TV.el('div', 'tl-map', null, rib), p.line, null);
   }
 
   /* ================================================================ новогодние игры: выбор из 10 */
-  var DECK_MARK = { kino: 'Кино', mult: 'Мульт', film: 'Кино', song: 'Песни', book: 'Книги', art: 'Стихи', trad: 'Традиции', sport: 'Спорт', mix: 'Микс' };
+  var DECK_MARK = { kino: L('Кино', 'Films'), mult: L('Мульт', 'Cartoons'), film: L('Кино', 'Films'), song: L('Песни', 'Songs'), book: L('Книги', 'Books'), art: L('Стихи', 'Stories'), trad: L('Традиции', 'Traditions'), sport: L('Спорт', 'Sport'), mix: L('Микс', 'Mix') };
   TV.screen('nydecks', {
     render: function (root) {
       this.chipB = TV.el('b', '', '0');
       var ui = TV.layout(root, {
-        sub: 'Новогодние игры',
-        right: TV.el('div', 'tv-chip', ['Пройдено', this.chipB]),
-        hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'играть'], ['Назад', 'меню']]
+        sub: L('Новогодние игры', 'Festive games'),
+        right: TV.el('div', 'tv-chip', [L('Пройдено', 'Done'), this.chipB]),
+        hints: [['◀ ▶ ▲ ▼', L('выбор', 'choose')], ['OK', L('играть', 'play')], [L('Назад', 'Back'), L('меню', 'menu')]]
       });
       var head = TV.el('div', 'halls-head ny-head', null, ui.body);
       head.appendChild(garland(1728, 'ny-head-garland'));
-      TV.el('div', 'tv-eyebrow', NY_N + ' карт в каждой игре · без жизней · одинаковые у всех', head);
-      TV.el('h1', 'tv-h1 tv-mt-1', 'Какую игру открываем?', head);
+      TV.el('div', 'tv-eyebrow', NY_N + L(' карт в каждой игре · без жизней · одинаковые у всех', ' cards in each game · no lives · the same for everyone'), head);
+      TV.el('h1', 'tv-h1 tv-mt-1', L('Какую игру открываем?', 'Which game shall we open?'), head);
       var grid = this.grid = TV.el('div', 'ny-decks tv-stagger', null, ui.body);
       grid.setAttribute('data-wrap', 'x');
       for (var i = 0; i < NY_DECKS.length; i++) {
         var t = TV.el('div', 'tv-tile tv-anim-rise ny-deck', [
-          TV.el('div', 'tv-tile-mark', 'Игра ' + (i + 1)),
+          TV.el('div', 'tv-tile-mark', L('Игра ', 'Game ') + (i + 1)),
           TV.el('div', 'tv-tile-title', NY_DECKS[i].title),
           TV.el('div', 'ny-deck-state', '')
         ], grid);
@@ -1207,12 +1238,12 @@
           tiles[i].classList.add('is-done');
           if (d.best === NY_N) { tiles[i].classList.add('is-perfect'); }
           TV.el('span', 'ny-deck-check', d.best === NY_N ? '★' : '✓', st);
-          TV.el('span', '', d.best + ' из ' + NY_N + ' верно', st);
+          TV.el('span', '', d.best + L(' из ', ' of ') + NY_N + L(' верно', ' right'), st);
         } else {
-          TV.el('span', 'ny-deck-new', 'Ещё не сыграна', st);
+          TV.el('span', 'ny-deck-new', L('Ещё не сыграна', 'Not played yet'), st);
         }
       }
-      this.chipB.textContent = nyDone() + ' из ' + NY_DECKS.length;
+      this.chipB.textContent = nyDone() + L(' из ', ' of ') + NY_DECKS.length;
     },
     actions: {
       pick: function (el, v) { TV.go('game', { mode: 'deck', deck: parseInt(v, 10) || 0 }); }
@@ -1230,7 +1261,7 @@
     pool: pool, uniqueYears: uniqueYears, festive: festive, inSeason: inSeason, nyDecks: function () { return NY_DECKS; },
     nyById: nyById, nyCount: function () { return NY.length; }, yearNode: yearNode, yearText: yearText, catName: function (id) { return CAT_NAME[id] || id; },
     fillHand: fillHand, cardNode: cardNode,
-    cats: function () { return [{ id: 'all', name: 'Всё вместе' }].concat(CATS, festive() ? [{ id: NY_ID, name: CAT_NAME[NY_ID] }] : []); },
+    cats: function () { return [{ id: 'all', name: L('Всё вместе', 'Everything') }].concat(CATS, festive() ? [{ id: NY_ID, name: CAT_NAME[NY_ID] }] : []); },
     look: look,
     plural: plural, nPoints: nPoints, hub: HUB, src: SRC, checkHub: checkHub,
     byId: function (id) { for (var i = 0; i < POOL.length; i++) { if (POOL[i].id === id) { return POOL[i]; } } return nyById(id); },

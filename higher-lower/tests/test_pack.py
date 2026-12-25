@@ -2,7 +2,7 @@
 """Pack builder test against a local fake SPARQL endpoint (the real Wikidata
 service is not reachable from the build sandbox).   python3 tests/test_pack.py
 
-Starts a fake endpoint on 127.0.0.1:8803 that answers each hl_facts query with
+Starts a fake endpoint on 127.0.0.1:<free port> that answers each hl_facts query with
 canned rows in the exact JSON shape of query.wikidata.org, including junk, then
 runs the hub's own `--build-pack` CLI on packs/hl_facts.py."""
 import copy, importlib.util, json, os, random, re, subprocess, sys, tempfile, threading
@@ -12,7 +12,7 @@ from urllib.parse import parse_qs
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SERVER = os.path.join(os.path.dirname(ROOT), "party", "server.py")
-FAKE_PORT = 8803
+FAKE_PORT = 0                                  # any free port (it is a fake SPARQL endpoint, not a hub)
 OUT = os.path.join(tempfile.mkdtemp(prefix="hl-pack-"), "hl_facts.json")
 results = []
 hits = []
@@ -24,7 +24,7 @@ def check(cond, label, extra=""):
 
 
 def uri(q): return {"type": "uri", "value": "http://www.wikidata.org/entity/" + q}
-def lit(v): return {"type": "literal", "xml:lang": "ru", "value": v}
+def lit(v, lang="ru"): return {"type": "literal", "xml:lang": lang, "value": v}
 def num(v, t="decimal"): return {"type": "literal", "datatype": "http://www.w3.org/2001/XMLSchema#" + t, "value": str(v)}
 
 
@@ -46,8 +46,15 @@ def canned(cat, query):
         row = {"item": uri("Q%d" % (base + i)), "itemLabel": lit("%s объект %d-%d" % (cat[:3], len(query) % 50, i)),
                "v": num(round(v, 3) if cat not in ("films", "cities_founded", "people_born") else v, "decimal"),
                "sl": num(40 + i, "integer")}
+        if i % 5 != 4:                                   # most items have an English label too
+            row["itemEn"] = lit("%s thing %d-%d" % (cat[:3], len(query) % 50, i) + ("'s" if i == 2 else ""), "en")
+        if i == 6:
+            row["itemEn"] = lit("Объект по-английски", "en")    # Cyrillic in the English label: dropped
+        if i == 7:
+            row["itemEn"] = lit(row["itemEn"]["value"].replace("-7", "-1") if "itemEn" in row else "x", "en")   # English name of item 1 again
         if i % 3 == 0:
             row["subLabel"] = lit("Страна %d" % (i % 7))
+            row["subEn"] = lit("Country %d" % (i % 7), "en")
         if i % 4 == 0:
             row["img"] = {"type": "uri", "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Pic%%20%d.jpg" % i}
         rows.append(row)
@@ -61,7 +68,7 @@ def canned(cat, query):
     rows.append({"item": uri("Q%d" % (base + 904)), "itemLabel": lit("Без значения"), "sl": num(99, "integer")})                                    # unbound ?v
     rows.append({"item": uri("Q%d" % (base + 905)), "itemLabel": lit("Картинка не с Викисклада"), "v": first["v"], "sl": num(98, "integer"),
                  "img": {"type": "uri", "value": "http://evil.example/x.jpg"}})
-    return {"head": {"vars": ["item", "itemLabel", "v", "sl", "subLabel", "img"]}, "results": {"bindings": rows}}
+    return {"head": {"vars": ["item", "itemLabel", "itemEn", "v", "sl", "subLabel", "subEn", "img"]}, "results": {"bindings": rows}}
 
 
 class Fake(BaseHTTPRequestHandler):
@@ -84,7 +91,9 @@ class Fake(BaseHTTPRequestHandler):
 
 
 def main():
+    global FAKE_PORT
     srv = ThreadingHTTPServer(("127.0.0.1", FAKE_PORT), Fake)
+    FAKE_PORT = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         p = subprocess.run([sys.executable, SERVER, "--packs-dir", os.path.join(ROOT, "packs"), "--build-pack", "hl_facts", "--out", OUT,
@@ -116,13 +125,32 @@ def main():
     check(all(isinstance(it["v"], int) for c in cats.values() for it in c["items"]), "values are integers")
     first_m = [it for it in cats["mountains"]["items"] if it["id"].endswith("00000") or True][0]
     check(any(it.get("sub", "").startswith("впадает: ") for it in cats["rivers"]["items"]), "rivers get the «впадает: …» subtitle")
-    check(all(set(c.keys()) == {"id", "title", "q", "measure", "hi", "lo", "fmt", "asof", "gap", "items"} for c in cats.values()), "category shape is exactly the documented one")
+    check(all(set(c.keys()) == {"id", "title", "q", "measure", "hi", "lo", "fmt", "asof", "gap", "items",
+                                "title_en", "q_en", "measure_en", "hi_en", "lo_en", "asof_en"} for c in cats.values()), "category shape is exactly the documented one (with the English twins)")
+
+    print("== English (BRIEF3)")
+    check(all("rdfs:label ?itemEn" in h[1] and 'LANG(?itemEn) = "en"' in h[1] and "?itemEn" in h[1].split("WHERE")[0] for h in hits), "every query selects optional English labels")
+    check(all("?subEn" in h[1].split("WHERE")[0] for h in hits if "?subLabel" in h[1].split("WHERE")[0]), "queries with a subtitle also select its English label")
+    en_items = [it for c in cats.values() for it in c["items"] if "name_en" in it]
+    check(len(en_items) > 300 and all(not re.search("[А-Яа-яЁё]", it["name_en"]) for it in en_items), "English names come through, none Cyrillic", len(en_items))
+    check(all("'" not in it["name_en"] for it in en_items) and any("’s" in it["name_en"] for it in en_items), "straight apostrophes become typographic ones")
+    for c in cats.values():
+        en = [it["name_en"].lower() for it in c["items"] if "name_en" in it]
+        if len(en) != len(set(en)):
+            check(False, "no duplicate English names in " + c["id"]); break
+    else:
+        check(True, "no duplicate English names in any category (the less notable item stays Russian-only)")
+    check(any(it.get("sub_en", "").startswith("flows into: ") for it in cats["rivers"]["items"]), "rivers get the English «flows into: …» subtitle")
+    check(all("sub_en" not in it or "name_en" in it for c in cats.values() for it in c["items"]), "no English subtitle without an English name")
+    check(cats["mountains"]["title_en"] == "Mountains" and cats["films"]["hi_en"] == "Later", "English category texts")
 
     # same shape as the bundled fallback
-    bundled = json.loads(subprocess.run(["node", "-e", "var fs=require('fs');eval(fs.readFileSync('%s','utf8'));console.log(JSON.stringify(HL_BUNDLED))" % os.path.join(ROOT, "src", "data.js")], capture_output=True, text=True).stdout)
+    bundled = json.loads(subprocess.run(["node", "-e", "var fs=require('fs');global.window=global;eval(fs.readFileSync('%s','utf8')+fs.readFileSync('%s','utf8'));console.log(JSON.stringify(HL_BUNDLED))" % (os.path.join(ROOT, "src", "data-en.js"), os.path.join(ROOT, "src", "data.js"))], capture_output=True, text=True).stdout)
     b = {c["id"]: c for c in bundled["categories"]}
     check(bundled["version"] == data["version"] and all(set(c.keys()) == set(cats["films"].keys()) for c in b.values()), "bundled fallback has the same category shape and version")
-    check(all({k: c[k] for k in ("fmt", "hi", "lo", "gap")} == {k: cats[i][k] for k in ("fmt", "hi", "lo", "gap")} for i, c in b.items()), "pack and bundled agree on fmt / labels / gap for shared categories")
+    check(all({k: c[k] for k in ("fmt", "hi", "lo", "gap", "hi_en", "lo_en", "title_en")} == {k: cats[i][k] for k in ("fmt", "hi", "lo", "gap", "hi_en", "lo_en", "title_en")} for i, c in b.items()),
+          "pack and bundled agree on fmt / labels / gap / English labels for shared categories",
+          [(i, k, c[k], cats[i][k]) for i, c in b.items() for k in ("hi_en", "lo_en", "title_en") if c[k] != cats[i][k]][:4])
 
     # validate(): the bundled data with Q-ids must pass; corrupted data must not
     spec = importlib.util.spec_from_file_location("hl_facts", os.path.join(ROOT, "packs", "hl_facts.py"))
@@ -138,6 +166,11 @@ def main():
         d = copy.deepcopy(data); fn(d); return mod.validate(d)
     check(broken(lambda d: d["categories"][0]["items"][0].update(name="Q42")), "validate() rejects a Q-id label")
     check(broken(lambda d: d["categories"][0]["items"][0].update(name="Mount Everest")), "validate() rejects a non-Russian label")
+    check(broken(lambda d: d["categories"][0]["items"][0].update(name_en="Эверест")), "validate() rejects a Cyrillic English label")
+    check(broken(lambda d: d["categories"][0]["items"][0].update(name_en="Q42")), "validate() rejects a Q-id English label")
+    check(broken(lambda d: [it.update(name_en="Same") for it in d["categories"][0]["items"][:2]]), "validate() rejects duplicate English names")
+    check(broken(lambda d: d["categories"][0].update(title_en="Горы")), "validate() rejects a Russian title_en")
+    check(not broken(lambda d: [(it.pop("name_en", None), it.pop("sub_en", None)) for it in d["categories"][0]["items"]]), "items without English are fine")
     check(broken(lambda d: d["categories"][0]["items"][0].update(name="")), "validate() rejects a missing label")
     check(broken(lambda d: d["categories"][0]["items"][0].update(v=10 ** 12)), "validate() rejects an absurd value")
     check(broken(lambda d: d["categories"][0]["items"][0].update(v=None)), "validate() rejects a missing value")

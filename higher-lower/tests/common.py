@@ -1,13 +1,36 @@
 """Shared helpers for the keyboard-only Playwright tests."""
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-URL = (ROOT / "src" / "index.html").as_uri()
-SHOTS = ROOT / "shots"
+# Language under test (BRIEF3): English by default (a fresh TV), `ru` on the command line -> ?lang=ru
+LANG = "ru" if "ru" in sys.argv[1:] else "en"
+EN = LANG == "en"
+BASE_URL = (ROOT / "src" / "index.html").as_uri()
+URL = BASE_URL + ("?lang=ru" if LANG == "ru" else "")
+SHOTS = ROOT / "shots" / LANG
+SHOTS.mkdir(parents=True, exist_ok=True)
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
-DEAD_HUB = "http://127.0.0.1:8809"          # nothing listens here: "hub absent"
+DEAD_HUB = "http://127.0.0.1:8959"          # nothing listens here: "hub absent"
+
+EN_MAP = {'8 тем · %d': '8 topics · %s', '8 тем · 648': '8 topics · 641', 'Верно': 'Right', 'Время вышло': 'Time’s up', 'Всё новогоднее': 'Festive mix', 'Всё подряд': 'Everything', 'Высота гор': 'Mountains', 'Высота сооружений': 'Tall buildings', 'Выше': 'Higher', 'Где холоднее': 'Where is it colder', 'Длина рек': 'Rivers', 'Закончить игру': 'Stop the game', 'Закрыть комнату': 'Close the room', 'Игра дня': 'Daily game', 'Играть': 'Play', 'Итоги': 'Results', 'Каждый отвечает': 'Everyone answers', 'Как играть': 'How to play', 'Кино: год выхода': 'Films: release year', 'Население стран': 'Population', 'Начать игру': 'Start the game', 'Неверно': 'Wrong', 'Нет ответа': 'No answer', 'Нет связи': 'No connection', 'Ниже': 'Lower', 'Новогодний режим': 'Festive mode', 'Новогодняя игра': 'Festive game', 'Новый рекорд': 'New record', 'Победа': 'You won', 'Повторная попытка': 'A replay', 'Прервать': 'Stop', 'Продолжить · раунд 6 из 10': 'Continue · round 6 of 10', 'Раунд %d из 10': 'Round %d of 10', 'С Новым годом!': 'Happy New Year!', 'С наступающим!': 'Merry Christmas!', 'С телефонами': 'With phones', 'Сегодня сыграно: 7 из 10': 'Played today: 7 of 10', 'Сервер на связи': 'Server online', 'Серия оборвалась': 'The streak is over', 'Снег': 'Snow', 'Тема пройдена целиком': 'Topic cleared', 'Теплее': 'Warmer', 'Холоднее': 'Colder', 'авто': 'auto', 'включён': 'on', 'всегда': 'always', 'встроенный набор': 'built-in set', 'выключен': 'off', 'закончились': 'ran out of facts', 'идёт': 'falling', 'из памяти телевизора': 'saved on this TV', 'место': 'place', 'на связи': 'online', 'не отвечает': 'not answering', 'незаконченная': 'unfinished', 'никто не ответил': 'nobody answered', 'пара %d из 10': 'pair %d of 10', 'показаны до 15 января': 'shown until 15 January', 'рекорд 12': 'record 12', 'свежие, с сервера': 'fresh, from the server', 'спрятаны': 'hidden'}
+
+
+PLAYER_NAMES = {"Аня", "Борис", "Вера", "Гоша", "Мама", "Адам"}      # names the test players type on their phones
+
+
+def T(ru, en=None):
+    """the text the game shows in the language under test (EN_MAP holds the English of the Russian literal)"""
+    if not EN:
+        return ru
+    return en if en is not None else EN_MAP[ru]
+
+
+def url_with(query):
+    """URL plus extra query parameters, keeping ?lang=ru"""
+    return URL + ("&" if "?" in URL else "?") + query
 
 passed = []
 
@@ -19,8 +42,12 @@ def check(cond, name, extra=""):
     print("  ok  " + name, flush=True)
 
 
-def bundled():
-    js = "var fs=require('fs');eval(fs.readFileSync(%s,'utf8'));console.log(JSON.stringify(HL_BUNDLED))" % json.dumps(str(ROOT / "src" / "data.js"))
+def bundled(var="HL_BUNDLED"):
+    """the bundled set as the game shows it in the language under test (HL.localizeSet, like game.js)"""
+    js = ("var fs=require('fs');global.window=global;global.TV={lang:%s};"
+          "eval(fs.readFileSync(%s,'utf8')+fs.readFileSync(%s,'utf8')+fs.readFileSync(%s,'utf8'));"
+          "console.log(JSON.stringify(HL.localizeSet(%s)))") % (
+        json.dumps(LANG), json.dumps(str(ROOT / "src" / "data-en.js")), json.dumps(str(ROOT / "src" / "data.js")), json.dumps(str(ROOT / "src" / "engine.js")), var)
     return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
 
 
@@ -166,6 +193,11 @@ def tidy(page, label):
     clip = page.evaluate(JS_CLIP)
     check(not clip, "%s: nothing clipped, overflowing or off the safe stage" % label, clip[:4])
     check(page.evaluate("() => TV.current().root.querySelectorAll('.tv-hints .tv-hint').length") >= 1, "%s: key-hints footer present" % label)
+    if EN:
+        cyr = page.evaluate("""() => { const d = document.querySelector('.tv-dialog'); const t = TV.current().root.innerText + ' ' + (d ? d.innerText : '');
+            return t.match(/[А-Яа-яЁё][А-Яа-яЁё ]*/g) || []; }""")
+        cyr = [w for w in cyr if w.strip() not in PLAYER_NAMES]
+        check(not cyr, "%s: no Russian text in English mode" % label, cyr[:5])
 
 
 JS_ROUND = """() => {

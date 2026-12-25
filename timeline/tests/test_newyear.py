@@ -14,11 +14,11 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
-from common import GAME, IN_SEASON, KIT, OFF_SEASON, PARTY, SHOTS, check, clock_script, explore, focus_text, look, passed, screen, url
+from common import GAME, IN_SEASON, KIT, OFF_SEASON, PARTY, SHOTS, check, clock_script, explore, focus_text, look, passed, screen, url, T, EN, LANG
 from test_solo import JS_FIT, place, ready, state, visible_neighbours
 
-DEAD_HUB = "http://127.0.0.1:8899"
-PORT = 8802
+DEAD_HUB = "http://127.0.0.1:8959"
+PORT = 8956
 HUB = "http://127.0.0.1:%d" % PORT
 errors = []
 requests = []
@@ -78,6 +78,16 @@ def press_until(page, key, text, n=8):
     return text in (focus_text(page) or "")
 
 
+def go_settings(page):
+    """the focus to «Настройки» from anywhere on home (the language switch sits right of it)"""
+    for _ in range(8):
+        fid = page.evaluate("() => TV.focused() && TV.focused().getAttribute('data-id')")
+        if fid == "settings":
+            return True
+        page.keyboard.press("ArrowLeft" if fid == "lang" else "ArrowDown")
+    return page.evaluate("() => TV.focused() && TV.focused().getAttribute('data-id')") == "settings"
+
+
 def visible(page, sel):
     return page.evaluate("(s) => { const e = TV.current().root.querySelector(s); return !!e && e.getClientRects().length > 0; }", sel)
 
@@ -126,7 +136,7 @@ def wait(fn, timeout=8.0):
 
 
 def main():
-    SHOTS.mkdir(exist_ok=True)
+    SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.check_call([sys.executable, str(KIT / "build.py"), "--dev", str(GAME)], stdout=subprocess.DEVNULL)
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -137,7 +147,7 @@ def main():
         check(page.evaluate("""() => [[2026,10,30],[2026,11,1],[2026,11,31],[2027,0,1],[2027,0,15],[2027,0,16],[2027,5,1]]
                  .map(a => Timeline.inSeason(new Date(a[0], a[1], a[2], 12)))""") == [False, True, True, True, True, False, False],
               "season = 1 December .. 15 January (30 Nov, 16 Jan and June are out)")
-        check(screen(page) == "home" and "Играть" in focus_text(page), "June, «авто»: home starts on «Играть»")
+        check(screen(page) == "home" and T("Играть") in focus_text(page), "June, «авто»: home starts on «Играть»")
         check(not visible(page, '[data-id="nyplay"]') and not visible(page, '[data-id="nydecks"]'), "June, «авто»: no festive tiles on home")
         check(page.evaluate("() => Timeline.cats().map(c => c.id).indexOf('newyear')") == -1, "June: the festive hall is not offered (halls / party)")
         sn = page.evaluate(JS_SNOW)
@@ -147,31 +157,31 @@ def main():
         page.keyboard.press("Escape")
 
         print("settings: «Новогодний режим» авто → всегда → выключен → авто")
-        check(press_until(page, "ArrowDown", "Настройки"), "Down -> «Настройки»")
+        check(go_settings(page), "Down -> «Настройки»")
         page.keyboard.press("Enter")
         check(screen(page) == "settings", "settings")
         page.keyboard.press("ArrowDown")
-        check("Новогодний режим" in focus_text(page) and "Авто" in focus_text(page), "row «Новогодний режим: Авто»")
+        check(T("Новогодний режим") in focus_text(page) and T("Авто") in focus_text(page), "row «Новогодний режим: Авто»")
         page.keyboard.press("Enter")
-        check("Всегда" in focus_text(page) and page.evaluate("() => TV.store.get('festive')") == "on", "OK -> «Всегда»")
+        check(T("Всегда") in focus_text(page) and page.evaluate("() => TV.store.get('festive')") == "on", "OK -> «Всегда»")
         look(page, "79-settings-newyear", "settings with the festive rows")
         explore(page, "settings (festive rows)")
         page.keyboard.press("Escape")
         check(screen(page) == "home" and visible(page, '[data-id="nyplay"]'), "«Всегда»: the festive tile shows in June")
-        check("Новогодний зал" in text(page, ".tv-eyebrow"), "the eyebrow announces the festive hall")
+        check(T("Новогодний зал", "The festive hall") in text(page, ".tv-eyebrow"), "the eyebrow announces the festive hall")
         check(page.evaluate(JS_SNOW)["on"], "«Всегда»: it snows on home")
         page.keyboard.press("ArrowUp"); page.keyboard.press("ArrowUp")
-        if "Игра дня" in focus_text(page):
+        if T("Игра дня") in focus_text(page):
             page.keyboard.press("ArrowLeft")
-        check(focus_text(page).startswith("IИграть"), "Up, Up -> «Играть»", focus_text(page))
+        check(focus_text(page).startswith(T("IИграть")), "Up, Up -> «Играть»", focus_text(page))
         page.keyboard.press("Enter")
         check(screen(page) == "halls" and page.locator('[data-id="hall-newyear"]').count() == 1 and page.locator(".halls-grid .tv-tile").count() == 9, "«Всегда»: 9 halls, the festive one included")
         page.keyboard.press("Escape")
-        check(press_until(page, "ArrowDown", "Настройки") or press_until(page, "ArrowRight", "Настройки"), "back to «Настройки»")
+        check(go_settings(page), "back to «Настройки»")
         page.keyboard.press("Enter"); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
-        check("Выключен" in focus_text(page) and page.evaluate("() => TV.store.get('festive')") == "off", "OK -> «Выключен»")
+        check(T("Выключен") in focus_text(page) and page.evaluate("() => TV.store.get('festive')") == "off", "OK -> «Выключен»")
         page.keyboard.press("Enter")
-        check("Авто" in focus_text(page) and page.evaluate("() => TV.store.get('festive')") == "auto", "OK -> back to «Авто»")
+        check(T("Авто") in focus_text(page) and page.evaluate("() => TV.store.get('festive')") == "auto", "OK -> back to «Авто»")
         page.keyboard.press("Escape")
         check(not visible(page, '[data-id="nyplay"]'), "«Авто» in June: hidden again")
         ctx.close()
@@ -180,7 +190,7 @@ def main():
         ctx, page = open_tv(browser, IN_SEASON, "dec-off")
         page.evaluate("() => TV.store.set('festive', 'off')")
         page.reload(); page.wait_for_timeout(600)
-        check(not visible(page, '[data-id="nyplay"]') and "Играть" in focus_text(page), "December, «выкл»: no festive tile, «Играть» focused")
+        check(not visible(page, '[data-id="nyplay"]') and T("Играть") in focus_text(page), "December, «выкл»: no festive tile, «Играть» focused")
         check(not page.evaluate(JS_SNOW)["on"], "December, «выкл»: no snow")
         ctx.close()
         for iso, want in (("2027-01-15T20:00:00", True), ("2027-01-16T09:00:00", False), ("2026-12-01T00:30:00", True), ("2026-11-30T23:30:00", False)):
@@ -191,7 +201,7 @@ def main():
         # ------------------------------------------------------------------ in season
         print("in season (20 December)")
         ctx, page = open_tv(browser, IN_SEASON, "dec")
-        check(screen(page) == "home" and "Новогодняя хронология" in focus_text(page), "the festive tile is shown and focused")
+        check(screen(page) == "home" and T("Новогодняя хронология") in focus_text(page), "the festive tile is shown and focused")
         check(page.evaluate("() => Timeline.cats().map(c => c.id).indexOf('newyear')") > 0, "the festive hall is offered")
         page.wait_for_timeout(1500)
         look(page, "70-home-newyear", "home in season")
@@ -205,7 +215,8 @@ def main():
         ny = page.evaluate("() => Timeline.pool('newyear').map(d => [d.id, d.y, d.c, d.t + ' ' + (d.d || '')])")
         check(all(c == "newyear" for _, _, c, _ in ny) and len(set(i for i, _, _, _ in ny)) == n, "all items are in the festive category with unique ids")
         years = [y for _, y, _, _ in ny]
-        check(len(set(years)) >= n - 5, "almost all years are distinct inside the hall (%d distinct of %d)" % (len(set(years)), n))
+        # English pairs films and songs of one year on purpose (decks need them), so allow more repeats there
+        check(len(set(years)) >= (n - 20 if EN else n - 5), "almost all years are distinct inside the hall (%d distinct of %d)" % (len(set(years)), n))
         check(not any(str(y) in t for _, y, _, t in ny), "no card text contains its year")
         check(page.evaluate("() => Timeline.pool('all').concat(Timeline.pool('all', true)).filter(d => d.c === 'newyear').length") == 0,
               "festive events never leak into «Всё вместе» or the daily game")
@@ -220,10 +231,10 @@ def main():
 
         print("«Новогодние игры»")
         page.keyboard.press("ArrowRight")
-        check("Новогодние игры" in focus_text(page), "Right -> «Новогодние игры»")
+        check(T("Новогодние игры") in focus_text(page), "Right -> «Новогодние игры»")
         page.keyboard.press("Enter")
         check(screen(page) == "nydecks" and page.locator(".ny-deck").count() == 10, "a grid of 10 games")
-        check("Игра 1" in focus_text(page) and "0 из 10" in text(page, ".tv-header-right"), "focus on game 1, «Пройдено 0 из 10»")
+        check(T("Игра 1") in focus_text(page) and T("0 из 10") in text(page, ".tv-header-right"), "focus on game 1, «Пройдено 0 из 10»")
         sn = page.evaluate(JS_SNOW)
         check(sn["on"] and sn["ny"], "festive palette and snow on the games screen")
         page.wait_for_timeout(800)
@@ -236,10 +247,10 @@ def main():
         ids1 = deck_ids(page)
         check(ids1 == decks[0]["ids"], "game 1 deals exactly its fixed deck in its fixed order")
         check(page.locator(".tv-step").count() == 10 and page.locator(".tl-life").count() == 0, "10 step dots, no lives")
-        check(page.inner_text(".tl-cur-kicker").strip().lower() == "наше кино", "the hand shows the card's theme")
-        check("Новогодняя игра 1" in text(page, ".tv-header"), "header names the game")
+        check(page.inner_text(".tl-cur-kicker").strip().lower() == T("наше кино"), "the hand shows the card's theme")
+        check(T("Новогодняя игра 1") in text(page, ".tv-header"), "header names the game")
         page.keyboard.press("Escape")
-        check(page.evaluate("() => TV.dialogOpen()") and "не сохранится" in page.inner_text(".tv-dialog-text"), "Back asks before abandoning")
+        check(page.evaluate("() => TV.dialogOpen()") and T("не сохранится") in page.inner_text(".tv-dialog-text"), "Back asks before abandoning")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
         check(screen(page) == "nydecks" and page.evaluate("() => TV.store.get('nyDecks', null)") is None, "abandoned game is not recorded")
         page.keyboard.press("Enter")
@@ -271,24 +282,24 @@ def main():
         look(page, "73-result-newyear", "festive result")
         explore(page, "festive result")
         check(page.evaluate(JS_SNOW_UNDER) == [], "no snowflake over the result")
-        check(focus_text(page) == "Игра 2", "«Игра 2» is the default next step")
+        check(focus_text(page) == T("Игра 2"), "«Игра 2» is the default next step")
         page.keyboard.press("Escape")
         check(screen(page) == "nydecks", "Back from the result -> the games grid")
         t1 = page.inner_text('[data-id="deck-1"]')
-        check("✓" in t1 and "8 из 10" in t1 and "1 из 10" in text(page, ".tv-header-right"), "tile 1 is marked done with 8 of 10; chip 1 of 10")
+        check("✓" in t1 and T("8 из 10") in t1 and T("1 из 10") in text(page, ".tv-header-right"), "tile 1 is marked done with 8 of 10; chip 1 of 10")
 
         print("persistence")
         page.reload(); page.wait_for_timeout(700)
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
-        check(screen(page) == "nydecks" and "8 из 10" in page.inner_text('[data-id="deck-1"]'), "after a reload the games grid still shows 8 of 10")
-        check("Игра 2" in focus_text(page), "focus goes to the first game not played yet")
+        check(screen(page) == "nydecks" and T("8 из 10") in page.inner_text('[data-id="deck-1"]'), "after a reload the games grid still shows 8 of 10")
+        check(T("Игра 2") in focus_text(page), "focus goes to the first game not played yet")
         page.keyboard.press("ArrowLeft"); page.keyboard.press("Enter")
         ready(page)
         check(deck_ids(page) == ids1, "game 1 after a reload: identical deck")
         r = play_plan(page, [True, False, False, True, False, False, True, False, False, False])
         check(r["score"] == 3 and r["deckBest"] == 8 and r["first"] is False, "a worse replay keeps the best (8)")
         check(page.evaluate("() => TV.store.get('nyDecks')['0']") == {"best": 8, "plays": 2}, "plays counted, best unchanged")
-        check("8 из 10" in page.inner_text(".res-note"), "the note says the best is 8")
+        check(T("8 из 10") in page.inner_text(".res-note"), "the note says the best is 8")
         page.keyboard.press("Enter")                                   # «Игра 2»
         ready(page)
         check(deck_ids(page) == decks[1]["ids"], "«Игра 2» from the result opens deck 2")
@@ -296,26 +307,26 @@ def main():
         check(screen(page) == "nydecks", "leaving deck 2 returns to the grid")
 
         print("game 10, perfect")
-        while "Игра 10" not in focus_text(page):
+        while T("Игра 10") not in focus_text(page):
             page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowRight")
         page.keyboard.press("Enter")
         ready(page)
         check(deck_ids(page) == decks[9]["ids"], "game 10 deals its deck")
         r = play_plan(page, [True] * 10)
-        check(r["score"] == 10 and "Безупречно" in page.inner_text(".res-title"), "10 of 10: «Безупречно»")
-        check(page.locator(".res-buttons .tv-btn").count() == 2 and focus_text(page) == "Ещё раз", "the last game offers «Ещё раз» and «Все игры» only")
+        check(r["score"] == 10 and T("Безупречно") in page.inner_text(".res-title"), "10 of 10: «Безупречно»")
+        check(page.locator(".res-buttons .tv-btn").count() == 2 and focus_text(page) == T("Ещё раз"), "the last game offers «Ещё раз» and «Все игры» only")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
-        check(screen(page) == "nydecks" and "★" in page.inner_text('[data-id="deck-10"]') and "2 из 10" in text(page, ".tv-header-right"), "«Все игры»: tile 10 has a star, chip 2 of 10")
+        check(screen(page) == "nydecks" and "★" in page.inner_text('[data-id="deck-10"]') and T("2 из 10") in text(page, ".tv-header-right"), "«Все игры»: tile 10 has a star, chip 2 of 10")
         page.keyboard.press("Escape")
 
         print("classic game in the festive hall")
         check(screen(page) == "home", "home")
-        check(press_until(page, "ArrowLeft", "Новогодняя хронология"), "focus «Новогодняя хронология»")
+        check(press_until(page, "ArrowLeft", T("Новогодняя хронология")), "focus «Новогодняя хронология»")
         page.keyboard.press("Enter")
         st = ready(page)
-        check(screen(page) == "game" and "Новогодний зал" in text(page, ".tv-header"), "the tile starts a classic game in «Новогодний зал»")
+        check(screen(page) == "game" and T("Новогодний зал") in text(page, ".tv-header"), "the tile starts a classic game in «Новогодний зал»")
         allc = page.evaluate("() => { const s = Timeline.debug(); return s.deck.concat(s.line, [s.cur]).map(d => [d.c, d.y]); }")
-        check(all(c == "newyear" for c, _ in allc) and len(allc) == len(set(y for _, y in allc)) and len(allc) >= 130, "the deck holds %d festive cards, no two of one year" % len(allc))
+        check(all(c == "newyear" for c, _ in allc) and len(allc) == len(set(y for _, y in allc)) and len(allc) >= (100 if EN else 130), "the deck holds %d festive cards, no two of one year" % len(allc))
         check(page.locator(".tl-life").count() == 3, "three lives")
         place(page); place(page); place(page)
         place(page, good=False); place(page, good=False); place(page, good=False)
@@ -326,34 +337,34 @@ def main():
         look(page, "74-result-classic-newyear", "festive classic result")
         page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
         check(screen(page) == "halls", "«Другой зал» -> halls")
-        check("Рекорд: 3" in page.inner_text('[data-id="hall-newyear"]'), "the festive hall tile shows its record")
+        check(T("Рекорд: 3") in page.inner_text('[data-id="hall-newyear"]'), "the festive hall tile shows its record")
         look(page, "75-halls-newyear", "halls in season")
         explore(page, "halls (season)")
-        check(press_until(page, "ArrowLeft", "Новогодний зал"), "Left -> the festive hall tile")
+        check(press_until(page, "ArrowLeft", T("Новогодний зал")), "Left -> the festive hall tile")
         page.keyboard.press("Enter")
         ready(page)
-        check(page.evaluate("() => TV.store.get('lastCat')") == "newyear" and "Новогодний зал" in text(page, ".tv-header"), "picked from the halls list")
+        check(page.evaluate("() => TV.store.get('lastCat')") == "newyear" and T("Новогодний зал") in text(page, ".tv-header"), "picked from the halls list")
         page.keyboard.press("Escape"); page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
-        check(screen(page) == "halls" and "Новогодний зал" in focus_text(page), "back on the halls, festive hall remembered")
+        check(screen(page) == "halls" and T("Новогодний зал") in focus_text(page), "back on the halls, festive hall remembered")
         page.keyboard.press("Escape")
 
         print("snow switch")
-        check(press_until(page, "ArrowRight", "Настройки", 4) or press_until(page, "ArrowDown", "Настройки"), "«Настройки»")
+        check(go_settings(page), "«Настройки»")
         page.keyboard.press("Enter")
         page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown")
-        check("Снег" in focus_text(page) and "Идёт" in focus_text(page), "row «Снег: Идёт»")
+        check(T("Снег") in focus_text(page) and T("Идёт") in focus_text(page), "row «Снег: Идёт»")
         page.keyboard.press("Enter")
-        check("Выключен" in focus_text(page) and page.evaluate("() => TV.store.get('snow')") is False, "OK turns the snow off")
+        check(T("Выключен") in focus_text(page) and page.evaluate("() => TV.store.get('snow')") is False, "OK turns the snow off")
         check(not page.evaluate(JS_SNOW)["on"] and not page.evaluate(JS_SNOW)["shown"], "no snow right away")
         page.keyboard.press("Escape")
         check(not page.evaluate(JS_SNOW)["shown"] and visible(page, '[data-id="nyplay"]'), "home: no snow, the festive tile stays")
         page.keyboard.press("ArrowLeft")
-        press_until(page, "ArrowRight", "Новогодние игры", 3)
+        press_until(page, "ArrowRight", T("Новогодние игры"), 3)
         page.keyboard.press("Enter")
         sn = page.evaluate(JS_SNOW)
         check(screen(page) == "nydecks" and sn["ny"] and not sn["shown"], "festive palette without snow")
         page.keyboard.press("Escape")
-        press_until(page, "ArrowRight", "Настройки", 6) or press_until(page, "ArrowDown", "Настройки")
+        go_settings(page)
         page.keyboard.press("Enter"); page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
         check(page.evaluate(JS_SNOW)["shown"], "and on again")
         page.keyboard.press("Escape")
@@ -362,9 +373,9 @@ def main():
         check(screen(page) == "home", "home")
 
         print("reset clears festive results")
-        press_until(page, "ArrowRight", "Настройки", 6) or press_until(page, "ArrowDown", "Настройки")
+        go_settings(page)
         page.keyboard.press("Enter")
-        check(press_until(page, "ArrowDown", "Сбросить"), "«Сбросить рекорды»")
+        check(press_until(page, "ArrowDown", T("Сбросить")), "«Сбросить рекорды»")
         page.keyboard.press("Enter"); page.keyboard.press("ArrowRight"); page.keyboard.press("Enter")
         check(page.evaluate("() => TV.store.get('nyDecks', null)") is None, "reset clears the festive games")
         page.keyboard.press("Escape")
@@ -387,28 +398,28 @@ def main():
             seen = []
             for key in ("ArrowRight", "ArrowRight", "ArrowDown", "ArrowDown"):
                 seen.append(focus_text(tv))
-                if "С телефонами" in seen[-1]:
+                if T("С телефонами") in seen[-1]:
                     break
                 tv.keyboard.press(key)
-            check("С телефонами" in focus_text(tv), "Right, Right, Down -> «С телефонами»", seen)
+            check(T("С телефонами") in focus_text(tv), "Right, Right, Down -> «С телефонами»", seen)
             tv.keyboard.press("Enter")
             code = wait(lambda: tv.inner_text(".pt-code").strip() if tv.locator(".pt-code").count() else None)
             check(code and len(code) == 4, "room %s" % code)
             tv.keyboard.press("ArrowRight")
-            check(focus_text(tv).startswith("Зал:"), "hall button")
-            check(press_until(tv, "Enter", "Новогодний зал", 10), "OK cycles to «Зал: Новогодний зал»")
+            check(focus_text(tv).startswith(T("Зал:")), "hall button")
+            check(press_until(tv, "Enter", T("Новогодний зал"), 10), "OK cycles to «Зал: Новогодний зал»")
             check(tv.evaluate("() => Timeline.party().cat") == "newyear", "party hall = newyear")
             phone.goto("%s/?r=%s" % (HUB, code))
             phone.fill("#name", "Ёлка")
             phone.tap("#go")
             check(wait(lambda: tv.locator(".pt-chip").count() == 1), "a phone joined")
             tv.keyboard.press("ArrowLeft")
-            check(focus_text(tv) == "Начать игру", "«Начать игру»")
+            check(focus_text(tv) == T("Начать игру"), "«Начать игру»")
             tv.keyboard.press("Enter")
             check(wait(lambda: tv.evaluate("() => Timeline.party().phase") == "ask"), "round 1 started")
             ps = tv.evaluate("() => JSON.parse(JSON.stringify(Timeline.party()))")
-            check(all(i.startswith("ny-") for i in ps["cur"]["ids"]) and len(ps["cur"]["ids"]) == 4, "4 festive events in the round")
-            check("Новогодний зал" in text(tv, ".pt-head"), "the TV names the festive hall")
+            check(all(i.startswith("nyen-" if EN else "ny-") for i in ps["cur"]["ids"]) and len(ps["cur"]["ids"]) == 4, "4 festive events in the round")
+            check(T("Новогодний зал") in text(tv, ".pt-head"), "the TV names the festive hall")
             check(wait(lambda: phone.locator(".row").count() == 4 and phone.locator(".mv.up").count() == 4), "the phone got the events")
             look(tv, "76-party-newyear-ask", "party ask (festive hall)")
             tx = tv.evaluate("""() => { const p = Timeline.party(), out = {};
@@ -430,7 +441,7 @@ def main():
             check(wait(lambda: phone.locator(".result").count() == 1), "the phone shows its result")
             phone.screenshot(path=str(SHOTS / "78-phone-newyear.png"))
             tv.keyboard.press("Escape")
-            check("Прервать" in tv.inner_text(".tv-dialog-title"), "Back asks")
+            check(T("Прервать") in tv.inner_text(".tv-dialog-title"), "Back asks")
             tv.keyboard.press("ArrowRight"); tv.keyboard.press("Enter")
             check(wait(lambda: screen(tv) == "home"), "room closed, back home")
             ctx.close(); phone_ctx.close()

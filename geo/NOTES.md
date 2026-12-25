@@ -220,3 +220,28 @@ question), a TV restart during the reveal (points kept, next question), every qu
    but it is not the clue that was shown).
 10. `shots/23-*.png` etc. in the "gallery" part of the test are staged with `evaluate()`; their header still shows the
     round's settings, not the staged question's difficulty.
+
+## English + Russian (BRIEF3, December 2026)
+
+- The game follows the kit 1.3 language (`TV.lang`, first start English, stored in `localStorage['tv.lang']`,
+  `?lang=ru` for tests). `TV.langButton()` sits on the home screen (side column, under «Настройки») and at the top of
+  «Настройки»; switching reloads the page in the other language. Every TV string, every phone view text (prompts,
+  headers, results), how-to, settings, toasts and dialogs exist in both languages (`TV.L(ru, en)` / `EN ? {…} : {…}`
+  tables in core.js, game.js, party-mode.js).
+- Content: `tools/countries.en.txt` (hand-written, 193 rows: English short name, capital, other names that also count
+  as the capital) → `build_geo.js` adds `name_en`, `capital_en`, `capitals_en` to every item of `src/data-countries.js`
+  (data-geo.js is byte-identical after the rebuild). Names are the everyday quiz names (Czechia, Ivory Coast, DR Congo,
+  East Timor, Eswatini, North Macedonia, Kyiv, Washington, D.C., Naypyidaw…); cross-checked against npm
+  `i18n-iso-countries` (en): only the deliberate short forms differ (Moldova, Brunei, Laos, Syria, East Timor, DR Congo,
+  São Tomé and Príncipe, Micronesia).
+- English capital questions skip countries whose capital contains the country's name, exactly like Russian: in English
+  this also removes Mexico (Mexico City), Kuwait, Panama, Guatemala (… City), Luxembourg, Djibouti, Singapore, Monaco,
+  San Marino, Tunisia, Andorra, Guinea-Bissau, São Tomé. Algeria/Algiers is asked in English (not in Russian: Алжир/Алжир).
+- Accents are folded for comparisons (`GeoCore.norm`: São Tomé = Sao Tome).
+- Pack `countries`: the same pack gets optional `name_en`, `capital_en`, `capitals_en` (English `rdfs:label` of the
+  country and of the same capital entities; `DISPLAY_NAME_EN` replaces formal labels like "People's Republic of China",
+  "The Gambia", "Czech Republic"; straight apostrophes become ’). `validate()` checks them (Latin text, no Q-ids, unique,
+  consistent lists) but does not require them. The game's English mode uses them only when clean, else the bundled English.
+- Tests: `node tests/test_core.js en|ru`, `python3 tests/test_game.py [ru]`, `python3 tests/test_party.py [ru]`
+  (hub on 127.0.0.1:8950; the "absent hub" is 127.0.0.1:8959), `python3 tests/test_pack.py`.
+  Screenshots: `shots/en/`, `shots/ru/` (the old top-level shots are from 0.1.1).

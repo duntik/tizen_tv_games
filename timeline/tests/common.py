@@ -6,7 +6,18 @@ from pathlib import Path
 GAME = Path(__file__).resolve().parent.parent
 KIT = GAME.parent / "kit"
 PARTY = GAME.parent / "party"
-SHOTS = GAME / "shots"
+# Language under test (BRIEF3): English by default (a fresh TV), `ru` on the command line -> ?lang=ru
+LANG = "ru" if "ru" in sys.argv[1:] else "en"
+EN = LANG == "en"
+SHOTS = GAME / "shots" / LANG
+EN_MAP = {'0 из 10': '0 of 10', '1 из 10': '1 of 10', '2 из 10': '2 of 10', '2 из 4': '2 of 4', '8 из 10': '8 of 10', 'IИграть': 'IPlay', 'Авто': 'Auto', 'Безупречно': 'Flawless', 'В меню': 'Menu', 'Всегда': 'Always', 'Всемирная история': 'World history', 'Вся компания': 'Everyone', 'Всё вместе': 'Everything', 'Выйти': 'Exit', 'Выключен': 'Off', 'Выпуск': 'No.', 'Ещё раз': 'Play again', 'Закончить игру?': 'Stop the game?', 'Закрыть комнату?': 'Close the room?', 'Зал:': 'Hall:', 'Зал: Всё вместе': 'Hall: Everything', 'Зал: История России': 'Hall: British history', 'Звук': 'Sound', 'Игра 1': 'Game 1', 'Игра 10': 'Game 10', 'Игра 2': 'Game 2', 'Игра дня': 'Daily game', 'Играть': 'Play', 'Играть дальше': 'Keep playing', 'Идёт': 'Falling', 'К итогам': 'To the results', 'Как играть': 'How to play', 'Колода пройдена': 'Deck cleared', 'Космос': 'Space', 'На связи': 'Online', 'Настройки': 'Settings', 'Начать игру': 'Start the game', 'Не отвечает': 'Not answering', 'Недоступно': 'Unavailable', 'Нет ответа': 'No answer', 'Новогодние игры': 'Festive games', 'Новогодний зал': 'Festive hall', 'Новогодний режим': 'Festive mode', 'Новогодняя игра 1': 'Festive game 1', 'Новогодняя хронология': 'Festive timeline', 'Новый рекорд': 'New hall record', 'Ответили: 1 из 3': 'Answered: 1 of 3', 'Победа': 'You won', 'Пока никого': 'Nobody yet', 'Правильное место': 'The right place', 'Прервать': 'Stop', 'Прервать игру?': 'Stop the game?', 'Продолжить игру · раунд 4 из 6': 'Continue the game · round 4 of 6', 'Раундов: 6': 'Rounds: 6', 'Раундов: 8': 'Rounds: 8', 'Рекорд: 13': 'Record: 13', 'Рекорд: 3': 'Record: 3', 'Русские реалити': 'Reality TV', 'С телефонами': 'With phones', 'Сбросить': 'Reset', 'Сегодня: 7 из 10': 'Today: 7 of 10', 'Снег': 'Snow', 'Хаб не отвечает': 'The hub does not answer', 'до': 'to', 'до н. э.': 'BC', 'место': 'place', 'мимо': 'wrong', 'наше кино': 'christmas films', 'не сохранится': 'not be saved', 'не хватило': 'Short of', 'нет ответа': 'no answer', 'подключите': 'Connect', 'с хаба: +12': 'from the hub: +12', 'уже сыграна': 'already played'}
+
+
+def T(ru, en=None):
+    """the text the game shows in the language under test"""
+    if not EN:
+        return ru
+    return en if en is not None else EN_MAP[ru]
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 
 passed = []
@@ -20,7 +31,7 @@ def check(cond, name, extra=""):
 
 
 def url(hub):
-    return (GAME / "src" / "index.html").as_uri() + "?hub=" + hub
+    return (GAME / "src" / "index.html").as_uri() + "?hub=" + hub + ("&lang=ru" if LANG == "ru" else "")
 
 
 JS_TAG = """() => {

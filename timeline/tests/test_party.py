@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Хронология» — phone party mode end to end: local hub on 127.0.0.1:8802, TV page (file://),
+"""«Хронология» — phone party mode end to end: local hub on 127.0.0.1:8955, TV page (file://),
 emulated phones (iPhone 13, touch). Also: content pack from the hub and from the cache.
 
     python3 tests/test_party.py           # ~4 min; screenshots into shots/
@@ -15,9 +15,10 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
-from common import GAME, KIT, OFF_SEASON, PARTY, SHOTS, check, clock_script, explore, focus_text, look, passed, screen, url
+from common import GAME, KIT, OFF_SEASON, PARTY, SHOTS, check, clock_script, explore, focus_text, look, passed, screen, url, T, EN, LANG
 
-PORT = 8802
+PORT = 8955
+HUB_N = 12 if EN else 14          # hub cards the game takes: 12 good ones (+ two Russian-only ones on a Russian TV)
 HUB = "http://127.0.0.1:%d" % PORT
 TMP = tempfile.mkdtemp(prefix="tl-party-")
 STATE = os.path.join(TMP, "state.json")
@@ -117,12 +118,13 @@ def join(phone, code, name):
 
 
 def main():
-    SHOTS.mkdir(exist_ok=True)
+    SHOTS.mkdir(parents=True, exist_ok=True)
     os.makedirs(DATA)
     subprocess.check_call([sys.executable, str(KIT / "build.py"), "--dev", str(GAME)], stdout=subprocess.DEVNULL)
 
     # a small pre-built pack for the hub to serve (as if built from Wikidata): 12 good cards + junk the game must refuse
-    good = [{"id": "Q%d" % (9000 + i), "t": "Тестовое событие хаба №%d" % i, "d": "из набора с хаба", "y": 1200 + 7 * i, "c": "world", "n": 50} for i in range(12)]
+    good = [{"id": "Q%d" % (9000 + i), "t": "Тестовое событие хаба №%d" % i, "d": "из набора с хаба", "y": 1200 + 7 * i, "c": "world", "n": 50,
+             "t_en": "Test hub event No. %d" % i, "d_en": "from the hub pack"} for i in range(12)]
     junk = [{"id": "Q1", "t": "Событие 1999 года", "y": 1999, "c": "world"},                 # the year in the text
             {"id": "Q2", "t": "Полёт Юрия Гагарина", "y": 1961, "c": "space"},              # same text as a bundled card
             {"id": "Q3", "t": "Что-то без категории", "y": 1900, "c": "politics"},
@@ -130,7 +132,9 @@ def main():
             {"id": "Q5", "t": "Год из будущего", "y": 2999, "c": "world"},
             {"id": "Q6", "t": "Год строкой", "y": "1900", "c": "world"},
             {"id": "Q7", "t": "Запуск «Вояджер-1»", "d": "космический аппарат", "y": 1977, "c": "space"},  # same hall + year as a bundled card
-            {"id": "Q8", "t": "Летние Олимпийские игры", "d": "город — Москва", "y": 1980, "c": "sport"}]    # the sport hall is gone
+            {"id": "Q8", "t": "Летние Олимпийские игры", "d": "город — Москва", "y": 1980, "c": "sport"},    # the sport hall is gone
+            {"id": "Q9", "t": "Только по-русски", "y": 1300, "c": "world"},                               # no English twin: Russian only
+            {"id": "Q10", "t": "Событие с плохим английским", "t_en": "Event of 1999", "y": 1999, "c": "world"}]   # English gives the year away
     with open(os.path.join(DATA, "timeline_events.json"), "w", encoding="utf-8") as f:
         json.dump({"version": 2, "categories": [], "items": good + junk}, f, ensure_ascii=False)
 
@@ -157,18 +161,18 @@ def main():
             tv.reload()
             check(wait(lambda: tv.evaluate("() => Timeline.src.loaded")), "Party.pack answered")
             src = tv.evaluate("() => Timeline.src")
-            nb = tv.evaluate("() => TIMELINE_BUNDLED.items.length")
-            check(src["source"] == "hub" and src["extra"] == 12 and src["bundled"] == nb, "12 good hub cards merged into the %d bundled ones, junk cards refused" % nb, src)
-            check(tv.evaluate("() => Timeline.pool('world').length") == tv.evaluate("() => TIMELINE_BUNDLED.items.filter(i => i.c === 'world').length") + 12, "the hub cards landed in their category")
+            nb = tv.evaluate("() => (TV.lang === 'en' ? TIMELINE_BUNDLED_EN : TIMELINE_BUNDLED).items.length")
+            check(src["source"] == "hub" and src["extra"] == HUB_N and src["bundled"] == nb, "%d good hub cards merged into the %d bundled ones, junk cards refused" % (HUB_N, nb), src)
+            check(tv.evaluate("() => Timeline.pool('world').length") == tv.evaluate("() => (TV.lang === 'en' ? TIMELINE_BUNDLED_EN : TIMELINE_BUNDLED).items.filter(i => i.c === 'world').length") + HUB_N, "the hub cards landed in their category (English: only those with an English twin)")
             check(tv.evaluate("() => !Timeline.pool('space').some(i => i.id === 'Q7')"), "a hub card of the same hall and year as a bundled one is skipped (same event, other words)")
             check(wait(lambda: tv.evaluate("() => Timeline.hub.ok") is True), "Party.available: hub found")
-            check("Недоступно" not in tv.inner_text('[data-id="party"]'), "phone mode tile is available")
+            check(T("Недоступно") not in tv.inner_text('[data-id="party"]'), "phone mode tile is available")
             tv.keyboard.press("ArrowDown"); tv.keyboard.press("ArrowDown"); tv.keyboard.press("Enter")
-            check(screen(tv) == "settings" and "с хаба: +12" in tv.inner_text('[data-id="data"]') and "На связи" in tv.inner_text('[data-id="hub"]'), "settings: hub online, +12 events from the hub")
+            check(screen(tv) == "settings" and T("с хаба: +%d" % HUB_N, "from the hub: +%d" % HUB_N) in tv.inner_text('[data-id="data"]') and T("На связи") in tv.inner_text('[data-id="hub"]'), "settings: hub online, +12 events from the hub")
             look(tv, "30-settings-hub-online")
             tv.keyboard.press("Escape")
             tv.keyboard.press("ArrowUp")
-            check("С телефонами" in focus_text(tv), "focus on «С телефонами»")
+            check(T("С телефонами") in focus_text(tv), "focus on «С телефонами»")
 
             # ------------------------------------------------------------------
             print("\n[2] lobby")
@@ -177,13 +181,13 @@ def main():
             check(screen(tv) == "party", "party screen")
             code = wait(lambda: tv.inner_text(".pt-code").strip() if tv.locator(".pt-code").count() else None)
             check(code and len(code) == 4, "room created, code %s is shown" % code)
-            check("Пока никого" in tv.inner_text(".pt-players"), "empty lobby says so")
+            check(T("Пока никого") in tv.inner_text(".pt-players"), "empty lobby says so")
             tv.keyboard.press("Enter")
-            check(wait(lambda: "подключите" in tv.inner_text(".tv-toast")) and pstate(tv)["phase"] == "lobby", "«Начать игру» without players only shows a hint")
+            check(wait(lambda: T("подключите") in tv.inner_text(".tv-toast")) and pstate(tv)["phase"] == "lobby", "«Начать игру» without players only shows a hint")
             tv.wait_for_timeout(2600)
             tv.locator(".pt-qr").screenshot(path=os.path.join(TMP, "qr.png"))
             dec = subprocess.run(["node", str(GAME / "tests" / "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True)
-            check(dec.stdout.strip() == "%s/?r=%s" % (HUB, code), "the QR on the TV decodes to the join URL", dec.stdout + dec.stderr)
+            check(dec.stdout.strip().split("&l=")[0] == "%s/?r=%s" % (HUB, code), "the QR on the TV decodes to the join URL", dec.stdout + dec.stderr)
             qr = tv.evaluate("() => { const r = document.querySelector('.pt-qr').getBoundingClientRect(); return [r.width, r.height]; }")
             check(qr[0] >= 360 and qr[1] >= 360, "QR is at least 360 px on the stage (%dx%d)" % (qr[0], qr[1]))
 
@@ -195,18 +199,18 @@ def main():
             phones[0].screenshot(path=str(SHOTS / "40-phone-lobby.png"))
             explore(tv, "party lobby")
             tv.keyboard.press("ArrowRight"); tv.keyboard.press("ArrowRight")
-            check(focus_text(tv) == "Раундов: 6", "Right x2 -> rounds button")
+            check(focus_text(tv) == T("Раундов: 6"), "Right x2 -> rounds button")
             tv.keyboard.press("Enter"); tv.keyboard.press("Enter")
-            check(focus_text(tv) == "Раундов: 8", "OK cycles the number of rounds 6 -> 7 -> 8")
+            check(focus_text(tv) == T("Раундов: 8"), "OK cycles the number of rounds 6 -> 7 -> 8")
             tv.keyboard.press("Enter")
-            check(focus_text(tv) == "Раундов: 6" and pstate(tv)["rounds"] == 6, "... and back to 6")
+            check(focus_text(tv) == T("Раундов: 6") and pstate(tv)["rounds"] == 6, "... and back to 6")
             tv.keyboard.press("ArrowLeft"); tv.keyboard.press("Enter")
-            check(focus_text(tv) == "Зал: История России" and pstate(tv)["cat"] == "russia", "OK cycles the hall")
+            check(focus_text(tv) == T("Зал: История России") and pstate(tv)["cat"] == ("britain" if EN else "russia"), "OK cycles the hall")
             for _ in range(7):
                 tv.keyboard.press("Enter")
-            check(focus_text(tv) == "Зал: Всё вместе", "the hall cycle wraps around")
+            check(focus_text(tv) == T("Зал: Всё вместе"), "the hall cycle wraps around")
             tv.keyboard.press("Escape")
-            check(tv.evaluate("() => TV.dialogOpen()") and "Закрыть комнату?" in tv.inner_text(".tv-dialog-title"), "Back in a lobby with players asks first")
+            check(tv.evaluate("() => TV.dialogOpen()") and T("Закрыть комнату?") in tv.inner_text(".tv-dialog-title"), "Back in a lobby with players asks first")
             tv.keyboard.press("Escape")
             check(screen(tv) == "party", "still in the lobby")
 
@@ -214,7 +218,7 @@ def main():
             print("\n[3] round 1: perfect / untouched / phone reload mid-round")
             PHASE[0] = "round1"
             tv.keyboard.press("ArrowLeft")
-            check(focus_text(tv) == "Начать игру", "focus on «Начать игру»")
+            check(focus_text(tv) == T("Начать игру"), "focus on «Начать игру»")
             tv.keyboard.press("Enter")
             check(wait(lambda: pstate(tv)["phase"] == "ask"), "round 1 started")
             ps = pstate(tv)
@@ -230,14 +234,14 @@ def main():
             phones[0].screenshot(path=str(SHOTS / "41-phone-order.png"))
             explore(tv, "party ask")
             tv.keyboard.press("Escape")
-            check("Прервать игру?" in tv.inner_text(".tv-dialog-title") and focus_text(tv) == "Играть дальше", "Back during a round asks before abandoning")
+            check(T("Прервать игру?") in tv.inner_text(".tv-dialog-title") and focus_text(tv) == T("Играть дальше"), "Back during a round asks before abandoning")
             look(tv, "33-party-back-dialog")
             tv.keyboard.press("Escape")
 
             correct = ps["cur"]["correct"]
             arrange(phones[0], [tx[i] for i in correct])                      # Аня: perfect
             check(wait(lambda: tv.locator(".pt-chip.is-done").count() == 1), "TV marks who has submitted (1)")
-            check("Ответили: 1 из 3" in tv.inner_text(".pt-actions"), "TV counts the answers")
+            check(T("Ответили: 1 из 3") in tv.inner_text(".pt-actions"), "TV counts the answers")
             phones[1].locator("#view > .btn.primary").tap()                    # Борис: as dealt
             phones[2].locator(".row").nth(1).locator(".mv.up").tap()           # Виктория moves something, then reloads
             phones[2].reload()
@@ -256,14 +260,14 @@ def main():
             check(got == exp, "scores: perfect 4+2, swapped pair 2, untouched %d" % exp["Борис"], got)
             tv.wait_for_timeout(700 + 1600 + 4 * 420 + 900)
             order_on_tv = tv.evaluate("""() => Array.prototype.slice.call(document.querySelectorAll('.pt-card')).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(c => c.querySelector('.pt-card-year').textContent)""")
-            check(order_on_tv == sorted(order_on_tv, key=lambda s: int(re.match(r"\d+", s).group(0)) * (-1 if "до" in s else 1)) and len(order_on_tv) == 4, "TV animated the cards into chronological order with years: %s" % order_on_tv)
+            check(order_on_tv == sorted(order_on_tv, key=lambda s: int(re.match(r"\d+", s).group(0)) * (-1 if T("до") in s else 1)) and len(order_on_tv) == 4, "TV animated the cards into chronological order with years: %s" % order_on_tv)
             check(tv.locator(".pt-card.is-open").count() == 4 and tv.locator(".pt-line").count() == 3, "years are open, the scoreboard has 3 lines")
             check(tv.locator(".pt-line").first.inner_text().split("\n")[1] == "Аня" and "★ +6" in tv.locator(".pt-line").first.inner_text(), "leader first, with the bonus marked")
             look(tv, "35-party-reveal")
             explore(tv, "party reveal")
             check(wait(lambda: all(p.locator(".result").count() == 1 for p in phones[:3])), "every phone shows its result")
-            check("Безупречно" in phones[0].inner_text(".result") and phones[0].locator(".row.ok").count() == 4, "perfect phone: all rows marked right")
-            check("2 из 4" in phones[2].inner_text(".result") and phones[2].locator(".row.no").count() == 2, "phone with a swapped pair: 2 of 4, two rows show their right place")
+            check(T("Безупречно") in phones[0].inner_text(".result") and phones[0].locator(".row.ok").count() == 4, "perfect phone: all rows marked right")
+            check(T("2 из 4") in phones[2].inner_text(".result") and phones[2].locator(".row.no").count() == 2, "phone with a swapped pair: 2 of 4, two rows show their right place")
             check("6" in phones[0].inner_text("#score"), "phone score pill is updated")
             phones[0].screenshot(path=str(SHOTS / "42-phone-reveal-perfect.png"))
             phones[2].screenshot(path=str(SHOTS / "43-phone-reveal-partial.png"))
@@ -301,14 +305,14 @@ def main():
             wait(lambda: phones[0].locator(".row").count() == 5)
             look(tv, "36-party-ask-5-cards")
             arrange(phones[0], [tx[i] for i in correct])
-            check(wait(lambda: "Ответили: 1 из 3" in tv.inner_text(".pt-actions")), "a player who was already gone before the round is not waited for (1 of 3)")
+            check(wait(lambda: T("Ответили: 1 из 3") in tv.inner_text(".pt-actions")), "a player who was already gone before the round is not waited for (1 of 3)")
             tv.keyboard.press("Enter")                                          # «Показать ответ»
             check(wait(lambda: pstate(tv)["phase"] == "reveal"), "OK reveals without waiting for the rest")
-            check(wait(lambda: "Нет ответа" in phones[2].inner_text(".result")), "a phone that did not answer is told so and sees the right order")
+            check(wait(lambda: T("Нет ответа") in phones[2].inner_text(".result")), "a phone that did not answer is told so and sees the right order")
             ps = pstate(tv)
             check(ps["scores"][ids["Аня"]]["score"] == 12 + 7, "5 right + bonus = 7")
             tv.wait_for_timeout(700 + 1600 + 5 * 420 + 900)
-            check("нет ответа" in tv.inner_text(".pt-board"), "the scoreboard marks missing answers")
+            check(T("нет ответа") in tv.inner_text(".pt-board"), "the scoreboard marks missing answers")
             look(tv, "37-party-reveal-5-cards")
 
             # ------------------------------------------------------------------
@@ -321,7 +325,7 @@ def main():
             check(wait(lambda: len(pstate(tv)["answers"]) == 1), "one answer in")
             tv.reload()
             tv.wait_for_timeout(700)
-            check(screen(tv) == "home" and "Продолжить игру · раунд 4 из 6" in tv.inner_text('[data-id="party"]'), "after a restart the home tile offers to continue the party")
+            check(screen(tv) == "home" and T("Продолжить игру · раунд 4 из 6") in tv.inner_text('[data-id="party"]'), "after a restart the home tile offers to continue the party")
             look(tv, "38-home-resume")
             tv.keyboard.press("ArrowDown"); tv.keyboard.press("Enter")
             check(wait(lambda: screen(tv) == "party" and pstate(tv) and pstate(tv)["phase"] == "ask" and pstate(tv)["cur"]["vid"] != before["cur"]["vid"]), "the room is resumed straight into the round")
@@ -379,7 +383,7 @@ def main():
             for p in phones:
                 arrange(p, [tx[i] for i in correct])
             check(wait(lambda: pstate(tv)["phase"] == "reveal"), "reveal 6")
-            check(wait(lambda: focus_text(tv) == "К итогам"), "after the last round the button says «К итогам»")
+            check(wait(lambda: focus_text(tv) == T("К итогам")), "after the last round the button says «К итогам»")
             check(len(set(pstate(tv)["used"])) == 4 + 4 + 5 + 5 + 5 + 5, "28 different events over 6 rounds")
             tv.keyboard.press("Enter")
             check(wait(lambda: pstate(tv)["phase"] == "final"), "final")
@@ -391,8 +395,8 @@ def main():
             look(tv, "45-party-final")
             explore(tv, "party final")
             win = phones[0]
-            check(wait(lambda: "Победа" in win.inner_text("#view")), "the winner's phone says «Победа!»")
-            check(wait(lambda: "место" in phones[3].inner_text("#view") or "Победа" in phones[3].inner_text("#view")), "other phones show their place")
+            check(wait(lambda: T("Победа") in win.inner_text("#view")), "the winner's phone says «Победа!»")
+            check(wait(lambda: T("место") in phones[3].inner_text("#view") or T("Победа") in phones[3].inner_text("#view")), "other phones show their place")
             win.screenshot(path=str(SHOTS / "46-phone-final-winner.png"))
 
             print("\n[10] play again, then close the room")
@@ -401,12 +405,12 @@ def main():
             check(all(v["score"] == 0 for v in pstate(tv)["scores"].values()) and tv.locator(".pt-chip").count() == 4 and tv.inner_text(".pt-code") == code, "same code, same 4 players, scores reset")
             check(wait(lambda: all(p.locator(".lobby").count() == 1 for p in phones)), "phones are back in the lobby view")
             tv.keyboard.press("Escape")
-            check("Закрыть комнату?" in tv.inner_text(".tv-dialog-title"), "Back asks before closing the room")
+            check(T("Закрыть комнату?") in tv.inner_text(".tv-dialog-title"), "Back asks before closing the room")
             tv.keyboard.press("ArrowRight"); tv.keyboard.press("Enter")
             check(screen(tv) == "home", "the TV is back at the menu")
             check(tv.evaluate("() => TV.store.get('party', null)") is None, "party state is cleared")
             check(wait(lambda: all(p.locator("#join").is_visible() for p in phones)), "phones return to the join screen")
-            check(wait(lambda: "Вся компания" in tv.inner_text('[data-id="party"]')), "home tile no longer offers to continue")
+            check(wait(lambda: T("Вся компания") in tv.inner_text('[data-id="party"]')), "home tile no longer offers to continue")
 
             # ------------------------------------------------------------------
             print("\n[11] hub unreachable at start: cached pack, phone mode unavailable")
@@ -415,8 +419,8 @@ def main():
             tv.reload()
             check(wait(lambda: tv.evaluate("() => Timeline.src.loaded")), "Party.pack answered without the hub")
             src = tv.evaluate("() => Timeline.src")
-            check(src["source"] == "cache" and src["extra"] == 12, "the last pack is served from the TV's cache", src)
-            check(wait(lambda: tv.evaluate("() => Timeline.hub.ok") is False) and "Недоступно" in tv.inner_text('[data-id="party"]'), "phone mode is shown as unavailable")
+            check(src["source"] == "cache" and src["extra"] == HUB_N, "the last pack is served from the TV's cache", src)
+            check(wait(lambda: tv.evaluate("() => Timeline.hub.ok") is False) and T("Недоступно") in tv.inner_text('[data-id="party"]'), "phone mode is shown as unavailable")
             tv.keyboard.press("ArrowDown"); tv.keyboard.press("Enter")
             check(wait(lambda: tv.evaluate("() => TV.dialogOpen()")) and screen(tv) == "home", "OK explains instead of opening a dead lobby")
             tv.keyboard.press("Escape")
