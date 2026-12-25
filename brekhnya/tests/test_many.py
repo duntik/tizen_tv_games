@@ -29,15 +29,15 @@ def main():
             phones = []
             for n in NAMES:
                 p = b.new_context(**iphone).new_page(); watch(p, "phone:" + n); phones.append(p)
-            tv.goto("file://" + SRC + "?hub=" + HUB)
-            check(wait(lambda: "на связи" in hubchip(tv)), "hub detected")
+            tv.goto("file://" + SRC + "?" + LANGQ + "hub=" + HUB)
+            check(wait(lambda: T("на связи", "online") in hubchip(tv)), "hub detected")
             press(tv, "Enter")
             check(wait(lambda: screen(tv) == "lobby" and tv.evaluate("!!(Brek.party.state() && Brek.party.state().code)")), "lobby")
             code = tv.evaluate("Brek.party.state().code")
             for n, p in zip(NAMES, phones):
                 join(p, code, n)
             check(wait(lambda: len(tv.evaluate("Brek.party.state().order")) == 9), "nine players joined")
-            check("зрители" in tv.evaluate("TV.current().root.innerText"), "lobby says the ninth will watch")
+            check(T("зрители", "the rest watch") in tv.evaluate("TV.current().root.innerText"), "lobby says the ninth will watch")
             tvshot(tv, "a0-lobby-9")
             tv.evaluate("Brek.cfg.write = 30")
             goto_id(tv, "start"); press(tv, "Enter")
@@ -45,18 +45,19 @@ def main():
             g = tv.evaluate("Brek.party.state()")
             check(len(g["Q"]["roster"]) == 8, "eight play")
             spectator = phones[8]
-            check(wait(lambda: "Мест нет" in ph_title(spectator)), "the ninth sees «Мест нет»", ph_title(spectator))
+            check(wait(lambda: T("Мест нет", "No seats left") in ph_title(spectator)), "the ninth sees «Мест нет»", ph_title(spectator))
             press(tv, "Enter")       # pick for the chooser
             check(wait(lambda: tv.evaluate("Brek.party.state().phase") == "write"), "write")
             # worst case for the layout: the longest question of the set
             tv.evaluate("""(function(){ var g = Brek.party.state(); var it = Brek.data.items.reduce(function(a, b){ return b.q.length > a.q.length ? b : a; });
-              g.Q.item = it.id; Object.keys(g.players).forEach(function(id){ Brek.party.sendPhase(id); }); Brek.party.repaint(); })()""")
-            check(tv.evaluate("Brek.byId[Brek.party.state().Q.item].q.length") > 120, "longest question in place")
-            check(wait(lambda: all("NORAD" in p.evaluate("document.querySelector('#view').innerText") for p in phones[:8])), "phones got the new question")
+              g.Q.item = it.id; Object.keys(g.players).forEach(function(id){ Brek.party.sendPhase(id); }); Brek.party.repaint(); })()""".replace("OCTO", T("осьминога ____ сердца", "An octopus has ____ hearts")))
+            check(tv.evaluate("Brek.byId[Brek.party.state().Q.item].q.length") >= T(121, 100), "longest question in place")
+            qhead = tv.evaluate("Brek.byId[Brek.party.state().Q.item].q.slice(0, 16)")
+            check(wait(lambda: all(qhead in p.evaluate("document.querySelector('#view').innerText") for p in phones[:8])), "phones got the new question")
             for i in range(6):
                 type_lie(phones[i], LIES[i])
             type_lie(phones[6], LIES[6])
-            check(wait(lambda: "коротко" in ph_title(phones[6])), "a one-letter lie is refused", ph_title(phones[6]))
+            check(wait(lambda: T("коротко", "Too short") in ph_title(phones[6])), "a one-letter lie is refused", ph_title(phones[6]))
             tvshot(tv, "a1-write-8")
             check(wait(lambda: tv.evaluate("Brek.party.state().phase") == "vote", 40), "timeout -> vote")
             q = tv.evaluate("Brek.party.state().Q")
@@ -68,7 +69,7 @@ def main():
             tr = [o for o in q["options"] if o["truth"]][0]
             for i in range(8):
                 tap(phones[i], tr["text"])
-            check(wait(lambda: "лайк" in ph_title(phones[0]).lower()), "like screen")
+            check(wait(lambda: T("лайк", "like") in ph_title(phones[0]).lower()), "like screen")
             check(len(ph_opts(phones[0])) <= 8, "like screen fits 8 buttons", ph_opts(phones[0]))
             shot(phones[0], "pa3-like")
             press(tv, "Enter")        # «Не ждать»

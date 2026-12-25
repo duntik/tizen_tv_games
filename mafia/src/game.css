@@ -285,3 +285,6 @@ body.mf-fest .mf-banner--town { background: linear-gradient(110deg, #8a1020, #1d
 .tv-screen .tv-btn.is-disabled, .tv-screen .tv-btn[data-disabled], .mf-opt.is-disabled, .mf-tile.is-disabled { opacity: 1; }
 .tv-screen .tv-btn.is-disabled, .tv-screen .tv-btn[data-disabled] { color: var(--text-faint); border-color: var(--mf-line); }
 .mf-opt.is-disabled .mf-opt-label, .mf-opt.is-disabled .tv-btn-note { color: var(--text-faint); }
+
+/* language switch in the home header, next to the hub chip */
+.mf-lang { margin-right: 20px; }

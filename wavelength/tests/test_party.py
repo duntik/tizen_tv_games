@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Одной волной» with phones: a real party hub on 127.0.0.1:8812 (temporary state), the TV page from file:// and
+"""«Одной волной» with phones: a real party hub on 127.0.0.1:8972 (temporary state), the TV page from file:// and
 4-5 emulated iPhones (touch). The TV is driven with keyboard events only.
 
     python3 tests/test_party.py
@@ -98,7 +98,7 @@ def tap_action(p, text, timeout=6):
     raise AssertionError("action «%s» not available: %s" % (text, ptext(p)[:200]))
 
 
-def tap_pad(p, digits, button="Поставить"):
+def tap_pad(p, digits, button=T("Поставить", "OK")):
     for d in digits:
         p.locator(".pad .btn").filter(has_text=re.compile("^" + d + "$")).first.tap()
     p.locator(".pad .btn.go").first.tap()
@@ -127,7 +127,7 @@ def target_in_tv(tv):
     t = app(tv, "G.target")
     html = tv.evaluate("() => document.querySelector('.tv-stage').innerHTML")
     gauge = tv.evaluate("(t) => Volna.gauge(t)", t)
-    return "data-target" in html or gauge in html or ("Цель — " + str(t)) in html
+    return "data-target" in html or gauge in html or (T("Цель — ", "Target — ") + str(t)) in html
 
 
 def leaks_on(p, tv):
@@ -135,7 +135,7 @@ def leaks_on(p, tv):
     t = app(tv, "G.target")
     html = p.content()
     gauge = tv.evaluate("(t) => Volna.gauge(t)", t)
-    return gauge in html or "только для тебя" in html or (word_on(p) == str(t))
+    return gauge in html or T("только для тебя", "for your eyes only") in html or (word_on(p) == str(t))
 
 
 def pid_of(tv, name):
@@ -154,7 +154,7 @@ def main():
             attach(tv, tolerate_hub=True)
             tv.goto(URL)
             check(wait(lambda: tv.evaluate("() => VolnaApp.hub().usable")), "TV opens a room on the hub")
-            check("Хаб на связи" in tv.evaluate("() => document.body.innerText"), "home shows the hub is up")
+            check(T("Хаб на связи", "Hub online") in tv.evaluate("() => document.body.innerText"), "home shows the hub is up")
 
             # ------------------------------------------------------------ lobby
             ok(tv, "mode-teams")
@@ -164,7 +164,8 @@ def main():
             tv.wait_for_timeout(300)
             tv.locator(".qr-img").screenshot(path=os.path.join(TMP, "qr.png"))
             dec = subprocess.run(["node", str(Path(__file__).parent / "decode-qr.js"), os.path.join(TMP, "qr.png")], capture_output=True, text=True)
-            check(dec.stdout.strip() == "%s/?r=%s" % (HUB, CODE[0]), "QR decodes to the join URL (%s)" % dec.stdout.strip())
+            check(dec.stdout.strip() in ("%s/?r=%s" % (HUB, CODE[0]), "%s/?r=%s&l=%s" % (HUB, CODE[0], LANG)), "QR decodes to the join URL (%s)" % dec.stdout.strip())
+            check(dec.stdout.strip().endswith("&l=" + LANG), "the join link carries the TV language (l=%s)" % LANG)
             check(tv.evaluate("document.querySelector('.qr-img svg').getBoundingClientRect().width") >= 320, "QR is big")
             shot(tv, "30-lobby-empty")
             A = join(browser, "Аня")
@@ -173,15 +174,15 @@ def main():
             D = join(browser, "Гоша")
             check(wait(lambda: tv.locator(".lobby .pl").count() == 4), "four phones in the lobby")
             lt = lambda: tv.evaluate("() => { const p = VolnaApp.prefs().lteams, H = VolnaApp.hub(); return p; }")
-            check(wait(lambda: has(A, "Ты в команде") and has(D, "Ты в команде")), "phones show their team and the team choice")
+            check(wait(lambda: has(A, T("Ты в команде", "You're on team")) and has(D, T("Ты в команде", "You're on team"))), "phones show their team and the team choice")
             pshot(A, "p01-team")
             teams = lambda: [tv.locator(".team--0 .pl").count(), tv.locator(".team--1 .pl").count()]
             check(teams() == [2, 2], "players spread 2:2 (%s)" % teams())
             # D switches team on the phone and back
-            dteam = 0 if has(D, "«Длинная волна»") else 1
-            tap_opt(D, "Длинная волна" if dteam == 1 else "Короткая волна")
+            dteam = 0 if has(D, T("«Длинная волна»", "“Long Wave”")) else 1
+            tap_opt(D, T("Длинная волна", "Long Wave") if dteam == 1 else T("Короткая волна", "Short Wave"))
             check(wait(lambda: teams() == ([3, 1] if dteam == 1 else [1, 3])), "a phone switches its team")
-            tap_opt(D, "Короткая волна" if dteam == 1 else "Длинная волна")
+            tap_opt(D, T("Короткая волна", "Short Wave") if dteam == 1 else T("Длинная волна", "Long Wave"))
             check(wait(lambda: teams() == [2, 2]), "… and back")
             # TV: OK on a player → move to the other team
             first = tv.evaluate("() => document.querySelector('.team--0 .pl').getAttribute('data-id')")
@@ -212,28 +213,28 @@ def main():
             opp = [phones[n] for n in team1]
             target = app(tv, "G.target")
             check(wait(lambda: word_on(P) == str(target)), "the psychic's phone shows the target number %d" % target)
-            check(has(P, "Ты экстрасенс") and tv.evaluate("(t) => Volna.gauge(t)", target) in ptext(P), "… with the spectrum, the place in words and the gauge")
+            check(has(P, T("Ты экстрасенс", "You're the psychic")) and tv.evaluate("(t) => Volna.gauge(t)", target) in ptext(P), "… with the spectrum, the place in words and the gauge")
             pshot(P, "p02-psychic")
             check(not target_in_tv(tv), "the target is not in the TV DOM")
             for q in [mate] + opp:
-                check(wait(lambda: has(q, "смотрит цель")) and not leaks_on(q, tv), "no target on a non-psychic phone")
+                check(wait(lambda: has(q, T("смотрит цель", "looking at the target"))) and not leaks_on(q, tv), "no target on a non-psychic phone")
             pshot(mate, "p03-wait-prep")
             shot(tv, "33-prep-phone")
             explore(tv, "prep (phone)")
             clean(tv, "prep (phone)")
             # swap from the phone
             card = app(tv, "G.card.key")
-            tap_action(P, "Другая карточка")
+            tap_action(P, T("Другая карточка", "Another card"))
             check(wait(lambda: app(tv, "G.card.key") != card) and app(tv, "G.target") == target, "the psychic swaps the card from the phone; the target stays")
             check(wait(lambda: app(tv, "G.card.l") in tv.evaluate("() => document.querySelector('.spec--l').textContent")), "the TV shows the new card")
             check(wait(lambda: app(tv, "G.card.l") in ptext(P)), "the phone shows the new card")
-            tap_action(P, "Подсказка сказана")
+            tap_action(P, T("Подсказка сказана", "Clue given"))
             check(wait(lambda: app(tv, "G.phase") == "guess"), "«Подсказка сказана» on the phone → guessing")
-            check(wait(lambda: has(mate, "Стрелка: 50")), "the teammate gets the needle controls")
-            check(wait(lambda: has(P, "Молчи")) and word_on(P) == str(target), "the psychic keeps the target, told to keep quiet")
+            check(wait(lambda: has(mate, T("Стрелка: 50", "Needle: 50"))), "the teammate gets the needle controls")
+            check(wait(lambda: has(P, T("Молчи", "Stay quiet"))) and word_on(P) == str(target), "the psychic keeps the target, told to keep quiet")
             check(p_no_actions(P), "… and has no buttons now")
             for q in opp:
-                check(wait(lambda: has(q, "Соперники крутят")), "opponents wait")
+                check(wait(lambda: has(q, T("Соперники крутят", "other team is turning"))), "opponents wait")
                 check(not leaks_on(q, tv), "no target on an opponent's phone")
             check(not leaks_on(mate, tv) or target == 50, "no target on the teammate's phone")
             pshot(mate, "p04-controls")
@@ -243,43 +244,43 @@ def main():
             check(wait(lambda: app(tv, "G.needle") == 60), "phone +10 → 60")
             tap_opt(mate, "◀ 1")
             check(wait(lambda: app(tv, "G.needle") == 59), "phone −1 → 59")
-            check(wait(lambda: has(mate, "Стрелка: 59")), "the phone shows the needle")
+            check(wait(lambda: has(mate, T("Стрелка: 59", "Needle: 59"))), "the phone shows the needle")
             check(wait(lambda: tv.evaluate("() => document.querySelector('.dial-read').textContent") == "59"), "the TV dial follows")
             tv.keyboard.press("ArrowRight")
-            check(wait(lambda: app(tv, "G.needle") == 60 and has(mate, "Стрелка: 60")), "remote ▶ → 60, phone updated")
+            check(wait(lambda: app(tv, "G.needle") == 60 and has(mate, T("Стрелка: 60", "Needle: 60"))), "remote ▶ → 60, phone updated")
             aim = target + 4 if target <= 96 else target - 4
-            tap_opt(mate, "Ввести число")
+            tap_opt(mate, T("Ввести число", "Enter a number"))
             check(wait(lambda: mate.locator(".pad").count() == 1), "number pad on the phone")
             pshot(mate, "p06-number")
             tap_pad(mate, str(aim))
             check(wait(lambda: app(tv, "G.needle") == aim), "number pad sets the needle to %d" % aim)
-            check(wait(lambda: has(mate, "Стрелка: %d" % aim)), "back to the controls")
+            check(wait(lambda: has(mate, T("Стрелка: %d", "Needle: %d") % aim)), "back to the controls")
             shot(tv, "34-guess-phones")
             explore(tv, "guess (phones)")
             clean(tv, "guess (phones)")
-            tap_opt(mate, "Готово")
-            check(wait(lambda: has(mate, "Зафиксировать стрелку на %d" % aim)), "lock asks to confirm on the phone")
+            tap_opt(mate, T("Готово", "Done"))
+            check(wait(lambda: has(mate, T("Зафиксировать стрелку на %d", "Lock the needle at %d") % aim)), "lock asks to confirm on the phone")
             pshot(mate, "p07-confirm")
-            tap_opt(mate, "Ещё покрутим")
-            check(wait(lambda: has(mate, "Ввести число")) and app(tv, "G.phase") == "guess", "«Ещё покрутим» returns")
-            tap_opt(mate, "Готово")
-            wait(lambda: has(mate, "Да, фиксируем"))
-            tap_opt(mate, "Да, фиксируем")
+            tap_opt(mate, T("Ещё покрутим", "Keep turning"))
+            check(wait(lambda: has(mate, T("Ввести число", "Enter a number"))) and app(tv, "G.phase") == "guess", "«Ещё покрутим» returns")
+            tap_opt(mate, T("Готово", "Done"))
+            wait(lambda: has(mate, T("Да, фиксируем", "Yes, lock it")))
+            tap_opt(mate, T("Да, фиксируем", "Yes, lock it"))
             check(wait(lambda: app(tv, "G.phase") == "bet"), "locked → bet")
             for q in opp:
-                check(wait(lambda: has(q, "Левее")), "opponents get the bet buttons")
+                check(wait(lambda: has(q, T("Левее", "Left"))), "opponents get the bet buttons")
             pshot(opp[0], "p08-bet")
             shot(tv, "35-bet-phones")
-            correct = "◀ Левее" if target < aim else "Правее ▶"
+            correct = T("◀ Левее", "◀ Left") if target < aim else T("Правее ▶", "Right ▶")
             tap_opt(opp[0], correct)
             check(wait(lambda: app(tv, "G.phase") == "reveal"), "the first bet ends the turn")
             check(app(tv, "G.bet") == ("left" if target < aim else "right"), "bet recorded")
-            check(wait(lambda: not has(opp[1], "Левее")), "the other opponent's bet view is replaced")
-            check(wait(lambda: has(mate, "Открываем")), "phones wait for the TV animation")
+            check(wait(lambda: not has(opp[1], T("Левее", "Left"))), "the other opponent's bet view is replaced")
+            check(wait(lambda: has(mate, T("Открываем", "Revealing"))), "phones wait for the TV animation")
             check(wait(lambda: app(tv, "L.revealed"), 4), "reveal")
             check(app(tv, "G.teams[0].score") == 3 and app(tv, "G.teams[1].score") == 1, "3 points + bet 1 point")
-            check(wait(lambda: has(mate, "+3 очка")) and has(P, "+3 очка"), "the guessing team's phones: +3")
-            check(wait(lambda: has(opp[0], "Ставка сыграла") and has(opp[1], "+1 очко")), "the opponents' phones: the bet scored +1")
+            check(wait(lambda: has(mate, T("+3 очка", "+3 points"))) and has(P, T("+3 очка", "+3 points")), "the guessing team's phones: +3")
+            check(wait(lambda: has(opp[0], T("Ставка сыграла", "bet was right")) and has(opp[1], T("+1 очко", "+1 point"))), "the opponents' phones: the bet scored +1")
             pshot(mate, "p09-reveal-good")
             pshot(opp[1], "p10-reveal-bet")
             shot(tv, "36-reveal-phones")
@@ -293,11 +294,11 @@ def main():
             check(wait(lambda: word_on(P2) == str(app(tv, "G.target"))), "the new psychic sees the new target")
             check(wait(lambda: word_on(P) is None), "the old psychic does not see it")
             mate2 = [q for q in opp if q is not P2][0]
-            tap_action(P2, "Подсказка сказана")
+            tap_action(P2, T("Подсказка сказана", "Clue given"))
             wait(lambda: app(tv, "G.phase") == "guess")
-            check(wait(lambda: has(mate2, "Ввести число")), "teammate 2 has the controls")
+            check(wait(lambda: has(mate2, T("Ввести число", "Enter a number"))), "teammate 2 has the controls")
             mate2.reload()
-            check(wait(lambda: has(mate2, "Ввести число") and has(mate2, "Стрелка")), "a phone reload mid-turn comes back to the controls")
+            check(wait(lambda: has(mate2, T("Ввести число", "Enter a number")) and has(mate2, T("Стрелка", "Needle"))), "a phone reload mid-turn comes back to the controls")
             tap_opt(mate2, "◀◀ 10")
             check(wait(lambda: app(tv, "G.needle") == 40), "and it still works (−10 → 40)")
             P2.reload()
@@ -305,16 +306,16 @@ def main():
             E = join(browser, "Егор")
             check(wait(lambda: pid_of(tv, "Егор") is not None), "a late joiner is added to the running game")
             check(app(tv, "G.P[G.order.find(id => G.P[id].name === 'Егор')].team") == 0, "… into the smaller team")
-            check(wait(lambda: has(E, "Соперники крутят")) and not leaks_on(E, tv), "… sees the waiting view, no target")
+            check(wait(lambda: has(E, T("Соперники крутят", "other team is turning"))) and not leaks_on(E, tv), "… sees the waiting view, no target")
             pshot(E, "p11-late")
             # lock from the TV, wrong bet from team 0's phone
             ok(tv, "lock")
             wait(lambda: tv.evaluate("() => TV.dialogOpen()"))
-            dialog_pick(tv, "Да, фиксируем")
+            dialog_pick(tv, T("Да, фиксируем", "Yes, lock it"))
             wait(lambda: app(tv, "G.phase") == "bet")
-            check(wait(lambda: has(E, "Левее")), "the late joiner can bet")
+            check(wait(lambda: has(E, T("Левее", "Left"))), "the late joiner can bet")
             t2, n2 = app(tv, "G.target"), app(tv, "G.needle")
-            wrong = "Правее ▶" if t2 < n2 else "◀ Левее"
+            wrong = T("Правее ▶", "Right ▶") if t2 < n2 else T("◀ Левее", "◀ Left")
             tap_opt(E, wrong)
             wait(lambda: app(tv, "L.revealed"), 5)
             last = app(tv, "G.last")
@@ -348,7 +349,7 @@ def main():
                 wait(lambda: app(tv, "G.needle") == tg, 2)
                 ok(tv, "lock")
                 wait(lambda: tv.evaluate("() => TV.dialogOpen()"))
-                dialog_pick(tv, "Да, фиксируем")
+                dialog_pick(tv, T("Да, фиксируем", "Yes, lock it"))
                 wait(lambda: app(tv, "G.phase") == "bet")
                 ok(tv, "bet-left")
                 wait(lambda: app(tv, "L.revealed"), 5)
@@ -359,8 +360,8 @@ def main():
             winners = [n for n in ["Аня", "Борис", "Вика", "Гоша", "Егор"] if app(tv, "G.P[G.order.find(id => G.P[id].name === %r)].team" % n) == w]
             losers = [n for n in ["Аня", "Борис", "Вика", "Гоша", "Егор"] if n not in winners]
             allp = dict(phones, **{"Егор": E})
-            check(wait(lambda: has(allp[winners[0]], "Победа!")), "winners' phones: «Победа!»")
-            check(wait(lambda: has(allp[losers[0]], "соперники")), "losers' phones: the other team won")
+            check(wait(lambda: has(allp[winners[0]], T("Победа!", "Victory!"))), "winners' phones: «Победа!»")
+            check(wait(lambda: has(allp[losers[0]], T("соперники", "other team"))), "losers' phones: the other team won")
             pshot(allp[winners[0]], "p12-win")
             shot(tv, "37-result-phones")
             clean(tv, "result (phones)")
@@ -370,7 +371,7 @@ def main():
             wait(lambda: screen(tv) == "home")
             ok(tv, "mode-coop")
             wait(lambda: screen(tv) == "lobby")
-            check(wait(lambda: has(A, "Играем все вместе")), "co-op lobby view on phones")
+            check(wait(lambda: has(A, T("Играем все вместе", "Everyone plays together"))), "co-op lobby view on phones")
             shot(tv, "38-lobby-coop-phones")
             clean(tv, "co-op lobby")
             ok(tv, "start")
@@ -380,16 +381,16 @@ def main():
             check(psy1 == order[0], "co-op: the first psychic is the first player")
             PP = allp[app(tv, "G.P[G.psychic].name")]
             check(wait(lambda: word_on(PP) == str(app(tv, "G.target"))), "co-op psychic sees the target")
-            tap_action(PP, "Подсказка сказана")
+            tap_action(PP, T("Подсказка сказана", "Clue given"))
             wait(lambda: app(tv, "G.phase") == "guess")
             others = [q for n, q in allp.items() if q is not PP]
-            check(all(wait(lambda: has(q, "Ввести число")) for q in others), "co-op: everybody else gets the controls")
-            tap_opt(others[0], "Готово")
-            wait(lambda: has(others[0], "Да, фиксируем"))
-            tap_opt(others[0], "Да, фиксируем")
+            check(all(wait(lambda: has(q, T("Ввести число", "Enter a number"))) for q in others), "co-op: everybody else gets the controls")
+            tap_opt(others[0], T("Готово", "Done"))
+            wait(lambda: has(others[0], T("Да, фиксируем", "Yes, lock it")))
+            tap_opt(others[0], T("Да, фиксируем", "Yes, lock it"))
             check(wait(lambda: app(tv, "G.phase") == "reveal"), "co-op lock → reveal (no bet)")
             wait(lambda: app(tv, "L.revealed"), 4)
-            check(wait(lambda: has(others[1], "Всего:")), "co-op reveal on phones")
+            check(wait(lambda: has(others[1], T("Всего:", "Total:"))), "co-op reveal on phones")
             pshot(others[1], "p13-coop-reveal")
             ok(tv, "next")
             check(wait(lambda: app(tv, "G.psychic") == order[1]), "co-op psychics rotate")
@@ -398,7 +399,7 @@ def main():
             stop_hub(hub)
             killed = True
             check(wait(lambda: tv.evaluate("() => VolnaApp.hub().usable") is False, 20), "the TV notices the hub is gone")
-            check(wait(lambda: "не на связи" in tv.evaluate("() => document.querySelector('.panel').innerText"), 3), "the TV says the psychic's phone is offline")
+            check(wait(lambda: T("не на связи", "offline") in tv.evaluate("() => document.querySelector('.panel').innerText"), 3), "the TV says the psychic's phone is offline")
             ok(tv, "tvshow")
             check(wait(lambda: app(tv, "G.show") == "tv" and app(tv, "L.tvStep") == "away"), "«Цель на телевизоре» switches to the TV flow")
             ok(tv, "show")

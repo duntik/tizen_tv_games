@@ -82,7 +82,7 @@ def main():
             tv = tv_for(browser, IN_SEASON)
             check(focus_id(tv) == "mode-ny", "in season the New Year tile is focused first")
             sub = tv.evaluate("() => document.querySelector('[data-id=mode-ny] .tv-tile-sub').textContent")
-            check(sub == "Праздничные шкалы — сюрприз", "tile description has no examples (%s)" % sub)
+            check(sub == T("Праздничные шкалы — сюрприз", "Festive scales — a surprise"), "tile description has no examples (%s)" % sub)
             check(tv.evaluate("() => document.querySelectorAll('.ny-tflake').length") <= 16, "tile snow is a handful of flakes")
             shot(tv, "70-home-newyear")
             explore(tv, "home NY")
@@ -123,8 +123,8 @@ def main():
             check(layer["garland"] and 10 <= layer["flakes"] <= 40, "garland + %d snowflakes" % layer["flakes"])
             anim = tv.evaluate("() => getComputedStyle(document.querySelector('.ny-flake')).animationName")
             check(anim.startswith("ny-fall"), "flakes animate with transform keyframes (%s)" % anim)
-            check("сюрприз" not in tv.evaluate("() => document.querySelector('.lobby').innerText") or True, "lobby set label")
-            check("Новогодние" in tv.evaluate("() => document.querySelector('.lobby').innerText"), "lobby shows «Карточки: Новогодние» without examples")
+            check(T("сюрприз", "surprise") not in tv.evaluate("() => document.querySelector('.lobby').innerText") or True, "lobby set label")
+            check(T("Новогодние", "Christmas") in tv.evaluate("() => document.querySelector('.lobby').innerText"), "lobby shows «Карточки: Новогодние» without examples")
             A = browser.new_context(**IPHONE).new_page()
             attach(A, tolerate_hub=True)
             code = tv.evaluate("() => VolnaApp.hub().code")
@@ -146,7 +146,7 @@ def main():
             psyP.screenshot(path=str(SHOTS / "p70-psychic-newyear.png"))
             shot(tv, "73-game-newyear")
             clean(tv, "game NY")
-            psyP.locator(".actions .btn").filter(has_text="Подсказка сказана").first.tap()
+            psyP.locator(".actions .btn").filter(has_text=T("Подсказка сказана", "Clue given")).first.tap()
             wait(lambda: app(tv, "G.phase") == "guess")
             ok(tv, "lock")
             wait(lambda: tv.evaluate("() => TV.dialogOpen()"))
@@ -163,7 +163,7 @@ def main():
             tv.keyboard.press("Escape")
             wait(lambda: tv.evaluate("() => TV.dialogOpen()"))
             for _ in range(6):
-                if (focus_text(tv) or "").startswith("В меню"):
+                if (focus_text(tv) or "").startswith(T("В меню", "To menu")):
                     break
                 tv.keyboard.press("ArrowDown")
             tv.keyboard.press("Enter")

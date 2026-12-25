@@ -3,11 +3,22 @@ import json, os, subprocess, sys, tempfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = os.path.dirname(ROOT)
 SRC = os.path.join(ROOT, "src", "index.html")
-SHOTS = os.path.join(ROOT, "shots")
-PORT = 8813
+# Language of the run: TEST_LANG=en (default — the first-launch language) or ru (the page gets ?lang=ru).
+LANG = os.environ.get("TEST_LANG", "en")
+if LANG not in ("en", "ru"):
+    LANG = "en"
+LANGQ = "lang=ru&" if LANG == "ru" else ""
+SHOTS = os.path.join(ROOT, "shots", LANG)
+os.makedirs(SHOTS, exist_ok=True)
+PORT = 8974 if LANG == "en" else 8975
 HUB = "http://127.0.0.1:%d" % PORT
 ARROWS = {"left": "ArrowLeft", "right": "ArrowRight", "up": "ArrowUp", "down": "ArrowDown"}
 results, errors = [], []
+
+
+def T(ru, en):
+    """the expected text in the language of this run"""
+    return en if LANG == "en" else ru
 
 
 def check(cond, label, extra=""):

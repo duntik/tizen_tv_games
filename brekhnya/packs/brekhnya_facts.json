@@ -4,47 +4,65 @@
   {
    "id": "animals",
    "name": "Животные",
-   "short": "ЗВЕРИ"
+   "short": "ЗВЕРИ",
+   "name_en": "Animals",
+   "short_en": "ANIMALS"
   },
   {
    "id": "food",
    "name": "Еда",
-   "short": "ЕДА"
+   "short": "ЕДА",
+   "name_en": "Food",
+   "short_en": "FOOD"
   },
   {
    "id": "history",
    "name": "История",
-   "short": "ИСТОРИЯ"
+   "short": "ИСТОРИЯ",
+   "name_en": "History",
+   "short_en": "HISTORY"
   },
   {
    "id": "lang",
    "name": "Язык и слова",
-   "short": "СЛОВА"
+   "short": "СЛОВА",
+   "name_en": "Words",
+   "short_en": "WORDS"
   },
   {
    "id": "science",
    "name": "Наука",
-   "short": "НАУКА"
+   "short": "НАУКА",
+   "name_en": "Science",
+   "short_en": "SCIENCE"
   },
   {
    "id": "laws",
    "name": "Странные законы",
-   "short": "ЗАКОНЫ"
+   "short": "ЗАКОНЫ",
+   "name_en": "Strange laws",
+   "short_en": "LAWS"
   },
   {
    "id": "sport",
    "name": "Спорт",
-   "short": "СПОРТ"
+   "short": "СПОРТ",
+   "name_en": "Sport",
+   "short_en": "SPORT"
   },
   {
    "id": "kino",
    "name": "Кино и мультфильмы",
-   "short": "КИНО"
+   "short": "КИНО",
+   "name_en": "Film and TV",
+   "short_en": "FILM & TV"
   },
   {
    "id": "newyear",
    "name": "Новогодний выпуск",
    "short": "ПРАЗДНИК",
+   "name_en": "Christmas special",
+   "short_en": "FESTIVE",
    "season": true
   }
  ],
@@ -5685,6 +5703,5201 @@
    ],
    "why": "Слова — Зинаиды Александровой.",
    "src": "ru.wikipedia: Маленькой ёлочке холодно зимой"
+  }
+ ],
+ "items_en": [
+  {
+   "id": "ane6abe2",
+   "cat": "animals",
+   "q": "An octopus has ____ hearts.",
+   "a": "three",
+   "alt": [
+    "3",
+    "three hearts"
+   ],
+   "lies": [
+    "two",
+    "four",
+    "five"
+   ],
+   "why": "Two pump blood through the gills, the third pumps it round the rest of the body.",
+   "src": "en.wikipedia: Octopus"
+  },
+  {
+   "id": "ane21d9d",
+   "cat": "animals",
+   "q": "Octopus blood is ____.",
+   "a": "blue",
+   "alt": [
+    "bluish",
+    "blue-coloured",
+    "light blue"
+   ],
+   "lies": [
+    "green",
+    "purple",
+    "yellow"
+   ],
+   "why": "Oxygen is carried by haemocyanin, a protein with copper in it instead of iron.",
+   "src": "en.wikipedia: Hemocyanin"
+  },
+  {
+   "id": "anef25bb",
+   "cat": "animals",
+   "q": "____ have fingerprints so like ours that they are hard to tell apart even under a microscope.",
+   "a": "koalas",
+   "alt": [
+    "koala",
+    "koala bears"
+   ],
+   "lies": [
+    "sloths",
+    "raccoons",
+    "lemurs"
+   ],
+   "why": "Koalas evolved fingerprints completely separately from humans and apes.",
+   "src": "en.wikipedia: Koala"
+  },
+  {
+   "id": "ane234f6",
+   "cat": "animals",
+   "q": "Wombats produce poo in the shape of ____.",
+   "a": "cubes",
+   "alt": [
+    "a cube",
+    "cube",
+    "little cubes",
+    "dice"
+   ],
+   "lies": [
+    "stars",
+    "rings",
+    "pyramids"
+   ],
+   "why": "Cubes don't roll off the rocks and logs that wombats use to mark their territory.",
+   "src": "en.wikipedia: Wombat"
+  },
+  {
+   "id": "ane3a35a",
+   "cat": "animals",
+   "q": "So they don't drift away while sleeping, sea otters wrap themselves in ____.",
+   "a": "kelp",
+   "alt": [
+    "seaweed",
+    "giant kelp",
+    "sea weed"
+   ],
+   "lies": [
+    "fishing nets",
+    "their own tails",
+    "sand"
+   ],
+   "why": "Floating on their backs, otters tangle themselves in long kelp fronds like a blanket.",
+   "src": "en.wikipedia: Sea otter"
+  },
+  {
+   "id": "ane427eb",
+   "cat": "animals",
+   "q": "A sea otter has a pouch of skin under its forearm where it keeps food and its favourite ____.",
+   "a": "rock",
+   "alt": [
+    "stone",
+    "pebble",
+    "rocks"
+   ],
+   "lies": [
+    "shell",
+    "starfish",
+    "pearl"
+   ],
+   "why": "It uses the rock to crack open shellfish while floating on its back.",
+   "src": "en.wikipedia: Sea otter"
+  },
+  {
+   "id": "aneb6b87",
+   "cat": "animals",
+   "q": "A newborn kangaroo is roughly the size of a ____.",
+   "a": "jelly bean",
+   "alt": [
+    "jellybean",
+    "bean",
+    "grape"
+   ],
+   "lies": [
+    "tennis ball",
+    "orange",
+    "mouse"
+   ],
+   "why": "It is born blind and hairless, about 2 cm long, and crawls into the pouch on its own.",
+   "src": "en.wikipedia: Red kangaroo"
+  },
+  {
+   "id": "anef1227",
+   "cat": "animals",
+   "q": "A giraffe's tongue is ____.",
+   "a": "dark purple",
+   "alt": [
+    "purple",
+    "blue-black",
+    "black",
+    "dark blue"
+   ],
+   "lies": [
+    "bright red",
+    "orange",
+    "white"
+   ],
+   "why": "One idea is that the dark colour protects the long tongue from sunburn.",
+   "src": "en.wikipedia: Giraffe"
+  },
+  {
+   "id": "ane874ae",
+   "cat": "animals",
+   "q": "Under its white fur, a polar bear's skin is ____.",
+   "a": "black",
+   "alt": [
+    "dark",
+    "jet black",
+    "blackish"
+   ],
+   "lies": [
+    "pink",
+    "blue",
+    "spotted"
+   ],
+   "why": "Dark skin soaks up heat from the sun, and the thick fur keeps it in.",
+   "src": "en.wikipedia: Polar bear"
+  },
+  {
+   "id": "anea0d54",
+   "cat": "animals",
+   "q": "Sloths come down from their trees about once a week to ____.",
+   "a": "go to the toilet",
+   "alt": [
+    "poo",
+    "defecate",
+    "relieve themselves",
+    "go to the loo"
+   ],
+   "lies": [
+    "drink water",
+    "swap trees",
+    "take a bath"
+   ],
+   "why": "The rest of the time they barely leave the treetops.",
+   "src": "en.wikipedia: Sloth"
+  },
+  {
+   "id": "ane28b03",
+   "cat": "animals",
+   "q": "With seahorses, it's the ____ who gives birth.",
+   "a": "male",
+   "alt": [
+    "father",
+    "dad",
+    "males"
+   ],
+   "lies": [
+    "grandmother",
+    "whole herd",
+    "eldest sister"
+   ],
+   "why": "The female lays her eggs in the male's pouch and he carries them until they hatch.",
+   "src": "en.wikipedia: Seahorse"
+  },
+  {
+   "id": "ane527c9",
+   "cat": "animals",
+   "q": "Hummingbirds are the only birds that can fly ____.",
+   "a": "backwards",
+   "alt": [
+    "backward",
+    "in reverse"
+   ],
+   "lies": [
+    "upside down",
+    "in their sleep",
+    "with their eyes closed"
+   ],
+   "why": "Their wings move in a figure of eight, so they can hover and fly in reverse.",
+   "src": "en.wikipedia: Hummingbird"
+  },
+  {
+   "id": "ane446f4",
+   "cat": "animals",
+   "q": "An ostrich's eye is bigger than its ____.",
+   "a": "brain",
+   "alt": [
+    "brains",
+    "own brain"
+   ],
+   "lies": [
+    "heart",
+    "beak",
+    "stomach"
+   ],
+   "why": "At about 5 cm across, it is the largest eye of any land animal.",
+   "src": "en.wikipedia: Common ostrich"
+  },
+  {
+   "id": "ane398af",
+   "cat": "animals",
+   "q": "Elephants can't ____.",
+   "a": "jump",
+   "alt": [
+    "jumping",
+    "leap"
+   ],
+   "lies": [
+    "swim",
+    "lie down",
+    "walk backwards"
+   ],
+   "why": "They swim well, but can't lift all four feet off the ground at once.",
+   "src": "en.wikipedia: Elephant"
+  },
+  {
+   "id": "anee56ab",
+   "cat": "animals",
+   "q": "A cow's stomach has ____ compartments.",
+   "a": "four",
+   "alt": [
+    "4",
+    "four chambers"
+   ],
+   "lies": [
+    "two",
+    "three",
+    "six"
+   ],
+   "why": "The rumen, reticulum, omasum and abomasum.",
+   "src": "en.wikipedia: Ruminant"
+  },
+  {
+   "id": "anea61aa",
+   "cat": "animals",
+   "q": "Male platypuses have venomous ____ on their back legs.",
+   "a": "spurs",
+   "alt": [
+    "spur",
+    "spikes",
+    "stingers"
+   ],
+   "lies": [
+    "claws",
+    "suckers",
+    "webbed toes"
+   ],
+   "why": "The platypus is one of very few venomous mammals.",
+   "src": "en.wikipedia: Platypus"
+  },
+  {
+   "id": "ane30f1d",
+   "cat": "animals",
+   "q": "Cats can't taste ____ things.",
+   "a": "sweet",
+   "alt": [
+    "sweetness",
+    "sugary"
+   ],
+   "lies": [
+    "sour",
+    "salty",
+    "bitter"
+   ],
+   "why": "The gene for their sweet-taste receptor is broken.",
+   "src": "en.wikipedia: Cat"
+  },
+  {
+   "id": "aned451c",
+   "cat": "animals",
+   "q": "Butterflies taste with their ____.",
+   "a": "feet",
+   "alt": [
+    "legs",
+    "toes"
+   ],
+   "lies": [
+    "wings",
+    "eyes",
+    "tails"
+   ],
+   "why": "Taste sensors on their feet tell them whether a leaf is good to lay eggs on.",
+   "src": "en.wikipedia: Butterfly"
+  },
+  {
+   "id": "aneeb670",
+   "cat": "animals",
+   "q": "Sharks have been around longer than ____.",
+   "a": "trees",
+   "alt": [
+    "tree",
+    "the first trees"
+   ],
+   "lies": [
+    "jellyfish",
+    "sponges",
+    "trilobites"
+   ],
+   "why": "The first sharks lived about 450 million years ago; the first trees about 385 million.",
+   "src": "en.wikipedia: Shark"
+  },
+  {
+   "id": "ane4a4fa",
+   "cat": "animals",
+   "q": "Goats have ____ pupils.",
+   "a": "rectangular",
+   "alt": [
+    "oblong",
+    "horizontal",
+    "rectangle",
+    "letterbox"
+   ],
+   "lies": [
+    "triangular",
+    "star-shaped",
+    "double"
+   ],
+   "why": "Wide, flat pupils give them an almost all-round view to spot predators.",
+   "src": "en.wikipedia: Goat"
+  },
+  {
+   "id": "ane6f3cf",
+   "cat": "animals",
+   "q": "The biggest eyes in the animal kingdom belong to the ____.",
+   "a": "colossal squid",
+   "alt": [
+    "squid",
+    "giant squid",
+    "squids"
+   ],
+   "lies": [
+    "blue whale",
+    "ostrich",
+    "owl"
+   ],
+   "why": "A colossal squid's eye is about 27 cm across — the size of a football.",
+   "src": "en.wikipedia: Colossal squid"
+  },
+  {
+   "id": "ane4ac2a",
+   "cat": "animals",
+   "q": "Dolphins sleep with ____.",
+   "a": "one eye open",
+   "alt": [
+    "half their brain",
+    "half a brain",
+    "one eye"
+   ],
+   "lies": [
+    "their heads down",
+    "their tails up",
+    "their fins crossed"
+   ],
+   "why": "One half of the brain rests while the other keeps watch and remembers to breathe.",
+   "src": "en.wikipedia: Dolphin"
+  },
+  {
+   "id": "ane9eef9",
+   "cat": "animals",
+   "q": "Owls can't ____ their eyes.",
+   "a": "move",
+   "alt": [
+    "turn",
+    "roll",
+    "swivel"
+   ],
+   "lies": [
+    "blink",
+    "close",
+    "squint"
+   ],
+   "why": "An owl's eyes are fixed tubes, so it turns its whole head instead.",
+   "src": "en.wikipedia: Owl"
+  },
+  {
+   "id": "aned22e9",
+   "cat": "animals",
+   "q": "Starfish have no brain and no ____.",
+   "a": "blood",
+   "alt": [
+    "blood vessels",
+    "circulatory system"
+   ],
+   "lies": [
+    "eyes",
+    "mouth",
+    "stomach"
+   ],
+   "why": "Seawater pumped through their bodies does the job of blood.",
+   "src": "en.wikipedia: Starfish"
+  },
+  {
+   "id": "ane93644",
+   "cat": "animals",
+   "q": "The jellyfish Turritopsis dohrnii can ____.",
+   "a": "turn young again",
+   "alt": [
+    "become young again",
+    "reverse ageing",
+    "age backwards",
+    "grow young"
+   ],
+   "lies": [
+    "glow",
+    "sing",
+    "fly"
+   ],
+   "why": "An adult can turn back into a polyp and start its life over.",
+   "src": "en.wikipedia: Turritopsis dohrnii"
+  },
+  {
+   "id": "ane98b77",
+   "cat": "animals",
+   "q": "When it swallows, a frog helps push the food down with its ____.",
+   "a": "eyes",
+   "alt": [
+    "eyeballs",
+    "eye"
+   ],
+   "lies": [
+    "ears",
+    "tail",
+    "feet"
+   ],
+   "why": "It pulls its eyes down into its head, which pushes food towards its throat.",
+   "src": "en.wikipedia: Frog"
+  },
+  {
+   "id": "ane5be95",
+   "cat": "animals",
+   "q": "Bats are the only mammals capable of true ____.",
+   "a": "flight",
+   "alt": [
+    "flying",
+    "to fly",
+    "powered flight"
+   ],
+   "lies": [
+    "echolocation",
+    "hibernation",
+    "colour vision"
+   ],
+   "why": "Flying squirrels only glide; bats flap their wings.",
+   "src": "en.wikipedia: Bat"
+  },
+  {
+   "id": "aneaf053",
+   "cat": "animals",
+   "q": "A shrimp's heart is in its ____.",
+   "a": "head",
+   "alt": [
+    "heads",
+    "head region"
+   ],
+   "lies": [
+    "tail",
+    "claws",
+    "back"
+   ],
+   "why": "The heart sits in the front part of the body, the head and thorax.",
+   "src": "en.wikipedia: Shrimp"
+  },
+  {
+   "id": "aneac379",
+   "cat": "animals",
+   "q": "The pistol shrimp stuns its prey with a ____.",
+   "a": "bubble",
+   "alt": [
+    "sound",
+    "snap",
+    "shock wave",
+    "bang"
+   ],
+   "lies": [
+    "poison",
+    "electric shock",
+    "flash of light"
+   ],
+   "why": "Snapping its claw shut fires a collapsing bubble with a crack louder than a gunshot.",
+   "src": "en.wikipedia: Alpheidae"
+  },
+  {
+   "id": "ane0db0d",
+   "cat": "animals",
+   "q": "Reindeer are the only deer where the ____ also grow antlers.",
+   "a": "females",
+   "alt": [
+    "the females",
+    "female",
+    "cows",
+    "does"
+   ],
+   "lies": [
+    "babies",
+    "grandparents",
+    "leaders"
+   ],
+   "why": "Both male and female reindeer have antlers.",
+   "src": "en.wikipedia: Reindeer"
+  },
+  {
+   "id": "anea921c",
+   "cat": "animals",
+   "q": "A group of flamingos is called a ____.",
+   "a": "flamboyance",
+   "alt": [
+    "flamboyance of flamingos",
+    "flamboyancy"
+   ],
+   "lies": [
+    "parade",
+    "blush",
+    "ballet"
+   ],
+   "why": "It is one of the best-loved collective nouns in English.",
+   "src": "en.wikipedia: Flamingo"
+  },
+  {
+   "id": "aneb81b2",
+   "cat": "animals",
+   "q": "Flamingos are pink because of their ____.",
+   "a": "food",
+   "alt": [
+    "diet",
+    "shrimp",
+    "algae",
+    "carotenoids"
+   ],
+   "lies": [
+    "blood",
+    "mood",
+    "age"
+   ],
+   "why": "Pigments in the algae and shrimp they eat colour their feathers.",
+   "src": "en.wikipedia: Flamingo"
+  },
+  {
+   "id": "anebbbaf",
+   "cat": "animals",
+   "q": "Honeybees tell each other where to find food by ____.",
+   "a": "dancing",
+   "alt": [
+    "dance",
+    "a dance",
+    "waggle dance",
+    "the waggle dance"
+   ],
+   "lies": [
+    "humming",
+    "flashing",
+    "drumming"
+   ],
+   "why": "The \"waggle dance\" shows the direction and distance of the flowers.",
+   "src": "en.wikipedia: Waggle dance"
+  },
+  {
+   "id": "ane7ed8d",
+   "cat": "animals",
+   "q": "Crows can recognise and remember individual human ____.",
+   "a": "faces",
+   "alt": [
+    "face",
+    "people's faces"
+   ],
+   "lies": [
+    "handwriting",
+    "shoe sizes",
+    "names"
+   ],
+   "why": "In experiments, crows remembered people who had trapped them for years afterwards.",
+   "src": "en.wikipedia: Corvidae"
+  },
+  {
+   "id": "ane4e853",
+   "cat": "animals",
+   "q": "Almost all wild penguins live in the ____ Hemisphere.",
+   "a": "Southern",
+   "alt": [
+    "south",
+    "southern hemisphere"
+   ],
+   "lies": [
+    "Northern",
+    "Eastern",
+    "Western"
+   ],
+   "why": "Only the Galápagos penguin lives right by the equator, and some just cross it.",
+   "src": "en.wikipedia: Penguin"
+  },
+  {
+   "id": "ane7c2a6",
+   "cat": "animals",
+   "q": "A snail's tongue-like radula is covered with thousands of tiny ____.",
+   "a": "teeth",
+   "alt": [
+    "tooth",
+    "little teeth"
+   ],
+   "lies": [
+    "hairs",
+    "eyes",
+    "suckers"
+   ],
+   "why": "The radula works like a file, scraping food into the snail's mouth.",
+   "src": "en.wikipedia: Radula"
+  },
+  {
+   "id": "ane9178f",
+   "cat": "animals",
+   "q": "In a dive, the peregrine falcon can go faster than ____ km/h.",
+   "a": "300",
+   "alt": [
+    "three hundred",
+    "320",
+    "350"
+   ],
+   "lies": [
+    "600",
+    "800",
+    "1000"
+   ],
+   "why": "It is the fastest animal on Earth, reaching over 300 km/h when it stoops.",
+   "src": "en.wikipedia: Peregrine falcon"
+  },
+  {
+   "id": "ane05da2",
+   "cat": "animals",
+   "q": "Hippos give off a reddish fluid that is nicknamed \"____\".",
+   "a": "blood sweat",
+   "alt": [
+    "blood-sweat",
+    "red sweat",
+    "bloody sweat"
+   ],
+   "lies": [
+    "pink lemonade",
+    "river ink",
+    "mud juice"
+   ],
+   "why": "It works as a sunscreen and may fight germs — it is neither blood nor sweat.",
+   "src": "en.wikipedia: Hippopotamus"
+  },
+  {
+   "id": "ane2e6fc",
+   "cat": "animals",
+   "q": "In many woodpeckers, the long tongue wraps around the ____.",
+   "a": "skull",
+   "alt": [
+    "brain",
+    "head",
+    "back of the skull"
+   ],
+   "lies": [
+    "neck",
+    "beak",
+    "heart"
+   ],
+   "why": "The tongue's bones curl round the back of the skull when it's pulled in.",
+   "src": "en.wikipedia: Woodpecker"
+  },
+  {
+   "id": "ane45d9b",
+   "cat": "animals",
+   "q": "Some turtles can take in oxygen through their ____.",
+   "a": "bottoms",
+   "alt": [
+    "bottom",
+    "bum",
+    "backside",
+    "cloaca"
+   ],
+   "lies": [
+    "ears",
+    "shells",
+    "eyes"
+   ],
+   "why": "The Fitzroy River turtle breathes underwater through its rear end.",
+   "src": "en.wikipedia: Cloacal respiration"
+  },
+  {
+   "id": "ane29636",
+   "cat": "animals",
+   "q": "Rats can't ____.",
+   "a": "vomit",
+   "alt": [
+    "throw up",
+    "be sick",
+    "puke"
+   ],
+   "lies": [
+    "swim",
+    "climb",
+    "jump"
+   ],
+   "why": "A strong barrier in the stomach and weak muscles make it impossible.",
+   "src": "en.wikipedia: Rat"
+  },
+  {
+   "id": "ane15cc2",
+   "cat": "animals",
+   "q": "Glass frogs have see-through ____.",
+   "a": "skin",
+   "alt": [
+    "bellies",
+    "belly",
+    "undersides",
+    "tummies"
+   ],
+   "lies": [
+    "eyes",
+    "tails",
+    "bones"
+   ],
+   "why": "From below you can see their hearts beating.",
+   "src": "en.wikipedia: Glass frog"
+  },
+  {
+   "id": "aneeb636",
+   "cat": "animals",
+   "q": "Tardigrades, or \"water bears\", have survived being sent into ____.",
+   "a": "space",
+   "alt": [
+    "outer space",
+    "the vacuum of space"
+   ],
+   "lies": [
+    "the Sun",
+    "lava",
+    "a volcano"
+   ],
+   "why": "In 2007 dried-out tardigrades survived open space on a satellite.",
+   "src": "en.wikipedia: Tardigrade"
+  },
+  {
+   "id": "fde9323d",
+   "cat": "food",
+   "q": "Carrots were originally mostly ____, and orange ones came later.",
+   "a": "purple",
+   "alt": [
+    "violet",
+    "purple-coloured",
+    "dark purple"
+   ],
+   "lies": [
+    "blue",
+    "grey",
+    "pink"
+   ],
+   "why": "Orange varieties took hold in the Netherlands in the 17th century.",
+   "src": "en.wikipedia: Carrot"
+  },
+  {
+   "id": "fde427ea",
+   "cat": "food",
+   "q": "Stored properly, honey practically never ____.",
+   "a": "goes off",
+   "alt": [
+    "spoils",
+    "goes bad",
+    "expires",
+    "rots"
+   ],
+   "lies": [
+    "smells",
+    "sticks",
+    "tastes sweet"
+   ],
+   "why": "With little water and lots of sugar, microbes can't survive in it.",
+   "src": "en.wikipedia: Honey"
+  },
+  {
+   "id": "fde5519d",
+   "cat": "food",
+   "q": "Peanuts aren't nuts — they're ____.",
+   "a": "legumes",
+   "alt": [
+    "legume",
+    "beans",
+    "a legume",
+    "pulses"
+   ],
+   "lies": [
+    "grains",
+    "fungi",
+    "roots"
+   ],
+   "why": "Their relatives are peas and beans, and the pods ripen underground.",
+   "src": "en.wikipedia: Peanut"
+  },
+  {
+   "id": "fde0560f",
+   "cat": "food",
+   "q": "Botanically, a ____ is a berry but a strawberry isn't.",
+   "a": "banana",
+   "alt": [
+    "bananas",
+    "banana fruit"
+   ],
+   "lies": [
+    "raspberry",
+    "cherry",
+    "blackberry"
+   ],
+   "why": "A banana grows from one flower with seeds inside — the definition of a berry.",
+   "src": "en.wikipedia: Berry (botany)"
+  },
+  {
+   "id": "fdec0a34",
+   "cat": "food",
+   "q": "A cucumber is about ____ per cent water.",
+   "a": "95",
+   "alt": [
+    "96",
+    "ninety-five",
+    "94"
+   ],
+   "lies": [
+    "70",
+    "80",
+    "60"
+   ],
+   "why": "That's why it has hardly any calories.",
+   "src": "en.wikipedia: Cucumber"
+  },
+  {
+   "id": "fde3f361",
+   "cat": "food",
+   "q": "The sandwich is named after ____.",
+   "a": "an earl",
+   "alt": [
+    "earl",
+    "the Earl of Sandwich",
+    "an English earl",
+    "a nobleman"
+   ],
+   "lies": [
+    "a baker",
+    "a sailor",
+    "a schoolboy"
+   ],
+   "why": "Legend says the 4th Earl wanted meat between bread so he needn't leave the card table.",
+   "src": "en.wikipedia: Sandwich"
+  },
+  {
+   "id": "fde8b5ad",
+   "cat": "food",
+   "q": "Pineapples grow ____.",
+   "a": "on the ground",
+   "alt": [
+    "from the ground",
+    "on a small plant",
+    "on a bush",
+    "on a plant"
+   ],
+   "lies": [
+    "on palm trees",
+    "on trees",
+    "on vines"
+   ],
+   "why": "Each fruit sits on a short stem in a rosette of tough, spiky leaves.",
+   "src": "en.wikipedia: Pineapple"
+  },
+  {
+   "id": "fdeda961",
+   "cat": "food",
+   "q": "A cashew nut grows hanging from the bottom of a ____.",
+   "a": "cashew apple",
+   "alt": [
+    "fruit",
+    "apple",
+    "pseudo-fruit"
+   ],
+   "lies": [
+    "leaf",
+    "flower",
+    "branch"
+   ],
+   "why": "The juicy cashew apple can be eaten too, but it spoils fast.",
+   "src": "en.wikipedia: Cashew"
+  },
+  {
+   "id": "fde3d717",
+   "cat": "food",
+   "q": "For a long time many Europeans thought tomatoes were ____.",
+   "a": "poisonous",
+   "alt": [
+    "poison",
+    "toxic"
+   ],
+   "lies": [
+    "a spice",
+    "a type of nut",
+    "seaweed"
+   ],
+   "why": "In many places they were first grown only as ornamental plants.",
+   "src": "en.wikipedia: Tomato"
+  },
+  {
+   "id": "fde826aa",
+   "cat": "food",
+   "q": "The \"wasabi\" in most restaurants outside Japan is mostly dyed ____.",
+   "a": "horseradish",
+   "alt": [
+    "horse radish",
+    "horseradish and mustard"
+   ],
+   "lies": [
+    "ginger",
+    "sorrel",
+    "avocado"
+   ],
+   "why": "Real wasabi root is expensive and loses its kick quickly.",
+   "src": "en.wikipedia: Wasabi"
+  },
+  {
+   "id": "fde4b222",
+   "cat": "food",
+   "q": "By weight, the world's most expensive spice is ____.",
+   "a": "saffron",
+   "alt": [
+    "saffron threads",
+    "safron"
+   ],
+   "lies": [
+    "vanilla",
+    "cardamom",
+    "cinnamon"
+   ],
+   "why": "A kilo takes the hand-picked threads of around 150,000 flowers.",
+   "src": "en.wikipedia: Saffron"
+  },
+  {
+   "id": "fde67b26",
+   "cat": "food",
+   "q": "The heat of chilli peppers is measured in ____ units.",
+   "a": "Scoville",
+   "alt": [
+    "Scoville heat",
+    "Scovilles",
+    "Scovill"
+   ],
+   "lies": [
+    "Celsius",
+    "Newton",
+    "Kelvin"
+   ],
+   "why": "The scale was devised by the American pharmacist Wilbur Scoville in 1912.",
+   "src": "en.wikipedia: Scoville scale"
+  },
+  {
+   "id": "fde0766e",
+   "cat": "food",
+   "q": "Popcorn pops because ____ inside the kernel boils.",
+   "a": "water",
+   "alt": [
+    "moisture",
+    "a drop of water",
+    "the water"
+   ],
+   "lies": [
+    "oil",
+    "starch",
+    "sugar"
+   ],
+   "why": "The steam swells the kernel until its hard skin bursts.",
+   "src": "en.wikipedia: Popcorn"
+  },
+  {
+   "id": "fde50c86",
+   "cat": "food",
+   "q": "The orange is an ancient cross between the mandarin and the ____.",
+   "a": "pomelo",
+   "alt": [
+    "pummelo",
+    "pomelos",
+    "pommelo"
+   ],
+   "lies": [
+    "lemon",
+    "grapefruit",
+    "lime"
+   ],
+   "why": "The grapefruit, in turn, is a cross between an orange and a pomelo.",
+   "src": "en.wikipedia: Orange (fruit)"
+  },
+  {
+   "id": "fdea3f56",
+   "cat": "food",
+   "q": "Broccoli, cauliflower and Brussels sprouts were all bred from wild ____.",
+   "a": "cabbage",
+   "alt": [
+    "wild cabbage",
+    "Brassica oleracea",
+    "cabbages"
+   ],
+   "lies": [
+    "lettuce",
+    "spinach",
+    "turnip"
+   ],
+   "why": "They all belong to one single species, Brassica oleracea.",
+   "src": "en.wikipedia: Brassica oleracea"
+  },
+  {
+   "id": "fde5522d",
+   "cat": "food",
+   "q": "A banana plant isn't a tree but a giant ____.",
+   "a": "herb",
+   "alt": [
+    "herbaceous plant",
+    "herbs"
+   ],
+   "lies": [
+    "vine",
+    "palm",
+    "cactus"
+   ],
+   "why": "It is one of the largest herbaceous flowering plants on Earth.",
+   "src": "en.wikipedia: Banana"
+  },
+  {
+   "id": "fdeecdbc",
+   "cat": "food",
+   "q": "Gummy bears were invented by a sweet maker from ____.",
+   "a": "Germany",
+   "alt": [
+    "Bonn",
+    "German"
+   ],
+   "lies": [
+    "Belgium",
+    "Switzerland",
+    "Austria"
+   ],
+   "why": "Hans Riegel founded Haribo in Bonn and made his \"dancing bears\" in 1922.",
+   "src": "en.wikipedia: Haribo"
+  },
+  {
+   "id": "fde0f5d7",
+   "cat": "food",
+   "q": "The Margherita pizza is said to be named after a ____.",
+   "a": "queen",
+   "alt": [
+    "Queen Margherita",
+    "Italian queen",
+    "queen of Italy"
+   ],
+   "lies": [
+    "princess",
+    "cook",
+    "painter"
+   ],
+   "why": "The story goes that in 1889 a Naples pizza maker baked it in the colours of the Italian flag.",
+   "src": "en.wikipedia: Pizza Margherita"
+  },
+  {
+   "id": "fdee85d3",
+   "cat": "food",
+   "q": "The holes in Swiss cheese are made by ____.",
+   "a": "bacteria",
+   "alt": [
+    "gas",
+    "carbon dioxide",
+    "microbes",
+    "bubbles"
+   ],
+   "lies": [
+    "mice",
+    "machines",
+    "drills"
+   ],
+   "why": "Bacteria give off carbon dioxide, which forms bubbles as the cheese ripens.",
+   "src": "en.wikipedia: Swiss cheese"
+  },
+  {
+   "id": "fde25ce7",
+   "cat": "food",
+   "q": "White chocolate contains no cocoa ____.",
+   "a": "solids",
+   "alt": [
+    "cocoa solids",
+    "mass",
+    "cocoa mass"
+   ],
+   "lies": [
+    "butter",
+    "fat",
+    "oil"
+   ],
+   "why": "It is made from cocoa butter, sugar and milk — the brown part is left out.",
+   "src": "en.wikipedia: White chocolate"
+  },
+  {
+   "id": "fdeb8248",
+   "cat": "food",
+   "q": "Fortune cookies are linked to Chinese restaurants, but most likely come from ____.",
+   "a": "Japan",
+   "alt": [
+    "Japanese",
+    "Kyoto"
+   ],
+   "lies": [
+    "China",
+    "Korea",
+    "Hong Kong"
+   ],
+   "why": "They were probably brought to the USA by Japanese immigrants.",
+   "src": "en.wikipedia: Fortune cookie"
+  },
+  {
+   "id": "fdee0010",
+   "cat": "food",
+   "q": "Most of the world's vanilla is grown in ____.",
+   "a": "Madagascar",
+   "alt": [
+    "Madagaskar",
+    "Madagascan"
+   ],
+   "lies": [
+    "Mexico",
+    "India",
+    "Jamaica"
+   ],
+   "why": "Vanilla comes from Mexico originally, but Madagascar now grows most of it.",
+   "src": "en.wikipedia: Vanilla"
+  },
+  {
+   "id": "fde3e64c",
+   "cat": "food",
+   "q": "A strawberry carries its seeds on the ____.",
+   "a": "outside",
+   "alt": [
+    "surface",
+    "skin",
+    "outside of the fruit"
+   ],
+   "lies": [
+    "inside",
+    "leaves",
+    "stalk"
+   ],
+   "why": "Each little \"seed\" is actually a tiny fruit of its own.",
+   "src": "en.wikipedia: Strawberry"
+  },
+  {
+   "id": "fdeb8afc",
+   "cat": "food",
+   "q": "Apples float in water because about a quarter of an apple is ____.",
+   "a": "air",
+   "alt": [
+    "air pockets",
+    "gas"
+   ],
+   "lies": [
+    "sugar",
+    "juice",
+    "wax"
+   ],
+   "why": "That's what makes apple bobbing possible.",
+   "src": "en.wikipedia: Apple"
+  },
+  {
+   "id": "fde4f9c0",
+   "cat": "food",
+   "q": "Chewing gum used to be made from ____, a tree sap from Central America.",
+   "a": "chicle",
+   "alt": [
+    "chicle sap",
+    "sapodilla sap",
+    "chicle gum"
+   ],
+   "lies": [
+    "rubber",
+    "maple syrup",
+    "amber"
+   ],
+   "why": "Most modern gum uses a synthetic base instead.",
+   "src": "en.wikipedia: Chicle"
+  },
+  {
+   "id": "fded86dd",
+   "cat": "food",
+   "q": "The Caesar salad was invented in ____.",
+   "a": "Mexico",
+   "alt": [
+    "Tijuana",
+    "Tijuana, Mexico"
+   ],
+   "lies": [
+    "Italy",
+    "Rome",
+    "Greece"
+   ],
+   "why": "Restaurant owner Caesar Cardini is credited with creating it in Tijuana in the 1920s.",
+   "src": "en.wikipedia: Caesar salad"
+  },
+  {
+   "id": "fde4101c",
+   "cat": "food",
+   "q": "Coffee beans are actually the ____ of a fruit.",
+   "a": "seeds",
+   "alt": [
+    "seed",
+    "pits",
+    "stones",
+    "pips"
+   ],
+   "lies": [
+    "skin",
+    "roots",
+    "leaves"
+   ],
+   "why": "They grow inside bright red \"coffee cherries\".",
+   "src": "en.wikipedia: Coffee bean"
+  },
+  {
+   "id": "fde47989",
+   "cat": "food",
+   "q": "Botanically, pumpkins and cucumbers are ____.",
+   "a": "fruits",
+   "alt": [
+    "fruit",
+    "berries",
+    "a fruit"
+   ],
+   "lies": [
+    "roots",
+    "nuts",
+    "grains"
+   ],
+   "why": "They develop from flowers and carry seeds inside.",
+   "src": "en.wikipedia: Fruit"
+  },
+  {
+   "id": "fdeca03e",
+   "cat": "food",
+   "q": "Haggis is traditionally cooked in a sheep's ____.",
+   "a": "stomach",
+   "alt": [
+    "tummy",
+    "paunch"
+   ],
+   "lies": [
+    "bladder",
+    "skull",
+    "wool"
+   ],
+   "why": "Today it's usually cooked in an artificial casing.",
+   "src": "en.wikipedia: Haggis"
+  },
+  {
+   "id": "fde513a6",
+   "cat": "food",
+   "q": "Worcestershire sauce contains fermented ____.",
+   "a": "anchovies",
+   "alt": [
+    "anchovy",
+    "fish",
+    "anchovys"
+   ],
+   "lies": [
+    "mushrooms",
+    "cabbage",
+    "beef"
+   ],
+   "why": "Lea & Perrins first sold it in Worcester in the 1830s.",
+   "src": "en.wikipedia: Worcestershire sauce"
+  },
+  {
+   "id": "fdec9d6d",
+   "cat": "food",
+   "q": "In Britain during World War II, fish and chips were never ____.",
+   "a": "rationed",
+   "alt": [
+    "on the ration",
+    "put on ration"
+   ],
+   "lies": [
+    "sold",
+    "fried",
+    "eaten"
+   ],
+   "why": "They were kept off the ration, which helped keep up morale.",
+   "src": "en.wikipedia: Fish and chips"
+  },
+  {
+   "id": "fdec25dd",
+   "cat": "food",
+   "q": "Tinned baked beans are usually made from ____ beans.",
+   "a": "haricot",
+   "alt": [
+    "navy",
+    "white",
+    "haricot beans"
+   ],
+   "lies": [
+    "broad",
+    "runner",
+    "kidney"
+   ],
+   "why": "The small white haricot bean is also called the navy bean.",
+   "src": "en.wikipedia: Baked beans"
+  },
+  {
+   "id": "fdeab139",
+   "cat": "food",
+   "q": "Rhubarb is botanically a ____, but a US court once ruled it a fruit.",
+   "a": "vegetable",
+   "alt": [
+    "veg",
+    "vegetables",
+    "veggie"
+   ],
+   "lies": [
+    "nut",
+    "berry",
+    "cereal"
+   ],
+   "why": "In 1947 a New York court decided to count it as a fruit for customs duties.",
+   "src": "en.wikipedia: Rhubarb"
+  },
+  {
+   "id": "fdee2a97",
+   "cat": "food",
+   "q": "The red food colouring carmine is made from ____.",
+   "a": "insects",
+   "alt": [
+    "bugs",
+    "beetles",
+    "cochineal",
+    "cochineal insects"
+   ],
+   "lies": [
+    "beetroot",
+    "rubies",
+    "rust"
+   ],
+   "why": "Crushed cochineal insects have been used as a red dye for centuries.",
+   "src": "en.wikipedia: Carmine"
+  },
+  {
+   "id": "fde23777",
+   "cat": "food",
+   "q": "The Hawaiian pizza was invented in ____.",
+   "a": "Canada",
+   "alt": [
+    "Ontario",
+    "Chatham, Ontario"
+   ],
+   "lies": [
+    "Hawaii",
+    "Italy",
+    "the USA"
+   ],
+   "why": "Greek-Canadian Sam Panopoulos first put pineapple on pizza in 1962.",
+   "src": "en.wikipedia: Hawaiian pizza"
+  },
+  {
+   "id": "hie009ad",
+   "cat": "history",
+   "q": "Cleopatra lived closer in time to the Moon landing than to the building of the ____.",
+   "a": "Great Pyramid",
+   "alt": [
+    "pyramids",
+    "Pyramid of Giza",
+    "Great Pyramid of Giza",
+    "the pyramids"
+   ],
+   "lies": [
+    "Colosseum",
+    "Parthenon",
+    "Great Wall"
+   ],
+   "why": "The Great Pyramid was built around 2560 BC; Cleopatra died in 30 BC.",
+   "src": "en.wikipedia: Cleopatra"
+  },
+  {
+   "id": "hie8105d",
+   "cat": "history",
+   "q": "Oxford University is older than the ____ Empire.",
+   "a": "Aztec",
+   "alt": [
+    "Aztecs",
+    "Aztec Empire"
+   ],
+   "lies": [
+    "Roman",
+    "Persian",
+    "Egyptian"
+   ],
+   "why": "Teaching at Oxford existed by 1096; the Aztec capital was founded in 1325.",
+   "src": "en.wikipedia: University of Oxford"
+  },
+  {
+   "id": "hie6097e",
+   "cat": "history",
+   "q": "Napoleon was about ____ tall — average for his day.",
+   "a": "169 cm",
+   "alt": [
+    "1.69 m",
+    "5 ft 7",
+    "5 feet 7",
+    "170 cm",
+    "1 m 69"
+   ],
+   "lies": [
+    "150 cm",
+    "5 ft",
+    "140 cm"
+   ],
+   "why": "The \"tiny Napoleon\" legend partly comes from French inches being longer than English ones.",
+   "src": "en.wikipedia: Napoleon"
+  },
+  {
+   "id": "hie6ce96",
+   "cat": "history",
+   "q": "In 1932 Australia fought a \"war\" against ____ — and lost.",
+   "a": "emus",
+   "alt": [
+    "emu",
+    "birds",
+    "the emus"
+   ],
+   "lies": [
+    "kangaroos",
+    "rabbits",
+    "koalas"
+   ],
+   "why": "Soldiers with machine guns failed to stop the birds wrecking crops in Western Australia.",
+   "src": "en.wikipedia: Emu War"
+  },
+  {
+   "id": "hiee62d5",
+   "cat": "history",
+   "q": "The shortest war in history, Britain against Zanzibar in 1896, lasted about ____ minutes.",
+   "a": "38",
+   "alt": [
+    "40",
+    "45",
+    "thirty-eight",
+    "forty"
+   ],
+   "lies": [
+    "5",
+    "120",
+    "90"
+   ],
+   "why": "Estimates range from 38 to 45 minutes.",
+   "src": "en.wikipedia: Anglo-Zanzibar War"
+  },
+  {
+   "id": "hie0f096",
+   "cat": "history",
+   "q": "Officially, the Great Fire of London in 1666 killed only ____ people.",
+   "a": "six",
+   "alt": [
+    "6",
+    "half a dozen"
+   ],
+   "lies": [
+    "600",
+    "6000",
+    "60000"
+   ],
+   "why": "The real toll is unknown, because many poorer people's deaths went unrecorded.",
+   "src": "en.wikipedia: Great Fire of London"
+  },
+  {
+   "id": "hiec2070",
+   "cat": "history",
+   "q": "To switch calendars, Britain went straight from 2 September to 14 September in ____.",
+   "a": "1752",
+   "alt": [
+    "the year 1752",
+    "1752 AD"
+   ],
+   "lies": [
+    "1666",
+    "1815",
+    "1603"
+   ],
+   "why": "Eleven days were skipped to catch up with most of Europe.",
+   "src": "en.wikipedia: Calendar (New Style) Act 1750"
+  },
+  {
+   "id": "hie6f59f",
+   "cat": "history",
+   "q": "Real Viking helmets almost certainly had no ____.",
+   "a": "horns",
+   "alt": [
+    "horn",
+    "horns on them"
+   ],
+   "lies": [
+    "metal",
+    "straps",
+    "padding"
+   ],
+   "why": "The horned look was made popular by 19th-century costume designers, especially for Wagner's operas.",
+   "src": "en.wikipedia: Horned helmet"
+  },
+  {
+   "id": "hie1b706",
+   "cat": "history",
+   "q": "The Eiffel Tower was meant to stand for only ____ years.",
+   "a": "20",
+   "alt": [
+    "twenty",
+    "20 years"
+   ],
+   "lies": [
+    "5",
+    "100",
+    "50"
+   ],
+   "why": "It was saved partly because it was useful as a radio mast.",
+   "src": "en.wikipedia: Eiffel Tower"
+  },
+  {
+   "id": "hie52070",
+   "cat": "history",
+   "q": "\"Big Ben\" is really the name of the ____ in the tower.",
+   "a": "bell",
+   "alt": [
+    "great bell",
+    "biggest bell",
+    "Great Bell"
+   ],
+   "lies": [
+    "clock",
+    "architect",
+    "caretaker"
+   ],
+   "why": "The tower itself was renamed Elizabeth Tower in 2012.",
+   "src": "en.wikipedia: Big Ben"
+  },
+  {
+   "id": "hie5ed56",
+   "cat": "history",
+   "q": "The Statue of Liberty was a gift from ____.",
+   "a": "France",
+   "alt": [
+    "the French",
+    "the people of France",
+    "French"
+   ],
+   "lies": [
+    "Britain",
+    "Italy",
+    "Spain"
+   ],
+   "why": "It was designed by Frédéric Auguste Bartholdi and dedicated in 1886.",
+   "src": "en.wikipedia: Statue of Liberty"
+  },
+  {
+   "id": "hie463fc",
+   "cat": "history",
+   "q": "The Statue of Liberty was originally the colour of ____ before it turned green.",
+   "a": "copper",
+   "alt": [
+    "a penny",
+    "a new penny",
+    "brown"
+   ],
+   "lies": [
+    "snow",
+    "gold",
+    "slate"
+   ],
+   "why": "Its copper skin weathered to a green patina within about 30 years.",
+   "src": "en.wikipedia: Statue of Liberty"
+  },
+  {
+   "id": "hie86bc4",
+   "cat": "history",
+   "q": "Athletes at the ancient Olympic Games competed ____.",
+   "a": "naked",
+   "alt": [
+    "nude",
+    "in the nude",
+    "without clothes"
+   ],
+   "lies": [
+    "in armour",
+    "in togas",
+    "blindfolded"
+   ],
+   "why": "The word \"gymnasium\" comes from the Greek word for naked.",
+   "src": "en.wikipedia: Ancient Olympic Games"
+  },
+  {
+   "id": "hieed13a",
+   "cat": "history",
+   "q": "During World War II, Princess Elizabeth (later Queen Elizabeth II) trained as a ____.",
+   "a": "mechanic",
+   "alt": [
+    "driver",
+    "lorry driver",
+    "truck mechanic",
+    "driver and mechanic"
+   ],
+   "lies": [
+    "nurse",
+    "pilot",
+    "codebreaker"
+   ],
+   "why": "She joined the Auxiliary Territorial Service in 1945.",
+   "src": "en.wikipedia: Elizabeth II"
+  },
+  {
+   "id": "hie4bd4e",
+   "cat": "history",
+   "q": "The ancient Colossus of Rhodes was a statue of the sun god ____.",
+   "a": "Helios",
+   "alt": [
+    "Helius",
+    "Helios the sun god"
+   ],
+   "lies": [
+    "Apollo",
+    "Zeus",
+    "Poseidon"
+   ],
+   "why": "It stood about 33 metres tall until an earthquake toppled it.",
+   "src": "en.wikipedia: Colossus of Rhodes"
+  },
+  {
+   "id": "hie47a8b",
+   "cat": "history",
+   "q": "Abraham Lincoln is in the National ____ Hall of Fame.",
+   "a": "Wrestling",
+   "alt": [
+    "wrestling",
+    "wrestlers"
+   ],
+   "lies": [
+    "Boxing",
+    "Chess",
+    "Baseball"
+   ],
+   "why": "As a young man he was a skilled wrestler, said to have lost only one match.",
+   "src": "en.wikipedia: Abraham Lincoln"
+  },
+  {
+   "id": "hie0c78f",
+   "cat": "history",
+   "q": "Woolly mammoths were still alive on an Arctic island when the ____ were built.",
+   "a": "pyramids",
+   "alt": [
+    "Egyptian pyramids",
+    "Great Pyramid",
+    "pyramids of Giza",
+    "the pyramids"
+   ],
+   "lies": [
+    "Colosseum",
+    "castles",
+    "cathedrals"
+   ],
+   "why": "The last ones, on Wrangel Island, died out around 4,000 years ago.",
+   "src": "en.wikipedia: Woolly mammoth"
+  },
+  {
+   "id": "hie46eab",
+   "cat": "history",
+   "q": "Some of the oldest known musical instruments are flutes made from ____.",
+   "a": "bird bones",
+   "alt": [
+    "bone",
+    "bones",
+    "vulture bone",
+    "mammoth ivory"
+   ],
+   "lies": [
+    "wood",
+    "clay",
+    "reeds"
+   ],
+   "why": "Flutes found in German caves are over 40,000 years old.",
+   "src": "en.wikipedia: Geissenklösterle"
+  },
+  {
+   "id": "hiee2291",
+   "cat": "history",
+   "q": "Before alarm clocks, some British workers paid a \"____\" to tap on their windows.",
+   "a": "knocker-upper",
+   "alt": [
+    "knocker upper",
+    "knocker-up",
+    "knocker"
+   ],
+   "lies": [
+    "window-washer",
+    "town crier",
+    "lamplighter"
+   ],
+   "why": "They used long poles or pea-shooters to wake people for their shifts.",
+   "src": "en.wikipedia: Knocker-up"
+  },
+  {
+   "id": "hieb52c1",
+   "cat": "history",
+   "q": "Paper money was first used in ____.",
+   "a": "China",
+   "alt": [
+    "ancient China",
+    "Chinese"
+   ],
+   "lies": [
+    "Italy",
+    "Egypt",
+    "Greece"
+   ],
+   "why": "It appeared under the Tang and Song dynasties.",
+   "src": "en.wikipedia: Banknote"
+  },
+  {
+   "id": "hie5b961",
+   "cat": "history",
+   "q": "The Hundred Years' War actually lasted ____ years.",
+   "a": "116",
+   "alt": [
+    "one hundred and sixteen",
+    "116 years"
+   ],
+   "lies": [
+    "100",
+    "99",
+    "101"
+   ],
+   "why": "It ran, on and off, from 1337 to 1453.",
+   "src": "en.wikipedia: Hundred Years' War"
+  },
+  {
+   "id": "hie8fc96",
+   "cat": "history",
+   "q": "As a young man, Julius Caesar was kidnapped by ____.",
+   "a": "pirates",
+   "alt": [
+    "pirate",
+    "Cilician pirates",
+    "sea pirates"
+   ],
+   "lies": [
+    "Gauls",
+    "Vikings",
+    "his own soldiers"
+   ],
+   "why": "He reportedly told them to ask for a bigger ransom, then had them caught later.",
+   "src": "en.wikipedia: Julius Caesar"
+  },
+  {
+   "id": "hieb8a03",
+   "cat": "history",
+   "q": "Legend says the kingdom will fall if the ____ ever leave the Tower of London.",
+   "a": "ravens",
+   "alt": [
+    "raven",
+    "the ravens"
+   ],
+   "lies": [
+    "pigeons",
+    "swans",
+    "cats"
+   ],
+   "why": "At least six ravens are always kept there.",
+   "src": "en.wikipedia: Ravens of the Tower of London"
+  },
+  {
+   "id": "hied5107",
+   "cat": "history",
+   "q": "Contrary to the myth, the Great Wall of China can't be seen with the naked eye from the ____.",
+   "a": "Moon",
+   "alt": [
+    "the moon",
+    "Moon's surface"
+   ],
+   "lies": [
+    "a plane",
+    "a mountain top",
+    "a hot-air balloon"
+   ],
+   "why": "It is far too narrow — astronauts say they can't spot it even from low orbit.",
+   "src": "en.wikipedia: Great Wall of China"
+  },
+  {
+   "id": "hie4a11f",
+   "cat": "history",
+   "q": "The first Ferris wheel was built for the 1893 World's Fair in ____.",
+   "a": "Chicago",
+   "alt": [
+    "Chicago, USA",
+    "Chicago, Illinois"
+   ],
+   "lies": [
+    "New York",
+    "Paris",
+    "London"
+   ],
+   "why": "It was America's answer to the Eiffel Tower.",
+   "src": "en.wikipedia: Ferris Wheel"
+  },
+  {
+   "id": "hiea894c",
+   "cat": "history",
+   "q": "The world's first underground railway opened in ____ in 1863.",
+   "a": "London",
+   "alt": [
+    "London, England",
+    "Londons"
+   ],
+   "lies": [
+    "Paris",
+    "New York",
+    "Berlin"
+   ],
+   "why": "The Metropolitan Railway ran steam trains between Paddington and Farringdon.",
+   "src": "en.wikipedia: Metropolitan Railway"
+  },
+  {
+   "id": "hie662b9",
+   "cat": "history",
+   "q": "The first person to fly a plane across the English Channel, in 1909, was ____.",
+   "a": "Louis Blériot",
+   "alt": [
+    "Blériot",
+    "Bleriot",
+    "Louis Bleriot"
+   ],
+   "lies": [
+    "the Wright brothers",
+    "Amelia Earhart",
+    "Charles Lindbergh"
+   ],
+   "why": "The flight from near Calais to Dover took about 36 minutes.",
+   "src": "en.wikipedia: Louis Blériot"
+  },
+  {
+   "id": "hie364f1",
+   "cat": "history",
+   "q": "The Roman emperor Caligula supposedly planned to make his ____ a consul.",
+   "a": "horse",
+   "alt": [
+    "horse Incitatus",
+    "Incitatus"
+   ],
+   "lies": [
+    "dog",
+    "cat",
+    "parrot"
+   ],
+   "why": "The story of his horse, Incitatus, may well be exaggerated.",
+   "src": "en.wikipedia: Incitatus"
+  },
+  {
+   "id": "hie48326",
+   "cat": "history",
+   "q": "In 1919, a giant wave of ____ flooded the streets of Boston.",
+   "a": "molasses",
+   "alt": [
+    "treacle",
+    "syrup",
+    "black treacle"
+   ],
+   "lies": [
+    "milk",
+    "custard",
+    "soup"
+   ],
+   "why": "A huge storage tank burst, sending a sticky flood through the North End.",
+   "src": "en.wikipedia: Great Molasses Flood"
+  },
+  {
+   "id": "hiee5e3a",
+   "cat": "history",
+   "q": "The Leaning Tower of Pisa started to lean ____.",
+   "a": "during construction",
+   "alt": [
+    "while being built",
+    "before it was finished",
+    "when it was built"
+   ],
+   "lies": [
+    "after an earthquake",
+    "in a war",
+    "in the 1900s"
+   ],
+   "why": "Soft ground gave way under one side after the second floor went up in the 1170s.",
+   "src": "en.wikipedia: Leaning Tower of Pisa"
+  },
+  {
+   "id": "hiee9a06",
+   "cat": "history",
+   "q": "The first known photo of a person, from 1838, shows a man having his ____.",
+   "a": "shoes shined",
+   "alt": [
+    "boots polished",
+    "shoes polished",
+    "shoes cleaned"
+   ],
+   "lies": [
+    "hair cut",
+    "portrait painted",
+    "tooth pulled"
+   ],
+   "why": "He stood still long enough to show up on Daguerre's long exposure of a busy Paris street.",
+   "src": "en.wikipedia: Boulevard du Temple (photograph)"
+  },
+  {
+   "id": "hie06a8e",
+   "cat": "history",
+   "q": "Albert Einstein was offered the job of president of ____ in 1952.",
+   "a": "Israel",
+   "alt": [
+    "the State of Israel",
+    "Israeli"
+   ],
+   "lies": [
+    "Germany",
+    "Switzerland",
+    "the USA"
+   ],
+   "why": "He turned it down, saying he lacked the right aptitude.",
+   "src": "en.wikipedia: Albert Einstein"
+  },
+  {
+   "id": "hie25e2c",
+   "cat": "history",
+   "q": "Scotland's national animal is the ____.",
+   "a": "unicorn",
+   "alt": [
+    "unicorns",
+    "the unicorn"
+   ],
+   "lies": [
+    "stag",
+    "golden eagle",
+    "Highland cow"
+   ],
+   "why": "The unicorn has been a Scottish royal symbol since the 1300s.",
+   "src": "en.wikipedia: Unicorn"
+  },
+  {
+   "id": "hie44e3f",
+   "cat": "history",
+   "q": "The first bristle toothbrushes were made in ____ using hairs from pigs.",
+   "a": "China",
+   "alt": [
+    "ancient China",
+    "Chinese"
+   ],
+   "lies": [
+    "Egypt",
+    "Rome",
+    "Scotland"
+   ],
+   "why": "Coarse hairs from a pig's neck were fixed to bamboo or bone handles.",
+   "src": "en.wikipedia: Toothbrush"
+  },
+  {
+   "id": "lne7634c",
+   "cat": "lang",
+   "q": "The word \"salary\" comes from the Latin for ____.",
+   "a": "salt",
+   "alt": [
+    "sal",
+    "salt money"
+   ],
+   "lies": [
+    "silver",
+    "bread",
+    "work"
+   ],
+   "why": "It may be linked to Roman soldiers buying salt, though historians argue about it.",
+   "src": "en.wikipedia: Salary"
+  },
+  {
+   "id": "lne7c67b",
+   "cat": "lang",
+   "q": "The name \"Lego\" comes from Danish words meaning \"____\".",
+   "a": "play well",
+   "alt": [
+    "play good",
+    "to play well"
+   ],
+   "lies": [
+    "build well",
+    "little bricks",
+    "fun toys"
+   ],
+   "why": "The company was founded in Billund, Denmark.",
+   "src": "en.wikipedia: Lego"
+  },
+  {
+   "id": "lne433a2",
+   "cat": "lang",
+   "q": "The dot over a lowercase i or j is called a ____.",
+   "a": "tittle",
+   "alt": [
+    "title",
+    "tittles"
+   ],
+   "lies": [
+    "speck",
+    "pip",
+    "nib"
+   ],
+   "why": "It's where the phrase \"every jot and tittle\" comes from.",
+   "src": "en.wikipedia: Tittle"
+  },
+  {
+   "id": "lne17f47",
+   "cat": "lang",
+   "q": "The symbol & is called an ____.",
+   "a": "ampersand",
+   "alt": [
+    "ampersands",
+    "ampersan"
+   ],
+   "lies": [
+    "octothorpe",
+    "interrobang",
+    "asterisk"
+   ],
+   "why": "It comes from children reciting the alphabet that ended \"and per se and\".",
+   "src": "en.wikipedia: Ampersand"
+  },
+  {
+   "id": "lne690e2",
+   "cat": "lang",
+   "q": "Besides \"hash\", the # symbol is also called an ____.",
+   "a": "octothorpe",
+   "alt": [
+    "octothorp",
+    "octotherp"
+   ],
+   "lies": [
+    "ampersand",
+    "pilcrow",
+    "obelus"
+   ],
+   "why": "The odd name was coined at Bell Labs in the 1960s.",
+   "src": "en.wikipedia: Number sign"
+  },
+  {
+   "id": "lnedd6bc",
+   "cat": "lang",
+   "q": "The word \"robot\" comes from a Czech word meaning ____.",
+   "a": "forced labour",
+   "alt": [
+    "forced work",
+    "drudgery",
+    "labour",
+    "work"
+   ],
+   "lies": [
+    "metal man",
+    "thinking machine",
+    "toy"
+   ],
+   "why": "It first appeared in Karel Čapek's 1920 play \"R.U.R.\".",
+   "src": "en.wikipedia: Robot"
+  },
+  {
+   "id": "lne05dd8",
+   "cat": "lang",
+   "q": "\"Quarantine\" comes from the Italian for \"____ days\".",
+   "a": "forty",
+   "alt": [
+    "40",
+    "forty days"
+   ],
+   "lies": [
+    "ten",
+    "seven",
+    "hundred"
+   ],
+   "why": "Ships arriving in Venice during plague outbreaks had to wait 40 days.",
+   "src": "en.wikipedia: Quarantine"
+  },
+  {
+   "id": "lne281ce",
+   "cat": "lang",
+   "q": "The word \"muscle\" comes from the Latin for \"little ____\".",
+   "a": "mouse",
+   "alt": [
+    "mice",
+    "musculus"
+   ],
+   "lies": [
+    "snake",
+    "worm",
+    "fish"
+   ],
+   "why": "A flexing muscle was thought to look like a mouse moving under the skin.",
+   "src": "en.wikipedia: Muscle"
+  },
+  {
+   "id": "lnea9402",
+   "cat": "lang",
+   "q": "The \"mare\" in \"nightmare\" was originally a ____.",
+   "a": "goblin",
+   "alt": [
+    "spirit",
+    "demon",
+    "evil spirit",
+    "female spirit"
+   ],
+   "lies": [
+    "horse",
+    "owl",
+    "dark cloud"
+   ],
+   "why": "In Old English, a \"mare\" was a spirit believed to sit on sleepers' chests.",
+   "src": "en.wikipedia: Nightmare"
+  },
+  {
+   "id": "lne14c4e",
+   "cat": "lang",
+   "q": "\"Disaster\" literally means \"bad ____\".",
+   "a": "star",
+   "alt": [
+    "stars",
+    "astro"
+   ],
+   "lies": [
+    "luck",
+    "weather",
+    "harvest"
+   ],
+   "why": "From the Italian \"disastro\": an unlucky star in astrology.",
+   "src": "Wiktionary: disaster"
+  },
+  {
+   "id": "lne50f7d",
+   "cat": "lang",
+   "q": "\"OK\" probably started as a jokey misspelling of \"____\".",
+   "a": "all correct",
+   "alt": [
+    "oll korrect",
+    "orl korrect"
+   ],
+   "lies": [
+    "only kidding",
+    "out of kilter",
+    "oh kind"
+   ],
+   "why": "Boston newspapers in 1839 had a craze for misspelt abbreviations.",
+   "src": "en.wikipedia: OK"
+  },
+  {
+   "id": "lnef1917",
+   "cat": "lang",
+   "q": "The word \"alphabet\" comes from the first two letters of the ____ alphabet.",
+   "a": "Greek",
+   "alt": [
+    "ancient Greek",
+    "Greeks"
+   ],
+   "lies": [
+    "Latin",
+    "Runic",
+    "Morse"
+   ],
+   "why": "Alpha and beta are the first two Greek letters.",
+   "src": "en.wikipedia: Alphabet"
+  },
+  {
+   "id": "lne21a33",
+   "cat": "lang",
+   "q": "A word that reads the same backwards, like \"level\", is called a ____.",
+   "a": "palindrome",
+   "alt": [
+    "palindromes",
+    "palindrom"
+   ],
+   "lies": [
+    "anagram",
+    "homonym",
+    "acronym"
+   ],
+   "why": "\"Racecar\" and \"kayak\" are palindromes too.",
+   "src": "en.wikipedia: Palindrome"
+  },
+  {
+   "id": "lne6eb02",
+   "cat": "lang",
+   "q": "\"Goodbye\" is a squashed version of \"God be with ____\".",
+   "a": "you",
+   "alt": [
+    "ye",
+    "thee"
+   ],
+   "lies": [
+    "us",
+    "them",
+    "me"
+   ],
+   "why": "Over the centuries it got shortened and changed, partly by analogy with \"good day\".",
+   "src": "en.wikipedia: Goodbye"
+  },
+  {
+   "id": "lnecc58d",
+   "cat": "lang",
+   "q": "\"Hello\" became a common greeting thanks to the ____.",
+   "a": "telephone",
+   "alt": [
+    "phone",
+    "invention of the telephone"
+   ],
+   "lies": [
+    "radio",
+    "telegraph",
+    "postcard"
+   ],
+   "why": "Thomas Edison pushed it as the word to answer the phone with.",
+   "src": "en.wikipedia: Hello"
+  },
+  {
+   "id": "lne61040",
+   "cat": "lang",
+   "q": "Bluetooth technology is named after a ____.",
+   "a": "Viking king",
+   "alt": [
+    "king",
+    "Danish king",
+    "Harald Bluetooth"
+   ],
+   "lies": [
+    "shark",
+    "dentist",
+    "blue whale"
+   ],
+   "why": "King Harald \"Bluetooth\" united Danish tribes, just as the tech links devices.",
+   "src": "en.wikipedia: Bluetooth"
+  },
+  {
+   "id": "lne70f2b",
+   "cat": "lang",
+   "q": "The word \"jumbo\" became popular because of a famous ____.",
+   "a": "elephant",
+   "alt": [
+    "circus elephant",
+    "Jumbo the elephant"
+   ],
+   "lies": [
+    "jet",
+    "giant",
+    "clown"
+   ],
+   "why": "Jumbo was a huge African elephant at London Zoo, later sold to P. T. Barnum's circus.",
+   "src": "en.wikipedia: Jumbo"
+  },
+  {
+   "id": "lne726ff",
+   "cat": "lang",
+   "q": "The \"pupil\" of your eye comes from the Latin for \"little ____\".",
+   "a": "doll",
+   "alt": [
+    "girl",
+    "puppet",
+    "little girl"
+   ],
+   "lies": [
+    "window",
+    "moon",
+    "well"
+   ],
+   "why": "You can see a tiny doll-like reflection of yourself in someone's pupil.",
+   "src": "en.wikipedia: Pupil"
+  },
+  {
+   "id": "lneab4fc",
+   "cat": "lang",
+   "q": "The word \"clue\" comes from \"clew\", meaning a ball of ____.",
+   "a": "thread",
+   "alt": [
+    "yarn",
+    "string",
+    "wool"
+   ],
+   "lies": [
+    "wax",
+    "clay",
+    "paper"
+   ],
+   "why": "In the myth, Theseus followed a ball of thread out of the Minotaur's maze.",
+   "src": "Wiktionary: clue"
+  },
+  {
+   "id": "lne733ee",
+   "cat": "lang",
+   "q": "\"Astronaut\" literally means \"star ____\".",
+   "a": "sailor",
+   "alt": [
+    "sailors",
+    "navigator"
+   ],
+   "lies": [
+    "flyer",
+    "walker",
+    "hunter"
+   ],
+   "why": "From the Greek \"astron\" (star) and \"nautes\" (sailor).",
+   "src": "Wiktionary: astronaut"
+  },
+  {
+   "id": "lne0fbf1",
+   "cat": "lang",
+   "q": "The word \"ketchup\" probably comes from a dialect of ____.",
+   "a": "China",
+   "alt": [
+    "Chinese",
+    "Hokkien",
+    "southern China"
+   ],
+   "lies": [
+    "India",
+    "Mexico",
+    "Italy"
+   ],
+   "why": "Early \"ketchup\" was a fermented fish sauce.",
+   "src": "en.wikipedia: Ketchup"
+  },
+  {
+   "id": "lnefeaf3",
+   "cat": "lang",
+   "q": "The word \"shampoo\" comes from ____.",
+   "a": "Hindi",
+   "alt": [
+    "India",
+    "Hindustani",
+    "an Indian language",
+    "Urdu"
+   ],
+   "lies": [
+    "French",
+    "Arabic",
+    "Greek"
+   ],
+   "why": "It originally meant a head massage.",
+   "src": "en.wikipedia: Shampoo"
+  },
+  {
+   "id": "lne959a4",
+   "cat": "lang",
+   "q": "\"Tycoon\" comes from Japanese and originally meant \"great ____\".",
+   "a": "lord",
+   "alt": [
+    "prince",
+    "ruler",
+    "leader"
+   ],
+   "lies": [
+    "merchant",
+    "ship",
+    "wave"
+   ],
+   "why": "Foreigners used it as a title for the Japanese shogun.",
+   "src": "en.wikipedia: Tycoon"
+  },
+  {
+   "id": "lne2c9a3",
+   "cat": "lang",
+   "q": "\"Ukulele\" is often translated from Hawaiian as \"jumping ____\".",
+   "a": "flea",
+   "alt": [
+    "fleas",
+    "fleas jumping"
+   ],
+   "lies": [
+    "frog",
+    "fish",
+    "spider"
+   ],
+   "why": "One story says it was the nickname of a nimble-fingered player.",
+   "src": "en.wikipedia: Ukulele"
+  },
+  {
+   "id": "lnec9c8f",
+   "cat": "lang",
+   "q": "\"Hippopotamus\" is Greek for \"river ____\".",
+   "a": "horse",
+   "alt": [
+    "horses",
+    "hippos"
+   ],
+   "lies": [
+    "pig",
+    "cow",
+    "monster"
+   ],
+   "why": "From \"hippos\" (horse) and \"potamos\" (river).",
+   "src": "en.wikipedia: Hippopotamus"
+  },
+  {
+   "id": "lne718e2",
+   "cat": "lang",
+   "q": "\"Dinosaur\" means \"terrible ____\".",
+   "a": "lizard",
+   "alt": [
+    "lizards",
+    "reptile"
+   ],
+   "lies": [
+    "dragon",
+    "giant",
+    "beast"
+   ],
+   "why": "Richard Owen coined the word in 1842.",
+   "src": "en.wikipedia: Dinosaur"
+  },
+  {
+   "id": "lne5847d",
+   "cat": "lang",
+   "q": "\"Porcupine\" comes from Old French words meaning \"spiny ____\".",
+   "a": "pig",
+   "alt": [
+    "pork",
+    "hog",
+    "swine"
+   ],
+   "lies": [
+    "rat",
+    "hedgehog",
+    "cat"
+   ],
+   "why": "Medieval writers thought of it as a thorny pig.",
+   "src": "Wiktionary: porcupine"
+  },
+  {
+   "id": "lne25ce7",
+   "cat": "lang",
+   "q": "The name of the board game Ludo is Latin for \"I ____\".",
+   "a": "play",
+   "alt": [
+    "am playing",
+    "play games"
+   ],
+   "lies": [
+    "win",
+    "throw",
+    "move"
+   ],
+   "why": "It is a simpler version of the Indian game pachisi.",
+   "src": "en.wikipedia: Ludo"
+  },
+  {
+   "id": "lnee4ff5",
+   "cat": "lang",
+   "q": "A \"baker's dozen\" is ____.",
+   "a": "thirteen",
+   "alt": [
+    "13",
+    "thirteen items"
+   ],
+   "lies": [
+    "twelve",
+    "eleven",
+    "fourteen"
+   ],
+   "why": "Bakers added an extra loaf to avoid being fined for selling short weight.",
+   "src": "en.wikipedia: Dozen"
+  },
+  {
+   "id": "lnead57f",
+   "cat": "lang",
+   "q": "In Scots, a \"dreich\" day is ____.",
+   "a": "dull and wet",
+   "alt": [
+    "dreary",
+    "gloomy",
+    "grey and drizzly",
+    "bleak",
+    "wet"
+   ],
+   "lies": [
+    "sunny and hot",
+    "perfect",
+    "frosty and clear"
+   ],
+   "why": "It was voted the nation's favourite Scots word in a 2019 poll.",
+   "src": "Scottish Book Trust poll, 2019"
+  },
+  {
+   "id": "lneb61eb",
+   "cat": "lang",
+   "q": "The \"D\" in \"D-Day\" simply stands for \"____\".",
+   "a": "day",
+   "alt": [
+    "day itself",
+    "the day"
+   ],
+   "lies": [
+    "doom",
+    "desert",
+    "deadline"
+   ],
+   "why": "It's military shorthand for the day an operation begins.",
+   "src": "en.wikipedia: D-Day"
+  },
+  {
+   "id": "lneb1058",
+   "cat": "lang",
+   "q": "The word \"biscuit\" comes from words meaning \"twice ____\".",
+   "a": "cooked",
+   "alt": [
+    "baked",
+    "cooked twice"
+   ],
+   "lies": [
+    "sweet",
+    "broken",
+    "buttered"
+   ],
+   "why": "Early biscuits were baked twice to dry them out so they would keep.",
+   "src": "en.wikipedia: Biscuit"
+  },
+  {
+   "id": "lneb16a0",
+   "cat": "lang",
+   "q": "\"Velcro\" joins the French words for \"velvet\" and \"____\".",
+   "a": "hook",
+   "alt": [
+    "hooks",
+    "crochet"
+   ],
+   "lies": [
+    "glue",
+    "button",
+    "zip"
+   ],
+   "why": "Inventor George de Mestral was inspired by burrs stuck to his dog.",
+   "src": "en.wikipedia: Velcro"
+  },
+  {
+   "id": "sce2176c",
+   "cat": "science",
+   "q": "A day on Venus is longer than its ____.",
+   "a": "year",
+   "alt": [
+    "a year",
+    "Venusian year",
+    "whole year"
+   ],
+   "lies": [
+    "decade",
+    "century",
+    "millennium"
+   ],
+   "why": "Venus spins once in 243 Earth days but goes round the Sun in 225.",
+   "src": "en.wikipedia: Venus"
+  },
+  {
+   "id": "sce743f7",
+   "cat": "science",
+   "q": "Hot water can sometimes freeze faster than cold — this is called the ____ effect.",
+   "a": "Mpemba",
+   "alt": [
+    "Mpemba's",
+    "Mpembe"
+   ],
+   "lies": [
+    "Doppler",
+    "placebo",
+    "Coriolis"
+   ],
+   "why": "It's named after Tanzanian schoolboy Erasto Mpemba, who noticed it with ice-cream mix.",
+   "src": "en.wikipedia: Mpemba effect"
+  },
+  {
+   "id": "sce4b429",
+   "cat": "science",
+   "q": "Bananas are very slightly ____.",
+   "a": "radioactive",
+   "alt": [
+    "radioactivity",
+    "radio-active"
+   ],
+   "lies": [
+    "magnetic",
+    "electric",
+    "poisonous"
+   ],
+   "why": "They contain potassium, a tiny part of which is radioactive potassium-40.",
+   "src": "en.wikipedia: Banana equivalent dose"
+  },
+  {
+   "id": "scefc3bc",
+   "cat": "science",
+   "q": "A teaspoon of neutron star would weigh about ____.",
+   "a": "a billion tonnes",
+   "alt": [
+    "billions of tonnes",
+    "a billion tons",
+    "billion tonnes",
+    "billions of tons"
+   ],
+   "lies": [
+    "a tonne",
+    "a kilo",
+    "a thousand tonnes"
+   ],
+   "why": "Neutron stars squeeze more than the Sun's mass into a ball the size of a city.",
+   "src": "en.wikipedia: Neutron star"
+  },
+  {
+   "id": "sceb135c",
+   "cat": "science",
+   "q": "Light from the Sun takes about ____ minutes to reach us.",
+   "a": "8",
+   "alt": [
+    "eight",
+    "8 minutes"
+   ],
+   "lies": [
+    "1",
+    "30",
+    "60"
+   ],
+   "why": "About 8 minutes and 20 seconds, to be precise.",
+   "src": "en.wikipedia: Sunlight"
+  },
+  {
+   "id": "sce682d4",
+   "cat": "science",
+   "q": "Diamonds are made of ____.",
+   "a": "carbon",
+   "alt": [
+    "pure carbon",
+    "carbon atoms"
+   ],
+   "lies": [
+    "silicon",
+    "quartz",
+    "ice"
+   ],
+   "why": "The graphite in pencils is carbon too, just arranged differently.",
+   "src": "en.wikipedia: Diamond"
+  },
+  {
+   "id": "sce8d869",
+   "cat": "science",
+   "q": "The Eiffel Tower grows up to 15 cm taller in ____.",
+   "a": "summer",
+   "alt": [
+    "hot weather",
+    "the heat",
+    "heat",
+    "the summer"
+   ],
+   "lies": [
+    "winter",
+    "spring",
+    "storms"
+   ],
+   "why": "Iron expands as it warms up.",
+   "src": "en.wikipedia: Eiffel Tower"
+  },
+  {
+   "id": "sceb23d4",
+   "cat": "science",
+   "q": "The smallest bone in the human body is in the ____.",
+   "a": "ear",
+   "alt": [
+    "middle ear",
+    "ears"
+   ],
+   "lies": [
+    "nose",
+    "toe",
+    "finger"
+   ],
+   "why": "The stirrup bone (stapes) is only about 3 mm long.",
+   "src": "en.wikipedia: Stapes"
+  },
+  {
+   "id": "scee8e4e",
+   "cat": "science",
+   "q": "Venus is the hottest planet, even though ____ is closer to the Sun.",
+   "a": "Mercury",
+   "alt": [
+    "planet Mercury",
+    "Mercurius"
+   ],
+   "lies": [
+    "Mars",
+    "Earth",
+    "Jupiter"
+   ],
+   "why": "Venus's thick carbon dioxide atmosphere traps the heat.",
+   "src": "en.wikipedia: Venus"
+  },
+  {
+   "id": "sce043b3",
+   "cat": "science",
+   "q": "Sound can't travel through ____.",
+   "a": "space",
+   "alt": [
+    "a vacuum",
+    "vacuum",
+    "empty space",
+    "outer space"
+   ],
+   "lies": [
+    "water",
+    "steel",
+    "wood"
+   ],
+   "why": "It needs particles to vibrate, and empty space has none.",
+   "src": "en.wikipedia: Sound"
+  },
+  {
+   "id": "sced335f",
+   "cat": "science",
+   "q": "Saturn would ____ in a big enough bath.",
+   "a": "float",
+   "alt": [
+    "floats",
+    "float on water"
+   ],
+   "lies": [
+    "sink",
+    "melt",
+    "explode"
+   ],
+   "why": "Its average density is lower than water's.",
+   "src": "en.wikipedia: Saturn"
+  },
+  {
+   "id": "sce0136c",
+   "cat": "science",
+   "q": "One million seconds is about ____.",
+   "a": "11 days",
+   "alt": [
+    "eleven days",
+    "12 days",
+    "11 and a half days"
+   ],
+   "lies": [
+    "11 hours",
+    "11 months",
+    "11 years"
+   ],
+   "why": "A billion seconds, by the way, is almost 32 years.",
+   "src": "arithmetic: 1,000,000 ÷ 86,400 seconds a day"
+  },
+  {
+   "id": "sced55e2",
+   "cat": "science",
+   "q": "A bolt of lightning is about ____ times hotter than the surface of the Sun.",
+   "a": "five",
+   "alt": [
+    "5",
+    "5 times",
+    "five times"
+   ],
+   "lies": [
+    "100",
+    "1000",
+    "50"
+   ],
+   "why": "Lightning heats the air to around 30,000 °C.",
+   "src": "en.wikipedia: Lightning"
+  },
+  {
+   "id": "sce70a9d",
+   "cat": "science",
+   "q": "Water expands when it ____.",
+   "a": "freezes",
+   "alt": [
+    "turns to ice",
+    "freezing",
+    "becomes ice"
+   ],
+   "lies": [
+    "melts",
+    "is stirred",
+    "is salted"
+   ],
+   "why": "That's why ice floats and frozen pipes can burst.",
+   "src": "en.wikipedia: Ice"
+  },
+  {
+   "id": "sce7ab6d",
+   "cat": "science",
+   "q": "The Moon drifts about ____ further from Earth every year.",
+   "a": "3.8 cm",
+   "alt": [
+    "4 cm",
+    "3.8 centimetres",
+    "four centimetres",
+    "38 mm"
+   ],
+   "lies": [
+    "40 cm",
+    "10 metres",
+    "1 mm"
+   ],
+   "why": "Lasers bounced off mirrors left by Apollo astronauts measure it.",
+   "src": "en.wikipedia: Lunar Laser Ranging experiments"
+  },
+  {
+   "id": "sce4a728",
+   "cat": "science",
+   "q": "An ordinary fluffy cumulus cloud can weigh as much as about 100 ____.",
+   "a": "elephants",
+   "alt": [
+    "elephant",
+    "African elephants"
+   ],
+   "lies": [
+    "feathers",
+    "footballs",
+    "sheep"
+   ],
+   "why": "Its water droplets are just spread out over a huge volume of air.",
+   "src": "USGS Water Science School: How much does a cloud weigh?"
+  },
+  {
+   "id": "sce28e58",
+   "cat": "science",
+   "q": "The first animal to orbit the Earth was a dog called ____.",
+   "a": "Laika",
+   "alt": [
+    "Layka",
+    "Lajka"
+   ],
+   "lies": [
+    "Lassie",
+    "Belka",
+    "Rex"
+   ],
+   "why": "She flew on the Soviet Sputnik 2 in 1957.",
+   "src": "en.wikipedia: Laika"
+  },
+  {
+   "id": "sce7eefa",
+   "cat": "science",
+   "q": "The first animals sent into space, in 1947, were ____.",
+   "a": "fruit flies",
+   "alt": [
+    "flies",
+    "fruit fly",
+    "fruitflies"
+   ],
+   "lies": [
+    "monkeys",
+    "mice",
+    "dogs"
+   ],
+   "why": "They rode a captured V-2 rocket and came back alive.",
+   "src": "en.wikipedia: Animals in space"
+  },
+  {
+   "id": "sce37618",
+   "cat": "science",
+   "q": "Humans have the same number of neck bones as ____.",
+   "a": "giraffes",
+   "alt": [
+    "a giraffe",
+    "giraffe"
+   ],
+   "lies": [
+    "snakes",
+    "owls",
+    "chickens"
+   ],
+   "why": "Both have seven neck vertebrae — a giraffe's are just much longer.",
+   "src": "en.wikipedia: Giraffe"
+  },
+  {
+   "id": "sceb5eab",
+   "cat": "science",
+   "q": "An adult human has ____ bones; babies have more.",
+   "a": "206",
+   "alt": [
+    "two hundred and six",
+    "206 bones"
+   ],
+   "lies": [
+    "150",
+    "300",
+    "412"
+   ],
+   "why": "Many of a baby's bones fuse together as it grows.",
+   "src": "en.wikipedia: Human skeleton"
+  },
+  {
+   "id": "sceef5d9",
+   "cat": "science",
+   "q": "Fingernails grow faster than ____.",
+   "a": "toenails",
+   "alt": [
+    "toenail",
+    "toe nails"
+   ],
+   "lies": [
+    "hair",
+    "beards",
+    "bamboo"
+   ],
+   "why": "Fingernails grow roughly two to three times as fast as toenails.",
+   "src": "en.wikipedia: Nail (anatomy)"
+  },
+  {
+   "id": "sce86860",
+   "cat": "science",
+   "q": "Measured from its base on the ocean floor, the world's tallest mountain is ____.",
+   "a": "Mauna Kea",
+   "alt": [
+    "Mauna Kea in Hawaii",
+    "Maunakea"
+   ],
+   "lies": [
+    "Kilimanjaro",
+    "K2",
+    "Ben Nevis"
+   ],
+   "why": "Most of it is under the sea; base to peak it's over 10,000 m.",
+   "src": "en.wikipedia: Mauna Kea"
+  },
+  {
+   "id": "scea17af",
+   "cat": "science",
+   "q": "The Earth's ____ is roughly as hot as the surface of the Sun.",
+   "a": "inner core",
+   "alt": [
+    "core",
+    "centre",
+    "center"
+   ],
+   "lies": [
+    "crust",
+    "oceans",
+    "atmosphere"
+   ],
+   "why": "Scientists estimate it at about 5,200 °C.",
+   "src": "en.wikipedia: Earth's inner core"
+  },
+  {
+   "id": "scefb9f2",
+   "cat": "science",
+   "q": "The tallest volcano in the solar system, on Mars, is called ____.",
+   "a": "Olympus Mons",
+   "alt": [
+    "Olympus",
+    "Mons Olympus"
+   ],
+   "lies": [
+    "Mount Mars",
+    "Ares Peak",
+    "Vesuvius"
+   ],
+   "why": "It is about two and a half times as tall as Everest.",
+   "src": "en.wikipedia: Olympus Mons"
+  },
+  {
+   "id": "sce69841",
+   "cat": "science",
+   "q": "Mars looks red because its dust contains ____.",
+   "a": "rust",
+   "alt": [
+    "iron oxide",
+    "iron",
+    "iron rust"
+   ],
+   "lies": [
+    "copper",
+    "brick dust",
+    "blood"
+   ],
+   "why": "Iron oxide — rust — covers much of the surface.",
+   "src": "en.wikipedia: Mars"
+  },
+  {
+   "id": "sce1db8a",
+   "cat": "science",
+   "q": "On Mars, sunsets look ____.",
+   "a": "blue",
+   "alt": [
+    "bluish",
+    "blue-ish",
+    "light blue"
+   ],
+   "lies": [
+    "green",
+    "purple",
+    "red"
+   ],
+   "why": "Fine dust scatters blue light around the setting Sun.",
+   "src": "en.wikipedia: Mars"
+  },
+  {
+   "id": "sced81eb",
+   "cat": "science",
+   "q": "Bubble wrap was first meant to be ____.",
+   "a": "wallpaper",
+   "alt": [
+    "textured wallpaper",
+    "a wallpaper"
+   ],
+   "lies": [
+    "a shower curtain",
+    "a raincoat",
+    "a mattress"
+   ],
+   "why": "Its inventors turned to packaging only after the 1957 wallpaper idea flopped.",
+   "src": "en.wikipedia: Bubble wrap"
+  },
+  {
+   "id": "sced31b5",
+   "cat": "science",
+   "q": "The microwave oven was invented after an engineer's ____ melted next to a radar set.",
+   "a": "chocolate bar",
+   "alt": [
+    "chocolate",
+    "candy bar",
+    "sweet",
+    "chocolate in his pocket"
+   ],
+   "lies": [
+    "sandwich",
+    "ice cream",
+    "pen"
+   ],
+   "why": "Percy Spencer noticed it in 1945 while working on radar equipment.",
+   "src": "en.wikipedia: Microwave oven"
+  },
+  {
+   "id": "sce085f3",
+   "cat": "science",
+   "q": "Play-Doh was first sold as a ____ cleaner.",
+   "a": "wallpaper",
+   "alt": [
+    "wallpaper cleaner",
+    "wall"
+   ],
+   "lies": [
+    "window",
+    "shoe",
+    "carpet"
+   ],
+   "why": "Coal fires left soot on wallpaper; when they went out of use, it became a toy.",
+   "src": "en.wikipedia: Play-Doh"
+  },
+  {
+   "id": "scedb118",
+   "cat": "science",
+   "q": "Penicillin was discovered when ____ grew on a forgotten dish.",
+   "a": "mould",
+   "alt": [
+    "mold",
+    "fungus",
+    "a mould",
+    "a fungus"
+   ],
+   "lies": [
+    "moss",
+    "algae",
+    "crystals"
+   ],
+   "why": "Alexander Fleming spotted it in his London lab in 1928.",
+   "src": "en.wikipedia: Penicillin"
+  },
+  {
+   "id": "sce39d6a",
+   "cat": "science",
+   "q": "Put in water, a fresh egg will ____.",
+   "a": "sink",
+   "alt": [
+    "go to the bottom",
+    "sinks"
+   ],
+   "lies": [
+    "spin",
+    "dissolve",
+    "glow"
+   ],
+   "why": "An air pocket inside grows as the egg gets older, so old eggs float.",
+   "src": "en.wikipedia: Egg as food"
+  },
+  {
+   "id": "sce774e2",
+   "cat": "science",
+   "q": "The chemical symbol for gold, Au, comes from the Latin word \"____\".",
+   "a": "aurum",
+   "alt": [
+    "aureum",
+    "aurium"
+   ],
+   "lies": [
+    "argentum",
+    "plumbum",
+    "ferrum"
+   ],
+   "why": "Silver's symbol, Ag, comes from \"argentum\".",
+   "src": "en.wikipedia: Gold"
+  },
+  {
+   "id": "sceacfb2",
+   "cat": "science",
+   "q": "The first webcam was set up to watch a ____.",
+   "a": "coffee pot",
+   "alt": [
+    "coffee machine",
+    "coffee maker",
+    "pot of coffee"
+   ],
+   "lies": [
+    "fish tank",
+    "front door",
+    "cat"
+   ],
+   "why": "Cambridge University scientists rigged it in 1991 to see if the pot was empty.",
+   "src": "en.wikipedia: Trojan Room coffee pot"
+  },
+  {
+   "id": "lwea2e03",
+   "cat": "laws",
+   "q": "In Switzerland it's against the law to keep just one ____, because they need company.",
+   "a": "guinea pig",
+   "alt": [
+    "guinea pigs",
+    "cavy"
+   ],
+   "lies": [
+    "hamster",
+    "tortoise",
+    "snake"
+   ],
+   "why": "Social animals like guinea pigs must have a companion.",
+   "src": "en.wikipedia: Guinea pig"
+  },
+  {
+   "id": "lwe3dd28",
+   "cat": "laws",
+   "q": "Since 2005, Rome has banned keeping goldfish in ____.",
+   "a": "round bowls",
+   "alt": [
+    "bowls",
+    "a bowl",
+    "goldfish bowls",
+    "round bowl"
+   ],
+   "lies": [
+    "the kitchen",
+    "ponds",
+    "pairs"
+   ],
+   "why": "A city animal welfare law said round bowls are cruel.",
+   "src": "NBC News, 2005"
+  },
+  {
+   "id": "lwe1ecc6",
+   "cat": "laws",
+   "q": "Under a 2005 rule in Turin, dog owners must walk their dogs at least ____ a day.",
+   "a": "three times",
+   "alt": [
+    "3 times",
+    "thrice"
+   ],
+   "lies": [
+    "once",
+    "five times",
+    "ten times"
+   ],
+   "why": "Owners who don't could face a fine.",
+   "src": "NBC News, 2005"
+  },
+  {
+   "id": "lweb0b2d",
+   "cat": "laws",
+   "q": "Citizens of ____ aren't allowed to gamble in its own famous casino.",
+   "a": "Monaco",
+   "alt": [
+    "Monte Carlo",
+    "Monégasques"
+   ],
+   "lies": [
+    "Macau",
+    "Malta",
+    "Liechtenstein"
+   ],
+   "why": "The Monte Carlo Casino is for visitors only.",
+   "src": "en.wikipedia: Monte Carlo Casino"
+  },
+  {
+   "id": "lwebf8bf",
+   "cat": "laws",
+   "q": "Since 1992, selling ____ has been banned in Singapore.",
+   "a": "chewing gum",
+   "alt": [
+    "gum",
+    "bubble gum"
+   ],
+   "lies": [
+    "chocolate",
+    "ice cream",
+    "balloons"
+   ],
+   "why": "Gum stuck in train doors was one reason; some medical gum is allowed.",
+   "src": "en.wikipedia: Chewing gum sales ban in Singapore"
+  },
+  {
+   "id": "lwec18b0",
+   "cat": "laws",
+   "q": "In Britain, the ____ owns all unmarked mute swans on open water.",
+   "a": "King",
+   "alt": [
+    "Crown",
+    "monarch",
+    "the King",
+    "the Crown"
+   ],
+   "lies": [
+    "Prime Minister",
+    "RSPB",
+    "National Trust"
+   ],
+   "why": "Every summer, \"Swan Upping\" counts the swans on the Thames.",
+   "src": "en.wikipedia: Swan Upping"
+  },
+  {
+   "id": "lwecec91",
+   "cat": "laws",
+   "q": "Japan's \"Metabo law\" makes employers measure the ____ of staff aged 40 to 74.",
+   "a": "waists",
+   "alt": [
+    "waistlines",
+    "waist size",
+    "tummies",
+    "waist"
+   ],
+   "lies": [
+    "height",
+    "IQ",
+    "shoe size"
+   ],
+   "why": "It aims to fight weight-related illness.",
+   "src": "en.wikipedia: Metabo law"
+  },
+  {
+   "id": "lwe6e8b9",
+   "cat": "laws",
+   "q": "Since 2008, you can be fined for feeding the ____ in St Mark's Square in Venice.",
+   "a": "pigeons",
+   "alt": [
+    "pigeon",
+    "birds"
+   ],
+   "lies": [
+    "cats",
+    "tourists",
+    "gondoliers"
+   ],
+   "why": "The ban protects the square's monuments.",
+   "src": "en.wikipedia: Piazza San Marco"
+  },
+  {
+   "id": "lwefe736",
+   "cat": "laws",
+   "q": "In Iceland, a baby's name must be approved by the ____.",
+   "a": "Naming Committee",
+   "alt": [
+    "naming committee",
+    "committee",
+    "Icelandic Naming Committee"
+   ],
+   "lies": [
+    "President",
+    "Pope",
+    "grandparents"
+   ],
+   "why": "Names must fit Icelandic grammar and spelling.",
+   "src": "en.wikipedia: Icelandic Naming Committee"
+  },
+  {
+   "id": "lwe7f3cd",
+   "cat": "laws",
+   "q": "In Scotland the law lets you ____ on most open land.",
+   "a": "camp",
+   "alt": [
+    "wild camp",
+    "walk",
+    "roam",
+    "hike",
+    "wander"
+   ],
+   "lies": [
+    "hunt",
+    "drive",
+    "build a house"
+   ],
+   "why": "The Land Reform (Scotland) Act 2003 gives everyone responsible access.",
+   "src": "en.wikipedia: Freedom to roam"
+  },
+  {
+   "id": "lwec94b2",
+   "cat": "laws",
+   "q": "Under an old law, any ____ caught near the English coast belongs to the monarch.",
+   "a": "sturgeon",
+   "alt": [
+    "whale",
+    "whales",
+    "sturgeons",
+    "dolphin",
+    "porpoise"
+   ],
+   "lies": [
+    "salmon",
+    "cod",
+    "shark"
+   ],
+   "why": "These \"royal fish\" go back to a statute from the 1300s.",
+   "src": "en.wikipedia: Royal fish"
+  },
+  {
+   "id": "lwe4a5f5",
+   "cat": "laws",
+   "q": "Canadian radio stations must by law play a share of ____ music.",
+   "a": "Canadian",
+   "alt": [
+    "Canadian-made",
+    "Canada's"
+   ],
+   "lies": [
+    "American",
+    "classical",
+    "silent"
+   ],
+   "why": "The rules are known as \"CanCon\".",
+   "src": "en.wikipedia: Canadian content"
+  },
+  {
+   "id": "lwed53da",
+   "cat": "laws",
+   "q": "In 1659 the Massachusetts Bay Colony banned celebrating ____.",
+   "a": "Christmas",
+   "alt": [
+    "Christmas Day",
+    "Xmas"
+   ],
+   "lies": [
+    "Easter",
+    "birthdays",
+    "New Year"
+   ],
+   "why": "The Puritans fined anyone caught celebrating it until 1681.",
+   "src": "en.wikipedia: Christmas in Puritan New England"
+  },
+  {
+   "id": "lwe8af53",
+   "cat": "laws",
+   "q": "In 1647 England's Parliament banned ____.",
+   "a": "Christmas",
+   "alt": [
+    "Christmas celebrations",
+    "celebrating Christmas"
+   ],
+   "lies": [
+    "tea",
+    "potatoes",
+    "cats"
+   ],
+   "why": "Christmas only came back officially after 1660.",
+   "src": "en.wikipedia: Christmas"
+  },
+  {
+   "id": "lwef2dbc",
+   "cat": "laws",
+   "q": "In the UK, it's an offence to handle ____ in suspicious circumstances.",
+   "a": "salmon",
+   "alt": [
+    "a salmon",
+    "fish",
+    "salmons"
+   ],
+   "lies": [
+    "cheese",
+    "a pigeon",
+    "a teapot"
+   ],
+   "why": "Section 32 of the Salmon Act 1986 is aimed at poached fish.",
+   "src": "en.wikipedia: Salmon Act 1986"
+  },
+  {
+   "id": "lwe5afee",
+   "cat": "laws",
+   "q": "In Finland, speeding fines depend on the driver's ____.",
+   "a": "income",
+   "alt": [
+    "salary",
+    "earnings",
+    "wages",
+    "pay"
+   ],
+   "lies": [
+    "age",
+    "car colour",
+    "star sign"
+   ],
+   "why": "A Nokia executive was once fined over €100,000 for speeding.",
+   "src": "en.wikipedia: Day-fine"
+  },
+  {
+   "id": "lwe2d0a2",
+   "cat": "laws",
+   "q": "Since 2009, ____ shoes have been banned at Greek ancient sites like the Acropolis.",
+   "a": "high-heeled",
+   "alt": [
+    "high heels",
+    "stiletto",
+    "heeled",
+    "high heel"
+   ],
+   "lies": [
+    "rubber",
+    "leather",
+    "flat"
+   ],
+   "why": "Sharp heels damage the ancient stone.",
+   "src": "BBC News, 2009"
+  },
+  {
+   "id": "lwe86254",
+   "cat": "laws",
+   "q": "In France, a shop may only call itself a \"boulangerie\" if it ____ on site.",
+   "a": "bakes its bread",
+   "alt": [
+    "bakes",
+    "makes its bread",
+    "bakes the bread",
+    "makes the dough"
+   ],
+   "lies": [
+    "sells cheese",
+    "plays music",
+    "opens on Sundays"
+   ],
+   "why": "A 1998 law protects the name for real bakers.",
+   "src": "French law of 25 May 1998"
+  },
+  {
+   "id": "lwe24c1f",
+   "cat": "laws",
+   "q": "In England and Wales, you must be at least ____ to buy a pet.",
+   "a": "16",
+   "alt": [
+    "sixteen",
+    "16 years old"
+   ],
+   "lies": [
+    "12",
+    "18",
+    "21"
+   ],
+   "why": "Before the Animal Welfare Act 2006 the age was 12.",
+   "src": "en.wikipedia: Animal Welfare Act 2006"
+  },
+  {
+   "id": "lwe9a22a",
+   "cat": "laws",
+   "q": "In Singapore you can be fined for not ____ a public toilet.",
+   "a": "flushing",
+   "alt": [
+    "flushing out",
+    "flush"
+   ],
+   "lies": [
+    "cleaning",
+    "locking",
+    "queueing for"
+   ],
+   "why": "It's one of the city's famous cleanliness rules.",
+   "src": "Environmental Public Health Act (Singapore)"
+  },
+  {
+   "id": "lwe91f27",
+   "cat": "laws",
+   "q": "Since 2011, walking around Barcelona away from the beach in ____ can get you fined.",
+   "a": "swimwear",
+   "alt": [
+    "a swimsuit",
+    "a bikini",
+    "swimming trunks",
+    "swimming costume"
+   ],
+   "lies": [
+    "a hat",
+    "sunglasses",
+    "trainers"
+   ],
+   "why": "The city brought in the rule to keep its streets tidy.",
+   "src": "BBC News, 2011"
+  },
+  {
+   "id": "lweb84d1",
+   "cat": "laws",
+   "q": "In the UK, you need a licence to watch live ____.",
+   "a": "TV",
+   "alt": [
+    "television",
+    "live TV",
+    "television broadcasts"
+   ],
+   "lies": [
+    "radio",
+    "YouTube",
+    "DVDs"
+   ],
+   "why": "A separate radio licence was scrapped in 1971.",
+   "src": "en.wikipedia: Television licensing in the United Kingdom"
+  },
+  {
+   "id": "lwe70007",
+   "cat": "laws",
+   "q": "In the UK, driving through a puddle to soak a pedestrian can get you ____.",
+   "a": "fined",
+   "alt": [
+    "a fine",
+    "a big fine",
+    "a penalty"
+   ],
+   "lies": [
+    "a medal",
+    "a free car wash",
+    "a parking space"
+   ],
+   "why": "It counts as driving without reasonable consideration for others.",
+   "src": "Road Traffic Act 1988, section 3"
+  },
+  {
+   "id": "spedd9cf",
+   "cat": "sport",
+   "q": "Tug of war was an Olympic sport until ____.",
+   "a": "1920",
+   "alt": [
+    "the 1920 Games",
+    "1920 Olympics"
+   ],
+   "lies": [
+    "1960",
+    "1896",
+    "1984"
+   ],
+   "why": "It was part of five Olympic Games, from 1900 to 1920.",
+   "src": "en.wikipedia: Tug of war at the Summer Olympics"
+  },
+  {
+   "id": "spedc458",
+   "cat": "sport",
+   "q": "Wimbledon players must dress almost entirely in ____.",
+   "a": "white",
+   "alt": [
+    "all white",
+    "whites"
+   ],
+   "lies": [
+    "green",
+    "purple",
+    "black"
+   ],
+   "why": "The all-white rule goes back to Victorian times.",
+   "src": "en.wikipedia: Wimbledon Championships"
+  },
+  {
+   "id": "spe8f18a",
+   "cat": "sport",
+   "q": "At Wimbledon, a ____ called Rufus is used to scare off pigeons.",
+   "a": "hawk",
+   "alt": [
+    "Harris hawk",
+    "bird of prey",
+    "Harris's hawk"
+   ],
+   "lies": [
+    "eagle",
+    "owl",
+    "cat"
+   ],
+   "why": "He patrols the courts early in the morning before play.",
+   "src": "en.wikipedia: Wimbledon Championships"
+  },
+  {
+   "id": "spe50528",
+   "cat": "sport",
+   "q": "In cricket, being out for a \"duck\" means scoring ____ runs.",
+   "a": "zero",
+   "alt": [
+    "0",
+    "nought",
+    "no",
+    "nil"
+   ],
+   "lies": [
+    "one",
+    "ten",
+    "a hundred"
+   ],
+   "why": "The name supposedly comes from a duck's egg, which looks like a 0.",
+   "src": "en.wikipedia: Duck (cricket)"
+  },
+  {
+   "id": "spe9b081",
+   "cat": "sport",
+   "q": "A marathon is exactly ____ kilometres long.",
+   "a": "42.195",
+   "alt": [
+    "42,195",
+    "42.2",
+    "42"
+   ],
+   "lies": [
+    "40",
+    "45",
+    "50"
+   ],
+   "why": "The distance was fixed after the route of the 1908 London Olympics.",
+   "src": "en.wikipedia: Marathon"
+  },
+  {
+   "id": "spee6259",
+   "cat": "sport",
+   "q": "Golf has been played on the ____.",
+   "a": "Moon",
+   "alt": [
+    "the moon",
+    "Moon's surface"
+   ],
+   "lies": [
+    "Mars",
+    "Venus",
+    "the Sun"
+   ],
+   "why": "Alan Shepard hit two golf balls during Apollo 14 in 1971.",
+   "src": "en.wikipedia: Alan Shepard"
+  },
+  {
+   "id": "spec98e2",
+   "cat": "sport",
+   "q": "When the football World Cup trophy was stolen in England in 1966, it was found by a dog called ____.",
+   "a": "Pickles",
+   "alt": [
+    "Pickle",
+    "Pickles the dog"
+   ],
+   "lies": [
+    "Lassie",
+    "Rex",
+    "Buster"
+   ],
+   "why": "He sniffed it out under a hedge in south London.",
+   "src": "en.wikipedia: Pickles (dog)"
+  },
+  {
+   "id": "spec5b5f",
+   "cat": "sport",
+   "q": "Top badminton shuttlecocks are made with ____ feathers.",
+   "a": "goose",
+   "alt": [
+    "duck",
+    "goose or duck",
+    "geese"
+   ],
+   "lies": [
+    "chicken",
+    "peacock",
+    "ostrich"
+   ],
+   "why": "Each one has 16 overlapping feathers.",
+   "src": "en.wikipedia: Shuttlecock"
+  },
+  {
+   "id": "spea63c5",
+   "cat": "sport",
+   "q": "The Olympic flame was first lit at the modern Games in ____.",
+   "a": "1928",
+   "alt": [
+    "Amsterdam",
+    "Amsterdam 1928"
+   ],
+   "lies": [
+    "1896",
+    "1960",
+    "1980"
+   ],
+   "why": "The torch relay from Olympia started later, in 1936.",
+   "src": "en.wikipedia: Olympic flame"
+  },
+  {
+   "id": "spefd0c3",
+   "cat": "sport",
+   "q": "The first basketball \"hoops\" were ____.",
+   "a": "peach baskets",
+   "alt": [
+    "baskets",
+    "fruit baskets",
+    "peach basket"
+   ],
+   "lies": [
+    "buckets",
+    "tyres",
+    "hats"
+   ],
+   "why": "James Naismith nailed peach baskets to a gym balcony in 1891.",
+   "src": "en.wikipedia: Basketball"
+  },
+  {
+   "id": "spe357b6",
+   "cat": "sport",
+   "q": "Volleyball was invented as a gentler alternative to ____.",
+   "a": "basketball",
+   "alt": [
+    "basket ball",
+    "basketballs"
+   ],
+   "lies": [
+    "tennis",
+    "football",
+    "boxing"
+   ],
+   "why": "William G. Morgan created \"Mintonette\" in 1895.",
+   "src": "en.wikipedia: Volleyball"
+  },
+  {
+   "id": "spe09d9f",
+   "cat": "sport",
+   "q": "Snooker was invented by British army officers in ____.",
+   "a": "India",
+   "alt": [
+    "Jabalpur",
+    "British India"
+   ],
+   "lies": [
+    "Scotland",
+    "Ireland",
+    "Malta"
+   ],
+   "why": "\"Snooker\" was army slang for a first-year cadet.",
+   "src": "en.wikipedia: Snooker"
+  },
+  {
+   "id": "specb06b",
+   "cat": "sport",
+   "q": "The term \"hat-trick\" first came from ____.",
+   "a": "cricket",
+   "alt": [
+    "a cricket match",
+    "cricketers"
+   ],
+   "lies": [
+    "rugby",
+    "horse racing",
+    "golf"
+   ],
+   "why": "A bowler who took three wickets with three balls was given a hat.",
+   "src": "en.wikipedia: Hat-trick"
+  },
+  {
+   "id": "spe3338d",
+   "cat": "sport",
+   "q": "In darts, the highest score possible with three darts is ____.",
+   "a": "180",
+   "alt": [
+    "one hundred and eighty",
+    "180 points"
+   ],
+   "lies": [
+    "150",
+    "200",
+    "160"
+   ],
+   "why": "Three treble twenties.",
+   "src": "en.wikipedia: Darts"
+  },
+  {
+   "id": "spe54f9d",
+   "cat": "sport",
+   "q": "The leader of the Tour de France wears a ____ jersey.",
+   "a": "yellow",
+   "alt": [
+    "yellow-coloured",
+    "the yellow"
+   ],
+   "lies": [
+    "green",
+    "pink",
+    "red"
+   ],
+   "why": "Yellow matched the pages of L'Auto, the newspaper that started the race.",
+   "src": "en.wikipedia: Yellow jersey"
+  },
+  {
+   "id": "spef4373",
+   "cat": "sport",
+   "q": "Ice hockey pucks are frozen before games so they ____.",
+   "a": "bounce less",
+   "alt": [
+    "don't bounce",
+    "stop bouncing",
+    "slide faster",
+    "glide better"
+   ],
+   "lies": [
+    "weigh more",
+    "change colour",
+    "stay clean"
+   ],
+   "why": "A frozen rubber puck glides faster and bounces less.",
+   "src": "en.wikipedia: Hockey puck"
+  },
+  {
+   "id": "spe4f574",
+   "cat": "sport",
+   "q": "Table tennis is also called \"____\", after the sound of the ball.",
+   "a": "ping-pong",
+   "alt": [
+    "ping pong",
+    "pingpong"
+   ],
+   "lies": [
+    "click-clack",
+    "tip-tap",
+    "tic-toc"
+   ],
+   "why": "Ping-Pong was once a trademark name.",
+   "src": "en.wikipedia: Table tennis"
+  },
+  {
+   "id": "spe18f03",
+   "cat": "sport",
+   "q": "An Olympic gold medal is mostly made of ____.",
+   "a": "silver",
+   "alt": [
+    "sterling silver",
+    "silver metal"
+   ],
+   "lies": [
+    "gold",
+    "bronze",
+    "copper"
+   ],
+   "why": "Since 1912 the \"gold\" medals have only been gold-plated.",
+   "src": "en.wikipedia: Olympic medal"
+  },
+  {
+   "id": "spe5f83c",
+   "cat": "sport",
+   "q": "The first FIFA World Cup, in 1930, was held in ____.",
+   "a": "Uruguay",
+   "alt": [
+    "Montevideo",
+    "Uruguai"
+   ],
+   "lies": [
+    "Brazil",
+    "Italy",
+    "England"
+   ],
+   "why": "Uruguay won it too.",
+   "src": "en.wikipedia: 1930 FIFA World Cup"
+  },
+  {
+   "id": "spe5cc9a",
+   "cat": "sport",
+   "q": "In tennis, a score of zero is called \"____\".",
+   "a": "love",
+   "alt": [
+    "love score",
+    "luv"
+   ],
+   "lies": [
+    "nil",
+    "zip",
+    "duck"
+   ],
+   "why": "One theory links it to \"l'œuf\", French for \"the egg\".",
+   "src": "en.wikipedia: Tennis scoring system"
+  },
+  {
+   "id": "spea7236",
+   "cat": "sport",
+   "q": "Golf's standard of 18 holes comes from ____.",
+   "a": "St Andrews",
+   "alt": [
+    "the Old Course",
+    "St Andrews Old Course",
+    "Saint Andrews"
+   ],
+   "lies": [
+    "Augusta",
+    "Wimbledon",
+    "Wembley"
+   ],
+   "why": "The Old Course was cut from 22 holes to 18 in 1764.",
+   "src": "en.wikipedia: St Andrews Links"
+  },
+  {
+   "id": "spea3cb5",
+   "cat": "sport",
+   "q": "In 2021 the word \"____\" was added to the Olympic motto \"Faster, Higher, Stronger\".",
+   "a": "Together",
+   "alt": [
+    "together",
+    "communiter"
+   ],
+   "lies": [
+    "Kinder",
+    "Fairer",
+    "Smarter"
+   ],
+   "why": "It's now \"Faster, Higher, Stronger — Together\".",
+   "src": "en.wikipedia: Olympic motto"
+  },
+  {
+   "id": "speb5ee8",
+   "cat": "sport",
+   "q": "Sumo wrestlers throw ____ into the ring before a bout.",
+   "a": "salt",
+   "alt": [
+    "handfuls of salt",
+    "sea salt"
+   ],
+   "lies": [
+    "rice",
+    "sand",
+    "flowers"
+   ],
+   "why": "It's a Shinto ritual to purify the ring.",
+   "src": "en.wikipedia: Sumo"
+  },
+  {
+   "id": "spe2b029",
+   "cat": "sport",
+   "q": "The Paralympic movement began at ____ Hospital in England.",
+   "a": "Stoke Mandeville",
+   "alt": [
+    "Stoke Mandeville Hospital",
+    "Stoke-Mandeville"
+   ],
+   "lies": [
+    "Great Ormond Street",
+    "Guy's",
+    "St Thomas'"
+   ],
+   "why": "Dr Ludwig Guttmann held games there for injured veterans in 1948.",
+   "src": "en.wikipedia: Stoke Mandeville Games"
+  },
+  {
+   "id": "spe5e502",
+   "cat": "sport",
+   "q": "Many Olympic curling stones are made of granite from ____, a Scottish island.",
+   "a": "Ailsa Craig",
+   "alt": [
+    "Ailsa",
+    "Ailsa Craig island"
+   ],
+   "lies": [
+    "Iona",
+    "Skye",
+    "Arran"
+   ],
+   "why": "Kays of Scotland has made curling stones from its granite for generations.",
+   "src": "en.wikipedia: Ailsa Craig"
+  },
+  {
+   "id": "kne8fd26",
+   "cat": "kino",
+   "q": "Mickey Mouse was nearly called \"____ Mouse\".",
+   "a": "Mortimer",
+   "alt": [
+    "Mortimer Mouse",
+    "Mortimor"
+   ],
+   "lies": [
+    "Morris",
+    "Marvin",
+    "Max"
+   ],
+   "why": "Walt Disney's wife Lillian reportedly suggested \"Mickey\" instead.",
+   "src": "en.wikipedia: Mickey Mouse"
+  },
+  {
+   "id": "kne9d55a",
+   "cat": "kino",
+   "q": "The time machine in \"Back to the Future\" was first going to be a ____.",
+   "a": "fridge",
+   "alt": [
+    "refrigerator",
+    "freezer"
+   ],
+   "lies": [
+    "phone box",
+    "train",
+    "washing machine"
+   ],
+   "why": "The idea was dropped, partly in case children climbed into fridges.",
+   "src": "en.wikipedia: DeLorean time machine"
+  },
+  {
+   "id": "kne33ba9",
+   "cat": "kino",
+   "q": "The T. rex roar in \"Jurassic Park\" was partly made from a baby ____.",
+   "a": "elephant",
+   "alt": [
+    "elephants",
+    "elephant calf"
+   ],
+   "lies": [
+    "lion",
+    "whale",
+    "seal"
+   ],
+   "why": "Sound designer Gary Rydstrom mixed it with tiger and alligator sounds.",
+   "src": "en.wikipedia: Jurassic Park (film)"
+  },
+  {
+   "id": "kne16810",
+   "cat": "kino",
+   "q": "The first Tin Man in \"The Wizard of Oz\" had to quit because of his ____ make-up.",
+   "a": "aluminium",
+   "alt": [
+    "aluminum",
+    "silver",
+    "metal",
+    "aluminium powder"
+   ],
+   "lies": [
+    "gold",
+    "green",
+    "glue"
+   ],
+   "why": "Buddy Ebsen breathed in the aluminium dust and fell seriously ill.",
+   "src": "en.wikipedia: Buddy Ebsen"
+  },
+  {
+   "id": "kne936c4",
+   "cat": "kino",
+   "q": "Toy Story's Buzz Lightyear was named after astronaut ____.",
+   "a": "Buzz Aldrin",
+   "alt": [
+    "Aldrin",
+    "Edwin Aldrin"
+   ],
+   "lies": [
+    "Neil Armstrong",
+    "Yuri Gagarin",
+    "John Glenn"
+   ],
+   "why": "Aldrin was the second person to walk on the Moon.",
+   "src": "en.wikipedia: Buzz Lightyear"
+  },
+  {
+   "id": "kne6a4d9",
+   "cat": "kino",
+   "q": "\"The Lion King\" was partly inspired by Shakespeare's ____.",
+   "a": "Hamlet",
+   "alt": [
+    "Hamlet play",
+    "Hamlett"
+   ],
+   "lies": [
+    "Macbeth",
+    "King Lear",
+    "Othello"
+   ],
+   "why": "An uncle kills the king and takes the throne.",
+   "src": "en.wikipedia: The Lion King"
+  },
+  {
+   "id": "kne06d7a",
+   "cat": "kino",
+   "q": "Mr. Bean was very nearly called Mr. ____.",
+   "a": "Cauliflower",
+   "alt": [
+    "Cauliflowers",
+    "Califlower"
+   ],
+   "lies": [
+    "Carrot",
+    "Potato",
+    "Sprout"
+   ],
+   "why": "Rowan Atkinson created the character while he was at Oxford.",
+   "src": "en.wikipedia: Mr. Bean (character)"
+  },
+  {
+   "id": "kne72790",
+   "cat": "kino",
+   "q": "Wallace's favourite cheese in \"Wallace & Gromit\" is ____.",
+   "a": "Wensleydale",
+   "alt": [
+    "Wensleydale cheese",
+    "Wenslydale"
+   ],
+   "lies": [
+    "Cheddar",
+    "Stilton",
+    "Brie"
+   ],
+   "why": "The films gave a big boost to sales of the Yorkshire cheese.",
+   "src": "en.wikipedia: Wensleydale cheese"
+  },
+  {
+   "id": "knef4dcf",
+   "cat": "kino",
+   "q": "Gromit, Wallace's clever dog, is a ____.",
+   "a": "beagle",
+   "alt": [
+    "beagle dog",
+    "beagles"
+   ],
+   "lies": [
+    "poodle",
+    "terrier",
+    "bulldog"
+   ],
+   "why": "He never speaks — he just raises an eyebrow.",
+   "src": "en.wikipedia: Wallace and Gromit"
+  },
+  {
+   "id": "kne6c14a",
+   "cat": "kino",
+   "q": "In \"Doctor Who\", the TARDIS looks like a police ____.",
+   "a": "box",
+   "alt": [
+    "telephone box",
+    "public call box",
+    "phone box"
+   ],
+   "lies": [
+    "car",
+    "station",
+    "helmet"
+   ],
+   "why": "Its disguise circuit got stuck in that shape in the very first episode, in 1963.",
+   "src": "en.wikipedia: TARDIS"
+  },
+  {
+   "id": "kne2e555",
+   "cat": "kino",
+   "q": "TARDIS stands for \"Time And Relative Dimension In ____\".",
+   "a": "Space",
+   "alt": [
+    "space",
+    "Spaces"
+   ],
+   "lies": [
+    "Time",
+    "Seconds",
+    "Spirit"
+   ],
+   "why": "Some episodes say \"Dimensions\" instead.",
+   "src": "en.wikipedia: TARDIS"
+  },
+  {
+   "id": "knea3d89",
+   "cat": "kino",
+   "q": "Ian Fleming named James Bond after a real ____.",
+   "a": "ornithologist",
+   "alt": [
+    "bird expert",
+    "birdwatcher",
+    "bird scientist",
+    "birder"
+   ],
+   "lies": [
+    "spy",
+    "actor",
+    "admiral"
+   ],
+   "why": "He borrowed the name from the author of \"Birds of the West Indies\".",
+   "src": "en.wikipedia: James Bond (ornithologist)"
+  },
+  {
+   "id": "knec9adc",
+   "cat": "kino",
+   "q": "The first Kermit the Frog was made from his creator's mother's old ____.",
+   "a": "coat",
+   "alt": [
+    "spring coat",
+    "overcoat"
+   ],
+   "lies": [
+    "curtains",
+    "sock",
+    "towel"
+   ],
+   "why": "Jim Henson used halves of a ping-pong ball for the eyes.",
+   "src": "en.wikipedia: Kermit the Frog"
+  },
+  {
+   "id": "kne1d62e",
+   "cat": "kino",
+   "q": "Paddington Bear comes from \"darkest ____\".",
+   "a": "Peru",
+   "alt": [
+    "Peruvian jungle",
+    "Perú"
+   ],
+   "lies": [
+    "Brazil",
+    "Chile",
+    "Mexico"
+   ],
+   "why": "He arrives at Paddington station with a label: \"Please look after this bear\".",
+   "src": "en.wikipedia: Paddington Bear"
+  },
+  {
+   "id": "kne8b688",
+   "cat": "kino",
+   "q": "Paddington keeps a ____ sandwich under his hat for emergencies.",
+   "a": "marmalade",
+   "alt": [
+    "orange marmalade",
+    "marmelade"
+   ],
+   "lies": [
+    "honey",
+    "peanut butter",
+    "cheese"
+   ],
+   "why": "Marmalade is his favourite food.",
+   "src": "en.wikipedia: Paddington Bear"
+  },
+  {
+   "id": "knef9ffa",
+   "cat": "kino",
+   "q": "The Simpsons live in a town called ____.",
+   "a": "Springfield",
+   "alt": [
+    "Springfeild",
+    "Springfield USA"
+   ],
+   "lies": [
+    "Shelbyville",
+    "Riverdale",
+    "Quahog"
+   ],
+   "why": "Shelbyville is the rival town next door.",
+   "src": "en.wikipedia: Springfield (The Simpsons)"
+  },
+  {
+   "id": "kne8f8b8",
+   "cat": "kino",
+   "q": "Peppa Pig's little brother is called ____.",
+   "a": "George",
+   "alt": [
+    "George Pig",
+    "Georgie"
+   ],
+   "lies": [
+    "Freddy",
+    "Richard",
+    "Danny"
+   ],
+   "why": "George loves his toy dinosaur.",
+   "src": "en.wikipedia: Peppa Pig"
+  },
+  {
+   "id": "kne14441",
+   "cat": "kino",
+   "q": "The lightsaber hum was made from a film projector and an old ____.",
+   "a": "TV set",
+   "alt": [
+    "television",
+    "TV",
+    "telly"
+   ],
+   "lies": [
+    "hairdryer",
+    "vacuum cleaner",
+    "fridge"
+   ],
+   "why": "Ben Burtt combined a projector motor with buzzing from a TV.",
+   "src": "en.wikipedia: Lightsaber"
+  },
+  {
+   "id": "knebd030",
+   "cat": "kino",
+   "q": "Chewbacca's voice was made mostly from ____ sounds.",
+   "a": "bear",
+   "alt": [
+    "bears",
+    "walrus",
+    "animal",
+    "animals"
+   ],
+   "lies": [
+    "cat",
+    "owl",
+    "dolphin"
+   ],
+   "why": "Sound designer Ben Burtt blended recordings of bears, a walrus and other animals.",
+   "src": "en.wikipedia: Chewbacca"
+  },
+  {
+   "id": "kne7f1a6",
+   "cat": "kino",
+   "q": "In early versions of \"Frozen\", Elsa was the ____.",
+   "a": "villain",
+   "alt": [
+    "bad guy",
+    "baddie",
+    "villainess"
+   ],
+   "lies": [
+    "sidekick",
+    "narrator",
+    "mother"
+   ],
+   "why": "The song \"Let It Go\" helped change her into a heroine.",
+   "src": "en.wikipedia: Elsa (Frozen)"
+  },
+  {
+   "id": "kneaa218",
+   "cat": "kino",
+   "q": "The cartoon penguin Pingu was made in ____.",
+   "a": "Switzerland",
+   "alt": [
+    "Swiss",
+    "Zurich"
+   ],
+   "lies": [
+    "Norway",
+    "Antarctica",
+    "Iceland"
+   ],
+   "why": "Creator Otmar Gutmann's penguins speak a made-up language.",
+   "src": "en.wikipedia: Pingu"
+  },
+  {
+   "id": "kned8624",
+   "cat": "kino",
+   "q": "\"Thomas the Tank Engine\" was created by a ____.",
+   "a": "vicar",
+   "alt": [
+    "clergyman",
+    "priest",
+    "reverend",
+    "minister"
+   ],
+   "lies": [
+    "train driver",
+    "teacher",
+    "postman"
+   ],
+   "why": "The Rev. Wilbert Awdry made up the stories for his son Christopher.",
+   "src": "en.wikipedia: Wilbert Awdry"
+  },
+  {
+   "id": "kne2b80f",
+   "cat": "kino",
+   "q": "Godzilla's roar was made by rubbing a ____ glove along a double bass.",
+   "a": "leather",
+   "alt": [
+    "resin-coated leather",
+    "resin",
+    "leather and resin"
+   ],
+   "lies": [
+    "rubber",
+    "wool",
+    "silk"
+   ],
+   "why": "Composer Akira Ifukube created the sound in 1954.",
+   "src": "en.wikipedia: Godzilla"
+  },
+  {
+   "id": "kne7017c",
+   "cat": "kino",
+   "q": "The first feature film made entirely with computer animation, in 1995, was ____.",
+   "a": "Toy Story",
+   "alt": [
+    "Toy Story 1",
+    "ToyStory"
+   ],
+   "lies": [
+    "Shrek",
+    "Finding Nemo",
+    "A Bug's Life"
+   ],
+   "why": "Pixar spent about four years making it.",
+   "src": "en.wikipedia: Toy Story"
+  },
+  {
+   "id": "knef9023",
+   "cat": "kino",
+   "q": "The green code in \"The Matrix\" is, its designer says, made from ____ recipes.",
+   "a": "sushi",
+   "alt": [
+    "Japanese sushi",
+    "sushi cookbook"
+   ],
+   "lies": [
+    "pizza",
+    "cake",
+    "noodle"
+   ],
+   "why": "Simon Whiteley says he scanned characters from his wife's Japanese cookbooks.",
+   "src": "en.wikipedia: Matrix digital rain"
+  },
+  {
+   "id": "kne28f6b",
+   "cat": "kino",
+   "q": "Scooby-Doo is a Great ____.",
+   "a": "Dane",
+   "alt": [
+    "Dane dog",
+    "Danes"
+   ],
+   "lies": [
+    "Pyrenees",
+    "Lakes",
+    "Plains"
+   ],
+   "why": "His creators gave him bowed legs and a sloping back on purpose.",
+   "src": "en.wikipedia: Scooby-Doo (character)"
+  },
+  {
+   "id": "knef4ff3",
+   "cat": "kino",
+   "q": "The Simpsons are yellow so channel-hopping viewers would ____.",
+   "a": "notice them",
+   "alt": [
+    "stop",
+    "spot them",
+    "stop and watch",
+    "notice the show"
+   ],
+   "lies": [
+    "feel happy",
+    "save ink",
+    "think of bananas"
+   ],
+   "why": "Matt Groening wanted the show to stand out at a glance.",
+   "src": "en.wikipedia: The Simpsons"
+  },
+  {
+   "id": "kne6445e",
+   "cat": "kino",
+   "q": "In \"Finding Nemo\", Nemo is a ____.",
+   "a": "clownfish",
+   "alt": [
+    "clown fish",
+    "anemonefish",
+    "clown"
+   ],
+   "lies": [
+    "parrotfish",
+    "pufferfish",
+    "angelfish"
+   ],
+   "why": "Real clownfish live among stinging sea anemones.",
+   "src": "en.wikipedia: Finding Nemo"
+  },
+  {
+   "id": "nyef3d91",
+   "cat": "newyear",
+   "q": "\"Jingle Bells\" was one of the first songs ever played in ____.",
+   "a": "space",
+   "alt": [
+    "outer space",
+    "orbit"
+   ],
+   "lies": [
+    "a submarine",
+    "an igloo",
+    "a mine"
+   ],
+   "why": "Gemini 6 astronauts played it on a harmonica and bells in December 1965.",
+   "src": "en.wikipedia: Jingle Bells"
+  },
+  {
+   "id": "nye4bf06",
+   "cat": "newyear",
+   "q": "Rudolph the Red-Nosed Reindeer was created in 1939 for a ____.",
+   "a": "department store",
+   "alt": [
+    "store",
+    "shop",
+    "Montgomery Ward"
+   ],
+   "lies": [
+    "toy company",
+    "fizzy drink",
+    "film studio"
+   ],
+   "why": "The Montgomery Ward stores gave away millions of Rudolph booklets.",
+   "src": "en.wikipedia: Rudolph the Red-Nosed Reindeer"
+  },
+  {
+   "id": "nye121fd",
+   "cat": "newyear",
+   "q": "NORAD's famous Santa Tracker began because of a misprinted ____.",
+   "a": "phone number",
+   "alt": [
+    "telephone number",
+    "number"
+   ],
+   "lies": [
+    "address",
+    "map",
+    "newspaper date"
+   ],
+   "why": "A 1955 Sears advert's number reached a military operations centre by mistake.",
+   "src": "en.wikipedia: NORAD Tracks Santa"
+  },
+  {
+   "id": "nye34660",
+   "cat": "newyear",
+   "q": "Christmas crackers were invented by a London ____.",
+   "a": "sweet maker",
+   "alt": [
+    "confectioner",
+    "sweetmaker",
+    "sweet seller"
+   ],
+   "lies": [
+    "toymaker",
+    "baker",
+    "chemist"
+   ],
+   "why": "Tom Smith added the \"crack\" to his wrapped sweets in Victorian times.",
+   "src": "en.wikipedia: Christmas cracker"
+  },
+  {
+   "id": "nye3915d",
+   "cat": "newyear",
+   "q": "The Christmas tree became fashionable in Britain thanks to ____.",
+   "a": "Prince Albert",
+   "alt": [
+    "Albert",
+    "Queen Victoria",
+    "Victoria and Albert"
+   ],
+   "lies": [
+    "Charles Dickens",
+    "Henry VIII",
+    "Winston Churchill"
+   ],
+   "why": "A drawing of the royal family round their tree in 1848 made everyone want one.",
+   "src": "en.wikipedia: Christmas tree"
+  },
+  {
+   "id": "nyec861f",
+   "cat": "newyear",
+   "q": "Every year Norway gives London a Christmas tree for ____ Square.",
+   "a": "Trafalgar",
+   "alt": [
+    "Trafalgar Square",
+    "Trafalger"
+   ],
+   "lies": [
+    "Leicester",
+    "Parliament",
+    "Sloane"
+   ],
+   "why": "It's a thank-you for Britain's help during World War II.",
+   "src": "en.wikipedia: Trafalgar Square Christmas tree"
+  },
+  {
+   "id": "nyec4387",
+   "cat": "newyear",
+   "q": "In the 1823 poem \"A Visit from St. Nicholas\", the first reindeer named is ____.",
+   "a": "Dasher",
+   "alt": [
+    "Dasher reindeer",
+    "Dashers"
+   ],
+   "lies": [
+    "Rudolph",
+    "Comet",
+    "Blitzen"
+   ],
+   "why": "The poem gave Santa eight reindeer; Rudolph only joined in 1939.",
+   "src": "en.wikipedia: A Visit from St. Nicholas"
+  },
+  {
+   "id": "nyeb8236",
+   "cat": "newyear",
+   "q": "Mince pies used to contain real ____.",
+   "a": "meat",
+   "alt": [
+    "minced meat",
+    "beef",
+    "mutton",
+    "mince"
+   ],
+   "lies": [
+    "fish",
+    "bread",
+    "cheese"
+   ],
+   "why": "Today's \"mincemeat\" is mostly dried fruit, spices and suet.",
+   "src": "en.wikipedia: Mince pie"
+  },
+  {
+   "id": "nye3ff55",
+   "cat": "newyear",
+   "q": "The first royal Christmas message was broadcast on the radio in ____.",
+   "a": "1932",
+   "alt": [
+    "the year 1932",
+    "1932 AD"
+   ],
+   "lies": [
+    "1952",
+    "1900",
+    "1966"
+   ],
+   "why": "King George V read words written by Rudyard Kipling.",
+   "src": "en.wikipedia: Royal Christmas Message"
+  },
+  {
+   "id": "nyeba795",
+   "cat": "newyear",
+   "q": "The story goes that \"Silent Night\" was first played on a ____ because the church organ was broken.",
+   "a": "guitar",
+   "alt": [
+    "acoustic guitar",
+    "guitars"
+   ],
+   "lies": [
+    "violin",
+    "piano",
+    "harp"
+   ],
+   "why": "It was first sung in Oberndorf, Austria, on Christmas Eve 1818.",
+   "src": "en.wikipedia: Silent Night"
+  },
+  {
+   "id": "nyecd046",
+   "cat": "newyear",
+   "q": "Tinsel was originally made from real ____.",
+   "a": "silver",
+   "alt": [
+    "strips of silver",
+    "shredded silver"
+   ],
+   "lies": [
+    "gold",
+    "paper",
+    "glass"
+   ],
+   "why": "It was invented in Germany around 1610.",
+   "src": "en.wikipedia: Tinsel"
+  },
+  {
+   "id": "nyea02a3",
+   "cat": "newyear",
+   "q": "In Iceland, 13 cheeky \"Yule Lads\" leave little gifts in children's ____.",
+   "a": "shoes",
+   "alt": [
+    "shoe",
+    "boots"
+   ],
+   "lies": [
+    "pockets",
+    "pillowcases",
+    "hats"
+   ],
+   "why": "Naughty children may find a rotten potato instead.",
+   "src": "en.wikipedia: Yule Lads"
+  },
+  {
+   "id": "nyed06c7",
+   "cat": "newyear",
+   "q": "In Japan, a popular Christmas dinner comes from ____.",
+   "a": "KFC",
+   "alt": [
+    "Kentucky Fried Chicken",
+    "Kentucky"
+   ],
+   "lies": [
+    "McDonald's",
+    "Pizza Hut",
+    "Burger King"
+   ],
+   "why": "A 1970s advertising campaign started the tradition.",
+   "src": "en.wikipedia: KFC"
+  },
+  {
+   "id": "nye08dc4",
+   "cat": "newyear",
+   "q": "In Catalonia, a smiling log called the Tió de Nadal ____ presents for children.",
+   "a": "poos",
+   "alt": [
+    "poops",
+    "poos out",
+    "drops",
+    "poops out"
+   ],
+   "lies": [
+    "sings",
+    "hides",
+    "burns"
+   ],
+   "why": "Children feed it, then tap it with sticks until it \"poos\" sweets.",
+   "src": "en.wikipedia: Tió de Nadal"
+  },
+  {
+   "id": "nye7feb8",
+   "cat": "newyear",
+   "q": "The first Christmas card was sent in 1843 in ____.",
+   "a": "England",
+   "alt": [
+    "London",
+    "Britain",
+    "the UK"
+   ],
+   "lies": [
+    "Germany",
+    "America",
+    "France"
+   ],
+   "why": "Sir Henry Cole asked an artist to design it.",
+   "src": "en.wikipedia: Christmas card"
+  },
+  {
+   "id": "nye54731",
+   "cat": "newyear",
+   "q": "Boxing Day probably got its name from Christmas ____ given to servants and tradespeople.",
+   "a": "boxes",
+   "alt": [
+    "gift boxes",
+    "money boxes",
+    "box"
+   ],
+   "lies": [
+    "prize fights",
+    "punchbags",
+    "boxer dogs"
+   ],
+   "why": "Nobody is completely sure; church alms boxes are another theory.",
+   "src": "en.wikipedia: Boxing Day"
+  },
+  {
+   "id": "nyec298c",
+   "cat": "newyear",
+   "q": "Christmas pudding is traditionally stirred from east to west in honour of the ____.",
+   "a": "Three Wise Men",
+   "alt": [
+    "wise men",
+    "Magi",
+    "Three Kings",
+    "kings"
+   ],
+   "lies": [
+    "shepherds",
+    "angels",
+    "reindeer"
+   ],
+   "why": "Families stir it on \"Stir-up Sunday\", before Advent begins.",
+   "src": "en.wikipedia: Christmas pudding"
+  },
+  {
+   "id": "nye37f2e",
+   "cat": "newyear",
+   "q": "For luck, a silver ____ was often hidden in a Christmas pudding.",
+   "a": "coin",
+   "alt": [
+    "sixpence",
+    "sixpence coin",
+    "penny"
+   ],
+   "lies": [
+    "spoon",
+    "key",
+    "bell"
+   ],
+   "why": "Whoever found it in their slice would have good fortune.",
+   "src": "en.wikipedia: Christmas pudding"
+  },
+  {
+   "id": "nyef7f4f",
+   "cat": "newyear",
+   "q": "The X in \"Xmas\" comes from the Greek letter ____.",
+   "a": "chi",
+   "alt": [
+    "Chi",
+    "khi"
+   ],
+   "lies": [
+    "xi",
+    "kappa",
+    "sigma"
+   ],
+   "why": "Chi is the first letter of \"Christ\" in Greek.",
+   "src": "en.wikipedia: Xmas"
+  },
+  {
+   "id": "nyec30e6",
+   "cat": "newyear",
+   "q": "One story says candy canes are bent to look like a ____.",
+   "a": "shepherd's crook",
+   "alt": [
+    "crook",
+    "shepherd's staff",
+    "crooks"
+   ],
+   "lies": [
+    "umbrella",
+    "question mark",
+    "snake"
+   ],
+   "why": "The legend tells of a German choirmaster in 1670 handing them out to keep children quiet.",
+   "src": "en.wikipedia: Candy cane"
+  },
+  {
+   "id": "nye8d3ea",
+   "cat": "newyear",
+   "q": "On Christmas Day 1914, soldiers on the Western Front played ____.",
+   "a": "football",
+   "alt": [
+    "soccer",
+    "a football match"
+   ],
+   "lies": [
+    "cricket",
+    "rugby",
+    "tennis"
+   ],
+   "why": "During the unofficial Christmas truce, soldiers met in no man's land.",
+   "src": "en.wikipedia: Christmas truce"
+  },
+  {
+   "id": "nye73bbd",
+   "cat": "newyear",
+   "q": "In Spain, people eat 12 ____ at midnight on New Year's Eve.",
+   "a": "grapes",
+   "alt": [
+    "grape",
+    "green grapes"
+   ],
+   "lies": [
+    "olives",
+    "nuts",
+    "sweets"
+   ],
+   "why": "One with each chime of the clock, for luck in each month.",
+   "src": "en.wikipedia: Twelve Grapes"
+  },
+  {
+   "id": "nye9dcf9",
+   "cat": "newyear",
+   "q": "In Scotland, New Year's Eve is called ____.",
+   "a": "Hogmanay",
+   "alt": [
+    "Hogmany",
+    "Hogmanay night"
+   ],
+   "lies": [
+    "Burns Night",
+    "Up Helly Aa",
+    "St Andrew's Day"
+   ],
+   "why": "Edinburgh's street party is one of the biggest in the world.",
+   "src": "en.wikipedia: Hogmanay"
+  },
+  {
+   "id": "nye51659",
+   "cat": "newyear",
+   "q": "In \"first-footing\", the first visitor after midnight traditionally brings ____.",
+   "a": "coal",
+   "alt": [
+    "a lump of coal",
+    "coal and shortbread",
+    "shortbread"
+   ],
+   "lies": [
+    "socks",
+    "a goldfish",
+    "a spoon"
+   ],
+   "why": "A tall, dark-haired stranger was thought to bring the best luck.",
+   "src": "en.wikipedia: First-foot"
+  },
+  {
+   "id": "nyebb305",
+   "cat": "newyear",
+   "q": "\"Auld Lang Syne\" was written down by the poet ____.",
+   "a": "Robert Burns",
+   "alt": [
+    "Burns",
+    "Rabbie Burns"
+   ],
+   "lies": [
+    "Walter Scott",
+    "Shakespeare",
+    "Lord Byron"
+   ],
+   "why": "The title means roughly \"for old times' sake\".",
+   "src": "en.wikipedia: Auld Lang Syne"
+  },
+  {
+   "id": "nye3bd87",
+   "cat": "newyear",
+   "q": "The famous New Year ball first dropped in Times Square in ____.",
+   "a": "1907",
+   "alt": [
+    "the year 1907",
+    "1907 AD"
+   ],
+   "lies": [
+    "1950",
+    "1899",
+    "1980"
+   ],
+   "why": "It replaced a fireworks show that had been banned.",
+   "src": "en.wikipedia: Times Square Ball"
+  },
+  {
+   "id": "nye93d12",
+   "cat": "newyear",
+   "q": "Many Danes welcome the New Year by ____ off chairs at midnight.",
+   "a": "jumping",
+   "alt": [
+    "leaping",
+    "jumping down"
+   ],
+   "lies": [
+    "falling",
+    "dancing",
+    "singing"
+   ],
+   "why": "They \"leap\" into January for good luck.",
+   "src": "en.wikipedia: New Year's Eve"
+  },
+  {
+   "id": "nye9dcf2",
+   "cat": "newyear",
+   "q": "In Denmark, people smash old ____ against friends' front doors at New Year.",
+   "a": "plates",
+   "alt": [
+    "dishes",
+    "crockery",
+    "plate"
+   ],
+   "lies": [
+    "eggs",
+    "bottles",
+    "pumpkins"
+   ],
+   "why": "The bigger the pile on your doorstep, the more friends you have.",
+   "src": "en.wikipedia: New Year's Eve"
+  },
+  {
+   "id": "nye0e275",
+   "cat": "newyear",
+   "q": "The first inhabited place to see in the New Year is Kiritimati, also known as ____ Island.",
+   "a": "Christmas",
+   "alt": [
+    "Christmas Island",
+    "Xmas"
+   ],
+   "lies": [
+    "Easter",
+    "Holly",
+    "Snow"
+   ],
+   "why": "It is 14 hours ahead of Greenwich Mean Time.",
+   "src": "en.wikipedia: Kiritimati"
+  },
+  {
+   "id": "nyed33d1",
+   "cat": "newyear",
+   "q": "The name \"mistletoe\" probably comes from Old English for \"dung on a ____\".",
+   "a": "twig",
+   "alt": [
+    "branch",
+    "stick",
+    "twigs"
+   ],
+   "lies": [
+    "leaf",
+    "tree",
+    "rock"
+   ],
+   "why": "Birds spread its seeds in their droppings.",
+   "src": "en.wikipedia: Mistletoe"
+  },
+  {
+   "id": "nyef3c39",
+   "cat": "newyear",
+   "q": "Poinsettias, the red Christmas plants, come from ____.",
+   "a": "Mexico",
+   "alt": [
+    "Central America",
+    "Mexican"
+   ],
+   "lies": [
+    "Brazil",
+    "Spain",
+    "India"
+   ],
+   "why": "They're named after Joel Poinsett, a US ambassador to Mexico.",
+   "src": "en.wikipedia: Poinsettia"
+  },
+  {
+   "id": "nye8a3d4",
+   "cat": "newyear",
+   "q": "The Grinch tried to steal Christmas from the town of ____.",
+   "a": "Whoville",
+   "alt": [
+    "Who-ville",
+    "Whoville town"
+   ],
+   "lies": [
+    "Springfield",
+    "Snowville",
+    "Grinchville"
+   ],
+   "why": "Dr. Seuss published the story in 1957.",
+   "src": "en.wikipedia: How the Grinch Stole Christmas!"
+  },
+  {
+   "id": "nyedd203",
+   "cat": "newyear",
+   "q": "In \"Home Alone\", Kevin's family flies off to ____ without him.",
+   "a": "Paris",
+   "alt": [
+    "France",
+    "Paris, France"
+   ],
+   "lies": [
+    "London",
+    "Rome",
+    "New York"
+   ],
+   "why": "In the sequel he ends up in New York on his own.",
+   "src": "en.wikipedia: Home Alone"
+  },
+  {
+   "id": "nye32435",
+   "cat": "newyear",
+   "q": "In \"Elf\", Buddy puts ____ on his spaghetti.",
+   "a": "maple syrup",
+   "alt": [
+    "syrup",
+    "sweets and syrup"
+   ],
+   "lies": [
+    "ketchup",
+    "custard",
+    "gravy"
+   ],
+   "why": "Elves stick to the four main food groups: candy, candy canes, candy corn and syrup.",
+   "src": "en.wikipedia: Elf (film)"
+  },
+  {
+   "id": "nye907c3",
+   "cat": "newyear",
+   "q": "Finnish tradition says Father Christmas lives in ____.",
+   "a": "Lapland",
+   "alt": [
+    "Rovaniemi",
+    "Korvatunturi",
+    "Finnish Lapland"
+   ],
+   "lies": [
+    "Helsinki",
+    "Oslo",
+    "Greenland"
+   ],
+   "why": "Rovaniemi on the Arctic Circle has a Santa Claus Village.",
+   "src": "en.wikipedia: Santa Claus Village"
+  },
+  {
+   "id": "nye65061",
+   "cat": "newyear",
+   "q": "In \"The Twelve Days of Christmas\", the true love gives \"eight maids a-____\".",
+   "a": "milking",
+   "alt": [
+    "milkin",
+    "milking cows"
+   ],
+   "lies": [
+    "dancing",
+    "leaping",
+    "swimming"
+   ],
+   "why": "The ladies dance, the lords leap and the swans swim.",
+   "src": "en.wikipedia: The Twelve Days of Christmas (song)"
+  },
+  {
+   "id": "nyeb64e7",
+   "cat": "newyear",
+   "q": "Frosty the Snowman comes to life thanks to a magic ____.",
+   "a": "hat",
+   "alt": [
+    "silk hat",
+    "old silk hat",
+    "top hat"
+   ],
+   "lies": [
+    "scarf",
+    "carrot",
+    "broom"
+   ],
+   "why": "The song came out in 1950.",
+   "src": "en.wikipedia: Frosty the Snowman"
+  },
+  {
+   "id": "nye1cbc4",
+   "cat": "newyear",
+   "q": "The first printed Advent calendars came from ____.",
+   "a": "Germany",
+   "alt": [
+    "German",
+    "Munich"
+   ],
+   "lies": [
+    "Sweden",
+    "Italy",
+    "Canada"
+   ],
+   "why": "Gerhard Lang printed some of the earliest ones in the early 1900s.",
+   "src": "en.wikipedia: Advent calendar"
+  },
+  {
+   "id": "nyed0cc6",
+   "cat": "newyear",
+   "q": "The music for \"The Nutcracker\" ballet was written by ____.",
+   "a": "Tchaikovsky",
+   "alt": [
+    "Pyotr Tchaikovsky",
+    "Tchaikowsky",
+    "Chaikovsky"
+   ],
+   "lies": [
+    "Mozart",
+    "Beethoven",
+    "Bach"
+   ],
+   "why": "It was first performed in St Petersburg in 1892.",
+   "src": "en.wikipedia: The Nutcracker"
+  },
+  {
+   "id": "nye42960",
+   "cat": "newyear",
+   "q": "The Twelve Days of Christmas traditionally end with Twelfth Night, on ____.",
+   "a": "5 January",
+   "alt": [
+    "January 5th",
+    "5th January",
+    "5 Jan",
+    "the 5th of January"
+   ],
+   "lies": [
+    "31 December",
+    "1 January",
+    "25 December"
+   ],
+   "why": "The next day, 6 January, is Epiphany.",
+   "src": "en.wikipedia: Twelfth Night (holiday)"
   }
  ]
 }

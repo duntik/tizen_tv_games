@@ -219,3 +219,7 @@
 @keyframes ny-tfall-0 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(24px, 230px, 0); } }
 @keyframes ny-tfall-1 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-24px, 230px, 0); } }
 @media (prefers-reduced-motion: reduce) { .ny-flake, .ny-tflake { animation: none; display: none; } }
+
+/* language switch in the home header, next to the hub chip */
+.home-hdr { display: flex; align-items: center; gap: 24px; }
+.home-hdr .home-lang { min-width: 0; }

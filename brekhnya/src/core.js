@@ -3,6 +3,9 @@
 var Brek = (function () {
   'use strict';
   var B = {};
+  /* language: LANG / L(ru, en) come from lang.js on the TV; in Node the tests may set global.LANG */
+  var EN = typeof LANG !== 'undefined' && LANG === 'en';
+  var L = typeof window !== 'undefined' && typeof window.L === 'function' ? window.L : function (ru, en) { return EN && en !== undefined ? en : ru; };
   B.GAME = 'brekhnya';
   B.PACK = 'brekhnya_facts';
   B.MIN_PLAYERS = 3;
@@ -14,19 +17,30 @@ var Brek = (function () {
   /* ------------------------------------------------------------------ data */
   B.data = null;
   B.source = 'bundled';
+  /* The pack holds both languages: items (Russian) and items_en (English); rubrics carry name/short and
+     name_en/short_en. B.data is the view in the TV's language: {version, cats, items}. */
+  B.langItems = function (d) { return EN ? d.items_en : d.items; };
   B.setData = function (d, source) {
-    B.data = d;
+    var cats = [], i, c;
+    for (i = 0; i < d.cats.length; i++) {
+      c = d.cats[i];
+      cats.push({ id: c.id, season: !!c.season, name: EN && c.name_en ? c.name_en : c.name, short: EN && c.short_en ? c.short_en : c.short });
+    }
+    B.raw = d;
+    B.data = { version: d.version, cats: cats, items: B.langItems(d) };
     B.source = source || 'bundled';
     B.byId = {};
     B.catName = {};
-    var i;
-    for (i = 0; i < d.items.length; i++) { B.byId[d.items[i].id] = d.items[i]; }
-    for (i = 0; i < d.cats.length; i++) { B.catName[d.cats[i].id] = d.cats[i].name; }
+    for (i = 0; i < B.data.items.length; i++) { B.byId[B.data.items[i].id] = B.data.items[i]; }
+    for (i = 0; i < cats.length; i++) { B.catName[cats[i].id] = cats[i].name; }
   };
+  /* usable in this language? (an older hub pack without items_en is refused in English → the bundled set) */
   B.okData = function (d) {
-    if (!d || d.version !== 1 || !(d.cats instanceof Array) || !(d.items instanceof Array) || d.items.length < 40) { return false; }
-    for (var i = 0; i < d.items.length; i++) {
-      var q = d.items[i];
+    if (!d || d.version !== 1 || !(d.cats instanceof Array)) { return false; }
+    var items = B.langItems(d);
+    if (!(items instanceof Array) || items.length < 40) { return false; }
+    for (var i = 0; i < items.length; i++) {
+      var q = items[i];
       if (!q || !q.id || !q.cat || typeof q.q !== 'string' || q.q.indexOf('____') < 0 || !q.a || !(q.alt instanceof Array) ||
           !(q.lies instanceof Array) || q.lies.length < 3) { return false; }
     }
@@ -89,14 +103,22 @@ var Brek = (function () {
   };
 
   /* --------------------------------------------------------------- helpers */
+  B.lang = EN ? 'en' : 'ru';
   B.plural = function (n, one, few, many) {
+    if (B.lang === 'en') { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
     if (b === 1) { return one; }
     return many;
   };
-  B.pts = function (n) { return n + ' ' + B.plural(n, 'очко', 'очка', 'очков'); };
+  B.pts = function (n) { return n + ' ' + B.plural(n, L('очко', 'point'), L('очка', 'points'), L('очков', 'points')); };
+  /* 1 -> «1-е место» / "1st place" */
+  B.place = function (n) {
+    if (B.lang !== 'en') { return n + '-е место'; }
+    var t = n % 100, u = n % 10, suf = (t > 10 && t < 14) ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th';
+    return n + suf + ' place';
+  };
   B.fmt = function (n) {           /* 12500 -> "12 500" (narrow no-break space) */
     var s = String(Math.abs(n)), out = '';
     while (s.length > 3) { out = '\u202f' + s.slice(-3) + out; s = s.slice(0, -3); }
@@ -107,13 +129,27 @@ var Brek = (function () {
      norm(): lower case, ё -> е, anything that is not a letter or a digit -> space, collapsed. */
   B.norm = function (s) {
     s = String(s || '').toLowerCase().replace(/ё/g, 'е');
+    s = s.replace(/[éèêë]/g, 'e').replace(/[áàâä]/g, 'a').replace(/[óòôö]/g, 'o').replace(/[úùûü]/g, 'u').replace(/[íìîï]/g, 'i');
     s = s.replace(/[^0-9a-zа-я]+/g, ' ');
-    return s.replace(/^\s+|\s+$/g, '');
+    /* English: articles and the "s" of "dog's" carry no meaning ("a cube" = "cube", "the Moon" = "moon") */
+    if (EN) { s = (' ' + s + ' ').replace(/ (the|a|an|s)(?= )/g, ' ').replace(/ (the|a|an|s)(?= )/g, ' '); }
+    return s.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
   };
   /* a very small Russian stemmer: cuts one common ending off words long enough to keep a stem of 3+ letters */
   var ENDINGS = ['иями', 'ями', 'ами', 'ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ией', 'иям', 'иях', 'ых', 'их', 'ые', 'ым', 'им', 'ой', 'ей', 'ий', 'ый', 'ая', 'яя', 'ое', 'ее',
                  'ую', 'юю', 'ов', 'ев', 'ах', 'ях', 'ом', 'ем', 'ам', 'ям', 'ия', 'ие', 'ию', 'ии', 'ы', 'и', 'а', 'я', 'о', 'е', 'у', 'ю', 'ь', 'й'];
+  /* a tiny English stemmer: plural -s/-es/-ies, -ing, -ed ("cubes" = "cube", "flies" = "fly", "jumping" = "jump") */
+  function stemEn(w) {
+    if (w.length < 4) { return w; }
+    if (/ies$/.test(w) && w.length > 4) { return w.slice(0, -3) + 'y'; }
+    if (/(ss|sh|ch|x|z)es$/.test(w)) { return w.slice(0, -2); }
+    if (/ing$/.test(w) && w.length >= 6) { return w.slice(0, -3); }
+    if (/ed$/.test(w) && w.length >= 5) { return w.slice(0, -2); }
+    if (/s$/.test(w) && !/(ss|us|is)$/.test(w)) { return w.slice(0, -1); }
+    return w;
+  }
   B.stem = function (w) {
+    if (/^[a-z]+$/.test(w)) { return stemEn(w); }
     if (w.length < 4 || /^[0-9]+$/.test(w)) { return w; }
     for (var i = 0; i < ENDINGS.length; i++) {
       var e = ENDINGS[i];
@@ -156,7 +192,8 @@ var Brek = (function () {
       for (i = 0; i < wa.length; i++) {
         var x = wa[i], y = wb[i];
         if (x === y || (x.length >= 4 && B.stem(x) === B.stem(y) && B.stem(x).length >= 3)) { continue; }
-        if (B.lev(x, y) <= tolerance(Math.min(x.length, y.length))) { continue; }
+        /* a typo, but never in the first letter ("million" is not "billion", "northern" is not "southern") */
+        if (x.charAt(0) === y.charAt(0) && B.lev(x, y) <= tolerance(Math.min(x.length, y.length))) { continue; }
         all = false; break;
       }
       if (all) { return true; }
@@ -186,10 +223,10 @@ var Brek = (function () {
     }
     return false;
   };
-  var NEG = ['не', 'ни', 'без'];
+  var NEG = ['не', 'ни', 'без', 'no', 'not'];
   function near(stem, list) {
     if (stem.length < 5) { return false; }
-    for (var k = 0; k < list.length; k++) { if (list[k].length >= 5 && B.lev(stem, list[k]) <= 1) { return true; } }
+    for (var k = 0; k < list.length; k++) { if (list[k].length >= 5 && list[k].charAt(0) === stem.charAt(0) && B.lev(stem, list[k]) <= 1) { return true; } }
     return false;
   }
   /* how a lie or the truth is printed on the TV and the phones: one style for all, so the truth does not stand out */

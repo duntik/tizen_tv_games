@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  TV.init({ id: 'volna', title: 'Одной волной' });
+  TV.init({ id: 'volna', title: L('Одной волной', 'Same Wavelength') });
 
   var K = TV.KEY;
   var DEFS = {};
@@ -26,11 +26,29 @@
     return node;
   }
   function btn(label, fn, cls, id, autofocus) { return TV.button(label, fn, cls, { id: id, autofocus: !!autofocus }); }
-  function pts(n) { return n + ' ' + Volna.plural(n, 'очко', 'очка', 'очков'); }
+  function pts(n) { return n + ' ' + Volna.plural(n, L('очко', 'point'), L('очка', 'points'), L('очков', 'points')); }
   function teamName(t) { return Volna.TEAMS[t].name; }
-  function q(s) { return '«' + s + '»'; }
+  function q(s) { return LANG === 'en' ? '“' + s + '”' : '«' + s + '»'; }
 
-  var SETS = VOLNA_CARDS.sets;
+  /* card sets in the TV's language: English decks come from cards-en.js (same set ids) */
+  var SETS = (function () {
+    var out = [], src = VOLNA_CARDS.sets, en = LANG === 'en' && window.VOLNA_CARDS_EN ? window.VOLNA_CARDS_EN : null;
+    for (var i = 0; i < src.length; i++) {
+      var s = src[i];
+      out.push({ id: s.id, kind: s.kind, title: s.title, note: s.note, cards: en && en[s.id] ? en[s.id] : s.cards });
+    }
+    return out;
+  })();
+  /* a saved game from the other language: relabel its current card from this language's deck */
+  function relang(g) {
+    if ((g.lang || 'ru') === LANG) { return; }
+    g.lang = LANG;
+    var key = g.card && g.card.key, at = key ? key.lastIndexOf(':') : -1;
+    for (var i = 0; at > 0 && i < SETS.length; i++) {
+      var c = SETS[i].id === key.slice(0, at) ? SETS[i].cards[+key.slice(at + 1)] : null;
+      if (c) { var p = String(c).split('|'); g.card.l = p[0]; g.card.r = p[1]; return; }
+    }
+  }
 
   /* ----------------------------------------------------------------- prefs */
   function loadPrefs() {
@@ -50,7 +68,7 @@
   }
 
   /* ---------------------------------------------------------- New Year mode */
-  var NY_MODES = { auto: 'авто', on: 'всегда', off: 'выключен' };
+  var NY_MODES = { auto: L('авто', 'auto'), on: L('всегда', 'always on'), off: L('выключен', 'off') };
   var NY_NEXT = { auto: 'on', on: 'off', off: 'auto' };
   function nyMode() { var m = TV.store.get('nymode', 'auto'); return NY_MODES[m] ? m : 'auto'; }
   function today() {
@@ -296,7 +314,8 @@
   }
 
   function openRoom() {
-    hub.room = Party.host({ game: 'volna', title: 'Одной волной' }, {
+    if (Party.configure) { Party.configure({ lang: LANG }); }      /* party.js 1.3: the room and the phones get the TV's language */
+    hub.room = Party.host({ game: 'volna', lang: LANG, title: L('Одной волной', 'Same Wavelength') }, {
       onReady: function (info) {
         hub.joinUrl = info.joinUrl;
         var saved = TV.store.get('game', null), was = hub.code;
@@ -304,7 +323,7 @@
           /* the hub lost the room: players come back with new ids → they join again as new players */
           if (G) { var ids = G.order.slice(); for (var i = 0; i < ids.length; i++) { Volna.removePlayer(G, ids[i]); } }
           prefs.lteams = {}; savePrefs();
-          if (was) { TV.toast('Комната пересоздана — подключите телефоны по новому коду'); }
+          if (was) { TV.toast(L('Комната пересоздана — подключите телефоны по новому коду', 'The room was recreated — reconnect phones with the new code')); }
         }
         hub.code = info.code;
         sent = {};
@@ -335,11 +354,11 @@
     return p ? p.name : '?';
   }
   function hubLabel() {
-    if (hub.state === 'checking') { return 'Ищем хаб…'; }
-    if (!phonesUsable()) { return 'Без телефонов'; }
+    if (hub.state === 'checking') { return L('Ищем хаб…', 'Looking for the hub…'); }
+    if (!phonesUsable()) { return L('Без телефонов', 'No phones'); }
     var n = 0, list = roomPlayers();
     for (var i = 0; i < list.length; i++) { if (list[i].online !== false) { n++; } }
-    return n ? 'Телефонов: ' + n : 'Хаб на связи';
+    return n ? L('Телефонов: ', 'Phones: ') + n : L('Хаб на связи', 'Hub online');
   }
   /* team of a lobby player (before the game) */
   function lobbyTeam(pid) {
@@ -383,7 +402,7 @@
       if (!G.P[p.id] || G.P[p.id].gone) {
         var was = !!G.P[p.id];
         var pl = Volna.addPlayer(G, p, G.P[p.id] ? G.P[p.id].team : undefined);
-        if (!was) { TV.toast(p.name + ' в игре' + (G.cfg.mode === 'teams' ? ' — команда ' + q(teamName(pl.team)) : '')); }
+        if (!was) { TV.toast(p.name + L(' в игре', ' joined') + (G.cfg.mode === 'teams' ? L(' — команда ', ' — team ') + q(teamName(pl.team)) : '')); }
       } else if (G.P[p.id].name !== p.name) { G.P[p.id].name = p.name; }
     } else if (prefs.cfg && !G) {
       lobbyTeam(p.id);
@@ -419,6 +438,7 @@
       for (var k in prefs.lteams) { if (prefs.lteams.hasOwnProperty(k)) { teamsOf[k] = prefs.lteams[k]; } }
     }
     G = Volna.newGame(cfg, SETS, rng, recentCards());
+    G.lang = LANG;
     var list = roomPlayers();
     for (var i = 0; i < list.length; i++) { Volna.addPlayer(G, list[i], cfg.mode === 'teams' ? (teamsOf[list[i].id] === 1 ? 1 : teamsOf[list[i].id] === 0 ? 0 : undefined) : 0); }
     G.turn = again && cfg.mode === 'teams' ? Math.floor(rng() * 2) : 0;
@@ -436,6 +456,7 @@
     var s = savedGame();
     if (!s) { return; }
     G = s.G;
+    relang(G);
     if (hub.code && s.code && s.code !== hub.code) {
       var ids = G.order.slice();
       for (var i = 0; i < ids.length; i++) { Volna.removePlayer(G, ids[i]); }
@@ -508,7 +529,7 @@
   function doSkip() {
     return act(function () {
       var ok = Volna.skip(G, SETS, rng, online);
-      if (ok) { rememberCard(G.card.key); live = freshLive(); TV.toast('Новая карточка и новая цель'); }
+      if (ok) { rememberCard(G.card.key); live = freshLive(); TV.toast(L('Новая карточка и новая цель', 'New card and new target')); }
       return ok;
     });
   }
@@ -552,7 +573,7 @@
 
   function header(pid) {
     var fest = (G && inGame) ? G.cfg.festive : lobbyFest;
-    var h = (fest ? '❄ ' : '') + 'Одной волной';
+    var h = (fest ? '❄ ' : '') + L('Одной волной', 'Same Wavelength');
     if (G && inGame && G.cfg.mode === 'teams' && G.P[pid]) { h += ' · ' + Volna.TEAMS[G.P[pid].team].short; }
     return h;
   }
@@ -572,12 +593,12 @@
   }
 
   function psychicView(pid, withActions) {
-    var v = { type: 'card', warn: withActions ? 'Не показывай экран!' : 'Молчи — команда думает', hint: 'Цель — только для тебя',
-      word: String(G.target), sub: Volna.gauge(G.target), title: 'Ты экстрасенс',
-      text: spectrum() + ' · цель ' + Volna.placeWords(G.target) };
+    var v = { type: 'card', warn: withActions ? L('Не показывай экран!', 'Don\'t show your screen!') : L('Молчи — команда думает', 'Stay quiet — the team is thinking'), hint: L('Цель — только для тебя', 'The target is for your eyes only'),
+      word: String(G.target), sub: Volna.gauge(G.target), title: L('Ты экстрасенс', 'You\'re the psychic'),
+      text: spectrum() + L(' · цель ', ' · target ') + Volna.placeWords(G.target) };
     if (withActions) {
-      v.actions = [{ id: 'said', text: 'Подсказка сказана', color: 'green' }];
-      if (G.swaps < Volna.MAX_SWAPS) { v.actions.push({ id: 'swap', text: 'Другая карточка', color: 'gray' }); }
+      v.actions = [{ id: 'said', text: L('Подсказка сказана', 'Clue given'), color: 'green' }];
+      if (G.swaps < Volna.MAX_SWAPS) { v.actions.push({ id: 'swap', text: L('Другая карточка', 'Another card'), color: 'gray' }); }
     }
     return v;
   }
@@ -587,48 +608,48 @@
     if (!G || !inGame) {
       if (lobbyCfg().mode === 'teams') {
         var lt = lobbyTeam(pid);
-        return { base: 'lobby-team', kind: 'team', view: { type: 'choice', repeat: true, title: 'Ты в команде ' + q(teamName(lt)),
-          text: 'Можно поменять, пока игра не началась', options: [{ id: 't0', text: teamName(0), color: Volna.TEAMS[0].phone }, { id: 't1', text: teamName(1), color: Volna.TEAMS[1].phone }] } };
+        return { base: 'lobby-team', kind: 'team', view: { type: 'choice', repeat: true, title: L('Ты в команде ', 'You\'re on team ') + q(teamName(lt)),
+          text: L('Можно поменять, пока игра не началась', 'You can switch until the game starts'), options: [{ id: 't0', text: teamName(0), color: Volna.TEAMS[0].phone }, { id: 't1', text: teamName(1), color: Volna.TEAMS[1].phone }] } };
       }
-      return { base: 'lobby', kind: 'lobby', view: { type: 'lobby', text: 'Играем все вместе. Смотри на экран телевизора — скоро начнём' } };
+      return { base: 'lobby', kind: 'lobby', view: { type: 'lobby', text: L('Играем все вместе. Смотри на экран телевизора — скоро начнём', 'Everyone plays together. Watch the TV — starting soon') } };
     }
     var p = G.P[pid], T = G.cfg.mode === 'teams', at = activeTeam(), tn = G.turnNo;
-    if (!p || p.gone) { return { base: 'wait', kind: 'msg', view: { type: 'lobby', text: 'Игра уже идёт — подключим тебя со следующего хода' } }; }
-    var mine = !T || p.team === at, psy = G.psychic === pid, who = G.psychic ? nameOf(G.psychic) : 'экстрасенс';
+    if (!p || p.gone) { return { base: 'wait', kind: 'msg', view: { type: 'lobby', text: L('Игра уже идёт — подключим тебя со следующего хода', 'A game is on — you\'ll join from the next turn') } }; }
+    var mine = !T || p.team === at, psy = G.psychic === pid, who = G.psychic ? nameOf(G.psychic) : L('экстрасенс', 'The psychic');
     switch (G.phase) {
       case 'prep':
         if (psy && G.show === 'phone') { return { base: 'psy:' + tn + ':' + G.swaps, kind: 'psy', view: psychicView(pid, true) }; }
         return { base: 'prep:' + tn + ':' + G.swaps + ':' + G.show, kind: 'msg', view: { type: 'message', icon: '?',
-          title: G.show === 'phone' ? who + ' смотрит цель' : 'Экстрасенс смотрит цель',
-          text: spectrum() + '\n' + (mine ? 'Слушайте подсказку и крутите стрелку вместе' : 'Ходит команда ' + q(teamName(at)) + '. Потом ваша ставка') } };
+          title: G.show === 'phone' ? who + L(' смотрит цель', ' is looking at the target') : L('Экстрасенс смотрит цель', 'The psychic is looking at the target'),
+          text: spectrum() + '\n' + (mine ? L('Слушайте подсказку и крутите стрелку вместе', 'Listen to the clue and turn the needle together') : L('Ходит команда ', 'Team ') + q(teamName(at)) + L('. Потом ваша ставка', ' is playing. Then it\'s your bet')) } };
       case 'guess':
         if (psy && G.show === 'phone') { return { base: 'psy2:' + tn, kind: 'psy', view: psychicView(pid, false) }; }
         if (isGuesser(pid)) {
-          var title = 'Стрелка: ' + G.needle;
+          var title = L('Стрелка: ', 'Needle: ') + G.needle;
           if (live.confirm[pid]) {
-            return { base: 'conf:' + tn + ':' + live.confirm[pid], kind: 'conf', view: { type: 'choice', title: title, text: 'Зафиксировать стрелку на ' + G.needle + '?',
-              options: [{ id: 'yes', text: 'Да, фиксируем', color: 'green' }, { id: 'no', text: 'Ещё покрутим', color: 'gray' }] } };
+            return { base: 'conf:' + tn + ':' + live.confirm[pid], kind: 'conf', view: { type: 'choice', title: title, text: L('Зафиксировать стрелку на ', 'Lock the needle at ') + G.needle + '?',
+              options: [{ id: 'yes', text: L('Да, фиксируем', 'Yes, lock it'), color: 'green' }, { id: 'no', text: L('Ещё покрутим', 'Keep turning'), color: 'gray' }] } };
           }
           if (live.num[pid]) {
-            return { base: 'num:' + tn + ':' + live.num[pid], kind: 'num', view: { type: 'number', title: title, text: 'Куда поставить стрелку? 0 — ' + q(G.card.l) + ', 100 — ' + q(G.card.r),
-              min: 0, max: 100, button: 'ОК' } };
+            return { base: 'num:' + tn + ':' + live.num[pid], kind: 'num', view: { type: 'number', title: title, text: L('Куда поставить стрелку? 0 — ', 'Where should the needle go? 0 — ') + q(G.card.l) + ', 100 — ' + q(G.card.r),
+              min: 0, max: 100, button: L('ОК', 'OK') } };
           }
           var tc = T ? Volna.TEAMS[at].phone : 'orange';
           return { base: 'ctl:' + tn, kind: 'ctl', view: { type: 'choice', repeat: true, title: title, text: spectrum(),
             options: [{ id: 'm1', text: '◀ 1', color: tc }, { id: 'p1', text: '1 ▶', color: tc }, { id: 'm10', text: '◀◀ 10', color: tc }, { id: 'p10', text: '10 ▶▶', color: tc },
-              { id: 'num', text: 'Ввести число', color: 'blue' }, { id: 'lock', text: 'Готово ✓', color: 'green' }] } };
+              { id: 'num', text: L('Ввести число', 'Enter a number'), color: 'blue' }, { id: 'lock', text: L('Готово ✓', 'Done ✓'), color: 'green' }] } };
         }
-        return { base: 'gwait:' + tn, kind: 'msg', view: { type: 'message', icon: '◐', title: T && !mine ? 'Соперники крутят стрелку' : 'Команда крутит стрелку',
-          text: spectrum() + (T && !mine ? '\nПотом ваша ставка: цель левее или правее' : '') } };
+        return { base: 'gwait:' + tn, kind: 'msg', view: { type: 'message', icon: '◐', title: T && !mine ? L('Соперники крутят стрелку', 'The other team is turning the needle') : L('Команда крутит стрелку', 'The team is turning the needle'),
+          text: spectrum() + (T && !mine ? L('\nПотом ваша ставка: цель левее или правее', '\nThen your bet: is the target left or right?') : '') } };
       case 'bet':
         if (psy && G.show === 'phone') { return { base: 'psy3:' + tn, kind: 'psy', view: psychicView(pid, false) }; }
         if (T && !mine) {
-          return { base: 'bet:' + tn, kind: 'bet', view: { type: 'choice', title: 'Ставка команды ' + q(teamName(p.team)),
-            text: 'Стрелка на ' + G.needle + '. Цель левее или правее?', options: [{ id: 'left', text: '◀ Левее', color: 'blue' }, { id: 'right', text: 'Правее ▶', color: 'red' }] } };
+          return { base: 'bet:' + tn, kind: 'bet', view: { type: 'choice', title: L('Ставка команды ', 'Bet for team ') + q(teamName(p.team)),
+            text: L('Стрелка на ', 'The needle is at ') + G.needle + L('. Цель левее или правее?', '. Is the target left or right?'), options: [{ id: 'left', text: L('◀ Левее', '◀ Left'), color: 'blue' }, { id: 'right', text: L('Правее ▶', 'Right ▶'), color: 'red' }] } };
         }
-        return { base: 'bwait:' + tn, kind: 'msg', view: { type: 'message', icon: '◐', title: 'Соперники ставят', text: 'Левее или правее стрелки? Сейчас узнаем' } };
+        return { base: 'bwait:' + tn, kind: 'msg', view: { type: 'message', icon: '◐', title: L('Соперники ставят', 'The other team is betting'), text: L('Левее или правее стрелки? Сейчас узнаем', 'Left or right of the needle? We\'ll see in a moment') } };
       case 'reveal':
-        if (!live.revealed) { return { base: 'rwait:' + tn, kind: 'msg', view: { type: 'message', icon: '◐', title: 'Открываем…', text: 'Смотри на экран телевизора' } }; }
+        if (!live.revealed) { return { base: 'rwait:' + tn, kind: 'msg', view: { type: 'message', icon: '◐', title: L('Открываем…', 'Revealing…'), text: L('Смотри на экран телевизора', 'Watch the TV') } }; }
         return { base: 'rev:' + tn, kind: 'msg', view: revealView(p) };
       case 'over':
         return { base: 'over', kind: 'msg', view: overView(p) };
@@ -636,26 +657,26 @@
     return { base: 'none', kind: 'msg', view: { type: 'lobby' } };
   }
   function revealView(p) {
-    var L = G.last, line = 'Цель ' + L.target + ', стрелка ' + L.needle;
+    var LT = G.last, line = L('Цель ', 'Target ') + LT.target + L(', стрелка ', ', needle ') + LT.needle;
     if (G.cfg.mode === 'coop') {
-      return { type: 'message', state: L.got ? 'good' : 'bad', icon: '+' + L.got, title: L.got ? '+' + pts(L.got) : 'Мимо!',
-        text: line + (L.bonus ? '\nВ яблочко! Ещё одна карточка в колоду' : '') + '\nВсего: ' + pts(G.coop.total) };
+      return { type: 'message', state: LT.got ? 'good' : 'bad', icon: '+' + LT.got, title: LT.got ? '+' + pts(LT.got) : L('Мимо!', 'Missed!'),
+        text: line + (LT.bonus ? L('\nВ яблочко! Ещё одна карточка в колоду', '\nBullseye! One more card goes into the deck') : '') + L('\nВсего: ', '\nTotal: ') + pts(G.coop.total) };
     }
-    var mine = p.team === L.team, got = mine ? L.pts : (L.betOk ? 1 : 0);
+    var mine = p.team === LT.team, got = mine ? LT.pts : (LT.betOk ? 1 : 0);
     var text = line;
-    if (!mine) { text += '\n' + (L.pts === 4 ? 'Яблочко — ставка не играет' : L.betOk ? 'Ставка сыграла: +1' : 'Ставка не сыграла'); }
-    if (L.extra) { text += '\n' + (mine ? 'Яблочко! Вы отстаёте — ходите ещё раз' : 'Соперники ходят ещё раз'); }
-    return { type: 'message', state: got ? 'good' : 'bad', icon: '+' + got, title: got ? '+' + pts(got) : (mine ? 'Мимо!' : 'Без очков'),
-      text: text + '\nСчёт ' + G.teams[p.team].score + ' : ' + G.teams[1 - p.team].score };
+    if (!mine) { text += '\n' + (LT.pts === 4 ? L('Яблочко — ставка не играет', 'Bullseye — the bet doesn\'t count') : LT.betOk ? L('Ставка сыграла: +1', 'Your bet was right: +1') : L('Ставка не сыграла', 'Your bet was wrong')); }
+    if (LT.extra) { text += '\n' + (mine ? L('Яблочко! Вы отстаёте — ходите ещё раз', 'Bullseye! You\'re behind — go again') : L('Соперники ходят ещё раз', 'The other team goes again')); }
+    return { type: 'message', state: got ? 'good' : 'bad', icon: '+' + got, title: got ? '+' + pts(got) : (mine ? L('Мимо!', 'Missed!') : L('Без очков', 'No points')),
+      text: text + L('\nСчёт ', '\nScore ') + G.teams[p.team].score + ' : ' + G.teams[1 - p.team].score };
   }
   function overView(p) {
     if (G.cfg.mode === 'coop') {
       var r = Volna.rating(G.coop.total);
-      return { type: 'message', state: 'good', icon: '★', title: r.title, text: 'Вместе: ' + pts(G.coop.total) + '\n' + r.text };
+      return { type: 'message', state: 'good', icon: '★', title: r.title, text: L('Вместе: ', 'Together: ') + pts(G.coop.total) + '\n' + r.text };
     }
     var win = p.team === G.winner;
-    return { type: 'message', state: win ? 'good' : 'neutral', icon: win ? '★' : '♪', title: win ? 'Победа!' : 'В этот раз — соперники',
-      text: 'Счёт ' + G.teams[p.team].score + ' : ' + G.teams[1 - p.team].score + '\nСмотри итоги на телевизоре' };
+    return { type: 'message', state: win ? 'good' : 'neutral', icon: win ? '★' : '♪', title: win ? L('Победа!', 'Victory!') : L('В этот раз — соперники', 'The other team wins this time'),
+      text: L('Счёт ', 'Score ') + G.teams[p.team].score + ' : ' + G.teams[1 - p.team].score + L('\nСмотри итоги на телевизоре', '\nSee the results on the TV') };
   }
 
   function push(pid) {
@@ -726,33 +747,36 @@
 
   function joinDialog() {
     if (!phonesUsable()) {
-      TV.dialog({ title: 'Телефоны недоступны', text: 'Хаб не отвечает. Играйте с пульта: цель покажем на телевизоре, когда все отвернутся.', buttons: [{ label: 'Понятно', primary: true }] });
+      TV.dialog({ title: L('Телефоны недоступны', 'Phones unavailable'), text: L('Хаб не отвечает. Играйте с пульта: цель покажем на телевизоре, когда все отвернутся.', 'The hub isn\'t responding. Play with the remote: the target is shown on the TV while everyone else looks away.'), buttons: [{ label: L('Понятно', 'Got it'), primary: true }] });
       return;
     }
     var box = el('div', 'join-box');
     var qr = el('div', 'qr-img qr-img--dialog', null, box);
     qr.appendChild(Party.qr(hub.joinUrl, 300));
     var side = el('div', 'join-side', null, box);
-    el('div', 'tv-eyebrow', 'Код комнаты', side);
+    el('div', 'tv-eyebrow', L('Код комнаты', 'Room code'), side);
     el('div', 'join-code', hub.code, side);
-    el('div', 'tv-small tv-dim', 'или открой ' + hub.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, ''), side);
-    TV.dialog({ title: 'Подключить телефоны', content: box, wide: true, buttons: [{ label: 'Готово', primary: true }] });
+    el('div', 'tv-small tv-dim', L('или открой ', 'or open ') + hub.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, ''), side);
+    TV.dialog({ title: L('Подключить телефоны', 'Connect phones'), content: box, wide: true, buttons: [{ label: L('Готово', 'Done'), primary: true }] });
   }
 
   /* =================================================================== home */
   function homeKey() { var s = savedGame(); return (s ? 'g' + s.G.turnNo + ':' + s.G.teams[0].score + ':' + s.G.teams[1].score + ':' + s.G.coop.total : '-') + nyVisible() + prefs.cfg.cards; }
   screen('home', {
     render: function (root) {
-      var ui = TV.layout(root, { right: hubChip(), hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть'], ['Назад', 'выход']] });
+      var hdr = el('div', 'home-hdr');
+      hdr.appendChild(langButton('tv-btn--small home-lang'));
+      hdr.appendChild(hubChip());
+      var ui = TV.layout(root, { right: hdr, hints: [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('выход', 'exit')]] });
       var wrap = el('div', 'home', null, ui.body);
       var left = el('div', 'home-left', null, wrap);
       art('home-radio', ART.radio, left);
       var h = el('h1', 'tv-hero home-title', null, left);
-      h.innerHTML = 'Одной <span>волной</span>';
-      el('p', 'tv-lead home-lead', 'Один знает, где цель. Остальные ловят его волну.', left);
+      h.innerHTML = L('Одной <span>волной</span>', 'Same <span>Wavelength</span>');
+      el('p', 'tv-lead home-lead', L('Один знает, где цель. Остальные ловят его волну.', 'One knows where the target is. The rest tune in to their wavelength.'), left);
       var row = el('div', 'tv-row home-btns', null, left);
-      row.appendChild(btn('Как играть', function () { TV.go('how'); }, null, 'how'));
-      row.appendChild(btn('Настройки', function () { TV.go('prefs'); }, null, 'prefs'));
+      row.appendChild(btn(L('Как играть', 'How to play'), function () { TV.go('how'); }, null, 'how'));
+      row.appendChild(btn(L('Настройки', 'Settings'), function () { TV.go('prefs'); }, null, 'prefs'));
       var tiles = el('div', 'home-tiles tv-stagger', null, wrap);
       var saved = savedGame();
       this.key = homeKey();
@@ -766,16 +790,16 @@
         return t;
       }
       if (saved) {
-        var sg = saved.G, sub = sg.cfg.mode === 'teams' ? 'Счёт ' + sg.teams[0].score + ' : ' + sg.teams[1].score + ' · до ' + sg.cfg.goal :
-          'Карточка ' + Math.min(sg.coop.played + 1, sg.coop.cards) + ' из ' + sg.coop.cards + ' · ' + pts(sg.coop.total);
-        tile('resume', ART.resume, 'Продолжить игру', sub, resumeGame, 'mode-tile--resume', true);
+        var sg = saved.G, sub = sg.cfg.mode === 'teams' ? L('Счёт ', 'Score ') + sg.teams[0].score + ' : ' + sg.teams[1].score + L(' · до ', ' · to ') + sg.cfg.goal :
+          L('Карточка ', 'Card ') + Math.min(sg.coop.played + 1, sg.coop.cards) + L(' из ', ' of ') + sg.coop.cards + ' · ' + pts(sg.coop.total);
+        tile('resume', ART.resume, L('Продолжить игру', 'Continue game'), sub, resumeGame, 'mode-tile--resume', true);
       }
       if (nyVisible()) {
-        var ny = tile('mode-ny', ART.flake, 'Новогодняя волна', 'Праздничные шкалы — сюрприз', function () { lobbyFest = true; TV.go('lobby'); }, 'mode-tile--ny', !saved);
+        var ny = tile('mode-ny', ART.flake, L('Новогодняя волна', 'Christmas Wave'), L('Праздничные шкалы — сюрприз', 'Festive scales — a surprise'), function () { lobbyFest = true; TV.go('lobby'); }, 'mode-tile--ny', !saved);
         el('div', 'ny-tile-snow', null, ny).innerHTML = snowHtml(12, 'ny-tflake', true);
       }
-      tile('mode-teams', ART.teams, 'Две команды', 'Классика: экстрасенс, подсказка, стрелка, ставка соперников', function () { lobbyFest = false; prefs.cfg.mode = 'teams'; savePrefs(); TV.go('lobby'); }, null, !saved && !nyVisible());
-      tile('mode-coop', ART.coop, 'Все вместе', 'Одна команда, ' + prefs.cfg.cards + ' карточек — сколько наберёте?', function () { lobbyFest = false; prefs.cfg.mode = 'coop'; savePrefs(); TV.go('lobby'); });
+      tile('mode-teams', ART.teams, L('Две команды', 'Two teams'), L('Классика: экстрасенс, подсказка, стрелка, ставка соперников', 'Classic rules: psychic, clue, needle, bet'), function () { lobbyFest = false; prefs.cfg.mode = 'teams'; savePrefs(); TV.go('lobby'); }, null, !saved && !nyVisible());
+      tile('mode-coop', ART.coop, L('Все вместе', 'All together'), L('Одна команда, ', 'One team, ') + prefs.cfg.cards + L(' карточек — сколько наберёте?', ' cards — how many points can you get?'), function () { lobbyFest = false; prefs.cfg.mode = 'coop'; savePrefs(); TV.go('lobby'); });
     },
     onShow: function (root) {
       if (this.key !== homeKey()) { TV.refresh(); return; }
@@ -788,15 +812,15 @@
   /* ============================================================ how to play */
   screen('how', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Как играть', hints: [['▲ ▼', 'листать'], ['Назад', 'в меню']] });
+      var ui = TV.layout(root, { sub: L('Как играть', 'How to play'), hints: [['▲ ▼', L('листать', 'scroll')], [L('Назад', 'Back'), L('в меню', 'menu')]] });
       var sc = el('div', 'tv-scroll how', null, ui.body);
       var steps = [
-        ['1', 'Цель видит только экстрасенс', 'На шкале спрятан сектор: 4 очка в центре, по краям 3 и 2. Экстрасенс видит его на своём телефоне — или на телевизоре, пока все отвернулись.'],
-        ['2', 'Подсказка — вслух', 'На карточке два края, например «Холодное ↔ Горячее». Экстрасенс называет что-то, что, по его мнению, лежит как раз там, где цель. Одна мысль, без чисел.'],
-        ['3', 'Команда крутит стрелку', 'Спорьте и двигайте стрелку: ◀ ▶ на пульте или кнопки на телефонах. Экстрасенс молчит! OK — зафиксировать.'],
-        ['4', 'Ставка соперников', 'Другая команда угадывает: цель левее или правее стрелки? Угадали — +1 очко. Если стрелка попала в центр (4), ставка не играет.'],
-        ['5', 'Открываем шкалу', 'Шторка уезжает, видно цель. Кто первым наберёт нужное число очков (обычно 10), тот победил. Попали в центр и всё ещё отстаёте — ходите ещё раз.'],
-        ['★', 'Все вместе', 'Без соперников: одна команда, несколько карточек. Центр даёт 3 очка и ещё одну карточку. В конце — оценка вашей «настройки».']
+        ['1', L('Цель видит только экстрасенс', 'Only the psychic sees the target'), L('На шкале спрятан сектор: 4 очка в центре, по краям 3 и 2. Экстрасенс видит его на своём телефоне — или на телевизоре, пока все отвернулись.', 'A zone is hidden on the dial: 4 points in the middle, 3 and 2 at the sides. The psychic sees it on their phone — or on the TV while everyone else looks away.')],
+        ['2', L('Подсказка — вслух', 'Say the clue out loud'), L('На карточке два края, например «Холодное ↔ Горячее». Экстрасенс называет что-то, что, по его мнению, лежит как раз там, где цель. Одна мысль, без чисел.', 'A card has two ends, like “Cold ↔ Hot”. The psychic names something that, in their opinion, sits right where the target is. One idea, no numbers.')],
+        ['3', L('Команда крутит стрелку', 'The team is turning the needle'), L('Спорьте и двигайте стрелку: ◀ ▶ на пульте или кнопки на телефонах. Экстрасенс молчит! OK — зафиксировать.', 'Argue and move the needle: ◀ ▶ on the remote or the buttons on your phones. The psychic stays quiet! OK locks it in.')],
+        ['4', L('Ставка соперников', 'The other team bets'), L('Другая команда угадывает: цель левее или правее стрелки? Угадали — +1 очко. Если стрелка попала в центр (4), ставка не играет.', 'The other team guesses: is the target left or right of the needle? Right guess — +1 point. If the needle hits the middle (4), the bet doesn\'t count.')],
+        ['5', L('Открываем шкалу', 'Reveal the dial'), L('Шторка уезжает, видно цель. Кто первым наберёт нужное число очков (обычно 10), тот победил. Попали в центр и всё ещё отстаёте — ходите ещё раз.', 'The shutter swings open and shows the target. The first team to reach the goal (usually 10) wins. Hit the middle while still behind — go again.')],
+        ['★', L('Все вместе', 'All together'), L('Без соперников: одна команда, несколько карточек. Центр даёт 3 очка и ещё одну карточку. В конце — оценка вашей «настройки».', 'No opponents: one team, a few cards. The middle gives 3 points and one extra card. At the end you get a rating of how well you\'re tuned in.')]
       ];
       for (var i = 0; i < steps.length; i++) {
         var row = focusable(el('div', 'how-row', null, sc), 'how' + i, i === 0);
@@ -812,7 +836,7 @@
   /* ================================================================ prefs */
   screen('prefs', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Настройки', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'в меню']] });
+      var ui = TV.layout(root, { sub: L('Настройки', 'Settings'), hints: [['▲ ▼', L('выбор', 'select')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('в меню', 'menu')]] });
       var col = el('div', 'prefs', null, ui.body);
       function row(label, value, id, fn, auto) {
         var b = focusable(el('div', 'opt', null, col), id, auto);
@@ -821,21 +845,22 @@
         b.addEventListener('click', function () { fn(b); TV.refresh(); });
         return b;
       }
-      row('Звук', TV.sound() ? 'включён' : 'выключен', 'sound', function () { TV.sound(!TV.sound()); }, true);
-      row('Новогодний режим', NY_MODES[nyMode()], 'nymode', function () { TV.store.set('nymode', NY_NEXT[nyMode()]); });
-      row('Снег', snowOn() ? 'идёт' : 'выключен', 'snow', function () { TV.store.set('snow', !snowOn()); });
-      row('Сбросить статистику', '', 'reset', function () {
-        TV.dialog({ title: 'Сбросить статистику?', text: 'Сыгранные партии, попадания в центр и рекорд «Все вместе» обнулятся.',
-          buttons: [{ label: 'Нет', primary: true }, { label: 'Сбросить', onPick: function () { stats = { games: 0, turns: 0, bulls: 0, coopBest: 0, wins: [0, 0] }; saveStats(); TV.refresh(); } }] });
+      row('Language / Язык', LANG === 'en' ? 'English' : 'Русский', 'lang-row', function () { setLang(LANG === 'en' ? 'ru' : 'en'); }, true);
+      row(L('Звук', 'Sound'), TV.sound() ? L('включён', 'on') : L('выключен', 'off'), 'sound', function () { TV.sound(!TV.sound()); });
+      row(L('Новогодний режим', 'Christmas mode'), NY_MODES[nyMode()], 'nymode', function () { TV.store.set('nymode', NY_NEXT[nyMode()]); });
+      row(L('Снег', 'Snow'), snowOn() ? L('идёт', 'falling') : L('выключен', 'off'), 'snow', function () { TV.store.set('snow', !snowOn()); });
+      row(L('Сбросить статистику', 'Reset statistics'), '', 'reset', function () {
+        TV.dialog({ title: L('Сбросить статистику?', 'Reset statistics?'), text: L('Сыгранные партии, попадания в центр и рекорд «Все вместе» обнулятся.', 'Games played, bullseyes and the “All together” record will be set to zero.'),
+          buttons: [{ label: L('Нет', 'No'), primary: true }, { label: L('Сбросить', 'Reset'), onPick: function () { stats = { games: 0, turns: 0, bulls: 0, coopBest: 0, wins: [0, 0] }; saveStats(); TV.refresh(); } }] });
       });
       var st = el('div', 'tv-stats prefs-stats', null, ui.body);
       function stat(v, l) { var s = el('div', 'tv-stat', null, st); el('div', 'tv-stat-value', String(v), s); el('div', 'tv-stat-label', l, s); }
-      stat(stats.games, 'партий');
-      stat(stats.turns, 'ходов');
-      stat(stats.bulls, 'в центр');
-      stat(stats.coopBest, 'рекорд «Все вместе»');
+      stat(stats.games, L('партий', 'games'));
+      stat(stats.turns, L('ходов', 'turns'));
+      stat(stats.bulls, L('в центр', 'bullseyes'));
+      stat(stats.coopBest, L('рекорд «Все вместе»', '“All together” record'));
       var hubLine = el('div', 'tv-small tv-dim prefs-hub', null, ui.body);
-      hubLine.textContent = 'Хаб: ' + (phonesUsable() ? 'на связи (' + Party.url().replace(/^https?:\/\//, '') + ')' : hub.state === 'checking' ? 'ищем…' : 'не отвечает (' + Party.url().replace(/^https?:\/\//, '') + ') — играйте с пульта');
+      hubLine.textContent = L('Хаб: ', 'Hub: ') + (phonesUsable() ? L('на связи (', 'online (') + Party.url().replace(/^https?:\/\//, '') + ')' : hub.state === 'checking' ? L('ищем…', 'searching…') : L('не отвечает (', 'not responding (') + Party.url().replace(/^https?:\/\//, '') + L(') — играйте с пульта', ') — play with the remote'));
     }
   });
 
@@ -844,8 +869,8 @@
     render: function (root) {
       var self = this, cfg = lobbyCfg();
       phonesDirty = true;
-      var ui = TV.layout(root, { sub: lobbyFest ? 'Новогодняя волна' : 'Сбор игроков', right: hubChip(),
-        hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'изменить'], ['OK на игроке', 'команда'], ['Назад', 'в меню']] });
+      var ui = TV.layout(root, { sub: lobbyFest ? L('Новогодняя волна', 'Christmas Wave') : L('Сбор игроков', 'Players gather'), right: hubChip(),
+        hints: [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['OK', L('изменить', 'change')], [L('OK на игроке', 'OK on a player'), L('команда', 'team')], [L('Назад', 'Back'), L('в меню', 'menu')]] });
       if (lobbyFest) { inlineFlake(ui.title); }
       var wrap = el('div', 'lobby', null, ui.body);
       var left = el('div', 'join-card', null, wrap);
@@ -860,15 +885,15 @@
         b.addEventListener('click', function () { fn(); savePrefs(); changed(); TV.refresh(); });
         return b;
       }
-      opt('opt-mode', 'Режим', cfg.mode === 'teams' ? 'Две команды' : 'Все вместе', function () { cfg.mode = cfg.mode === 'teams' ? 'coop' : 'teams'; sent = {}; });
+      opt('opt-mode', L('Режим', 'Mode'), cfg.mode === 'teams' ? L('Две команды', 'Two teams') : L('Все вместе', 'All together'), function () { cfg.mode = cfg.mode === 'teams' ? 'coop' : 'teams'; sent = {}; });
       var ch = setChoices();
-      opt('opt-set', 'Карточки', Volna.SET_NAMES[cfg.set], function () { cfg.set = ch[(ch.indexOf(cfg.set) + 1) % ch.length]; });
+      opt('opt-set', L('Карточки', 'Cards'), Volna.SET_NAMES[cfg.set], function () { cfg.set = ch[(ch.indexOf(cfg.set) + 1) % ch.length]; });
       if (cfg.mode === 'teams') {
-        opt('opt-goal', 'Играем до', pts(cfg.goal), function () { var g = Volna.GOALS; cfg.goal = g[(g.indexOf(cfg.goal) + 1) % g.length]; });
+        opt('opt-goal', L('Играем до', 'Play to'), pts(cfg.goal), function () { var g = Volna.GOALS; cfg.goal = g[(g.indexOf(cfg.goal) + 1) % g.length]; });
       } else {
-        opt('opt-cards', 'Карточек', String(cfg.cards), function () { var c = Volna.COOP_CARDS; cfg.cards = c[(c.indexOf(cfg.cards) + 1) % c.length]; });
+        opt('opt-cards', L('Карточек', 'Cards'), String(cfg.cards), function () { var c = Volna.COOP_CARDS; cfg.cards = c[(c.indexOf(cfg.cards) + 1) % c.length]; });
       }
-      var go = btn('Начать игру', function () { startGame(false); }, 'tv-btn--primary lobby-start', 'start', true);
+      var go = btn(L('Начать игру', 'Start game'), function () { startGame(false); }, 'tv-btn--primary lobby-start', 'start', true);
       opts.appendChild(go);
       self.paintLeft();
       self.paintPlayers();
@@ -882,16 +907,16 @@
         left.className = 'join-card';
         var qr = el('div', 'qr-img', null, left);
         qr.appendChild(Party.qr(hub.joinUrl, 340));
-        el('div', 'tv-eyebrow join-eyebrow', 'Код комнаты', left);
+        el('div', 'tv-eyebrow join-eyebrow', L('Код комнаты', 'Room code'), left);
         el('div', 'join-code', hub.code, left);
-        el('div', 'tv-small tv-dim', 'или открой ' + hub.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, ''), left);
+        el('div', 'tv-small tv-dim', L('или открой ', 'or open ') + hub.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, ''), left);
       } else {
         left.className = 'join-card join-card--off';
-        el('div', 'tv-eyebrow', hub.state === 'checking' ? 'Ищем хаб…' : 'Без телефонов', left);
-        el('div', 'tv-label', 'Можно и так!', left);
-        el('div', 'tv-text tv-dim', 'Цель покажем на телевизоре: экстрасенс смотрит, остальные отворачиваются. Стрелку крутите пультом.', left);
+        el('div', 'tv-eyebrow', hub.state === 'checking' ? L('Ищем хаб…', 'Looking for the hub…') : L('Без телефонов', 'No phones'), left);
+        el('div', 'tv-label', L('Можно и так!', 'That works too!'), left);
+        el('div', 'tv-text tv-dim', L('Цель покажем на телевизоре: экстрасенс смотрит, остальные отворачиваются. Стрелку крутите пультом.', 'The target is shown on the TV: the psychic looks, everyone else turns away. Turn the needle with the remote.'), left);
         if (hub.state !== 'checking') {
-          left.appendChild(btn('Проверить хаб', function () { hubCheck(); }, 'tv-btn--small', 'recheck'));
+          left.appendChild(btn(L('Проверить хаб', 'Check the hub'), function () { hubCheck(); }, 'tv-btn--small', 'recheck'));
         }
       }
     },
@@ -919,13 +944,13 @@
           var chips = el('div', 'team-chips', null, col);
           var n = 0;
           for (var i = 0; i < list.length; i++) { if (lobbyTeam(list[i].id) === t) { chip(list[i], chips); n++; } }
-          if (!n) { el('div', 'team-empty', phonesUsable() ? 'Пока без телефонов' : 'Играет с пульта', chips); }
+          if (!n) { el('div', 'team-empty', phonesUsable() ? L('Пока без телефонов', 'No phones yet') : L('Играет с пульта', 'Plays with the remote'), chips); }
         }
       } else {
-        el('div', 'tv-h2 lobby-h', 'Игроки · ' + list.length, box);
+        el('div', 'tv-h2 lobby-h', L('Игроки · ', 'Players · ') + list.length, box);
         var all = el('div', 'coop-chips', null, box);
         for (var k = 0; k < list.length; k++) { chip(list[k], all); }
-        if (!list.length) { el('div', 'team-empty', phonesUsable() ? 'Подключайтесь по QR-коду — или играйте с пульта' : 'Экстрасенсы — по очереди, цель на телевизоре', all); }
+        if (!list.length) { el('div', 'team-empty', phonesUsable() ? L('Подключайтесь по QR-коду — или играйте с пульта', 'Join with the QR code — or play with the remote') : L('Экстрасенсы — по очереди, цель на телевизоре', 'Psychics take turns, the target is shown on the TV'), all); }
       }
       if (hadId && hadId.indexOf('pl-') === 0) { if (!TV.focus('[data-id="' + hadId + '"]', true)) { TV.focus('[data-id="start"]', true); } }
     },
@@ -937,25 +962,25 @@
     var cfg = lobbyCfg(), buttons = [];
     if (cfg.mode === 'teams') {
       var t = lobbyTeam(pid);
-      buttons.push({ label: 'В команду ' + q(teamName(1 - t)), primary: true, onPick: function () { prefs.lteams[pid] = 1 - t; savePrefs(); changed(); } });
+      buttons.push({ label: L('В команду ', 'Move to ') + q(teamName(1 - t)), primary: true, onPick: function () { prefs.lteams[pid] = 1 - t; savePrefs(); changed(); } });
     }
-    buttons.push({ label: 'Убрать из игры', onPick: function () { kick(pid); } });
-    buttons.push({ label: 'Отмена', primary: cfg.mode !== 'teams' });
-    TV.dialog({ title: nameOf(pid), text: cfg.mode === 'teams' ? 'Сейчас в команде ' + q(teamName(lobbyTeam(pid))) + '.' : 'Играет со всеми.', buttons: buttons });
+    buttons.push({ label: L('Убрать из игры', 'Remove from the game'), onPick: function () { kick(pid); } });
+    buttons.push({ label: L('Отмена', 'Cancel'), primary: cfg.mode !== 'teams' });
+    TV.dialog({ title: nameOf(pid), text: cfg.mode === 'teams' ? L('Сейчас в команде ', 'Now on team ') + q(teamName(lobbyTeam(pid))) + '.' : L('Играет со всеми.', 'Plays with everyone.'), buttons: buttons });
   }
 
   /* ================================================================= game */
   function hintsFor(phase) {
-    if (!G) { return [['Назад', 'пауза']]; }
-    if (phase === 'guess') { return [['◀ ▶', 'стрелка'], ['0–9', 'число'], ['OK', 'зафиксировать'], ['Назад', 'пауза']]; }
-    if (phase === 'bet') { return [['◀ ▶', 'левее / правее'], ['OK', 'ставка'], ['Назад', 'пауза']]; }
-    return [['▲ ▼', 'выбор'], ['OK', 'нажать'], ['Назад', 'пауза']];
+    if (!G) { return [[L('Назад', 'Back'), L('пауза', 'pause')]]; }
+    if (phase === 'guess') { return [['◀ ▶', L('стрелка', 'needle')], ['0–9', L('число', 'number')], ['OK', L('зафиксировать', 'lock')], [L('Назад', 'Back'), L('пауза', 'pause')]]; }
+    if (phase === 'bet') { return [['◀ ▶', L('левее / правее', 'left / right')], ['OK', L('ставка', 'bet')], [L('Назад', 'Back'), L('пауза', 'pause')]]; }
+    return [['▲ ▼', L('выбор', 'select')], ['OK', L('нажать', 'press')], [L('Назад', 'Back'), L('пауза', 'pause')]];
   }
 
   screen('game', {
     render: function (root) {
       var self = this;
-      self.ui = TV.layout(root, { sub: G ? (G.cfg.mode === 'teams' ? 'до ' + pts(G.cfg.goal) : 'Все вместе') : ' ', right: el('div', 'hdr-right'), hints: hintsFor(G && G.phase) });
+      self.ui = TV.layout(root, { sub: G ? (G.cfg.mode === 'teams' ? L('до ', 'to ') + pts(G.cfg.goal) : L('Все вместе', 'All together')) : ' ', right: el('div', 'hdr-right'), hints: hintsFor(G && G.phase) });
       if (G && G.cfg.festive) { inlineFlake(self.ui.title); }
       var board = el('div', 'board', null, self.ui.body);
       var area = el('div', 'dial-area', null, board);
@@ -981,12 +1006,12 @@
       var hk = (hub.code || '') + phonesUsable();
       if (self.hk !== hk) {
         self.hk = hk; TV.clear(right);
-        if (phonesUsable()) { el('div', 'tv-chip', null, right).innerHTML = 'Код <b>' + hub.code + '</b>'; }
+        if (phonesUsable()) { el('div', 'tv-chip', null, right).innerHTML = L('Код <b>', 'Code <b>') + hub.code + '</b>'; }
         self.turnChip = el('div', 'tv-chip', null, right);
       }
-      self.turnChip.innerHTML = G.cfg.mode === 'teams' ? 'Ход <b>' + G.turnNo + '</b>' : 'Карточка <b>' + Math.min(G.coop.played + (G.phase === 'reveal' || G.phase === 'over' ? 0 : 1), G.coop.cards) + '</b> из ' + G.coop.cards;
+      self.turnChip.innerHTML = G.cfg.mode === 'teams' ? L('Ход <b>', 'Turn <b>') + G.turnNo + '</b>' : L('Карточка <b>', 'Card <b>') + Math.min(G.coop.played + (G.phase === 'reveal' || G.phase === 'over' ? 0 : 1), G.coop.cards) + L('</b> из ', '</b> of ') + G.coop.cards;
       var sub = root.querySelector('.tv-title-sub');
-      if (sub) { sub.textContent = G.cfg.mode === 'teams' ? 'до ' + pts(G.cfg.goal) : 'Все вместе'; }
+      if (sub) { sub.textContent = G.cfg.mode === 'teams' ? L('до ', 'to ') + pts(G.cfg.goal) : L('Все вместе', 'All together'); }
       /* dial */
       if (self.cardKey !== G.card.key) {
         self.cardKey = G.card.key;
@@ -1004,7 +1029,7 @@
         self.open = wantOpen;
       }
       if (G.phase !== 'bet') { d.shade(null); }
-      d.flag(G.phase === 'reveal' && live.revealed && G.last.bet ? (G.last.bet === 'left' ? 'Ставка: ◀ левее' : 'Ставка: правее ▶') : '', G.last && G.last.bet);
+      d.flag(G.phase === 'reveal' && live.revealed && G.last.bet ? (G.last.bet === 'left' ? L('Ставка: ◀ левее', 'Bet: ◀ left') : L('Ставка: правее ▶', 'Bet: right ▶')) : '', G.last && G.last.bet);
       /* panel */
       var key = [G.phase, G.turnNo, G.swaps, G.show, live.tvStep, G.psychic, G.psychic && online(G.psychic), live.revealed, phonesUsable(), G.turn, G.card.key].join('|');
       if (key !== self.key || force) {
@@ -1016,8 +1041,8 @@
           if (af) { TV.focus(af, true); }
         }
       }
-      if (self.lockBtn) { self.lockBtn.textContent = 'Зафиксировать на ' + G.needle; }
-      if (self.digitsEl) { self.digitsEl.textContent = live.digits ? 'Набираете: ' + live.digits + '…' : ''; }
+      if (self.lockBtn) { self.lockBtn.textContent = L('Зафиксировать на ', 'Lock at ') + G.needle; }
+      if (self.digitsEl) { self.digitsEl.textContent = live.digits ? L('Набираете: ', 'Typing: ') + live.digits + '…' : ''; }
       if (self.scoreEls) { self.paintScores(); }
     },
     paintScores: function () {
@@ -1052,9 +1077,9 @@
         }
       } else {
         var crow = el('div', 'score score--coop', null, sb);
-        el('span', 'score-name', 'Вместе', crow);
+        el('span', 'score-name', L('Вместе', 'Together'), crow);
         self.scoreEls.push({ row: crow, num: el('span', 'score-num', '0', crow) });
-        el('span', 'score-of', 'карточка ' + Math.min(G.coop.played + (G.phase === 'reveal' ? 0 : 1), G.coop.cards) + ' из ' + G.coop.cards + (G.coop.bonus ? ' (+' + G.coop.bonus + ')' : ''), crow);
+        el('span', 'score-of', L('карточка ', 'card ') + Math.min(G.coop.played + (G.phase === 'reveal' ? 0 : 1), G.coop.cards) + L(' из ', ' of ') + G.coop.cards + (G.coop.bonus ? ' (+' + G.coop.bonus + ')' : ''), crow);
       }
       self.paintScores();
       var box = el('div', 'phase tv-anim-rise', null, P);
@@ -1063,93 +1088,93 @@
       function text(t) { return el('div', 'phase-text', t, box); }
       var btns = el('div', 'phase-btns', null, P);
       function b(label, fn, cls, id, auto) { var x = btn(label, fn, 'tv-btn--wide ' + (cls || ''), id, auto); btns.appendChild(x); return x; }
-      var turnLine = T ? 'Ход команды ' + q(teamName(at)) : 'Все вместе';
+      var turnLine = T ? L('Ход команды ', 'Turn: ') + q(teamName(at)) : L('Все вместе', 'All together');
       var swapsLeft = Volna.MAX_SWAPS - G.swaps;
-      var swapLabel = 'Другая карточка' + (swapsLeft ? ' · ещё ' + swapsLeft : '');
+      var swapLabel = L('Другая карточка', 'Another card') + (swapsLeft ? L(' · ещё ' + swapsLeft, ' · ' + swapsLeft + ' left') : '');
       switch (G.phase) {
         case 'prep':
           eyebrow(turnLine);
           if (G.show === 'phone') {
             var on = online(G.psychic);
-            title('Экстрасенс — ' + nameOf(G.psychic));
-            text(on ? 'Цель — у тебя на телефоне. Скажи подсказку вслух: одна мысль, без чисел.' : 'Телефон экстрасенса не на связи. Можно показать цель на телевизоре.');
-            b('Подсказка сказана', doClue, 'tv-btn--primary', 'said', true);
+            title(L('Экстрасенс — ', 'Psychic — ') + nameOf(G.psychic));
+            text(on ? L('Цель — у тебя на телефоне. Скажи подсказку вслух: одна мысль, без чисел.', 'The target is on your phone. Say your clue out loud: one idea, no numbers.') : L('Телефон экстрасенса не на связи. Можно показать цель на телевизоре.', 'The psychic\'s phone is offline. You can show the target on the TV.'));
+            b(L('Подсказка сказана', 'Clue given'), doClue, 'tv-btn--primary', 'said', true);
             var sw = b(swapLabel, doSwap, '', 'swap');
             if (!swapsLeft) { sw.setAttribute('data-disabled', ''); sw.classList.add('is-disabled'); }
-            b('Цель на телевизоре', useTvForTarget, '', 'tvshow');
+            b(L('Цель на телевизоре', 'Target on the TV'), useTvForTarget, '', 'tvshow');
           } else if (live.tvStep === 'away') {
-            title(G.psychic ? nameOf(G.psychic) + ' — к экрану!' : 'Экстрасенс — к экрану!');
-            text('Все остальные — отвернитесь и не подглядывайте. Цель появится на 5 секунд.');
-            b('Показать цель', showTvTarget, 'tv-btn--primary', 'show', true);
+            title(G.psychic ? nameOf(G.psychic) + L(' — к экрану!', ' — come to the screen!') : L('Экстрасенс — к экрану!', 'Psychic — come to the screen!'));
+            text(L('Все остальные — отвернитесь и не подглядывайте. Цель появится на 5 секунд.', 'Everyone else — turn away and no peeking. The target appears for 5 seconds.'));
+            b(L('Показать цель', 'Show the target'), showTvTarget, 'tv-btn--primary', 'show', true);
             var sw2 = b(swapLabel, doSwap, '', 'swap');
             if (!swapsLeft) { sw2.setAttribute('data-disabled', ''); sw2.classList.add('is-disabled'); }
             box.classList.add('phase--away');
           } else if (live.tvStep === 'show') {
-            title('Запоминай цель!');
+            title(L('Запоминай цель!', 'Remember the target!'));
             var cd = el('div', 'phase-count', null, box);
             self.countEl = el('span', 'tv-num tv-num--s', '5', cd);
-            el('span', 'phase-text', 'секунд — потом спрячем', cd);
-            b('Спрятать', function () { hideTvTarget(); changed(); }, 'tv-btn--primary', 'hide', true);
+            el('span', 'phase-text', L('секунд — потом спрячем', 'seconds — then it hides'), cd);
+            b(L('Спрятать', 'Hide'), function () { hideTvTarget(); changed(); }, 'tv-btn--primary', 'hide', true);
           } else {
-            title('Цель спрятана');
-            text('Можно поворачиваться! Экстрасенс говорит подсказку вслух — одну мысль, без чисел.');
-            b('Подсказка сказана', doClue, 'tv-btn--primary', 'said', true);
-            b('Показать ещё раз', function () { live.tvStep = 'away'; changed(); }, '', 'again');
+            title(L('Цель спрятана', 'Target hidden'));
+            text(L('Можно поворачиваться! Экстрасенс говорит подсказку вслух — одну мысль, без чисел.', 'You can turn around! The psychic says the clue out loud — one idea, no numbers.'));
+            b(L('Подсказка сказана', 'Clue given'), doClue, 'tv-btn--primary', 'said', true);
+            b(L('Показать ещё раз', 'Show again'), function () { live.tvStep = 'away'; changed(); }, '', 'again');
             var sw3 = b(swapLabel, doSwap, '', 'swap');
             if (!swapsLeft) { sw3.setAttribute('data-disabled', ''); sw3.classList.add('is-disabled'); }
           }
           break;
         case 'guess':
           eyebrow(turnLine);
-          title('Крутите стрелку!');
-          text(phonesUsable() && roomPlayers().length ? '◀ ▶ на пульте (держите — быстрее) или кнопки на телефонах. Экстрасенс молчит.' : '◀ ▶ на пульте (держите — быстрее), цифры — сразу на число. Экстрасенс молчит.');
+          title(L('Крутите стрелку!', 'Turn the needle!'));
+          text(phonesUsable() && roomPlayers().length ? L('◀ ▶ на пульте (держите — быстрее) или кнопки на телефонах. Экстрасенс молчит.', '◀ ▶ on the remote (hold to go faster) or the buttons on your phones. The psychic stays quiet.') : L('◀ ▶ на пульте (держите — быстрее), цифры — сразу на число. Экстрасенс молчит.', '◀ ▶ on the remote (hold to go faster), digits jump to a number. The psychic stays quiet.'));
           self.digitsEl = el('div', 'phase-digits', '', box);
-          self.lockBtn = b('Зафиксировать на ' + G.needle, confirmLock, 'tv-btn--primary', 'lock', true);
+          self.lockBtn = b(L('Зафиксировать на ', 'Lock at ') + G.needle, confirmLock, 'tv-btn--primary', 'lock', true);
           break;
         case 'bet':
           var o = 1 - G.turn;
-          var e = el('div', 'tv-eyebrow phase-eyebrow', 'Ставка: ' + q(teamName(o)), box); e.style.color = Volna.TEAMS[o].color;
-          title('Цель левее или правее стрелки?');
-          text('Угадаете — +1 очко. Если стрелка попала в центр, ставка не играет.');
+          var e = el('div', 'tv-eyebrow phase-eyebrow', L('Ставка: ', 'Bet: ') + q(teamName(o)), box); e.style.color = Volna.TEAMS[o].color;
+          title(L('Цель левее или правее стрелки?', 'Is the target left or right of the needle?'));
+          text(L('Угадаете — +1 очко. Если стрелка попала в центр, ставка не играет.', 'Guess right — +1 point. If the needle hit the middle, the bet doesn\'t count.'));
           var two = el('div', 'bet-row', null, btns);
-          var L = btn('◀ Левее', function () { doBet('left', null); }, 'bet-btn', 'bet-left', true);
-          var R = btn('Правее ▶', function () { doBet('right', null); }, 'bet-btn', 'bet-right');
-          two.appendChild(L); two.appendChild(R);
-          L.addEventListener('tv:focus', function () { self.dial.shade('left', Volna.TEAMS[o].color); });
+          var LB = btn(L('◀ Левее', '◀ Left'), function () { doBet('left', null); }, 'bet-btn', 'bet-left', true);
+          var R = btn(L('Правее ▶', 'Right ▶'), function () { doBet('right', null); }, 'bet-btn', 'bet-right');
+          two.appendChild(LB); two.appendChild(R);
+          LB.addEventListener('tv:focus', function () { self.dial.shade('left', Volna.TEAMS[o].color); });
           R.addEventListener('tv:focus', function () { self.dial.shade('right', Volna.TEAMS[o].color); });
           setTimeout(function () { var f = TV.focused(); if (f === R) { self.dial.shade('right', Volna.TEAMS[o].color); } else { self.dial.shade('left', Volna.TEAMS[o].color); } }, 0);
           break;
         case 'reveal':
-          if (!live.revealed) { eyebrow(turnLine); title('Открываем…'); break; }
+          if (!live.revealed) { eyebrow(turnLine); title(L('Открываем…', 'Revealing…')); break; }
           self.buildReveal(box, btns, b);
           break;
         default:
-          title('Игра окончена');
-          b('Итоги', function () { TV.replace('result'); }, 'tv-btn--primary', 'res', true);
+          title(L('Игра окончена', 'Game over'));
+          b(L('Итоги', 'Results'), function () { TV.replace('result'); }, 'tv-btn--primary', 'res', true);
       }
       if (btns.children.length >= 3) { btns.classList.add('phase-btns--3'); }
     },
     buildReveal: function (box, btns, b) {
-      var L = G.last, T = G.cfg.mode === 'teams';
+      var LT = G.last, T = G.cfg.mode === 'teams';
       box.classList.add('phase--reveal');
       var big = el('div', 'rev-big', null, box);
-      var got = T ? L.pts : L.got;
+      var got = T ? LT.pts : LT.got;
       var n = el('span', 'rev-pts' + (got ? '' : ' is-zero'), got ? '+' + got : '0', big);
-      if (T) { n.style.color = got ? Volna.TEAMS[L.team].color : ''; }
+      if (T) { n.style.color = got ? Volna.TEAMS[LT.team].color : ''; }
       var bt = el('div', 'rev-text', null, big);
-      el('div', 'rev-title', L.pts === 4 ? 'В яблочко!' : L.pts === 3 ? 'Очень близко!' : L.pts === 2 ? 'Рядом!' : 'Мимо!', bt);
-      el('div', 'phase-text', T ? pts(L.pts) + ' команде ' + q(teamName(L.team)) : pts(L.got) + (L.bonus ? ' и ещё одна карточка!' : ''), bt);
-      el('div', 'rev-line', 'Цель — ' + L.target + ', стрелка — ' + L.needle, box);
+      el('div', 'rev-title', LT.pts === 4 ? L('В яблочко!', 'Bullseye!') : LT.pts === 3 ? L('Очень близко!', 'So close!') : LT.pts === 2 ? L('Рядом!', 'Nearly!') : L('Мимо!', 'Missed!'), bt);
+      el('div', 'phase-text', T ? pts(LT.pts) + L(' команде ', ' to ') + q(teamName(LT.team)) : pts(LT.got) + (LT.bonus ? L(' и ещё одна карточка!', ' and one more card!') : ''), bt);
+      el('div', 'rev-line', L('Цель — ', 'Target — ') + LT.target + L(', стрелка — ', ', needle — ') + LT.needle, box);
       if (T) {
-        var o = 1 - L.team, bl = el('div', 'rev-line', null, box);
-        bl.textContent = !L.bet ? 'Ставки не было' : L.pts === 4 ? 'Ставка ' + q(teamName(o)) + ' не играет — центр' : (L.betOk ? q(teamName(o)) + ' угадала ' + (L.bet === 'left' ? '«левее»' : '«правее»') + ': +1' : q(teamName(o)) + ' не угадала ' + (L.bet === 'left' ? '«левее»' : '«правее»'));
-        if (L.betOk) { bl.classList.add('is-yes'); }
-        if (L.extra) { el('div', 'rev-line is-yes', 'Центр, а вы отстаёте — ходите ещё раз!', box); }
-        if (G.overtime && G.winner < 0) { el('div', 'rev-line is-yes', 'Ничья на финише — играем ещё круг', box); }
-      } else if (L.record) {
-        el('div', 'rev-line is-yes', 'Новый рекорд!', box);
+        var o = 1 - LT.team, bl = el('div', 'rev-line', null, box);
+        bl.textContent = !LT.bet ? L('Ставки не было', 'No bet was placed') : LT.pts === 4 ? L('Ставка ', 'Bet by ') + q(teamName(o)) + L(' не играет — центр', ' doesn\'t count — bullseye') : (LT.betOk ? q(teamName(o)) + L(' угадала ', ' guessed ') + (LT.bet === 'left' ? L('«левее»', '“left”') : L('«правее»', '“right”')) + ': +1' : q(teamName(o)) + L(' не угадала ', ' got it wrong with ') + (LT.bet === 'left' ? L('«левее»', '“left”') : L('«правее»', '“right”')));
+        if (LT.betOk) { bl.classList.add('is-yes'); }
+        if (LT.extra) { el('div', 'rev-line is-yes', L('Центр, а вы отстаёте — ходите ещё раз!', 'Bullseye while behind — go again!'), box); }
+        if (G.overtime && G.winner < 0) { el('div', 'rev-line is-yes', L('Ничья на финише — играем ещё круг', 'Tied at the finish — one more round'), box); }
+      } else if (LT.record) {
+        el('div', 'rev-line is-yes', L('Новый рекорд!', 'New record!'), box);
       }
-      b(Volna.isOver(G) ? 'Итоги' : 'Дальше', doNext, 'tv-btn--primary', 'next', true);
+      b(Volna.isOver(G) ? L('Итоги', 'Results') : L('Дальше', 'Next'), doNext, 'tv-btn--primary', 'next', true);
     },
     onKey: function (key, ev) {
       if (!G) { return false; }
@@ -1179,26 +1204,26 @@
   });
   function confirmLock() {
     if (!G || G.phase !== 'guess') { return; }
-    TV.dialog({ title: 'Зафиксировать на ' + G.needle + '?', text: G.cfg.mode === 'teams' ? 'Потом соперники ставят: цель левее или правее.' : 'Стрелку больше не сдвинуть — открываем шкалу.',
-      buttons: [{ label: 'Да, фиксируем', primary: true, onPick: doLock }, { label: 'Ещё покрутим' }] });
+    TV.dialog({ title: L('Зафиксировать на ', 'Lock at ') + G.needle + '?', text: G.cfg.mode === 'teams' ? L('Потом соперники ставят: цель левее или правее.', 'Then the other team bets: target left or right.') : L('Стрелку больше не сдвинуть — открываем шкалу.', 'The needle can\'t move after this — we open the dial.'),
+      buttons: [{ label: L('Да, фиксируем', 'Yes, lock it'), primary: true, onPick: doLock }, { label: L('Ещё покрутим', 'Keep turning') }] });
   }
   function pauseMenu() {
     if (!G) { TV.back(); return; }
     if (live.tvStep === 'show') { hideTvTarget(); changed(); }
-    var buttons = [{ label: 'Продолжить', primary: true }];
-    if (phonesUsable()) { buttons.push({ label: 'Подключить телефоны', onPick: joinDialog }); }
-    if (G.phase !== 'reveal') { buttons.push({ label: 'Другая цель и карточка', onPick: doSkip }); }
-    buttons.push({ label: 'В меню (игра сохранится)', onPick: function () { leaveGame(true); TV.home(); } });
-    buttons.push({ label: 'Закончить игру', onPick: function () {
-      TV.dialog({ title: 'Закончить игру?', text: 'Счёт пропадёт.', buttons: [{ label: 'Нет', primary: true }, { label: 'Закончить', onPick: function () { leaveGame(false); TV.home(); } }] });
+    var buttons = [{ label: L('Продолжить', 'Continue'), primary: true }];
+    if (phonesUsable()) { buttons.push({ label: L('Подключить телефоны', 'Connect phones'), onPick: joinDialog }); }
+    if (G.phase !== 'reveal') { buttons.push({ label: L('Другая цель и карточка', 'New target and card'), onPick: doSkip }); }
+    buttons.push({ label: L('В меню (игра сохранится)', 'To menu (game is saved)'), onPick: function () { leaveGame(true); TV.home(); } });
+    buttons.push({ label: L('Закончить игру', 'End game'), onPick: function () {
+      TV.dialog({ title: L('Закончить игру?', 'End the game?'), text: L('Счёт пропадёт.', 'The score will be lost.'), buttons: [{ label: L('Нет', 'No'), primary: true }, { label: L('Закончить', 'End'), onPick: function () { leaveGame(false); TV.home(); } }] });
     } });
-    TV.dialog({ title: 'Пауза', buttons: buttons });
+    TV.dialog({ title: L('Пауза', 'Pause'), buttons: buttons });
   }
 
   /* ================================================================ result */
   screen('result', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Итоги', hints: [['◀ ▶', 'выбор'], ['OK', 'нажать'], ['Назад', 'в меню']] });
+      var ui = TV.layout(root, { sub: L('Итоги', 'Results'), hints: [['◀ ▶', L('выбор', 'select')], ['OK', L('нажать', 'press')], [L('Назад', 'Back'), L('в меню', 'menu')]] });
       if (G && G.cfg.festive) { inlineFlake(ui.title); }
       var box = el('div', 'result', null, ui.body);
       if (!G) { return; }
@@ -1207,7 +1232,7 @@
       for (i = 0; i < G.hist.length; i++) { if (G.hist[i].pts === 4) { bulls++; } if (G.hist[i].betOk) { bets++; } }
       if (T) {
         var w = G.winner;
-        el('div', 'tv-eyebrow', 'Победа!', box).style.color = Volna.TEAMS[w].color;
+        el('div', 'tv-eyebrow', L('Победа!', 'Victory!'), box).style.color = Volna.TEAMS[w].color;
         var h = el('div', 'tv-h1 result-title', q(teamName(w)), box);
         h.style.color = Volna.TEAMS[w].color;
         var sc = el('div', 'result-score', null, box);
@@ -1218,21 +1243,21 @@
         el('span', null, teamName(0), names); el('span', null, teamName(1), names);
       } else {
         var r = Volna.rating(G.coop.total);
-        el('div', 'tv-eyebrow', 'Все вместе', box);
+        el('div', 'tv-eyebrow', L('Все вместе', 'All together'), box);
         el('div', 'tv-h1 result-title', r.title, box);
         var sc2 = el('div', 'result-score', null, box);
         el('span', null, String(G.coop.total), sc2);
-        el('div', 'tv-lead', r.text + ' · ' + pts(G.coop.total) + ' за ' + G.coop.cards + ' ' + Volna.plural(G.coop.cards, 'карточку', 'карточки', 'карточек'), box);
+        el('div', 'tv-lead', r.text + ' · ' + pts(G.coop.total) + L(' за ', ' in ') + G.coop.cards + ' ' + Volna.plural(G.coop.cards, L('карточку', 'card'), L('карточки', 'cards'), L('карточек', 'cards')), box);
       }
       var st = el('div', 'tv-stats result-stats', null, box);
       function stat(v, l) { var s = el('div', 'tv-stat', null, st); el('div', 'tv-stat-value', String(v), s); el('div', 'tv-stat-label', l, s); }
-      stat(G.hist.length, Volna.plural(G.hist.length, 'ход', 'хода', 'ходов'));
-      stat(bulls, 'в центр');
-      if (T) { stat(bets, Volna.plural(bets, 'ставка сыграла', 'ставки сыграли', 'ставок сыграло')); }
-      else { stat(stats.coopBest, 'рекорд'); }
+      stat(G.hist.length, Volna.plural(G.hist.length, L('ход', 'turn'), L('хода', 'turns'), L('ходов', 'turns')));
+      stat(bulls, L('в центр', 'bullseyes'));
+      if (T) { stat(bets, Volna.plural(bets, L('ставка сыграла', 'bet won'), L('ставки сыграли', 'bets won'), L('ставок сыграло', 'bets won'))); }
+      else { stat(stats.coopBest, L('рекорд', 'record')); }
       var row = el('div', 'tv-row tv-row--center tv-mt-3', null, box);
-      row.appendChild(btn('Ещё партия', function () { startGame(true); }, 'tv-btn--primary', 'again', true));
-      row.appendChild(btn('В меню', function () { leaveGame(false); TV.home(); }, null, 'menu'));
+      row.appendChild(btn(L('Ещё партия', 'Play again'), function () { startGame(true); }, 'tv-btn--primary', 'again', true));
+      row.appendChild(btn(L('В меню', 'Menu'), function () { leaveGame(false); TV.home(); }, null, 'menu'));
     },
     onKey: function (key) {
       if (key === K.BACK) { leaveGame(false); TV.home(); return true; }
@@ -1248,7 +1273,8 @@
     prefs: function () { return prefs; },
     stats: function () { return stats; },
     sent: function () { return sent; },
-    lobbyCfg: function () { return lobbyCfg(); }
+    lobbyCfg: function () { return lobbyCfg(); },
+    sets: function () { return SETS; }
   };
 
   TV.go('home');

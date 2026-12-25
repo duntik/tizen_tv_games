@@ -22,6 +22,18 @@ dist/MafiaTVgm1.wgt
 No content pack: there is no live data source for Mafia, and roles/narration are small, hand-written and
 versioned with the game. Nothing is fetched at runtime except the hub (`/health`, the room API).
 
+## Languages (BRIEF3, December 2026)
+English (first-launch default) and Russian via the kit (`TV.lang`); `src/lang.js` is a thin shim (`LANG`, `L`,
+`setLang`, `langButton`). All three skins are bilingual in `themes.js` (names, plural forms, narration, phone prompts,
+notebook notes, win lines); English plural = `n === 1 ? one : many` (`Mafia.plural`), with mafioso/mafiosi and
+kamikaze/kamikazes fixed in `R()`. Roles in English — Town: Townsperson, Mafia, Don, Detective, Doctor, Socialite,
+Maniac, Bodyguard, Journalist, Kamikaze. Village: Villager, Wolf, Pack Leader, Owl, Fairy, Storyteller, Sorcerer,
+Knight, Magpie, Hedgehog. Christmas: Townsperson, Grinch, Head Grinch, Santa, Snow Maiden, Ball Hostess, Snow Queen,
+Nutcracker, Postman, Cracker. Players are «they» in English text. There is no speech synthesis — the narrator is
+on-screen text, so no voice change was needed. Switch: `TV.langButton` in the home header and a «Language / Язык»
+row at the top of Settings. Room created with `lang: LANG`. Tests in both languages (`TEST_LANG`), hub ports
+8970 (en) / 8971 (ru), shots in `shots/en|ru/`, `tests/test_lang.py` for the switch and persistence.
+
 ## Research — what was read and what was taken
 
 - **Спортивная мафия (ФИИМ rulebook, Google Doc export; imafia.org «Презентация для новичков»).** 10 players: 7 red

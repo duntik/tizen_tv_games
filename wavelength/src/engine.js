@@ -4,21 +4,25 @@
    Bands around the target: |d| <= 2 → 4, <= 6 → 3, <= 10 → 2, else 0 (a needle on a border takes the higher band). */
 (function (root) {
   'use strict';
+  /* language: L(ru, en) from lang.js on the TV; plain Russian in Node unless root.LANG says otherwise */
+  var EN = root.LANG === 'en' || (typeof process !== 'undefined' && !!process.env && process.env.TEST_LANG === 'en');
+  var L = typeof root.L === 'function' ? root.L : function (ru, en) { return EN && en !== undefined ? en : ru; };
 
   var BANDS = [{ pts: 4, half: 2 }, { pts: 3, half: 6 }, { pts: 2, half: 10 }];
   var TEAMS = [
-    { name: 'Длинная волна', short: 'ДВ', color: '#ff9f43', phone: 'orange' },
-    { name: 'Короткая волна', short: 'КВ', color: '#3cc8b4', phone: 'teal' }
+    { name: L('Длинная волна', 'Long Wave'), short: L('ДВ', 'LW'), color: '#ff9f43', phone: 'orange' },
+    { name: L('Короткая волна', 'Short Wave'), short: L('КВ', 'SW'), color: '#3cc8b4', phone: 'teal' }
   ];
   var PLAYER_COLORS = ['#ff6b5e', '#4c9bff', '#3ddc84', '#ffc83d', '#b07cff', '#ff8fc7', '#41d6c3', '#ff9f43', '#9fd36b', '#e0e0e0'];
   var MAX_SWAPS = 2;
   var GOALS = [6, 10, 15];
   var COOP_CARDS = [5, 7, 10];
   var SET_CHOICES = ['classic', 'kids', 'mix', 'newyear'];
-  var SET_NAMES = { classic: 'Классика', kids: 'Детские', mix: 'Классика + детские', newyear: 'Новогодние' };
+  var SET_NAMES = { classic: L('Классика', 'Classic'), kids: L('Детские', 'Kids'), mix: L('Классика + детские', 'Classic + kids'), newyear: L('Новогодние', 'Christmas') };
   var DEFAULT_CFG = { mode: 'teams', set: 'classic', goal: 10, cards: 7, festive: false };
 
   function plural(n, one, few, many) {
+    if (EN) { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }
@@ -156,7 +160,7 @@
       var key = G.deck[G.deckPos++], c = key ? cardOf(sets, key) : null;
       if (c) { return c; }
     }
-    return { l: 'Холодное', r: 'Горячее', key: 'fallback' };
+    return { l: L('Холодное', 'Cold'), r: L('Горячее', 'Hot'), key: 'fallback' };
   }
 
   function startTurn(G, sets, rng, online) {
@@ -255,14 +259,14 @@
   }
 
   var RATINGS = [
-    [0, 'Помехи в эфире', 'Вы точно на одной планете? Попробуйте ещё раз'],
-    [4, 'Шум и треск', 'Сигнал то пропадает, то появляется'],
-    [7, 'Ловите волну', 'Уже слышно, но настройку ещё крутить'],
-    [10, 'Есть сигнал', 'Вы явно понимаете друг друга'],
-    [13, 'Чистый приём', 'Хорошо настроились!'],
-    [16, 'Одной волной', 'Как будто думаете одной головой'],
-    [19, 'Телепаты', 'Подсказки почти не нужны'],
-    [22, 'Читаете мысли', 'Это уже что-то сверхъестественное']
+    [0, L('Помехи в эфире', 'Static on the line'), L('Вы точно на одной планете? Попробуйте ещё раз', 'Are you even on the same planet? Try again')],
+    [4, L('Шум и треск', 'Crackle and hiss'), L('Сигнал то пропадает, то появляется', 'The signal keeps coming and going')],
+    [7, L('Ловите волну', 'Catching the wave'), L('Уже слышно, но настройку ещё крутить', 'You can hear it, but keep tuning')],
+    [10, L('Есть сигнал', 'Signal found'), L('Вы явно понимаете друг друга', 'You clearly understand each other')],
+    [13, L('Чистый приём', 'Crystal clear'), L('Хорошо настроились!', 'Nicely tuned in!')],
+    [16, L('Одной волной', 'Same wavelength'), L('Как будто думаете одной головой', 'It\'s like you share one brain')],
+    [19, L('Телепаты', 'Telepaths'), L('Подсказки почти не нужны', 'You barely need the clues')],
+    [22, L('Читаете мысли', 'Mind readers'), L('Это уже что-то сверхъестественное', 'This is getting supernatural')]
   ];
   function rating(total) {
     var r = RATINGS[0];
@@ -272,15 +276,15 @@
 
   /* where the target is, in words (for the psychic's phone) */
   function placeWords(t) {
-    if (t <= 8) { return 'у самого левого края'; }
-    if (t <= 25) { return 'ближе к левому краю'; }
-    if (t <= 42) { return 'левее середины'; }
-    if (t < 48) { return 'чуть левее середины'; }
-    if (t <= 52) { return 'посередине'; }
-    if (t < 58) { return 'чуть правее середины'; }
-    if (t < 75) { return 'правее середины'; }
-    if (t < 92) { return 'ближе к правому краю'; }
-    return 'у самого правого края';
+    if (t <= 8) { return L('у самого левого края', 'at the very left end'); }
+    if (t <= 25) { return L('ближе к левому краю', 'towards the left end'); }
+    if (t <= 42) { return L('левее середины', 'left of the middle'); }
+    if (t < 48) { return L('чуть левее середины', 'just left of the middle'); }
+    if (t <= 52) { return L('посередине', 'in the middle'); }
+    if (t < 58) { return L('чуть правее середины', 'just right of the middle'); }
+    if (t < 75) { return L('правее середины', 'right of the middle'); }
+    if (t < 92) { return L('ближе к правому краю', 'towards the right end'); }
+    return L('у самого правого края', 'at the very right end');
   }
   /* a 21-cell text gauge of the target bands: ▁ empty, ▃ 2, ▅ 3, █ 4 */
   function gauge(t) {

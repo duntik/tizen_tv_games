@@ -4,6 +4,10 @@
 var Mafia = (function () {
   'use strict';
   var M = {};
+  /* language: L(ru, en) from lang.js on the TV; Russian in Node unless global LANG is 'en' */
+  var EN = typeof LANG !== 'undefined' && LANG === 'en';
+  var L = typeof window !== 'undefined' && typeof window.L === 'function' ? window.L : function (ru, en) { return EN && en !== undefined ? en : ru; };
+  M.EN = EN;
   M.MIN = 5;
   M.MAX = 16;
 
@@ -63,15 +67,15 @@ var Mafia = (function () {
     for (i = 0; i < M.ROLES.length; i++) {
       r = M.ROLES[i];
       if (r === 'civ') { continue; }
-      if (M.UNIQUE[r] && c[r] > 1) { return 'Эта роль может быть только одна'; }
+      if (M.UNIQUE[r] && c[r] > 1) { return L('Эта роль может быть только одна', 'There can only be one of this role'); }
       sum += c[r] | 0;
     }
-    if (n < M.MIN) { return 'Нужно хотя бы ' + M.MIN + ' игроков'; }
-    if (n > M.MAX) { return 'Не больше ' + M.MAX + ' игроков'; }
-    if (black < 1) { return 'Нужна хотя бы одна мафия'; }
-    if ((c.maf | 0) > M.MAX_MAF) { return 'Не больше ' + M.MAX_MAF + ' мафий'; }
-    if (sum > n) { return 'Особых ролей (' + sum + ') больше, чем игроков (' + n + ')'; }
-    if (black * 2 >= n) { return 'Мафии слишком много: её должно быть меньше половины'; }
+    if (n < M.MIN) { return L('Нужно хотя бы ', 'You need at least ') + M.MIN + L(' игроков', ' players'); }
+    if (n > M.MAX) { return L('Не больше ', 'No more than ') + M.MAX + L(' игроков', ' players'); }
+    if (black < 1) { return L('Нужна хотя бы одна мафия', 'You need at least one mafia'); }
+    if ((c.maf | 0) > M.MAX_MAF) { return L('Не больше ', 'No more than ') + M.MAX_MAF + L(' мафий', ' mafia'); }
+    if (sum > n) { return L('Особых ролей (', 'More special roles (') + sum + L(') больше, чем игроков (', ') than players (') + n + ')'; }
+    if (black * 2 >= n) { return L('Мафии слишком много: её должно быть меньше половины', 'Too much mafia: it must be less than half the players'); }
     return null;
   };
   M.counts = function (roles) {   /* {pid: role} -> {role: n} */
@@ -126,19 +130,19 @@ var Mafia = (function () {
     S = S || {};
     switch (kind) {
       case 'kill': case 'mkill': case 'shoot': case 'check': case 'dcheck': case 'j1':
-        return target === me ? 'Себя выбрать нельзя' : null;
+        return target === me ? L('Себя выбрать нельзя', 'You can\'t pick yourself') : null;
       case 'j2':
-        if (target === me) { return 'Себя выбрать нельзя'; }
-        return picks && picks.j1 === target ? 'Нужен другой игрок, не тот же самый' : null;
+        if (target === me) { return L('Себя выбрать нельзя', 'You can\'t pick yourself'); }
+        return picks && picks.j1 === target ? L('Нужен другой игрок, не тот же самый', 'Pick a different player') : null;
       case 'heal':
-        if (S.lastHeal && S.lastHeal === target) { return 'Нельзя спасать одного и того же две ночи подряд'; }
-        if (target === me && S.selfHealUsed) { return 'Себя можно спасти только один раз за игру'; }
+        if (S.lastHeal && S.lastHeal === target) { return L('Нельзя спасать одного и того же две ночи подряд', 'You can\'t save the same player two nights running'); }
+        if (target === me && S.selfHealUsed) { return L('Себя можно спасти только один раз за игру', 'You can save yourself only once a game'); }
         return null;
       case 'block':
-        if (target === me) { return 'Себя пригласить нельзя'; }
-        return S.lastBlock && S.lastBlock === target ? 'Нельзя звать одного и того же две ночи подряд' : null;
+        if (target === me) { return L('Себя пригласить нельзя', 'You can\'t invite yourself'); }
+        return S.lastBlock && S.lastBlock === target ? L('Нельзя звать одного и того же две ночи подряд', 'You can\'t invite the same player two nights running') : null;
       case 'guard':
-        return target === me ? 'Охранять себя нельзя' : null;
+        return target === me ? L('Охранять себя нельзя', 'You can\'t guard yourself') : null;
       default:
         return null;
     }
@@ -334,13 +338,14 @@ var Mafia = (function () {
     var pages = Math.max(1, Math.ceil(list.length / per));
     page = ((page | 0) % pages + pages) % pages;
     var opts = list.slice(page * per, page * per + per);
-    if (pages > 1) { opts.push({ id: 'more', text: 'Ещё ▶ (' + (page + 1) + ' из ' + pages + ')', color: 'gray' }); }
+    if (pages > 1) { opts.push({ id: 'more', text: L('Ещё ▶ (', 'More ▶ (') + (page + 1) + L(' из ', ' of ') + pages + ')', color: 'gray' }); }
     if (extra) { opts.push(extra); }
     return { options: opts, page: page, pages: pages };
   };
 
   /* --------------------------------------------------------------- helpers */
   M.plural = function (n, one, few, many) {
+    if (EN) { return Math.abs(n) === 1 ? one : many; }
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) { return many; }
     if (b > 1 && b < 5) { return few; }

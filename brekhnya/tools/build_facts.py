@@ -5,6 +5,8 @@ Writes:
   src/facts.js                 var BREK_DATA = {...};   (bundled with the TV app)
   packs/brekhnya_facts.json    the same data, served by the hub pack packs/brekhnya_facts.py
 
+Russian questions: tools/facts_1.txt …  → "items"; English questions: tools/facts_en_1.txt … → "items_en"
+(rubrics carry name/short and name_en/short_en). Older TV apps ignore items_en.
 Line format (see facts_1.txt):  cat | text with ____ | truth ; variants… | house lie ; house lie ; house lie | why | source
 """
 import glob
@@ -18,15 +20,16 @@ sys.path.insert(0, os.path.join(ROOT, "packs"))
 import brekhnya_facts as pack  # noqa: E402  (validate() lives in the pack so the hub runs the same checks)
 
 CATS = [
-    {"id": "animals", "name": "Животные", "short": "ЗВЕРИ"},
-    {"id": "food", "name": "Еда", "short": "ЕДА"},
-    {"id": "history", "name": "История", "short": "ИСТОРИЯ"},
-    {"id": "lang", "name": "Язык и слова", "short": "СЛОВА"},
-    {"id": "science", "name": "Наука", "short": "НАУКА"},
-    {"id": "laws", "name": "Странные законы", "short": "ЗАКОНЫ"},
-    {"id": "sport", "name": "Спорт", "short": "СПОРТ"},
-    {"id": "kino", "name": "Кино и мультфильмы", "short": "КИНО"},
-    {"id": "newyear", "name": "Новогодний выпуск", "short": "ПРАЗДНИК", "season": True},
+    {"id": "animals", "name": "Животные", "short": "ЗВЕРИ", "name_en": "Animals", "short_en": "ANIMALS"},
+    {"id": "food", "name": "Еда", "short": "ЕДА", "name_en": "Food", "short_en": "FOOD"},
+    {"id": "history", "name": "История", "short": "ИСТОРИЯ", "name_en": "History", "short_en": "HISTORY"},
+    {"id": "lang", "name": "Язык и слова", "short": "СЛОВА", "name_en": "Words", "short_en": "WORDS"},
+    {"id": "science", "name": "Наука", "short": "НАУКА", "name_en": "Science", "short_en": "SCIENCE"},
+    {"id": "laws", "name": "Странные законы", "short": "ЗАКОНЫ", "name_en": "Strange laws", "short_en": "LAWS"},
+    {"id": "sport", "name": "Спорт", "short": "СПОРТ", "name_en": "Sport", "short_en": "SPORT"},
+    {"id": "kino", "name": "Кино и мультфильмы", "short": "КИНО", "name_en": "Film and TV", "short_en": "FILM & TV"},
+    {"id": "newyear", "name": "Новогодний выпуск", "short": "ПРАЗДНИК", "name_en": "Christmas special", "short_en": "FESTIVE",
+     "season": True},
 ]
 PREFIX = {"animals": "an", "food": "fd", "history": "hi", "lang": "ln", "science": "sc", "laws": "lw", "sport": "sp",
           "kino": "kn", "newyear": "ny"}
@@ -36,9 +39,9 @@ def split(s):
     return [x.strip() for x in s.split(";") if x.strip()]
 
 
-def main():
-    items, seen = [], set()
-    for path in sorted(glob.glob(os.path.join(ROOT, "tools", "facts_*.txt"))):
+def read(pattern, tag, seen):
+    items = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "tools", pattern))):
         for no, line in enumerate(open(path, encoding="utf-8"), 1):
             line = line.strip()
             if not line or line.startswith("#"):
@@ -52,13 +55,20 @@ def main():
             for v in variants[1:]:
                 if v not in alt and v != variants[0]:
                     alt.append(v)
-            iid = PREFIX[cat] + hashlib.md5(q.encode("utf-8")).hexdigest()[:5]
+            iid = PREFIX[cat] + tag + hashlib.md5(q.encode("utf-8")).hexdigest()[:5]
             if iid in seen:
                 sys.exit("%s:%d: duplicate question" % (path, no))
             seen.add(iid)
             items.append({"id": iid, "cat": cat, "q": q, "a": variants[0], "alt": alt, "lies": split(lies),
                           "why": why, "src": src})
-    data = {"version": 1, "cats": CATS, "items": items}
+    return items
+
+
+def main():
+    seen = set()
+    items = read("facts_[0-9]*.txt", "", seen)        # Russian: facts_1.txt …
+    items_en = read("facts_en_*.txt", "e", seen)     # English: facts_en_1.txt …
+    data = {"version": 1, "cats": CATS, "items": items, "items_en": items_en}
     problems = pack.validate(data)
     for p in problems:
         print("PROBLEM:", p)
@@ -70,10 +80,11 @@ def main():
         f.write("var BREK_DATA = " + blob + ";\n")
     with open(os.path.join(ROOT, "packs", "brekhnya_facts.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
-    counts = {}
-    for it in items:
-        counts[it["cat"]] = counts.get(it["cat"], 0) + 1
-    print("%d questions: %s" % (len(items), ", ".join("%s %d" % (k, counts[k]) for k in PREFIX if k in counts)))
+    for label, lst in (("ru", items), ("en", items_en)):
+        counts = {}
+        for it in lst:
+            counts[it["cat"]] = counts.get(it["cat"], 0) + 1
+        print("%s: %d questions: %s" % (label, len(lst), ", ".join("%s %d" % (k, counts[k]) for k in PREFIX if k in counts)))
 
 
 if __name__ == "__main__":

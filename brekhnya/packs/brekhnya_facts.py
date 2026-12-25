@@ -10,9 +10,13 @@ brekhnya_facts.json (or the game's tools/facts_*.txt and run tools/build_facts.p
 
 Shape (version 1):
     {"version": 1,
-     "cats":  [{"id": "animals", "name": "Животные", "short": "ЗВЕРИ", "season": false}, ...],
+     "cats":  [{"id": "animals", "name": "Животные", "short": "ЗВЕРИ", "name_en": "Animals", "short_en": "ANIMALS",
+                "season": false}, ...],
      "items": [{"id": "an1a2b3", "cat": "animals", "q": "У осьминога ____ сердца.", "a": "три",
-                "alt": ["3", "трёх"], "lies": ["два", "четыре", "пять"], "why": "…", "src": "ru.wikipedia: …"}, ...]}
+                "alt": ["3", "трёх"], "lies": ["два", "четыре", "пять"], "why": "…", "src": "ru.wikipedia: …"}, ...],
+     "items_en": [{"id": "ane4c5d6", "cat": "animals", "q": "An octopus has ____ hearts.", "a": "three", ...}, ...]}
+"items" are the Russian questions, "items_en" the English ones (same fields; the TV picks the list of its language;
+TV apps older than the English version simply ignore items_en).
 """
 
 import json
@@ -29,6 +33,7 @@ MAX_Q = 150          # characters of the question text
 MAX_ANSWER = 30      # the truth and every house lie fit the phone's 30-character limit for lies
 MIN_ITEMS = 40
 CYR = re.compile(u"[А-Яа-яЁё]")
+LAT = re.compile(u"[A-Za-z]")
 
 
 def build(ctx):
@@ -51,16 +56,28 @@ def validate(data):
         return ["version must be %d" % VERSION]
     cats = {}
     for c in data.get("cats", []):
-        if not isinstance(c, dict) or not re.match(r"^[a-z]{2,20}$", str(c.get("id", ""))) or not CYR.search(c.get("name", "") or ""):
+        if (not isinstance(c, dict) or not re.match(r"^[a-z]{2,20}$", str(c.get("id", ""))) or not CYR.search(c.get("name", "") or "")
+                or not LAT.search(c.get("name_en", "") or "") or CYR.search(c.get("name_en", "") or "")):
             problems.append("bad rubric: %r" % (c,))
             continue
         if c["id"] in cats:
             problems.append("duplicate rubric: %s" % c["id"])
         cats[c["id"]] = 0
-    items = data.get("items")
-    if not isinstance(items, list) or len(items) < MIN_ITEMS:
-        return problems + ["fewer than %d questions" % MIN_ITEMS]
     ids, texts = set(), set()
+    for key, lang in (("items", "ru"), ("items_en", "en")):
+        problems += _check_items(data.get(key), lang, cats, ids, texts, key)
+    for cid in cats:
+        n_ru = sum(1 for it in data.get("items") or [] if isinstance(it, dict) and it.get("cat") == cid)
+        n_en = sum(1 for it in data.get("items_en") or [] if isinstance(it, dict) and it.get("cat") == cid)
+        if n_ru < 5 or n_en < 5:
+            problems.append("rubric %s has only %d Russian / %d English questions" % (cid, n_ru, n_en))
+    return problems
+
+
+def _check_items(items, lang, cats, ids, texts, key):
+    problems = []
+    if not isinstance(items, list) or len(items) < MIN_ITEMS:
+        return ["%s: fewer than %d questions" % (key, MIN_ITEMS)]
     for it in items:
         if not isinstance(it, dict):
             problems.append("question is not an object")
@@ -74,10 +91,11 @@ def validate(data):
         ids.add(it.get("id"))
         if it.get("cat") not in cats:
             problems.append("unknown rubric %r: %s" % (it.get("cat"), tag))
-        else:
-            cats[it["cat"]] += 1
-        if q.count("____") != 1 or len(q) > MAX_Q or not CYR.search(q):
-            problems.append("question must be Russian, up to %d characters, with exactly one ____: %s" % (MAX_Q, tag))
+        good_lang = CYR.search(q) if lang == "ru" else (LAT.search(q) and not CYR.search(q))
+        if q.count("____") != 1 or len(q) > MAX_Q or not good_lang:
+            problems.append("question must be in %s, up to %d characters, with exactly one ____: %s" % (lang, MAX_Q, tag))
+        if lang == "en" and any(CYR.search(x or "") for x in [it.get("a")] + list(it.get("alt") or []) + list(it.get("lies") or [])):
+            problems.append("Cyrillic in an English answer: " + tag)
         if _norm(q) in texts:
             problems.append("duplicate question: " + tag)
         texts.add(_norm(q))
@@ -101,7 +119,4 @@ def validate(data):
             problems.append("duplicate house lies: " + tag)
         if not it.get("why") or not it.get("src"):
             problems.append("needs «а вот почему» and a source: " + tag)
-    for cid, n in cats.items():
-        if n < 5:
-            problems.append("rubric %s has only %d questions" % (cid, n))
     return problems

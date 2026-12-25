@@ -35,7 +35,7 @@
     h.appendChild(document.createTextNode(p[1]));
     return h;
   };
-  var MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  var MONTHS = [L('января', 'January'), L('февраля', 'February'), L('марта', 'March'), L('апреля', 'April'), L('мая', 'May'), L('июня', 'June'), L('июля', 'July'), L('августа', 'August'), L('сентября', 'September'), L('октября', 'October'), L('ноября', 'November'), L('декабря', 'December')];
   B.dateLine = function (short) { var d = B.today(); return d.getDate() + ' ' + MONTHS[d.getMonth()] + (short ? '' : ' ' + d.getFullYear()); };
   B.issueNo = function () { return TV.dayNumber(B.today()) + 1; };
 
@@ -102,21 +102,21 @@
     var strip = el('div', 'bn-mast-strip', null, m);
     var left = el('span', '', '', strip);
     var right = el('span', '', '', strip);
-    el('div', 'bn-mast-name', 'БРЕХНЯ', m);
+    el('div', 'bn-mast-name', L('БРЕХНЯ', 'BALONEY'), m);
     el('div', 'bn-mast-rule', null, m);
-    var lead = el('div', 'bn-mast-lead', 'Всё, что здесь написано, — чистая правда. Кроме того, что враньё.', m);
+    var lead = el('div', 'bn-mast-lead', L('Всё, что здесь написано, — чистая правда. Кроме того, что враньё.', 'Everything printed here is the honest truth. Except the lies.'), m);
     var burst = el('div', 'bn-burst', null, wrap);
     var bt = el('div', 'bn-burst-text', null, burst);
     el('b', '', '100%', bt);
-    el('span', '', 'правда*', bt);
-    el('div', 'bn-mast-foot', '* не вся', m);
+    el('span', '', L('правда*', 'true*'), bt);
+    el('div', 'bn-mast-foot', L('* не вся', '* not all of it'), m);
     return {
       paint: function () {
         var fest = B.festVisible();
-        left.textContent = fest ? 'Праздничный выпуск' : 'Ежедневная жёлтая газета';
-        right.textContent = '№ ' + B.issueNo() + ' · ' + B.dateLine(true);
-        lead.textContent = fest ? 'Новогодние сенсации, о которых молчат даже снеговики.' :
-          'Всё, что здесь написано, — чистая правда. Кроме того, что враньё.';
+        left.textContent = fest ? L('Праздничный выпуск', 'Festive issue') : L('Ежедневная жёлтая газета', 'The daily tabloid');
+        right.textContent = L('№ ', 'No. ') + B.issueNo() + ' · ' + B.dateLine(true);
+        lead.textContent = fest ? L('Новогодние сенсации, о которых молчат даже снеговики.', 'Christmas scoops even the snowmen keep quiet about.') :
+          L('Всё, что здесь написано, — чистая правда. Кроме того, что враньё.', 'Everything printed here is the honest truth. Except the lies.');
       }
     };
   };
@@ -125,34 +125,35 @@
   TV.screen('home', {
     render: function (root) {
       root.classList.add('bn-home-screen');
-      var ui = TV.layout(root, { hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть'], ['Назад', 'выход']] });
-      this.chipHub = el('div', 'tv-chip bn-hubchip', 'Хаб: проверяем…', ui.right);
+      var ui = TV.layout(root, { hints: [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('выход', 'exit')]] });
+      ui.right.appendChild(langButton('tv-btn--small bn-lang'));
+      this.chipHub = el('div', 'tv-chip bn-hubchip', L('Хаб: проверяем…', 'Hub: checking…'), ui.right);
       var home = el('div', 'bn-home', null, ui.body);
       var left = el('div', 'bn-home-left', null, home);
       this.mast = B.masthead(left);
       this.stats = el('div', 'tv-chips bn-home-stats', null, left);
 
       var menu = el('div', 'bn-home-menu tv-stagger', null, home);
-      this.tPlay = tile('▶', 'Играть с телефонами', '', 'play', 'bn-tile--main tv-anim-rise');
+      this.tPlay = tile('▶', L('Играть с телефонами', 'Play with phones'), '', 'play', 'bn-tile--main tv-anim-rise');
       menu.appendChild(this.tPlay);
       this.fest = el('div', 'bn-festcard tv-anim-rise', null, menu);
       var fh = el('div', 'bn-festcard-head', null, this.fest);
       el('div', 'bn-festcard-mark', '\u2744', fh);
       var ft = el('div', 'bn-festcard-text', null, fh);
-      el('div', 'bn-festcard-title', 'Новогодний выпуск', ft);
+      el('div', 'bn-festcard-title', L('Новогодний выпуск', 'Christmas issue'), ft);
       this.festSub = el('div', 'bn-festcard-sub', '', ft);
       var fb = el('div', 'bn-festcard-btns', null, this.fest);
-      this.bFestPhones = TV.button('С телефонами', null, 'bn-festbtn', { id: 'fest' });
+      this.bFestPhones = TV.button(L('С телефонами', 'With phones'), null, 'bn-festbtn', { id: 'fest' });
       this.bFestPhones.setAttribute('data-action', 'fest');
       fb.appendChild(this.bFestPhones);
-      var bp = TV.button('Газета с пультом', null, 'bn-festbtn', { id: 'festpaper' });
+      var bp = TV.button(L('Газета с пультом', 'Remote only'), null, 'bn-festbtn', { id: 'festpaper' });
       bp.setAttribute('data-action', 'festpaper');
       fb.appendChild(bp);
-      this.tPaper = tile('№', 'Газета дня', '', 'paper', 'tv-tile--row bn-tile--paper tv-anim-rise');
+      this.tPaper = tile('№', L('Газета дня', 'Daily Paper'), '', 'paper', 'tv-tile--row bn-tile--paper tv-anim-rise');
       menu.appendChild(this.tPaper);
       var row = el('div', 'bn-home-row', null, menu);
-      row.appendChild(tile('?', 'Как играть', '', 'howto', 'tv-tile--row bn-tile--small tv-anim-rise'));
-      row.appendChild(tile('≡', 'Настройки', '', 'settings', 'tv-tile--row bn-tile--small tv-anim-rise'));
+      row.appendChild(tile('?', L('Как играть', 'Rules'), '', 'howto', 'tv-tile--row bn-tile--small tv-anim-rise'));
+      row.appendChild(tile('≡', L('Настройки', 'Settings'), '', 'settings', 'tv-tile--row bn-tile--small tv-anim-rise'));
       this.tPlay.setAttribute('data-autofocus', '');
       this.paint();
     },
@@ -167,33 +168,33 @@
       var fest = B.festVisible(), saved = B.party.resumable(), st = TV.store.get('stats', {}) || {}, hub = B.hub;
       this.mast.paint();
       this.chipHub.className = 'tv-chip bn-hubchip' + (hub.ok ? ' is-ok' : (hub.ok === false ? ' is-down' : ''));
-      this.chipHub.textContent = hub.ok ? 'Хаб на связи' : (hub.ok === false ? 'Хаб недоступен' : 'Хаб: проверяем…');
+      this.chipHub.textContent = hub.ok ? L('Хаб на связи', 'Hub online') : (hub.ok === false ? L('Хаб недоступен', 'Hub unavailable') : L('Хаб: проверяем…', 'Hub: checking…'));
       this.fest.hidden = !fest;
       document.querySelector('.tv-stage').classList.toggle('bn-has-fest', fest);
       var f = TV.focused();
       if (!fest && f && this.fest.contains(f)) { TV.focus(this.tPlay, true); }
       var nf = B.itemsOf([B.FEST_CAT]).length;
-      this.festSub.textContent = nf + ' праздничных ' + B.plural(nf, 'вопрос', 'вопроса', 'вопросов') + ' — сюрприз';
+      this.festSub.textContent = nf + L(' праздничных ', ' festive ') + B.plural(nf, L('вопрос', 'question'), L('вопроса', 'questions'), L('вопросов', 'questions')) + L(' — сюрприз', ' — a surprise');
       this.tPlay.classList.toggle('is-unavail', hub.ok === false);
       this.bFestPhones.classList.toggle('is-unavail', hub.ok === false);
       if (hub.ok === false) {
-        this.tPlay.sub.textContent = 'Недоступно: домашний сервер игр не отвечает. OK — проверить ещё раз';
+        this.tPlay.sub.textContent = L('Недоступно: домашний сервер игр не отвечает. OK — проверить ещё раз', 'Unavailable: the home game server isn\'t responding. OK — check again');
       } else if (saved) {
-        this.tPlay.ttl.textContent = 'Продолжить игру';
-        this.tPlay.sub.textContent = 'Вопрос ' + Math.max(1, saved.qi + 1) + ' из ' + saved.plan.length + ' · код комнаты ' + saved.code;
+        this.tPlay.ttl.textContent = L('Продолжить игру', 'Continue game');
+        this.tPlay.sub.textContent = L('Вопрос ', 'Question ') + Math.max(1, saved.qi + 1) + L(' из ', ' of ') + saved.plan.length + L(' · код комнаты ', ' · room code ') + saved.code;
       } else {
-        this.tPlay.ttl.textContent = 'Играть с телефонами';
-        this.tPlay.sub.textContent = hub.ok === null ? 'Ищем домашний сервер игр…' : 'От 3 до 8 игроков. Каждый врёт со своего телефона';
+        this.tPlay.ttl.textContent = L('Играть с телефонами', 'Play with phones');
+        this.tPlay.sub.textContent = hub.ok === null ? L('Ищем домашний сервер игр…', 'Looking for the home game server…') : L('От 3 до 8 игроков. Каждый врёт со своего телефона', '3 to 8 players. Everyone fibs from their own phone');
       }
-      if (!saved) { this.tPlay.ttl.textContent = 'Играть с телефонами'; }
+      if (!saved) { this.tPlay.ttl.textContent = L('Играть с телефонами', 'Play with phones'); }
       var today = B.paper.todayResult();
-      this.tPaper.sub.textContent = today ? 'Сегодня: ' + today.score + ' из ' + today.total + '. Завтра — новый выпуск' : 'Один пульт: найди правду среди брехни';
+      this.tPaper.sub.textContent = today ? L('Сегодня: ', 'Today: ') + today.score + L(' из ', ' of ') + today.total + L('. Завтра — новый выпуск', '. New issue tomorrow') : L('Один пульт: найди правду среди брехни', 'One remote: find the truth among the baloney');
       TV.clear(this.stats);
       var n = B.normalCats().length ? B.itemsOf(B.activeCats()).length : 0;
-      el('div', 'tv-chip', ['Фактов в редакции', el('b', '', String(B.data.items.length))], this.stats);
-      if (st.games) { el('div', 'tv-chip', ['Сыграно игр', el('b', '', String(st.games))], this.stats); }
+      el('div', 'tv-chip', [L('Фактов в редакции', 'Facts in the newsroom'), el('b', '', String(B.data.items.length))], this.stats);
+      if (st.games) { el('div', 'tv-chip', [L('Сыграно игр', 'Games played'), el('b', '', String(st.games))], this.stats); }
       var ps = TV.store.get('paperStreak', null);
-      if (ps && ps.n > 1) { el('div', 'tv-chip', ['Газета дня подряд', el('b', '', String(ps.n))], this.stats); }
+      if (ps && ps.n > 1) { el('div', 'tv-chip', [L('Газета дня подряд', 'Daily Paper streak'), el('b', '', String(ps.n))], this.stats); }
       return n;
     },
     openLobby: function (fest) {
@@ -204,20 +205,20 @@
     tryPlay: function (fest) {
       var self = this;
       if (B.hub.ok) { this.openLobby(fest); return; }
-      TV.toast('Проверяем хаб…', 1200);
+      TV.toast(L('Проверяем хаб…', 'Checking the hub…'), 1200);
       B.checkHub(function (ok) {
         if (TV.current().name !== 'home') { return; }
         self.paint();
         if (ok) { self.openLobby(fest); return; }
         TV.dialog({
-          title: 'Хаб не отвечает',
-          text: 'В «Брехню» играют с телефонами: каждый пишет свою ложь у себя. Для этого нужен домашний сервер игр по адресу ' +
-                B.hubHost() + '. Проверь, что он включён и телевизор в той же сети Wi-Fi. А пока можно почитать «Газету дня» с пультом.',
+          title: L('Хаб не отвечает', 'The hub isn\'t responding'),
+          text: L('В «Брехню» играют с телефонами: каждый пишет свою ложь у себя. Для этого нужен домашний сервер игр по адресу ', 'Baloney is played with phones: everyone writes their own lie on their own phone. That needs the home game server at ') +
+                B.hubHost() + L('. Проверь, что он включён и телевизор в той же сети Wi-Fi. А пока можно почитать «Газету дня» с пультом.', '. Check it\'s switched on and the TV is on the same Wi-Fi. Meanwhile you can read the Daily Paper with the remote.'),
           buttons: [
-            { label: 'Проверить снова', primary: true, onPick: function () { self.tryPlay(fest); } },
-            { label: 'Газета дня', onPick: function () { B.paper.open('daily'); } },
-            { label: 'Адрес хаба', onPick: function () { TV.go('hubaddr'); } },
-            { label: 'Закрыть' }
+            { label: L('Проверить снова', 'Check again'), primary: true, onPick: function () { self.tryPlay(fest); } },
+            { label: L('Газета дня', 'Daily Paper'), onPick: function () { B.paper.open('daily'); } },
+            { label: L('Адрес хаба', 'Hub address'), onPick: function () { TV.go('hubaddr'); } },
+            { label: L('Закрыть', 'Close') }
           ]
         });
       });
@@ -234,14 +235,14 @@
 
   /* ------------------------------------------------------------ how to play */
   var HOWTO = [
-    { n: '1', title: 'Сенсация', text: 'На экране — странный, но правдивый факт с пропуском.', ex: true },
-    { n: '2', title: 'Соври', text: 'Каждый пишет на телефоне правдоподобную ложь. Случайно написал правду — телефон попросит другое.' },
-    { n: '3', title: 'Найди правду', text: 'Все ответы перемешаны. Выбери настоящий — свой выбрать нельзя. Можно лайкнуть самую смешную брехню.' },
-    { n: '4', title: 'Очки', text: '1000 — за правду, 500 — за каждого, кто купился на твою ложь, 100 — за лайк. Во втором раунде ×2, в финале ×3.' }
+    { n: '1', title: L('Сенсация', 'Scoop'), text: L('На экране — странный, но правдивый факт с пропуском.', 'The screen shows a strange but true fact with a blank.'), ex: true },
+    { n: '2', title: L('Соври', 'Fib'), text: L('Каждый пишет на телефоне правдоподобную ложь. Случайно написал правду — телефон попросит другое.', 'Everyone writes a believable lie on their phone. Typed the truth by accident? The phone asks for something else.') },
+    { n: '3', title: L('Найди правду', 'Find the truth'), text: L('Все ответы перемешаны. Выбери настоящий — свой выбрать нельзя. Можно лайкнуть самую смешную брехню.', 'All the answers are shuffled. Pick the real one — you can\'t pick your own. You can like the funniest fib.') },
+    { n: '4', title: L('Очки', 'Points'), text: L('1000 — за правду, 500 — за каждого, кто купился на твою ложь, 100 — за лайк. Во втором раунде ×2, в финале ×3.', '1000 for the truth, 500 for everyone who fell for your lie, 100 for a like. Round 2 is ×2, the final ×3.') }
   ];
   TV.screen('howto', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Как играть', hints: [['OK', 'понятно'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Как играть', 'How to play'), hints: [['OK', L('понятно', 'got it')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var grid = el('div', 'bn-howto tv-stagger', null, ui.body);
       for (var i = 0; i < HOWTO.length; i++) {
         var c = el('div', 'bn-paper bn-howto-card tv-anim-rise', null, grid);
@@ -249,11 +250,11 @@
         el('div', 'bn-howto-n', HOWTO[i].n, head);
         el('div', 'bn-howto-title', HOWTO[i].title, head);
         el('p', 'bn-howto-text', HOWTO[i].text, c);
-        if (HOWTO[i].ex) { B.headline('В Японии есть кафе, где гладят ____.', c, 'bn-howto-ex'); }
+        if (HOWTO[i].ex) { B.headline(L('В Японии есть кафе, где гладят ____.', 'In Japan there are cafés where you can stroke ____.'), c, 'bn-howto-ex'); }
       }
       var bottom = el('div', 'bn-howto-bottom', null, ui.body);
-      el('p', 'bn-howto-note', 'Нужны телефоны (3–8 игроков) и домашний сервер игр. Без них — «Газета дня»: правду среди брехни ищешь с пультом.', bottom);
-      bottom.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
+      el('p', 'bn-howto-note', L('Нужны телефоны (3–8 игроков) и домашний сервер игр. Без них — «Газета дня»: правду среди брехни ищешь с пультом.', 'You need phones (3–8 players) and the home game server. Without them, play the Daily Paper: find the truth among the baloney with the remote.'), bottom);
+      bottom.appendChild(TV.button(L('Понятно', 'Got it'), function () { TV.back(); }, 'tv-btn--primary', { autofocus: true }));
     },
     onShow: function () { B.decor('menu'); }
   });
@@ -262,53 +263,55 @@
   TV.screen('settings', {
     render: function (root) {
       var self = this;
-      var ui = TV.layout(root, { sub: 'Настройки', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Настройки', 'Settings'), hints: [['▲ ▼', L('выбор', 'select')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var wrap = el('div', 'bn-settings', null, ui.body);
       var list = el('div', 'bn-settings-list', null, wrap);
       var side = el('div', 'bn-paper bn-settings-side', null, wrap);
       this.rows = {
-        sound: B.optionRow('Звук', function () { TV.sound(!TV.sound()); self.paint(); }, 'sound'),
-        fest: B.optionRow('Новогодний режим', function () {
+        lang: B.optionRow('Language / Язык', function () { setLang(LANG === 'en' ? 'ru' : 'en'); }, 'lang-row'),
+        sound: B.optionRow(L('Звук', 'Sound'), function () { TV.sound(!TV.sound()); self.paint(); }, 'sound'),
+        fest: B.optionRow(L('Новогодний режим', 'Christmas mode'), function () {
           B.cfg.fest = B.cfg.fest === 'auto' ? 'on' : (B.cfg.fest === 'on' ? 'off' : 'auto');
           B.saveCfg(); B.decor('menu'); self.paint();
         }, 'fest'),
-        snow: B.optionRow('Снег', function () { B.cfg.snow = B.cfg.snow === false; B.saveCfg(); B.decor('menu'); self.paint(); }, 'snow'),
-        hub: B.optionRow('Хаб', function () {
-          self.rows.hub.note.textContent = 'проверяем…';
+        snow: B.optionRow(L('Снег', 'Snow'), function () { B.cfg.snow = B.cfg.snow === false; B.saveCfg(); B.decor('menu'); self.paint(); }, 'snow'),
+        hub: B.optionRow(L('Хаб', 'Hub'), function () {
+          self.rows.hub.note.textContent = L('проверяем…', 'checking…');
           B.checkHub(function () { if (TV.current().name === 'settings') { self.paint(); } });
         }, 'hub'),
-        addr: B.optionRow('Адрес хаба', function () { TV.go('hubaddr'); }, 'addr'),
-        recent: B.optionRow('Забыть сыгранные вопросы', function () {
-          TV.store.remove('recent'); TV.toast('Готово: все вопросы снова свежие'); self.paint();
+        addr: B.optionRow(L('Адрес хаба', 'Hub address'), function () { TV.go('hubaddr'); }, 'addr'),
+        recent: B.optionRow(L('Забыть сыгранные вопросы', 'Forget played questions'), function () {
+          TV.store.remove('recent'); TV.toast(L('Готово: все вопросы снова свежие', 'Done: all questions are fresh again')); self.paint();
         }, 'recent')
       };
-      this.rows.sound.setAttribute('data-autofocus', '');
+      this.rows.lang.setAttribute('data-autofocus', '');
       for (var k in this.rows) { if (this.rows.hasOwnProperty(k)) { list.appendChild(this.rows[k]); } }
-      el('div', 'bn-side-kicker', 'Редакция', side);
+      el('div', 'bn-side-kicker', L('Редакция', 'Newsroom'), side);
       this.bigEl = el('div', 'bn-side-big', '', side);
       this.dataEl = el('p', 'bn-side-text', '', side);
-      el('div', 'bn-side-kicker tv-mt-2', 'Архив', side);
+      el('div', 'bn-side-kicker tv-mt-2', L('Архив', 'Archive'), side);
       this.statEl = el('p', 'bn-side-text', '', side);
       this.paint();
     },
     onShow: function () { B.decor('menu'); this.paint(); },
     paint: function () {
       var r = this.rows, st = TV.store.get('stats', {}) || {};
-      r.sound.note.textContent = TV.sound() ? 'включён' : 'выключен';
-      r.fest.note.textContent = B.cfg.fest === 'on' ? 'всегда' : (B.cfg.fest === 'off' ? 'выключен' : 'авто: 1 дек – 15 янв');
-      r.snow.note.textContent = B.cfg.snow === false ? 'выключен' : 'идёт';
+      r.lang.note.textContent = LANG === 'en' ? 'English' : 'Русский';
+      r.sound.note.textContent = TV.sound() ? L('включён', 'on') : L('выключен', 'off');
+      r.fest.note.textContent = B.cfg.fest === 'on' ? L('всегда', 'always on') : (B.cfg.fest === 'off' ? L('выключен', 'off') : L('авто: 1 дек – 15 янв', 'auto: 1 Dec – 15 Jan'));
+      r.snow.note.textContent = B.cfg.snow === false ? L('выключен', 'off') : L('идёт', 'falling');
       B.disable(r.snow, !B.festVisible());
-      if (!B.festVisible()) { r.snow.note.textContent = 'только в праздник'; }
-      r.hub.note.textContent = B.hub.ok ? 'на связи' : (B.hub.ok === false ? 'не отвечает' : 'не проверен');
+      if (!B.festVisible()) { r.snow.note.textContent = L('только в праздник', 'festive only'); }
+      r.hub.note.textContent = B.hub.ok ? L('на связи', 'online') : (B.hub.ok === false ? L('не отвечает', 'not responding') : L('не проверен', 'not checked'));
       r.addr.note.textContent = B.hubHost();
       var recent = TV.store.get('recent', []) || [];
-      r.recent.note.textContent = recent.length ? 'сыграно ' + recent.length : 'пусто';
+      r.recent.note.textContent = recent.length ? L('сыграно ', 'played ') + recent.length : L('пусто', 'empty');
       var n = B.data.items.length;
-      this.bigEl.textContent = n + ' ' + B.plural(n, 'факт', 'факта', 'фактов');
-      this.dataEl.textContent = (B.source === 'hub' ? 'Свежий набор с хаба.' : (B.source === 'cache' ? 'Набор с хаба из памяти телевизора.' : 'Встроенный набор игры.')) +
-        ' Свои вопросы можно добавить в brekhnya_facts.json на домашнем сервере.';
-      this.statEl.textContent = st.games ? 'Игр: ' + st.games + '.' + (st.best ? ' Рекорд: ' + st.best.name + ' — ' + B.fmt(st.best.score) + '.' : '') +
-        (st.lastWinner ? ' Последний главный брехун: ' + st.lastWinner + '.' : '') : 'Пока не сыграно ни одной игры с телефонами.';
+      this.bigEl.textContent = n + ' ' + B.plural(n, L('факт', 'fact'), L('факта', 'facts'), L('фактов', 'facts'));
+      this.dataEl.textContent = (B.source === 'hub' ? L('Свежий набор с хаба.', 'A fresh set from the hub.') : (B.source === 'cache' ? L('Набор с хаба из памяти телевизора.', 'The hub\'s set from the TV\'s memory.') : L('Встроенный набор игры.', 'The game\'s built-in set.'))) +
+        L(' Свои вопросы можно добавить в brekhnya_facts.json на домашнем сервере.', ' You can add your own questions to brekhnya_facts.json on the home server.');
+      this.statEl.textContent = st.games ? L('Игр: ', 'Games: ') + st.games + '.' + (st.best ? L(' Рекорд: ', ' Record: ') + st.best.name + ' — ' + B.fmt(st.best.score) + '.' : '') +
+        (st.lastWinner ? L(' Последний главный брехун: ', ' Last Chief Fibber: ') + st.lastWinner + '.' : '') : L('Пока не сыграно ни одной игры с телефонами.', 'No games with phones played yet.');
     }
   });
 
@@ -318,15 +321,15 @@
     render: function (root) {
       var self = this;
       this.value = B.hubHost();
-      var ui = TV.layout(root, { sub: 'Адрес хаба', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'нажать'], ['0–9', 'цифры с пульта'], ['Назад', 'отмена']] });
+      var ui = TV.layout(root, { sub: L('Адрес хаба', 'Hub address'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['OK', L('нажать', 'press')], ['0–9', L('цифры с пульта', 'remote digits')], [L('Назад', 'Back'), L('отмена', 'cancel')]] });
       var wrap = el('div', 'bn-addr', null, ui.body);
       var left = el('div', 'bn-addr-left', null, wrap);
-      el('div', 'bn-side-kicker', 'Адрес домашнего сервера игр', left);
+      el('div', 'bn-side-kicker', L('Адрес домашнего сервера игр', 'Home game server address'), left);
       this.display = el('div', 'bn-addr-display', '', left);
-      el('p', 'tv-text tv-dim tv-mt-2', 'IP-адрес и порт сервера в домашней сети, например ' + DEFAULT_HUB + '. Этот же адрес открывают телефоны.', left);
+      el('p', 'tv-text tv-dim tv-mt-2', L('IP-адрес и порт сервера в домашней сети, например ', 'The server\'s IP address and port on your home network, e.g. ') + DEFAULT_HUB + L('. Этот же адрес открывают телефоны.', '. Phones open the same address.'), left);
       var row = el('div', 'tv-row tv-mt-3', null, left);
-      row.appendChild(TV.button('Сохранить', function () { self.save(); }, 'tv-btn--primary', { id: 'save' }));
-      row.appendChild(TV.button('По умолчанию', function () { self.value = DEFAULT_HUB; self.paint(); }, '', { id: 'def' }));
+      row.appendChild(TV.button(L('Сохранить', 'Save'), function () { self.save(); }, 'tv-btn--primary', { id: 'save' }));
+      row.appendChild(TV.button(L('По умолчанию', 'Default'), function () { self.value = DEFAULT_HUB; self.paint(); }, '', { id: 'def' }));
       var pad = el('div', 'bn-addr-pad', null, wrap);
       var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', ':', '⌫'];
       for (var i = 0; i < keys.length; i++) { pad.appendChild(key(keys[i])); }
@@ -352,12 +355,12 @@
       return !m[6] || +m[6] <= 65535;
     },
     save: function () {
-      if (!this.valid()) { TV.sfx('bad'); TV.toast('Нужен адрес вида 192.168.1.10:8787'); return; }
+      if (!this.valid()) { TV.sfx('bad'); TV.toast(L('Нужен адрес вида 192.168.1.10:8787', 'Use an address like 192.168.1.10:8787')); return; }
       var url = 'http://' + this.value;
       TV.store.set('hub', url);
       Party.configure({ url: url, remember: true });
       B.hub.ok = null;
-      TV.toast('Адрес сохранён');
+      TV.toast(L('Адрес сохранён', 'Address saved'));
       TV.back();
       B.checkHub(function () { var c = TV.current(); if (c && c.name === 'settings') { TV.refresh(); } });
     },
@@ -369,8 +372,8 @@
   TV.screen('cats', {
     render: function (root) {
       var self = this;
-      var ui = TV.layout(root, { sub: 'Рубрики', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'отметить'], ['Назад', 'готово']] });
-      el('p', 'tv-lead', 'Из отмеченных рубрик игроки будут выбирать тему вопроса.', ui.body);
+      var ui = TV.layout(root, { sub: L('Рубрики', 'Topics'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['OK', L('отметить', 'tick')], [L('Назад', 'Back'), L('готово', 'done')]] });
+      el('p', 'tv-lead', L('Из отмеченных рубрик игроки будут выбирать тему вопроса.', 'Players choose each question\'s topic from the ticked ones.'), ui.body);
       var grid = el('div', 'bn-cats tv-mt-2', null, ui.body);
       this.tiles = {};
       var cats = B.normalCats(), i;
@@ -383,7 +386,7 @@
         t.box = el('div', 'bn-cat-box', '', t);
         var tx = el('div', 'bn-cat-text', null, t);
         el('div', 'bn-cat-name', c.name, tx);
-        el('div', 'bn-cat-n', n + ' ' + B.plural(n, 'факт', 'факта', 'фактов'), tx);
+        el('div', 'bn-cat-n', n + ' ' + B.plural(n, L('факт', 'fact'), L('факта', 'facts'), L('фактов', 'facts')), tx);
         t.addEventListener('click', function () { self.toggle(c.id); });
         self.tiles[c.id] = t;
       }
@@ -395,7 +398,7 @@
     toggle: function (id) {
       var list = B.activeCats().slice(), i = list.indexOf(id);
       if (i >= 0) {
-        if (list.length <= 3) { TV.sfx('bad'); TV.toast('Нужно хотя бы три рубрики — из них выбирают тему'); return; }
+        if (list.length <= 3) { TV.sfx('bad'); TV.toast(L('Нужно хотя бы три рубрики — из них выбирают тему', 'Keep at least three topics — players choose from them')); return; }
         list.splice(i, 1);
       } else { list.push(id); }
       B.setActiveCats(list);
@@ -410,7 +413,7 @@
         this.tiles[id].box.textContent = on ? '✓' : '';
       }
       var n = B.itemsOf(list).length;
-      this.count.textContent = 'В игре ' + list.length + ' ' + B.plural(list.length, 'рубрика', 'рубрики', 'рубрик') + ' и ' + n + ' ' + B.plural(n, 'факт', 'факта', 'фактов') + '.';
+      this.count.textContent = L('В игре ', 'In play: ') + list.length + ' ' + B.plural(list.length, L('рубрика', 'topic'), L('рубрики', 'topics'), L('рубрик', 'topics')) + L(' и ', ' and ') + n + ' ' + B.plural(n, L('факт', 'fact'), L('факта', 'facts'), L('фактов', 'facts')) + '.';
     }
   });
 })();

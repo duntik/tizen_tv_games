@@ -2,10 +2,11 @@
 (function () {
   'use strict';
   var m = /[?&]hub=([^&#]+)/.exec(window.location.search || '');
-  TV.init({ id: 'brekhnya', title: 'Брехня' });
+  TV.init({ id: 'brekhnya', title: L('Брехня', 'Baloney') });
   var savedHub = TV.store.get('hub', null);
   if (m) { Party.configure({ url: decodeURIComponent(m[1]) }); }
   else if (savedHub) { Party.configure({ url: savedHub }); }
+  if (Party.configure) { Party.configure({ lang: LANG }); }     /* party.js 1.3 does this from TV.lang anyway */
   Brek.loadCfg();
   Brek.setData(BREK_DATA, 'bundled');
   Party.pack(Brek.PACK, BREK_DATA, function (data, source) {

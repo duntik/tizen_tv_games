@@ -135,5 +135,43 @@ var avoid = B.itemsOf(['laws']).map(function (x) { return x.id; }).slice(1);
 check(B.pickQuestion(['laws'], avoid, rngOf('z')).id === B.itemsOf(['laws'])[0].id, 'pickQuestion avoids played questions');
 check(B.fmt(12500) === '12\u202f500', 'fmt thousands');
 
+/* ------------------------------------------------------------- English */
+global.LANG = 'en';
+delete require.cache[require.resolve(path.join(ROOT, 'src', 'core.js'))];
+var E = require(path.join(ROOT, 'src', 'core.js'));
+check(E.lang === 'en' && B.lang === 'ru', 'core loads in English when LANG is en');
+check(E.okData(DATA), 'bundled data passes okData in English (items_en)');
+var noEn = JSON.parse(JSON.stringify(DATA)); delete noEn.items_en;
+check(!E.okData(noEn) && B.okData(noEn), 'an older pack without items_en is refused in English, fine in Russian');
+E.setData(DATA, 'bundled');
+check(E.data.items === DATA.items_en && E.catName.animals === 'Animals' && E.catName.kino === 'Film and TV', 'English view: items_en and English rubric names');
+var enNormal = 0, enFest = 0, enIds = {}, cyr = /[А-Яа-яЁё]/;
+DATA.items_en.forEach(function (it) {
+  if (it.cat === 'newyear') { enFest++; } else { enNormal++; }
+  check(!enIds[it.id], 'English ids unique: ' + it.id); enIds[it.id] = 1;
+  check(!cyr.test(it.q + it.a + it.alt.join('') + it.lies.join('') + it.why), 'no Cyrillic in English question: ' + it.id);
+  check(E.isTruth(it.a, it), 'EN truth matches itself: ' + it.id, it.a);
+  it.alt.forEach(function (v) { check(E.isTruth(v, it), 'EN variant matches: ' + it.id, v); });
+  it.lies.forEach(function (l) { check(!E.isTruth(l, it), 'EN house lie is not the truth: ' + it.id, [l, it.a]); });
+  for (var i = 0; i < it.lies.length; i++) {
+    for (var j = i + 1; j < it.lies.length; j++) { check(!E.same(it.lies[i], it.lies[j]), 'EN house lies differ: ' + it.id, [it.lies[i], it.lies[j]]); }
+  }
+  check(E.display(it.a).length <= 30, 'EN truth fits 30 characters: ' + it.id);
+});
+check(enNormal >= 250, 'at least 250 normal English questions', enNormal);
+check(enFest >= 40, 'at least 40 festive English questions', enFest);
+console.log('English data: ' + enNormal + ' normal + ' + enFest + ' festive questions');
+function enQ(part) { return DATA.items_en.filter(function (x) { return x.q.indexOf(part) >= 0; })[0]; }
+var eo = enQ('An octopus has'), ek = enQ('fingerprints so like'), ew = enQ('Wombats produce'), em = enQ('teaspoon of neutron');
+check(eo && ek && ew && em, 'English sample questions found');
+[[ek, 'koalas', true], [ek, 'Koalas!', true], [ek, 'the koala', true], [ek, 'koalaz', true], [ek, 'kaolas', false], [ek, 'baby koalas', true],
+ [ek, 'sloths', false], [ek, 'pandas', false], [eo, '3', true], [eo, 'three', true], [eo, 'Three hearts', true], [eo, '33', false],
+ [eo, 'thirty', false], [eo, 'two', false], [ew, 'cubes', true], [ew, 'a cube', true], [ew, 'tiny cubes', true], [ew, 'triangles', false],
+ [ew, 'hearts', false], [em, 'a billion tonnes', true], [em, 'a million tonnes', false], [em, 'a tonne', false]
+].forEach(function (t) { check(E.isTruth(t[1], t[0]) === t[2], 'EN isTruth(' + t[1] + ') = ' + t[2]); });
+check(E.same('flies', 'fly') && E.same('jumping', 'jump') && E.same('The Moon', 'moon') && !E.same('cats', 'hats'), 'EN same(): plural, -ing, article, not rhymes');
+check(E.pts(1) === '1 point' && E.pts(21) === '21 points' && B.pts(21) === '21 очко', 'points: English 1 point / 21 points, Russian 21 очко');
+check(E.place(1) === '1st place' && E.place(2) === '2nd place' && E.place(3) === '3rd place' && E.place(11) === '11th place' && E.place(22) === '22nd place' && B.place(2) === '2-е место', 'places: 1st 2nd 3rd 11th 22nd / 2-е место');
+
 console.log('\n' + n + ' checks, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

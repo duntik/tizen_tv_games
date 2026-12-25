@@ -5,9 +5,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KIT = ROOT.parent / "kit"
 PARTY = ROOT.parent / "party"
-URL = (ROOT / "src" / "index.html").as_uri()
-SHOTS = ROOT / "shots"
-PORT = 8812
+# Language of the run: TEST_LANG=en (default — the game's first-launch language) or TEST_LANG=ru (adds ?lang=ru).
+LANG = os.environ.get("TEST_LANG", "en")
+if LANG not in ("en", "ru"):
+    LANG = "en"
+BASE_URL = (ROOT / "src" / "index.html").as_uri()
+URL = BASE_URL + ("?lang=ru" if LANG == "ru" else "")
+SHOTS = ROOT / "shots" / LANG
+SHOTS.mkdir(parents=True, exist_ok=True)
+PORT = 8972 if LANG == "en" else 8973
+
+
+def T(ru, en):
+    """the expected text in the language of this run"""
+    return en if LANG == "en" else ru
 HUB = "http://127.0.0.1:%d" % PORT
 # The New Year mode depends on the TV clock (1 Dec - 15 Jan). The older tests pin a summer day through the game's
 # test hook window.VOLNA_TODAY so they see the year-round UI whatever the real date; test_newyear.py covers the season.

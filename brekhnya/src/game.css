@@ -133,7 +133,8 @@
 /* -------------------------------------------------------- settings & co */
 .bn-settings { display: flex; flex: 1 1 auto; min-height: 0; align-items: flex-start; }
 .bn-settings-list { flex: 1 1 auto; display: flex; flex-direction: column; margin-right: 64px; }
-.bn-settings-list > * + * { margin-top: 24px; }
+.bn-settings-list > * + * { margin-top: 18px; }
+.bn-settings-list .bn-opt { height: 90px; }
 .bn-opt { height: 96px; }
 .bn-opt-label { font-weight: 700; }
 .bn-settings-side { flex: 0 0 560px; padding: 36px 40px; transform: rotate(1deg); }
@@ -404,3 +405,6 @@ body.bn-fest .tv-stage { background-image: radial-gradient(rgba(242, 193, 78, .0
 body.bn-fest .bn-mast-strip, body.bn-fest .bn-kicker { background: linear-gradient(90deg, #c62a24, #b0241f 60%, #1f7a45); }
 body.bn-fest .tv-title::before { background: #3fb36b; }
 body.bn-fest .bn-burst::before { background: var(--gold); }
+
+/* language switch in the home header, next to the hub chip */
+.bn-lang { margin-right: 20px; }

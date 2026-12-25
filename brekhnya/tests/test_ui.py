@@ -20,7 +20,7 @@ def open_page(browser, day, storage=None):
     watch(page, "tv:" + day)
     reqs = []
     page.on("request", lambda r: reqs.append(r.url))
-    page.goto("file://" + SRC + "?hub=" + DEAD_HUB)
+    page.goto("file://" + SRC + "?" + LANGQ + "hub=" + DEAD_HUB)
     wait(lambda: page.evaluate("TV.current() && TV.current().name") == "home")
     return ctx, page, reqs
 
@@ -31,7 +31,7 @@ def main():
         # ------------------------------------------------------------------ summer, no hub
         print("\n[1] home without a hub (July)")
         ctx, page, reqs = open_page(browser, "2026-07-10")
-        check(wait(lambda: "недоступен" in hubchip(page)), "home: hub reported unavailable")
+        check(wait(lambda: T("недоступен", "unavailable") in hubchip(page)), "home: hub reported unavailable")
         check(page.evaluate("TV.current().root.querySelector('.bn-festcard').hidden"), "no festive card in July")
         check(not page.evaluate("Brek.decorState().fest"), "no festive decor in July")
         check(fid(page) == "play", "focus starts on «Играть с телефонами»")
@@ -142,7 +142,7 @@ def main():
         check(screen(page) == "paper" and not page.evaluate("TV.dialogOpen()"), "Back again keeps reading")
         press(page, "Escape"); press(page, "ArrowRight"); press(page, "Enter")
         check(wait(lambda: screen(page) == "home"), "«Выйти» leaves to home")
-        check("Сегодня: %d из 8" % got in page.evaluate("TV.current().root.querySelector('[data-id=paper]').innerText"), "home shows today's result")
+        check(T("Сегодня: %d из 8", "Today: %d of 8") % got in page.evaluate("TV.current().root.querySelector('[data-id=paper]').innerText"), "home shows today's result")
         bad = [u for u in reqs if not u.startswith("file://") and not u.startswith(DEAD_HUB + "/health") and not u.startswith(DEAD_HUB + "/packs/")
                and u != "http://192.168.55.78:8787/health"]     # the probe after saving the default address above
         check(not bad, "no network requests except the hub probes", bad[:5])
@@ -172,7 +172,7 @@ def main():
                 tvshot(page, "20-home-newyear")
                 explore(page, "home (December)")
                 sub = page.evaluate("TV.current().root.querySelector('.bn-festcard-sub').textContent")
-                check("сюрприз" in sub and "Дед" not in sub and "ёлк" not in sub.lower(), "festive description gives no examples", sub)
+                check(T("сюрприз", "surprise") in sub and T("Дед", "Santa") not in sub and T("ёлк", "tree") not in sub.lower(), "festive description gives no examples", sub)
                 goto_id(page, "settings"); press(page, "Enter")
                 check(not page.evaluate("TV.current().root.querySelector('[data-id=snow]').hasAttribute('data-disabled')"), "«Снег» available in season")
                 goto_id(page, "snow"); press(page, "Enter")

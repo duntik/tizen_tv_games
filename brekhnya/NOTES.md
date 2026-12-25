@@ -3,6 +3,31 @@
 Fibbage-style bluffing game for the TV (id `BrekhnyaG1`, v0.1.0). Phones required for the main game (3–8 players,
 party hub); «Газета дня» is a one-remote mode that works with no hub and no network.
 
+## Languages (BRIEF3, December 2026)
+English (first-launch default) and Russian via the kit (`TV.lang`); `src/lang.js` is a thin shim (`LANG`, `L`,
+`setLang`, `langButton`) that forwards to kit 1.3. All TV/phone/how-to/settings/toast/result strings are `L('…','…')`.
+English name **Baloney** (stamps TRUE! / BALONEY!, «Daily Paper», «Chief Fibber», «The Editors» for house lies).
+English ordinals for places (`Brek.place`: 1st, 2nd, 3rd, 11th…). Switch: `TV.langButton` in the home header and a
+«Language / Язык» row at the top of Settings. Room created with `lang: LANG`.
+- **English questions: 294** (animals 43, food 35, history 34, words 33, science 33, strange laws 23, sport 25,
+  film & TV 28, festive 40) in `tools/facts_en_*.txt`, same line format, each with a source (mostly en.wikipedia
+  article names; a few news/statute sources for laws). Not a translation: universal facts (octopus hearts, wombat
+  cubes) plus UK-flavoured ones (knocker-uppers, swan upping, the Salmon Act 1986, Wensleydale, dreich, Hogmanay,
+  first-footing). `tools/build_facts.py` writes them as `items_en` into the **same** pack/bundle
+  (`packs/brekhnya_facts.json`, `src/facts.js`); rubrics carry `name_en` / `short_en`. Older TV apps ignore
+  `items_en`; an English TV refuses a hub pack without `items_en` (`Brek.okData`) and falls back to the bundle — so
+  **copy the new `brekhnya_facts.json` + `.py` to the home server** to serve English from the hub.
+  `validate()` checks both lists (English: Latin, no Cyrillic; ≥ 5 per rubric in each language).
+- Matching in English (`core.js`): articles and possessive 's dropped in English mode, accents folded, a tiny English
+  stemmer (-s/-es/-ies/-ing/-ed), «no/not» meaningful. New for both languages: a typo is tolerated only if the first
+  letter matches (so «Northern» ≠ «Southern», «a million» ≠ «a billion»; Russian tests unchanged).
+- Less sure (English): «knocker-upper» pea-shooters; Lincoln «said to have lost only one match»; Singapore
+  toilet-flushing fines; Barcelona swimwear fines (2011); the 2019 «dreich» poll; «Silent Night» guitar (phrased «the
+  story goes»); Boxing Day name («probably»); candy-cane crook legend; a cumulus cloud ≈ 100 elephants (USGS figure).
+- Tests in both languages (`TEST_LANG`), hub ports 8974 (en) / 8975 (ru), shots in `shots/en|ru/`; the scripted
+  party game uses the English octopus question in English. `test_engine.js` runs every English question through the
+  matcher (truth and variants match, house lies don't, lies differ).
+
 ## How the rules are implemented
 - Research: Fibbage (Jackbox) — a fact with a blank; everyone types a lie; typing the truth is rejected and must be
   retyped; all lies + truth shown anonymously; points for finding the truth and for every player fooled by your lie;

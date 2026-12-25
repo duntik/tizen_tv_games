@@ -43,11 +43,11 @@
   };
 
   var TITLES = [
-    [8, 'Главный редактор', 'Ни одна утка не пролетела мимо.'],
-    [6, 'Акула пера', 'Брехню чуешь за версту.'],
-    [4, 'Внимательный читатель', 'Половина сенсаций тебя не провела.'],
-    [2, 'Доверчивый подписчик', 'Редакция довольна: ей поверили.'],
-    [0, 'Жертва жёлтой прессы', 'Завтра выйдет новый номер — реванш!']
+    [8, L('Главный редактор', 'Editor-in-chief'), L('Ни одна утка не пролетела мимо.', 'Not a single fake story got past you.')],
+    [6, L('Акула пера', 'Ace reporter'), L('Брехню чуешь за версту.', 'You can smell baloney a mile off.')],
+    [4, L('Внимательный читатель', 'Sharp-eyed reader'), L('Половина сенсаций тебя не провела.', 'Half the scoops didn\'t fool you.')],
+    [2, L('Доверчивый подписчик', 'Trusting subscriber'), L('Редакция довольна: ей поверили.', 'The editors are pleased: you believed them.')],
+    [0, L('Жертва жёлтой прессы', 'Victim of the tabloids'), L('Завтра выйдет новый номер — реванш!', 'A new issue comes out tomorrow — get your revenge!')]
   ];
 
   TV.screen('paper', {
@@ -60,33 +60,33 @@
       this.score = 0;
       this.picked = -1;
       root.classList.add('bn-paper-screen');
-      var name = this.kind === 'daily' ? 'Газета дня · № ' + B.issueNo() : (this.kind === 'fest' ? 'Новогодний выпуск' : 'Свежий выпуск');
+      var name = this.kind === 'daily' ? L('Газета дня · № ', 'Daily Paper · No. ') + B.issueNo() : (this.kind === 'fest' ? L('Новогодний выпуск', 'Christmas issue') : L('Свежий выпуск', 'Fresh issue'));
       this.ui = TV.layout(root, { sub: name, hints: this.hintList() });
       this.chip = el('div', 'tv-chip bn-paperchip', '', this.ui.right);
       this.body = el('div', 'bn-solo', null, this.ui.body);
       this.draw();
     },
     hintList: function () {
-      return this.picked < 0 ? [['◀ ▶ ▲ ▼', 'выбор'], ['1–4', 'ответ'], ['OK', 'это правда'], ['Назад', 'выйти']]
-                             : [['OK', 'дальше'], ['Назад', 'выйти']];
+      return this.picked < 0 ? [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['1–4', L('ответ', 'answer')], ['OK', L('это правда', 'that\'s true')], [L('Назад', 'Back'), L('выйти', 'exit')]]
+                             : [['OK', L('дальше', 'next')], [L('Назад', 'Back'), L('выйти', 'exit')]];
     },
     onShow: function () { B.decor('game'); },
     draw: function () {
       var self = this, q = this.list[this.i], it = B.byId[q.id], i;
       TV.clear(this.body);
       TV.hints(this.hintList(), TV.current().root);
-      this.chip.textContent = 'Факт ' + (this.i + 1) + ' из ' + this.list.length + ' · верно ' + this.score;
+      this.chip.textContent = L('Факт ', 'Fact ') + (this.i + 1) + L(' из ', ' of ') + this.list.length + L(' · верно ', ' · correct ') + this.score;
       var top = el('div', 'bn-solo-top', null, this.body);
       var paper = el('div', 'bn-paper bn-solo-paper tv-anim-rise', null, top);
       var kick = el('div', 'bn-kicker-row', null, paper);
-      el('span', 'bn-kicker', this.i === this.list.length - 1 ? 'Последняя сенсация' : 'Сенсация', kick);
+      el('span', 'bn-kicker', this.i === this.list.length - 1 ? L('Последняя сенсация', 'Final scoop') : L('Сенсация', 'Scoop'), kick);
       el('span', 'bn-rubric', B.catName[it.cat] || '', kick);
       B.headline(it.q, paper, 'bn-solo-q', this.picked >= 0 ? B.display(it.a) : null);
       if (this.picked >= 0) {
         var why = el('div', 'bn-why', null, paper);
-        el('b', '', 'А вот почему. ', why);
+        el('b', '', L('А вот почему. ', 'Here\'s why. '), why);
         why.appendChild(document.createTextNode(it.why));
-        el('div', 'bn-src', 'Источник: ' + it.src, paper);
+        el('div', 'bn-src', L('Источник: ', 'Source: ') + it.src, paper);
       }
       var grid = el('div', 'bn-solo-grid tv-stagger', null, this.body);
       this.tiles = [];
@@ -100,8 +100,8 @@
             t.setAttribute('data-id', 'o' + k);
             t.addEventListener('click', function () { self.pick(k); });
           } else {
-            if (k === q.right) { t.classList.add('bn-right'); el('span', 'bn-solo-mark', 'ПРАВДА', t); }
-            else if (k === self.picked) { t.classList.add('bn-wrong'); el('span', 'bn-solo-mark', 'БРЕХНЯ', t); }
+            if (k === q.right) { t.classList.add('bn-right'); el('span', 'bn-solo-mark', L('ПРАВДА', 'TRUE'), t); }
+            else if (k === self.picked) { t.classList.add('bn-wrong'); el('span', 'bn-solo-mark', L('БРЕХНЯ', 'BALONEY'), t); }
             else { t.classList.add('bn-off'); }
           }
           self.tiles.push(t);
@@ -109,8 +109,8 @@
       }
       if (this.picked >= 0) {
         var row = el('div', 'bn-solo-next', null, this.body);
-        el('div', 'bn-solo-verdict ' + (this.picked === q.right ? 'is-yes' : 'is-no'), this.picked === q.right ? 'Верно! Это правда.' : 'Купился! Это была брехня.', row);
-        row.appendChild(TV.button(this.i === this.list.length - 1 ? 'Итоги выпуска' : 'Дальше', function () { self.next(); }, 'tv-btn--primary', { id: 'next', autofocus: true }));
+        el('div', 'bn-solo-verdict ' + (this.picked === q.right ? 'is-yes' : 'is-no'), this.picked === q.right ? L('Верно! Это правда.', 'Right! That\'s true.') : L('Купился! Это была брехня.', 'Fooled you! That was baloney.'), row);
+        row.appendChild(TV.button(this.i === this.list.length - 1 ? L('Итоги выпуска', 'Issue results') : L('Дальше', 'Next'), function () { self.next(); }, 'tv-btn--primary', { id: 'next', autofocus: true }));
         TV.focus('[data-id="next"]', true);
       } else {
         TV.focus(this.tiles[0], true);
@@ -157,8 +157,8 @@
       var d = TV.digit(key);
       if (this.picked < 0 && d >= 1 && d <= this.list[this.i].options.length) { this.pick(d - 1); return true; }
       if (key === TV.KEY.BACK) {
-        TV.dialog({ title: 'Бросить выпуск?', text: 'Результат этого выпуска не сохранится.',
-          buttons: [{ label: 'Читать дальше', primary: true }, { label: 'Выйти', onPick: function () { TV.back(); } }] });
+        TV.dialog({ title: L('Бросить выпуск?', 'Abandon this issue?'), text: L('Результат этого выпуска не сохранится.', 'This issue\'s result won\'t be saved.'),
+          buttons: [{ label: L('Читать дальше', 'Keep reading'), primary: true }, { label: L('Выйти', 'Exit'), onPick: function () { TV.back(); } }] });
         return true;
       }
       return false;
@@ -167,28 +167,28 @@
 
   TV.screen('paperres', {
     render: function (root, p) {
-      var ui = TV.layout(root, { sub: p.kind === 'daily' ? 'Газета дня · итоги' : 'Итоги выпуска', hints: [['◀ ▶', 'выбор'], ['OK', 'нажать'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: p.kind === 'daily' ? L('Газета дня · итоги', 'Daily Paper · results') : L('Итоги выпуска', 'Issue results'), hints: [['◀ ▶', L('выбор', 'select')], ['OK', L('нажать', 'press')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var t = TITLES[TITLES.length - 1];
       for (var i = 0; i < TITLES.length; i++) { if (p.score >= TITLES[i][0]) { t = TITLES[i]; break; } }
       var wrap = el('div', 'bn-res', null, ui.body);
       var paper = el('div', 'bn-paper bn-res-paper tv-anim-pop', null, wrap);
-      el('div', 'bn-kicker', p.record ? 'Новый рекорд редакции!' : 'Срочно в номер', paper);
+      el('div', 'bn-kicker', p.record ? L('Новый рекорд редакции!', 'New newsroom record!') : L('Срочно в номер', 'Stop the press'), paper);
       el('div', 'bn-res-title', t[1], paper);
       var sc = el('div', 'bn-res-score', null, paper);
       el('b', '', String(p.score), sc);
-      el('span', '', ' из ' + p.total, sc);
+      el('span', '', L(' из ', ' of ') + p.total, sc);
       el('div', 'bn-res-note', t[2], paper);
       var stats = el('div', 'tv-stats bn-res-stats', null, wrap);
       function stat(v, l) { var s = el('div', 'tv-stat', null, stats); el('div', 'tv-stat-value', v, s); el('div', 'tv-stat-label', l, s); }
-      stat(String(p.best), 'рекорд');
+      stat(String(p.best), L('рекорд', 'record'));
       var streak = TV.store.get('paperStreak', null);
       var sn = streak && streak.last === TV.dayNumber(B.today()) ? streak.n : 0;
-      stat(String(sn), B.plural(sn, 'день', 'дня', 'дней') + ' подряд');
-      stat(String(p.played), B.plural(p.played, 'выпуск прочитан', 'выпуска прочитано', 'выпусков прочитано'));
-      if (p.kind === 'daily' && !p.counted) { el('p', 'tv-text tv-dim bn-res-again', 'Сегодняшний выпуск уже был засчитан раньше — этот раз для души.', wrap); }
+      stat(String(sn), B.plural(sn, L('день', 'day'), L('дня', 'days'), L('дней', 'days')) + L(' подряд', ' in a row'));
+      stat(String(p.played), B.plural(p.played, L('выпуск прочитан', 'issue read'), L('выпуска прочитано', 'issues read'), L('выпусков прочитано', 'issues read')));
+      if (p.kind === 'daily' && !p.counted) { el('p', 'tv-text tv-dim bn-res-again', L('Сегодняшний выпуск уже был засчитан раньше — этот раз для души.', 'Today\'s issue already counted earlier — this one was just for fun.'), wrap); }
       var row = el('div', 'tv-row tv-row--center tv-mt-3', null, wrap);
-      row.appendChild(TV.button(p.kind === 'fest' ? 'Ещё новогодний выпуск' : 'Свежий выпуск', function () { TV.replace('paper', { kind: p.kind === 'fest' ? 'fest' : 'free' }); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
-      row.appendChild(TV.button('В меню', function () { TV.home(); }, '', { id: 'menu' }));
+      row.appendChild(TV.button(p.kind === 'fest' ? L('Ещё новогодний выпуск', 'Another Christmas issue') : L('Свежий выпуск', 'Fresh issue'), function () { TV.replace('paper', { kind: p.kind === 'fest' ? 'fest' : 'free' }); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
+      row.appendChild(TV.button(L('В меню', 'Menu'), function () { TV.home(); }, '', { id: 'menu' }));
     },
     onShow: function () { B.decor('game'); }
   });

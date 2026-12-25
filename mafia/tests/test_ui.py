@@ -32,7 +32,7 @@ def run(pw):
         watch(page, "tv")
         reqs = []
         page.on("request", lambda r: reqs.append(r.url))
-        page.goto("file://%s?hub=%s" % (SRC, DEAD_HUB))
+        page.goto(("file://%s?" + LANGQ + "hub=%s") % (SRC, DEAD_HUB))
         wait(lambda: page.evaluate("() => TV.current() && TV.current().name") == "home")
         return ctx, page, reqs
 
@@ -44,10 +44,10 @@ def run(pw):
 
     # ------------------------------------------------------------- summer, no hub
     ctx, tv, reqs = open_tv("2026-06-15")
-    check(wait(lambda: "недоступен" in hubchip(tv), 6), "no hub: the chip says so")
+    check(wait(lambda: T("недоступен", "unavailable") in hubchip(tv), 6), "no hub: the chip says so")
     check(tv.evaluate("() => TV.current().root.querySelector('[data-id=fest]').hidden"), "June: no festive tile")
     sub = tv.evaluate("() => TV.current().root.querySelector('[data-id=play] .tv-tile-sub').textContent")
-    check("Недоступно" in sub, "Играть explains why it is unavailable", sub)
+    check(T("Недоступно", "Unavailable") in sub, "Играть explains why it is unavailable", sub)
     check(not tv.evaluate("() => Mf.sceneState().fest"), "June: the city at night, no snow")
     shot(tv, "01-home")
     layout(tv, "home")
@@ -73,13 +73,13 @@ def run(pw):
     # how to play + roles
     goto_id(tv, "howto")
     tv.keyboard.press("Enter")
-    check(screen(tv) == "howto", "Как играть")
+    check(screen(tv) == "howto", T("Как играть", "How to play"))
     shot(tv, "83-howto")
     layout(tv, "howto")
     explore(tv, "howto")
     goto_id(tv, "roles")
     tv.keyboard.press("Enter")
-    check(screen(tv) == "roleinfo", "Все роли")
+    check(screen(tv) == "roleinfo", T("Все роли", "All roles"))
     n = tv.evaluate("() => TV.current().root.querySelectorAll('.mf-rolecard').length")
     check(n == 10, "10 roles explained", n)
     shot(tv, "84-roles")
@@ -93,7 +93,7 @@ def run(pw):
     # settings
     goto_id(tv, "settings")
     tv.keyboard.press("Enter")
-    check(screen(tv) == "settings", "Настройки")
+    check(screen(tv) == "settings", T("Настройки", "Settings"))
     shot(tv, "86-settings")
     layout(tv, "settings")
     explore(tv, "settings")
@@ -115,7 +115,7 @@ def run(pw):
     # hub address editor
     goto_id(tv, "addr")
     tv.keyboard.press("Enter")
-    check(screen(tv) == "hubaddr", "Адрес хаба")
+    check(screen(tv) == "hubaddr", T("Адрес хаба", "Hub address"))
     shot(tv, "88-hubaddr")
     explore(tv, "hubaddr")
     tv.keyboard.press("Escape")
@@ -131,7 +131,7 @@ def run(pw):
     tv.keyboard.press("Enter")
     check(tv.evaluate("() => Mf.cfg.preset") == "sport", "preset -> Спортивная")
     comp = tv.evaluate("() => TV.current().root.querySelector('.mf-side-comp').textContent")
-    check("Комиссар" in comp and "Доктор" not in comp, "sport: only red/black + Комиссар", comp)
+    check(T("Комиссар", "Detective") in comp and T("Доктор", "Doctor") not in comp, "sport: only red/black + Комиссар", comp)
     tv.keyboard.press("Enter")
     check(tv.evaluate("() => Mf.cfg.preset") == "custom", "preset -> Свои роли")
     goto_id(tv, "custom")
@@ -149,7 +149,7 @@ def run(pw):
     tv.keyboard.press("Enter")
     check(tv.evaluate("() => Mf.cfg.custom.maniac") == 1, "OK adds the Маньяк")
     side = tv.evaluate("() => TV.current().root.querySelector('.mf-settings-side').textContent")
-    check("Маньяк" in side, "the side panel explains the focused role", side[:80])
+    check(T("Маньяк", "Maniac") in side, "the side panel explains the focused role", side[:80])
     shot(tv, "91-custom-roles-edited")
     tv.keyboard.press("Escape")
     check(screen(tv) == "options", "Back -> options")
@@ -162,7 +162,7 @@ def run(pw):
     tv.keyboard.press("Escape")
     tv.evaluate("() => TV.go('roleinfo')")
     names = tv.evaluate("() => Array.from(TV.current().root.querySelectorAll('.mf-rolecard-name')).map(e => e.textContent)")
-    check("Волк" in names and "Сова" in names and "Мафия" not in names, "kids roles: wolves and an owl", names)
+    check(T("Волк", "Wolf") in names and T("Сова", "Owl") in names and T("Мафия", "Mafia") not in names, "kids roles: wolves and an owl", names)
     shot(tv, "93-roles-kids")
     layout(tv, "roles kids")
     tv.keyboard.press("Escape")

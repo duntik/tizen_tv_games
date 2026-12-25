@@ -35,6 +35,35 @@ SETS.forEach(function (s) {
 });
 check(bad.length === 0, 'every card: two Cyrillic ends <= 30 chars, no duplicates in a set ' + bad.slice(0, 5).join('; '));
 check(/сюрприз/.test(byId.newyear.note) && !/«/.test(byId.newyear.note), 'New Year set description has no examples');
+// English decks (cards-en.js): at least as many cards as the Russian sets, natural English only, no repeats
+eval(fs.readFileSync(path.join(src, 'cards-en.js'), 'utf8') + '\nglobal.VOLNA_CARDS_EN = VOLNA_CARDS_EN;');
+var badEn = [];
+SETS.forEach(function (s) {
+  var en = VOLNA_CARDS_EN[s.id] || [], seen = {};
+  if (en.length < s.cards.length) { badEn.push(s.id + ' has ' + en.length + ' < ' + s.cards.length); }
+  en.forEach(function (c) {
+    var p = c.split('|');
+    if (p.length !== 2 || !p[0] || !p[1]) { badEn.push('shape ' + c); return; }
+    p.forEach(function (x) {
+      if (x.length > 30) { badEn.push('long ' + x); }
+      if (!/^[A-Za-z0-9 ,.'\-—!?é]+$/.test(x)) { badEn.push('chars ' + x); }
+    });
+    var k = c.toLowerCase(), rv = (p[1] + '|' + p[0]).toLowerCase();
+    if (seen[k] || seen[rv]) { badEn.push('dup ' + c); }
+    seen[k] = true;
+  });
+});
+check(badEn.length === 0, 'English decks: >= Russian counts, Latin ends <= 30 chars, no duplicates ' + badEn.slice(0, 5).join('; '));
+(function () {
+  process.env.TEST_LANG = 'en';
+  delete require.cache[require.resolve(path.join(src, 'engine.js'))];
+  var E = require(path.join(src, 'engine.js'));
+  delete process.env.TEST_LANG;
+  delete require.cache[require.resolve(path.join(src, 'engine.js'))];
+  check(E.plural(1, 'point', 'points', 'points') === 'point' && E.plural(21, 'point', 'points', 'points') === 'points', 'English plural: 1 point, 21 points');
+  check(E.TEAMS[0].name === 'Long Wave' && E.placeWords(50) === 'in the middle' && E.rating(0).title === 'Static on the line', 'English engine texts (teams, place words, ratings)');
+  check(E.SET_NAMES.classic === 'Classic' && V.SET_NAMES.classic === 'Классика', 'set names per language');
+})();
 var mix = V.poolOf(SETS, 'mix');
 check(mix.length < byId.classic.cards.length + byId.kids.cards.length && mix.length > byId.classic.cards.length, 'mix = classic + kids without repeated texts (' + mix.length + ')');
 check(V.poolOf(SETS, 'newyear').every(function (k) { return k.indexOf('newyear:') === 0; }), 'New Year pool holds only New Year cards');

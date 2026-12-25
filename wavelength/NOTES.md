@@ -13,7 +13,25 @@ src/party.js    copy of ../party/party.js (unmodified)
 ```
 
 Build: `python3 ../kit/build.py .` → `dist/VolnaGame1.wgt`. Dev: `python3 ../kit/build.py --dev .`, open `src/index.html`.
-Tests: `sh tests/run_all.sh` (run `npm install` in `tests/` once to get acorn, jsqr and pngjs). The tests use port 8812.
+Tests: `sh tests/run_all.sh` (run `npm install` in `tests/` once to get acorn, jsqr and pngjs). The tests use ports 8972 (en) and 8973 (ru).
+
+## Languages (BRIEF3, December 2026)
+English (the first-launch default) and Russian. The choice is the kit's (`TV.lang`, `localStorage['tv.lang']`, kit 1.3);
+`src/lang.js` is a thin shim loaded right after tvkit.js that exposes `LANG`, `L(ru, en)`, `setLang()`, `langButton()`
+and forwards to `TV.*` (it only does the work itself with an older tvkit.js). Every TV string, every phone view text,
+how-to, settings, toasts and results go through `L('…', '…')`; English plurals are `n === 1 ? one : many`
+(`Volna.plural`). Switch: `TV.langButton` in the home header (next to the hub chip) and a «Language / Язык» row at the
+top of Settings. The room is created with `lang: LANG` (party.js 1.3), so the phone page labels follow the TV.
+English name: **Same Wavelength** (team names Long Wave / Short Wave, LW / SW).
+- English cards: `src/cards-en.js` (`VOLNA_CARDS_EN`, same set ids): classic 277, kids 75, festive 57 (Russian: 263 /
+  75 / 54). Written as natural English pairs, not translations (e.g. «Not a biscuit ↔ Definitely a biscuit»,
+  «Normal ↔ Very British», «Worth queueing for ↔ Not worth the queue»; kids «Sleepy ↔ Full of beans»). Festive tile
+  text: «Festive scales — a surprise». A saved game from the other language gets its current card relabelled from
+  this language's deck (same set:index key).
+- Tests run in both languages: `TEST_LANG=en|ru` (ru adds `?lang=ru`), screenshots in `shots/en/` and `shots/ru/`,
+  hub ports 8972 (en) / 8973 (ru). `tests/test_lang.py`: English on first launch, switch from home and settings with
+  the remote, kept across reloads and a new page, `?lang=ru` forces Russian. `test_engine.js` also checks the English
+  decks (counts ≥ Russian, Latin only, ≤ 30 chars, no repeats) and English engine texts.
 
 ## Rules as implemented (researched: official rulebook summaries on geekyhobbies.com and gamerules.com, review on meeplelikeus.co.uk)
 
@@ -92,7 +110,7 @@ The psychic's phone gets the target again. If the hub lost the room, the old pla
   confirm/cancel, correct and wrong bets, the shaded bet side, catch-up). Also: pause → «Другая цель», swap limit, «В меню» + reload + resume with an identical
   state, co-op 5 cards with the kids set and a bonus card, «Ещё партия», abandon, records across reload, the only network
   request is `/health`, no console errors.
-- `python3 tests/test_party.py` — 122 checks, real hub on 127.0.0.1:8812 (temp state), TV + 5 emulated iPhones (touch): the QR code decodes,
+- `python3 tests/test_party.py` — 122 checks, real hub on 127.0.0.1:8972/8973 (temp state), TV + 5 emulated iPhones (touch): the QR code decodes,
   team switching on a phone and from the TV, the target number and gauge on the psychic's phone only (checked against the TV DOM and every other phone
   at every phase), swap from the phone, «Подсказка сказана», needle by +10 / −1 / remote / number pad, phone confirm and cancel,
   bet from an opponent's phone (first answer wins, the second phone's bet view is replaced), «Открываем…» then the result on the phones, a phone reload

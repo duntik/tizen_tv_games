@@ -224,7 +224,7 @@ var Mf = (function () {
     var w = el('div', 'mf-wordmark' + (small ? ' mf-wordmark--small' : ''), null, parent);
     var moon = el('div', 'mf-wm-moon', null, w);
     moon.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M64 8a44 44 0 1 0 28 72A36 36 0 0 1 64 8z" fill="currentColor"/></svg>';
-    el('div', 'mf-wm-text', 'МАФИЯ', w);
+    el('div', 'mf-wm-text', L('МАФИЯ', 'MAFIA'), w);
     return w;
   };
   function tile(mark, title, sub, id, extra) {
@@ -243,22 +243,23 @@ var Mf = (function () {
   TV.screen('home', {
     render: function (root) {
       root.classList.add('mf-home-screen');
-      var ui = TV.layout(root, { hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'открыть'], ['Назад', 'выход']] });
-      this.chipHub = el('div', 'tv-chip mf-hubchip', 'Хаб: проверяем…', ui.right);
+      var ui = TV.layout(root, { hints: [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('выход', 'exit')]] });
+      ui.right.appendChild(langButton('tv-btn--small mf-lang'));
+      this.chipHub = el('div', 'tv-chip mf-hubchip', L('Хаб: проверяем…', 'Hub: checking…'), ui.right);
       var home = el('div', 'mf-home', null, ui.body);
       var left = el('div', 'mf-home-left', null, home);
       this.eyebrow = el('div', 'tv-eyebrow mf-eyebrow', '', left);
       A.wordmark(left);
-      this.lead = el('p', 'tv-lead mf-home-lead', 'Город засыпает. Просыпается мафия. Телевизор ведёт игру, роли — на телефонах.', left);
+      this.lead = el('p', 'tv-lead mf-home-lead', L('Город засыпает. Просыпается мафия. Телевизор ведёт игру, роли — на телефонах.', 'The town falls asleep. The mafia wakes up. The TV hosts the game; the roles are on your phones.'), left);
       this.stats = el('div', 'tv-chips mf-home-stats', null, left);
       var menu = el('div', 'mf-home-menu tv-stagger', null, home);
-      this.tPlay = tile('▶', 'Играть', '', 'play', 'mf-tile--main tv-anim-rise');
+      this.tPlay = tile('▶', L('Играть', 'Play'), '', 'play', 'mf-tile--main tv-anim-rise');
       menu.appendChild(this.tPlay);
-      this.tFest = tile('\u2744', 'Новогодняя мафия', 'Праздничные роли — сюрприз', 'fest', 'mf-tile--fest tv-anim-rise');
+      this.tFest = tile('\u2744', L('Новогодняя мафия', 'Christmas Mafia'), L('Праздничные роли — сюрприз', 'Festive roles — a surprise'), 'fest', 'mf-tile--fest tv-anim-rise');
       menu.appendChild(this.tFest);
       var row = el('div', 'mf-home-row', null, menu);
-      row.appendChild(tile('?', 'Как играть', 'Правила и роли', 'howto', 'tv-tile--row mf-tile--small tv-anim-rise'));
-      row.appendChild(tile('≡', 'Настройки', 'Звук, хаб, праздник', 'settings', 'tv-tile--row mf-tile--small tv-anim-rise'));
+      row.appendChild(tile('?', L('Как играть', 'How to play'), L('Правила и роли', 'Rules and roles'), 'howto', 'tv-tile--row mf-tile--small tv-anim-rise'));
+      row.appendChild(tile('≡', L('Настройки', 'Settings'), L('Звук, хаб, праздник', 'Sound, hub, festive'), 'settings', 'tv-tile--row mf-tile--small tv-anim-rise'));
       this.tPlay.setAttribute('data-autofocus', '');
       this.paint();
     },
@@ -272,29 +273,29 @@ var Mf = (function () {
     paint: function () {
       var fest = A.festVisible(), saved = A.party.resumable(), st = TV.store.get('stats', {}) || {}, hub = A.hub;
       this.chipHub.className = 'tv-chip mf-hubchip' + (hub.ok ? ' is-ok' : (hub.ok === false ? ' is-down' : ''));
-      this.chipHub.textContent = hub.ok ? 'Хаб на связи' : (hub.ok === false ? 'Хаб недоступен' : 'Хаб: проверяем…');
+      this.chipHub.textContent = hub.ok ? L('Хаб на связи', 'Hub online') : (hub.ok === false ? L('Хаб недоступен', 'Hub unavailable') : L('Хаб: проверяем…', 'Hub: checking…'));
       this.tFest.hidden = !fest;
       if (!fest && TV.focused() === this.tFest) { TV.focus(this.tPlay, true); }
       var now = A.today();
-      this.eyebrow.textContent = fest ? (M.inSeason(now) && now.getMonth() === 0 ? 'С Новым годом · 5–16 игроков' : 'С наступающим · 5–16 игроков')
-                                      : 'Ночной город · 5–16 игроков';
+      this.eyebrow.textContent = fest ? (M.inSeason(now) && now.getMonth() === 0 ? L('С Новым годом · 5–16 игроков', 'Merry Christmas · 5–16 players') : L('С наступающим · 5–16 игроков', 'Season\'s greetings · 5–16 players'))
+                                      : L('Ночной город · 5–16 игроков', 'Night town · 5–16 players');
       this.tPlay.classList.toggle('is-unavail', hub.ok === false);
       if (hub.ok === false) {
-        this.tPlay.sub.textContent = 'Недоступно: домашний сервер игр не отвечает. OK — проверить ещё раз';
+        this.tPlay.sub.textContent = L('Недоступно: домашний сервер игр не отвечает. OK — проверить ещё раз', 'Unavailable: the home game server isn\'t responding. OK — check again');
       } else if (saved) {
-        this.tPlay.sub.textContent = 'Продолжить партию: ' + A.phaseName(saved) + ' · код ' + saved.code;
+        this.tPlay.sub.textContent = L('Продолжить партию: ', 'Continue the game: ') + A.phaseName(saved) + L(' · код ', ' · code ') + saved.code;
       } else {
-        this.tPlay.sub.textContent = hub.ok === null ? 'Ищем домашний сервер игр…' : 'Нужны телефоны: на каждом — своя роль';
+        this.tPlay.sub.textContent = hub.ok === null ? L('Ищем домашний сервер игр…', 'Looking for the home game server…') : L('Нужны телефоны: на каждом — своя роль', 'Phones needed: each one holds a secret role');
       }
       TV.clear(this.stats);
       if (st.games) {
-        el('div', 'tv-chip', ['Партий', el('b', '', String(st.games))], this.stats);
-        el('div', 'tv-chip', ['Город', el('b', '', String(st.town || 0))], this.stats);
-        el('div', 'tv-chip', ['Мафия', el('b', '', String(st.mafia || 0))], this.stats);
-        if (st.maniac) { el('div', 'tv-chip', ['Маньяк', el('b', '', String(st.maniac))], this.stats); }
+        el('div', 'tv-chip', [L('Партий', 'Games'), el('b', '', String(st.games))], this.stats);
+        el('div', 'tv-chip', [L('Город', 'Town'), el('b', '', String(st.town || 0))], this.stats);
+        el('div', 'tv-chip', [L('Мафия', 'Mafia'), el('b', '', String(st.mafia || 0))], this.stats);
+        if (st.maniac) { el('div', 'tv-chip', [L('Маньяк', 'Maniac'), el('b', '', String(st.maniac))], this.stats); }
       } else {
-        el('div', 'tv-chip', ['Ролей', el('b', '', '10')], this.stats);
-        el('div', 'tv-chip', ['Игроков', el('b', '', '5–16')], this.stats);
+        el('div', 'tv-chip', [L('Ролей', 'Roles'), el('b', '', '10')], this.stats);
+        el('div', 'tv-chip', [L('Игроков', 'Players'), el('b', '', '5–16')], this.stats);
       }
     },
     openLobby: function (fest) {
@@ -305,19 +306,19 @@ var Mf = (function () {
     tryPlay: function (fest) {
       var self = this;
       if (A.hub.ok) { this.openLobby(fest); return; }
-      TV.toast('Проверяем хаб…', 1200);
+      TV.toast(L('Проверяем хаб…', 'Checking the hub…'), 1200);
       A.checkHub(function (ok) {
         if (TV.current().name !== 'home') { return; }
         self.paint();
         if (ok) { self.openLobby(fest); return; }
         TV.dialog({
-          title: 'Хаб не отвечает',
-          text: 'В «Мафию» играют с телефонами: у каждого своя тайная роль и ночной ход. Для этого нужен домашний сервер игр по адресу ' +
-                A.hubHost() + '. Проверь, что он включён и телевизор в той же сети Wi-Fi.',
+          title: L('Хаб не отвечает', 'The hub isn\'t responding'),
+          text: L('В «Мафию» играют с телефонами: у каждого своя тайная роль и ночной ход. Для этого нужен домашний сервер игр по адресу ', 'Mafia is played with phones: everyone has a secret role and a night move. That needs the home game server at ') +
+                A.hubHost() + L('. Проверь, что он включён и телевизор в той же сети Wi-Fi.', '. Check it\'s switched on and the TV is on the same Wi-Fi.'),
           buttons: [
-            { label: 'Проверить снова', primary: true, onPick: function () { self.tryPlay(fest); } },
-            { label: 'Адрес хаба', onPick: function () { TV.go('hubaddr'); } },
-            { label: 'Закрыть' }
+            { label: L('Проверить снова', 'Check again'), primary: true, onPick: function () { self.tryPlay(fest); } },
+            { label: L('Адрес хаба', 'Hub address'), onPick: function () { TV.go('hubaddr'); } },
+            { label: L('Закрыть', 'Close') }
           ]
         });
       });
@@ -332,14 +333,14 @@ var Mf = (function () {
 
   /* ------------------------------------------------------------ how to play */
   var HOWTO = [
-    { n: '☾', title: 'Ночь', lines: ['Телевизор объявляет ночь. У каждого на телефоне ночной ход — даже у мирных, чтобы никто не догадался.', 'Мафия выбирает жертву, Комиссар проверяет, Доктор спасает.'] },
-    { n: '☀', title: 'Утро', lines: ['Телевизор рассказывает, кто покинул игру — или что ночь прошла спокойно. Выбывший говорит последнее слово.'] },
-    { n: '◉', title: 'День', lines: ['Все по очереди говорят — у каждого своя минута. С телефона можно выставить подозреваемого на голосование.'] },
-    { n: '✓', title: 'Голосование', lines: ['Голосуют на телефонах. Больше всех голосов — игрок покидает игру. Ничья — оправдания и переголосование.'] }
+    { n: '☾', title: L('Ночь', 'Night'), lines: [L('Телевизор объявляет ночь. У каждого на телефоне ночной ход — даже у мирных, чтобы никто не догадался.', 'The TV announces the night. Everyone gets a night move on their phone — even townspeople, so nobody can tell who\'s who.'), L('Мафия выбирает жертву, Комиссар проверяет, Доктор спасает.', 'The mafia pick a victim, the Detective checks, the Doctor saves.')] },
+    { n: '☀', title: L('Утро', 'Morning'), lines: [L('Телевизор рассказывает, кто покинул игру — или что ночь прошла спокойно. Выбывший говорит последнее слово.', 'The TV tells you who is out — or that the night was quiet. The player who\'s out says their last words.')] },
+    { n: '◉', title: L('День', 'Day'), lines: [L('Все по очереди говорят — у каждого своя минута. С телефона можно выставить подозреваемого на голосование.', 'Everyone speaks in turn — each gets their own minute. From your phone you can nominate a suspect for the vote.')] },
+    { n: '✓', title: L('Голосование', 'Vote'), lines: [L('Голосуют на телефонах. Больше всех голосов — игрок покидает игру. Ничья — оправдания и переголосование.', 'Vote on your phones. The player with the most votes is out. A tie means defence speeches and a revote.')] }
   ];
   TV.screen('howto', {
     render: function (root) {
-      var ui = TV.layout(root, { sub: 'Как играть', hints: [['◀ ▶', 'выбор'], ['OK', 'открыть'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Как играть', 'How to play'), hints: [['◀ ▶', L('выбор', 'select')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var grid = el('div', 'mf-howto tv-stagger', null, ui.body);
       for (var i = 0; i < HOWTO.length; i++) {
         var c = el('div', 'mf-howto-card tv-anim-rise', null, grid);
@@ -349,10 +350,10 @@ var Mf = (function () {
         for (var j = 0; j < HOWTO[i].lines.length; j++) { el('p', 'mf-howto-line', HOWTO[i].lines[j], c); }
       }
       var bottom = el('div', 'mf-howto-bottom', null, ui.body);
-      el('p', 'mf-howto-goal', 'Город побеждает, когда мафии не осталось. Мафия — когда её столько же, сколько остальных.', bottom);
+      el('p', 'mf-howto-goal', L('Город побеждает, когда мафии не осталось. Мафия — когда её столько же, сколько остальных.', 'The town wins when no mafia are left. The mafia win when they match everyone else in number.'), bottom);
       var row = el('div', 'tv-row', null, bottom);
-      row.appendChild(TV.button('Понятно', function () { TV.back(); }, 'tv-btn--primary', { autofocus: true, id: 'ok' }));
-      row.appendChild(TV.button('Все роли', function () { TV.go('roleinfo'); }, '', { id: 'roles' }));
+      row.appendChild(TV.button(L('Понятно', 'Got it'), function () { TV.back(); }, 'tv-btn--primary', { autofocus: true, id: 'ok' }));
+      row.appendChild(TV.button(L('Все роли', 'All roles'), function () { TV.go('roleinfo'); }, '', { id: 'roles' }));
     },
     onShow: function () { A.scene('menu', 'dusk'); }
   });
@@ -360,7 +361,7 @@ var Mf = (function () {
   TV.screen('roleinfo', {
     render: function (root) {
       var T = A.T(A.festVisible() && A.mode === 'fest' ? 'fest' : A.cfg.theme);
-      var ui = TV.layout(root, { sub: 'Роли · ' + T.label, hints: [['▲ ▼ ◀ ▶', 'листать'], ['Назад', 'назад']] });
+      var ui = TV.layout(root, { sub: L('Роли · ', 'Roles · ') + T.label, hints: [['▲ ▼ ◀ ▶', L('листать', 'scroll')], [L('Назад', 'Back'), L('назад', 'back')]] });
       var box = el('div', 'mf-roleinfo tv-scroll', null, ui.body);
       for (var i = 0; i < M.ROLES.length; i++) {
         var r = M.ROLES[i], team = M.TEAM[r];
@@ -369,7 +370,7 @@ var Mf = (function () {
         c.setAttribute('data-id', 'r-' + r);
         var top = el('div', 'mf-rolecard-top', null, c);
         el('div', 'mf-rolecard-name', T.roles[r].name, top);
-        el('div', 'mf-rolecard-team', team === 'solo' ? 'одиночка' : 'команда: ' + T.teams[team], top);
+        el('div', 'mf-rolecard-team', team === 'solo' ? L('одиночка', 'solo') : L('команда: ', 'team: ') + T.teams[team], top);
         el('p', 'mf-rolecard-desc', T.roles[r].desc, c);
       }
       box.firstChild.setAttribute('data-autofocus', '');
@@ -381,48 +382,50 @@ var Mf = (function () {
   TV.screen('settings', {
     render: function (root) {
       var self = this;
-      var ui = TV.layout(root, { sub: 'Настройки', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'меню']] });
+      var ui = TV.layout(root, { sub: L('Настройки', 'Settings'), hints: [['▲ ▼', L('выбор', 'select')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var wrap = el('div', 'mf-settings', null, ui.body);
       var list = el('div', 'mf-settings-list', null, wrap);
       var side = el('div', 'mf-panel mf-settings-side', null, wrap);
       this.rows = {
-        sound: A.optionRow('Звук', function () { TV.sound(!TV.sound()); self.paint(); }, 'sound'),
-        fest: A.optionRow('Новогодний режим', function () {
+        lang: A.optionRow('Language / Язык', function () { setLang(LANG === 'en' ? 'ru' : 'en'); }, 'lang-row'),
+        sound: A.optionRow(L('Звук', 'Sound'), function () { TV.sound(!TV.sound()); self.paint(); }, 'sound'),
+        fest: A.optionRow(L('Новогодний режим', 'Christmas mode'), function () {
           A.cfg.fest = A.cfg.fest === 'auto' ? 'on' : (A.cfg.fest === 'on' ? 'off' : 'auto');
           A.saveCfg(); A.scene('menu', 'night'); self.paint();
         }, 'fest'),
-        snow: A.optionRow('Снег', function () { A.cfg.snow = A.cfg.snow === false; A.saveCfg(); A.scene('menu', 'night'); self.paint(); }, 'snow'),
-        hub: A.optionRow('Хаб', function () {
-          self.rows.hub.note.textContent = 'проверяем…';
+        snow: A.optionRow(L('Снег', 'Snow'), function () { A.cfg.snow = A.cfg.snow === false; A.saveCfg(); A.scene('menu', 'night'); self.paint(); }, 'snow'),
+        hub: A.optionRow(L('Хаб', 'Hub'), function () {
+          self.rows.hub.note.textContent = L('проверяем…', 'checking…');
           A.checkHub(function () { if (TV.current().name === 'settings') { self.paint(); } });
         }, 'hub'),
-        addr: A.optionRow('Адрес хаба', function () { TV.go('hubaddr'); }, 'addr'),
-        stats: A.optionRow('Сбросить статистику', function () {
-          TV.dialog({ title: 'Сбросить статистику?', text: 'Счёт побед города, мафии и маньяка обнулится.',
-                      buttons: [{ label: 'Нет', primary: true }, { label: 'Сбросить', onPick: function () { TV.store.remove('stats'); self.paint(); TV.toast('Статистика сброшена'); } }] });
+        addr: A.optionRow(L('Адрес хаба', 'Hub address'), function () { TV.go('hubaddr'); }, 'addr'),
+        stats: A.optionRow(L('Сбросить статистику', 'Reset statistics'), function () {
+          TV.dialog({ title: L('Сбросить статистику?', 'Reset statistics?'), text: L('Счёт побед города, мафии и маньяка обнулится.', 'The town, mafia and maniac win counts will be set to zero.'),
+                      buttons: [{ label: L('Нет', 'No'), primary: true }, { label: L('Сбросить', 'Reset'), onPick: function () { TV.store.remove('stats'); self.paint(); TV.toast(L('Статистика сброшена', 'Statistics reset')); } }] });
         }, 'stats')
       };
-      this.rows.sound.setAttribute('data-autofocus', '');
+      this.rows.lang.setAttribute('data-autofocus', '');
       for (var k in this.rows) { if (this.rows.hasOwnProperty(k)) { list.appendChild(this.rows[k]); } }
-      el('div', 'tv-eyebrow', 'Счёт побед', side);
+      el('div', 'tv-eyebrow', L('Счёт побед', 'Win count'), side);
       this.statEl = el('p', 'mf-side-text', '', side);
-      el('div', 'tv-eyebrow tv-mt-2', 'Телефоны', side);
-      el('p', 'mf-side-text', 'Игроки открывают на телефоне адрес хаба или сканируют QR-код в комнате ожидания.', side);
+      el('div', 'tv-eyebrow tv-mt-2', L('Телефоны', 'Phones'), side);
+      el('p', 'mf-side-text', L('Игроки открывают на телефоне адрес хаба или сканируют QR-код в комнате ожидания.', 'Players open the hub address on their phone or scan the QR code in the lobby.'), side);
       this.paint();
     },
     onShow: function () { A.scene('menu', 'night'); this.paint(); },
     paint: function () {
       var r = this.rows, st = TV.store.get('stats', {}) || {};
-      r.sound.note.textContent = TV.sound() ? 'включён' : 'выключен';
-      r.fest.note.textContent = A.cfg.fest === 'on' ? 'всегда' : (A.cfg.fest === 'off' ? 'выключен' : 'авто: 1 дек – 15 янв');
-      r.snow.note.textContent = A.cfg.snow === false ? 'выключен' : 'идёт';
+      r.lang.note.textContent = LANG === 'en' ? 'English' : 'Русский';
+      r.sound.note.textContent = TV.sound() ? L('включён', 'on') : L('выключен', 'off');
+      r.fest.note.textContent = A.cfg.fest === 'on' ? L('всегда', 'always on') : (A.cfg.fest === 'off' ? L('выключен', 'off') : L('авто: 1 дек – 15 янв', 'auto: 1 Dec – 15 Jan'));
+      r.snow.note.textContent = A.cfg.snow === false ? L('выключен', 'off') : L('идёт', 'falling');
       A.disable(r.snow, !A.festVisible());
-      if (!A.festVisible()) { r.snow.note.textContent = 'только в праздник'; }
-      r.hub.note.textContent = A.hub.ok ? 'на связи' : (A.hub.ok === false ? 'не отвечает' : 'не проверен');
+      if (!A.festVisible()) { r.snow.note.textContent = L('только в праздник', 'festive only'); }
+      r.hub.note.textContent = A.hub.ok ? L('на связи', 'online') : (A.hub.ok === false ? L('не отвечает', 'not responding') : L('не проверен', 'not checked'));
       r.addr.note.textContent = A.hubHost();
-      r.stats.note.textContent = st.games ? st.games + ' ' + M.plural(st.games, 'партия', 'партии', 'партий') : 'пусто';
-      this.statEl.textContent = st.games ? 'Партий: ' + st.games + '. Город победил ' + (st.town || 0) + ', мафия — ' + (st.mafia || 0) +
-        (st.maniac ? ', маньяк — ' + st.maniac : '') + (st.draw ? ', ничьих — ' + st.draw : '') + '.' : 'Пока не сыграно ни одной партии.';
+      r.stats.note.textContent = st.games ? st.games + ' ' + M.plural(st.games, L('партия', 'game'), L('партии', 'games'), L('партий', 'games')) : L('пусто', 'empty');
+      this.statEl.textContent = st.games ? L('Партий: ', 'Games: ') + st.games + L('. Город победил ', '. Town won ') + (st.town || 0) + L(', мафия — ', ', mafia ') + (st.mafia || 0) +
+        (st.maniac ? L(', маньяк — ', ', maniac ') + st.maniac : '') + (st.draw ? L(', ничьих — ', ', draws ') + st.draw : '') + '.' : L('Пока не сыграно ни одной партии.', 'No games played yet.');
     }
   });
 
@@ -432,15 +435,15 @@ var Mf = (function () {
     render: function (root) {
       var self = this;
       this.value = A.hubHost();
-      var ui = TV.layout(root, { sub: 'Адрес хаба', hints: [['◀ ▶ ▲ ▼', 'выбор'], ['OK', 'нажать'], ['0–9', 'цифры'], ['Назад', 'отмена']] });
+      var ui = TV.layout(root, { sub: L('Адрес хаба', 'Hub address'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'select')], ['OK', L('нажать', 'press')], ['0–9', L('цифры', 'digits')], [L('Назад', 'Back'), L('отмена', 'cancel')]] });
       var wrap = el('div', 'mf-addr', null, ui.body);
       var left = el('div', 'mf-addr-left', null, wrap);
-      el('div', 'tv-eyebrow', 'Адрес домашнего сервера игр', left);
+      el('div', 'tv-eyebrow', L('Адрес домашнего сервера игр', 'Home game server address'), left);
       this.display = el('div', 'mf-addr-display', '', left);
-      el('p', 'tv-text tv-dim tv-mt-2', 'IP-адрес и порт сервера в домашней сети, например ' + DEFAULT_HUB + '. Этот же адрес открывают телефоны.', left);
+      el('p', 'tv-text tv-dim tv-mt-2', L('IP-адрес и порт сервера в домашней сети, например ', 'The server\'s IP address and port on your home network, e.g. ') + DEFAULT_HUB + L('. Этот же адрес открывают телефоны.', '. Phones open the same address.'), left);
       var row = el('div', 'tv-row tv-mt-3', null, left);
-      row.appendChild(TV.button('Сохранить', function () { self.save(); }, 'tv-btn--primary', { id: 'save' }));
-      row.appendChild(TV.button('По умолчанию', function () { self.value = DEFAULT_HUB; self.paint(); }, '', { id: 'def' }));
+      row.appendChild(TV.button(L('Сохранить', 'Save'), function () { self.save(); }, 'tv-btn--primary', { id: 'save' }));
+      row.appendChild(TV.button(L('По умолчанию', 'Default'), function () { self.value = DEFAULT_HUB; self.paint(); }, '', { id: 'def' }));
       var pad = el('div', 'mf-addr-pad', null, wrap);
       var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', ':', '⌫'];
       for (var i = 0; i < keys.length; i++) { pad.appendChild(key(keys[i])); }
@@ -466,12 +469,12 @@ var Mf = (function () {
       return !m[6] || +m[6] <= 65535;
     },
     save: function () {
-      if (!this.valid()) { TV.sfx('bad'); TV.toast('Нужен адрес вида 192.168.1.10:8787'); return; }
+      if (!this.valid()) { TV.sfx('bad'); TV.toast(L('Нужен адрес вида 192.168.1.10:8787', 'Use an address like 192.168.1.10:8787')); return; }
       var url = 'http://' + this.value;
       TV.store.set('hub', url);
       Party.configure({ url: url, remember: true });
       A.hub.ok = null;
-      TV.toast('Адрес сохранён');
+      TV.toast(L('Адрес сохранён', 'Address saved'));
       TV.back();
       A.checkHub(function () { var c = TV.current(); if (c && (c.name === 'settings' || c.name === 'home')) { TV.refresh(); } });
     },
@@ -480,54 +483,54 @@ var Mf = (function () {
   });
 
   /* ------------------------------------------------------- party options */
-  A.presetLabel = function (p) { return { classic: 'Классика', sport: 'Спортивная', custom: 'Свои роли' }[p]; };
+  A.presetLabel = function (p) { return { classic: L('Классика', 'Classic'), sport: L('Спортивная', 'Tournament'), custom: L('Свои роли', 'Custom roles') }[p]; };
   A.countsFor = function (n) { return M.preset(A.cfg.preset, Math.max(M.MIN, Math.min(M.MAX, n)), A.cfg.custom); };
   A.optsSummary = function () {
     var C = A.cfg;
-    return [A.presetLabel(C.preset), A.mode === 'fest' ? null : (C.theme === 'kids' ? 'детская' : null),
-            'ночь ' + C.night + ' с', 'речь ' + C.speech + ' с', C.nominate === 'nom' ? 'по выставленным' : 'голосуют за любого',
-            C.intro ? 'ночь знакомства' : null].filter(function (x) { return !!x; }).join(' · ');
+    return [A.presetLabel(C.preset), A.mode === 'fest' ? null : (C.theme === 'kids' ? L('детская', 'kids') : null),
+            L('ночь ', 'night ') + C.night + L(' с', ' s'), L('речь ', 'speech ') + C.speech + L(' с', ' s'), C.nominate === 'nom' ? L('по выставленным', 'nominees only') : L('голосуют за любого', 'vote for anyone'),
+            C.intro ? L('ночь знакомства', 'introduction night') : null].filter(function (x) { return !!x; }).join(' · ');
   };
   var EXPLAIN = {
-    preset: ['Набор ролей', 'Классика — роли растут с числом игроков: с 8 — Красотка, с 11 — Маньяк, с 12 — Телохранитель, с 14 — Журналист, с 15 — Камикадзе. Спортивная — только мирные, мафия, Дон и Комиссар. Свои роли — собираешь сам.'],
-    custom: ['Свои роли', 'Сколько каких ролей. Мирные жители добавляются сами — до числа игроков.'],
-    theme: ['Тема', 'Город — классика. Деревня — детская версия: вместо мафии волки, никого не убивают — уводят в лес или усыпляют.'],
-    intro: ['Первая ночь', 'Ночь знакомства: мафия узнаёт друг друга, а выстрелов нет. Комиссар и Дон уже проверяют — к первому дню у них есть что сказать.'],
-    night: ['Время ночи', 'Сколько секунд на ночные ходы. Кто не успел — пропускает ход. Если все сходили раньше, утро наступит раньше.'],
-    speech: ['Речь', 'Сколько секунд у каждого днём. Говорят по кругу, каждый день начинает следующий по порядку.'],
-    nominate: ['Голосование', 'По выставленным — как в спортивной мафии: днём с телефона выставляют подозреваемых, голосуют только за них. За любого — проще: голосуют сразу за любого живого игрока.'],
-    vote: ['Время голосования', 'Сколько секунд на голос. Кто не успел — воздержался.'],
-    tie: ['Ничья', 'Переголосование — у каждого 30 секунд на оправдание, потом голосуют снова; если опять поровну — «выгнать всех?». Или сразу никого. Или сразу всех.'],
-    last: ['Последнее слово', 'Кто покинул игру, может сказать последнее слово: и после ночи, и после голосования — или только после голосования.'],
-    lastSecs: ['Длина последнего слова', 'Сколько секунд на последнее слово.'],
-    reveal: ['Роли выбывших', 'Показывать ли роль того, кто покинул игру. Не показывать — сложнее и азартнее.'],
-    comShoot: ['Комиссар', 'Может ли Комиссар после проверки ещё и выстрелить. Попадёт в мирного — тот тоже выбывает.'],
-    unanimous: ['Выстрел мафии', 'Большинство: решает большинство, при равенстве — Дон. Единогласно: если мафия не договорилась — промах.']
+    preset: [L('Набор ролей', 'Role set'), L('Классика — роли растут с числом игроков: с 8 — Красотка, с 11 — Маньяк, с 12 — Телохранитель, с 14 — Журналист, с 15 — Камикадзе. Спортивная — только мирные, мафия, Дон и Комиссар. Свои роли — собираешь сам.', 'Classic — roles grow with the number of players: from 8 the Socialite, from 11 the Maniac, from 12 the Bodyguard, from 14 the Journalist, from 15 the Kamikaze. Tournament — only townspeople, mafia, the Don and the Detective. Custom roles — you choose.')],
+    custom: [L('Свои роли', 'Custom roles'), L('Сколько каких ролей. Мирные жители добавляются сами — до числа игроков.', 'How many of each role. Townspeople fill up the rest automatically.')],
+    theme: [L('Тема', 'Theme'), L('Город — классика. Деревня — детская версия: вместо мафии волки, никого не убивают — уводят в лес или усыпляют.', 'Town is the classic. Village is the kids\' version: wolves instead of the mafia, and nobody is killed — players are carried off to the forest or put to sleep.')],
+    intro: [L('Первая ночь', 'First night'), L('Ночь знакомства: мафия узнаёт друг друга, а выстрелов нет. Комиссар и Дон уже проверяют — к первому дню у них есть что сказать.', 'Introduction night: the mafia meet each other and nobody is shot. The Detective and the Don already check, so they have something to say on day one.')],
+    night: [L('Время ночи', 'Night time'), L('Сколько секунд на ночные ходы. Кто не успел — пропускает ход. Если все сходили раньше, утро наступит раньше.', 'Seconds for night moves. Anyone too slow skips their move. If everyone is done sooner, morning comes sooner.')],
+    speech: [L('Речь', 'Speech'), L('Сколько секунд у каждого днём. Говорят по кругу, каждый день начинает следующий по порядку.', 'Seconds each player gets by day. Players speak in turn; each day the next seat starts.')],
+    nominate: [L('Голосование', 'Vote'), L('По выставленным — как в спортивной мафии: днём с телефона выставляют подозреваемых, голосуют только за них. За любого — проще: голосуют сразу за любого живого игрока.', 'Nominees only — like tournament mafia: suspects are nominated from phones by day, and only they can be voted for. Anyone — simpler: vote for any living player straight away.')],
+    vote: [L('Время голосования', 'Voting time'), L('Сколько секунд на голос. Кто не успел — воздержался.', 'Seconds to vote. Anyone too slow abstains.')],
+    tie: [L('Ничья', 'Tie'), L('Переголосование — у каждого 30 секунд на оправдание, потом голосуют снова; если опять поровну — «выгнать всех?». Или сразу никого. Или сразу всех.', 'Revote — each tied player gets 30 seconds to defend themselves, then everyone votes again; if it\'s still a tie — “vote them all out?”. Or nobody goes. Or they all go.')],
+    last: [L('Последнее слово', 'Last words'), L('Кто покинул игру, может сказать последнее слово: и после ночи, и после голосования — или только после голосования.', 'Players who are out can say their last words: after the night and after the vote — or only after the vote.')],
+    lastSecs: [L('Длина последнего слова', 'Last words length'), L('Сколько секунд на последнее слово.', 'Seconds for last words.')],
+    reveal: [L('Роли выбывших', 'Roles of players out'), L('Показывать ли роль того, кто покинул игру. Не показывать — сложнее и азартнее.', 'Whether to reveal the role of a player who is out. Hiding it is harder and more exciting.')],
+    comShoot: [L('Комиссар', 'Detective'), L('Может ли Комиссар после проверки ещё и выстрелить. Попадёт в мирного — тот тоже выбывает.', 'Whether the Detective may also shoot after checking. Hitting a townsperson knocks them out too.')],
+    unanimous: [L('Выстрел мафии', 'Mafia\'s shot'), L('Большинство: решает большинство, при равенстве — Дон. Единогласно: если мафия не договорилась — промах.', 'Majority: the majority decides, the Don breaks a tie. Unanimous: if the mafia don\'t agree, they miss.')]
   };
   TV.screen('options', {
     render: function (root) {
       var self = this;
-      var ui = TV.layout(root, { sub: 'Настройки партии', hints: [['▲ ▼', 'выбор'], ['OK', 'изменить'], ['Назад', 'к игрокам']] });
+      var ui = TV.layout(root, { sub: L('Настройки партии', 'Game settings'), hints: [['▲ ▼', L('выбор', 'select')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('к игрокам', 'to players')]] });
       var wrap = el('div', 'mf-settings', null, ui.body);
       var list = el('div', 'mf-settings-list mf-options tv-scroll', null, wrap);
       this.side = el('div', 'mf-panel mf-settings-side', null, wrap);
       var C = A.cfg;
       function set(fn) { return function () { fn(); A.saveCfg(); self.paint(); }; }
       this.rows = {
-        preset: A.optionRow('Набор ролей', set(function () { C.preset = A.cycle(M.PRESETS, C.preset); }), 'preset'),
-        custom: A.optionRow('Свои роли', function () { TV.go('roles'); }, 'custom'),
-        theme: A.optionRow('Тема', set(function () { C.theme = C.theme === 'kids' ? 'city' : 'kids'; }), 'theme'),
-        intro: A.optionRow('Первая ночь', set(function () { C.intro = !C.intro; }), 'intro'),
-        night: A.optionRow('Время ночи', set(function () { C.night = A.cycle(A.NIGHTS, C.night); }), 'night'),
-        speech: A.optionRow('Речь', set(function () { C.speech = A.cycle(A.SPEECHES, C.speech); }), 'speech'),
-        nominate: A.optionRow('Голосование', set(function () { C.nominate = C.nominate === 'nom' ? 'free' : 'nom'; }), 'nominate'),
-        vote: A.optionRow('Время голосования', set(function () { C.vote = A.cycle(A.VOTES, C.vote); }), 'vote'),
-        tie: A.optionRow('Ничья', set(function () { C.tie = A.cycle(['revote', 'none', 'all'], C.tie); }), 'tie'),
-        last: A.optionRow('Последнее слово', set(function () { C.last = A.cycle(['all', 'day', 'off'], C.last); }), 'last'),
-        lastSecs: A.optionRow('Длина последнего слова', set(function () { C.lastSecs = A.cycle(A.LASTS, C.lastSecs); }), 'lastSecs'),
-        reveal: A.optionRow('Роли выбывших', set(function () { C.reveal = !C.reveal; }), 'reveal'),
-        comShoot: A.optionRow('Комиссар', set(function () { C.comShoot = !C.comShoot; }), 'comShoot'),
-        unanimous: A.optionRow('Выстрел мафии', set(function () { C.unanimous = !C.unanimous; }), 'unanimous')
+        preset: A.optionRow(L('Набор ролей', 'Role set'), set(function () { C.preset = A.cycle(M.PRESETS, C.preset); }), 'preset'),
+        custom: A.optionRow(L('Свои роли', 'Custom roles'), function () { TV.go('roles'); }, 'custom'),
+        theme: A.optionRow(L('Тема', 'Theme'), set(function () { C.theme = C.theme === 'kids' ? 'city' : 'kids'; }), 'theme'),
+        intro: A.optionRow(L('Первая ночь', 'First night'), set(function () { C.intro = !C.intro; }), 'intro'),
+        night: A.optionRow(L('Время ночи', 'Night time'), set(function () { C.night = A.cycle(A.NIGHTS, C.night); }), 'night'),
+        speech: A.optionRow(L('Речь', 'Speech'), set(function () { C.speech = A.cycle(A.SPEECHES, C.speech); }), 'speech'),
+        nominate: A.optionRow(L('Голосование', 'Vote'), set(function () { C.nominate = C.nominate === 'nom' ? 'free' : 'nom'; }), 'nominate'),
+        vote: A.optionRow(L('Время голосования', 'Voting time'), set(function () { C.vote = A.cycle(A.VOTES, C.vote); }), 'vote'),
+        tie: A.optionRow(L('Ничья', 'Tie'), set(function () { C.tie = A.cycle(['revote', 'none', 'all'], C.tie); }), 'tie'),
+        last: A.optionRow(L('Последнее слово', 'Last words'), set(function () { C.last = A.cycle(['all', 'day', 'off'], C.last); }), 'last'),
+        lastSecs: A.optionRow(L('Длина последнего слова', 'Last words length'), set(function () { C.lastSecs = A.cycle(A.LASTS, C.lastSecs); }), 'lastSecs'),
+        reveal: A.optionRow(L('Роли выбывших', 'Roles of players out'), set(function () { C.reveal = !C.reveal; }), 'reveal'),
+        comShoot: A.optionRow(L('Комиссар', 'Detective'), set(function () { C.comShoot = !C.comShoot; }), 'comShoot'),
+        unanimous: A.optionRow(L('Выстрел мафии', 'Mafia\'s shot'), set(function () { C.unanimous = !C.unanimous; }), 'unanimous')
       };
       this.rows.preset.setAttribute('data-autofocus', '');
       for (var k in this.rows) { if (this.rows.hasOwnProperty(k)) { list.appendChild(this.rows[k]); } }
@@ -542,27 +545,27 @@ var Mf = (function () {
       var r = this.rows, C = A.cfg, T = A.T(), ingame = A.party.inGame();
       A.scene('game', 'dusk');
       r.preset.note.textContent = A.presetLabel(C.preset);
-      r.custom.note.textContent = C.preset === 'custom' ? 'настроить' : 'только для набора «Свои роли»';
+      r.custom.note.textContent = C.preset === 'custom' ? L('настроить', 'set up') : L('только для набора «Свои роли»', 'only for the “Custom roles” set');
       A.disable(r.custom, C.preset !== 'custom');
-      r.theme.note.textContent = A.mode === 'fest' ? 'новогодняя' : (C.theme === 'kids' ? 'Деревня · детская' : 'Город · классика');
+      r.theme.note.textContent = A.mode === 'fest' ? L('новогодняя', 'Christmas') : (C.theme === 'kids' ? L('Деревня · детская', 'Village · kids') : L('Город · классика', 'Town · classic'));
       A.disable(r.theme, A.mode === 'fest');
-      r.intro.note.textContent = C.intro ? 'знакомство, без выстрелов' : 'сразу охота';
-      r.night.note.textContent = C.night + ' секунд';
-      r.speech.note.textContent = C.speech + ' секунд';
-      r.nominate.note.textContent = C.nominate === 'nom' ? 'по выставленным' : 'за любого';
-      r.vote.note.textContent = C.vote + ' секунд';
-      r.tie.note.textContent = { revote: 'переголосование', none: 'никто не уходит', all: 'уходят все' }[C.tie];
-      r.last.note.textContent = { all: 'ночью и днём', day: 'только после голосования', off: 'нет' }[C.last];
-      r.lastSecs.note.textContent = C.lastSecs + ' секунд';
+      r.intro.note.textContent = C.intro ? L('знакомство, без выстрелов', 'introductions, no shots') : L('сразу охота', 'straight to the hunt');
+      r.night.note.textContent = C.night + L(' секунд', ' seconds');
+      r.speech.note.textContent = C.speech + L(' секунд', ' seconds');
+      r.nominate.note.textContent = C.nominate === 'nom' ? L('по выставленным', 'nominees only') : L('за любого', 'anyone');
+      r.vote.note.textContent = C.vote + L(' секунд', ' seconds');
+      r.tie.note.textContent = { revote: L('переголосование', 'revote'), none: L('никто не уходит', 'nobody goes'), all: L('уходят все', 'all go') }[C.tie];
+      r.last.note.textContent = { all: L('ночью и днём', 'night and day'), day: L('только после голосования', 'only after the vote'), off: L('нет', 'no') }[C.last];
+      r.lastSecs.note.textContent = C.lastSecs + L(' секунд', ' seconds');
       A.disable(r.lastSecs, C.last === 'off');
-      r.reveal.note.textContent = C.reveal ? 'показывать' : 'скрывать до конца';
-      r.comShoot.note.textContent = C.comShoot ? 'проверяет и стреляет' : 'только проверяет';
-      r.unanimous.note.textContent = C.unanimous ? 'единогласно' : 'большинством';
+      r.reveal.note.textContent = C.reveal ? L('показывать', 'show') : L('скрывать до конца', 'hide until the end');
+      r.comShoot.note.textContent = C.comShoot ? L('проверяет и стреляет', 'checks and shoots') : L('только проверяет', 'checks only');
+      r.unanimous.note.textContent = C.unanimous ? L('единогласно', 'unanimous') : L('большинством', 'majority');
       for (var k in r) { if (r.hasOwnProperty(k) && k !== 'custom' && k !== 'theme' && k !== 'lastSecs') { A.disable(r[k], ingame); } }
       if (ingame) { A.disable(r.custom, true); A.disable(r.theme, true); }
       var n = Math.max(M.MIN, A.party.count() || M.MIN), counts = A.countsFor(n);
       var err = M.checkCounts(counts, n);
-      this.sideComp.textContent = 'Для ' + n + ' ' + M.plural(n, 'игрока', 'игроков', 'игроков') + ': ' + M.composition(counts, T) + (err ? '. ' + err : '');
+      this.sideComp.textContent = L('Для ', 'For ') + n + ' ' + M.plural(n, L('игрока', 'player'), L('игроков', 'players'), L('игроков', 'players')) + ': ' + M.composition(counts, T) + (err ? '. ' + err : '');
       this.sideComp.classList.toggle('is-wrong', !!err);
     },
     explain: function (id) {
@@ -576,7 +579,7 @@ var Mf = (function () {
   TV.screen('roles', {
     render: function (root) {
       var self = this, T = A.T();
-      var ui = TV.layout(root, { sub: 'Свои роли', hints: [['▲ ▼', 'роль'], ['◀ ▶', 'меньше / больше'], ['OK', '+1'], ['Назад', 'готово']] });
+      var ui = TV.layout(root, { sub: L('Свои роли', 'Custom roles'), hints: [['▲ ▼', L('роль', 'role')], ['◀ ▶', L('меньше / больше', 'fewer / more')], ['OK', '+1'], [L('Назад', 'Back'), L('готово', 'done')]] });
       var wrap = el('div', 'mf-settings', null, ui.body);
       var list = el('div', 'mf-settings-list mf-roles-list mf-options tv-scroll', null, wrap);
       this.side = el('div', 'mf-panel mf-settings-side', null, wrap);
@@ -621,13 +624,13 @@ var Mf = (function () {
       var c = A.cfg.custom, T = A.T(), k;
       for (k in this.rows) { if (this.rows.hasOwnProperty(k)) { this.rows[k].note.textContent = '◀  ' + (c[k] | 0) + '  ▶'; this.rows[k].classList.toggle('is-zero', !(c[k] | 0)); } }
       var n = Math.max(M.MIN, A.party.count() || 8), counts = M.preset('custom', n, c), err = M.checkCounts(counts, n);
-      this.sideComp.textContent = 'Для ' + n + ' ' + M.plural(n, 'игрока', 'игроков', 'игроков') + ': ' + M.composition(counts, T) + (err ? '. ' + err : '');
+      this.sideComp.textContent = L('Для ', 'For ') + n + ' ' + M.plural(n, L('игрока', 'player'), L('игроков', 'players'), L('игроков', 'players')) + ': ' + M.composition(counts, T) + (err ? '. ' + err : '');
       this.sideComp.classList.toggle('is-wrong', !!err);
     },
     explain: function (r) {
       var T = A.T();
       if (!r) { return; }
-      this.sideTitle.textContent = T.roles[r].name + (M.TEAM[r] === 'mafia' ? ' · ' + T.teams.mafia : (M.TEAM[r] === 'solo' ? ' · одиночка' : ''));
+      this.sideTitle.textContent = T.roles[r].name + (M.TEAM[r] === 'mafia' ? ' · ' + T.teams.mafia : (M.TEAM[r] === 'solo' ? L(' · одиночка', ' · solo') : ''));
       this.sideText.textContent = T.roles[r].desc;
     }
   });

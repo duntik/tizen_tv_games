@@ -113,8 +113,8 @@ def run(pw):
 
     # ------------------------------------------------------------- home -> lobby
     print("\n[1] home -> lobby, four players join")
-    tv.goto("file://" + SRC + "?hub=" + HUB)
-    check(wait(lambda: "на связи" in hubchip(tv)), "home: hub detected")
+    tv.goto("file://" + SRC + "?" + LANGQ + "hub=" + HUB)
+    check(wait(lambda: T("на связи", "online") in hubchip(tv)), "home: hub detected")
     check(wait(lambda: tv.evaluate("Brek.source") == "hub"), "facts pack loaded from the hub", tv.evaluate("Brek.source"))
     check(fid(tv) == "play", "home: focus on «Играть с телефонами»")
     tvshot(tv, "10-home-hub")
@@ -155,7 +155,7 @@ def run(pw):
     cph = byname[chooser_name]
     check(wait(lambda: ph_kind(cph) == "choice" and len(ph_opts(cph)) == 3), "the chooser's phone offers three rubrics", ph_opts(cph))
     others = [p for n, p in byname.items() if n != chooser_name and n in NAMES]
-    check(wait(lambda: all("выбирает рубрику" in ph_title(p) for p in others)), "the others see who is choosing")
+    check(wait(lambda: all(T("выбирает рубрику", "picking a topic") in ph_title(p) for p in others)), "the others see who is choosing")
     tvshot(tv, "20-pick")
     shot(cph, "p20-pick")
     explore(tv, "pick")
@@ -165,34 +165,34 @@ def run(pw):
     check(wait_phase("write"), "a rubric picked -> write phase")
     check(tv.evaluate("Brek.catName[Brek.byId[Brek.party.state().Q.item].cat]") == first_cat, "the question comes from the picked rubric")
     # swap in the octopus question (known truth/variants) — the test controls the content, the flow is real
-    tv.evaluate("""(function(){ var g = Brek.party.state(); var it = Brek.data.items.filter(function(x){return x.q.indexOf('осьминога ____ сердца')>=0;})[0];
-      g.Q.item = it.id; Brek.party.state().Q.cat = it.cat; Object.keys(g.players).forEach(function(id){ Brek.party.sendPhase(id); }); Brek.party.repaint(); })()""")
+    tv.evaluate("""(function(){ var g = Brek.party.state(); var it = Brek.data.items.filter(function(x){return x.q.indexOf('OCTO')>=0;})[0];
+      g.Q.item = it.id; Brek.party.state().Q.cat = it.cat; Object.keys(g.players).forEach(function(id){ Brek.party.sendPhase(id); }); Brek.party.repaint(); })()""".replace("OCTO", T("осьминога ____ сердца", "An octopus has ____ hearts")))
     check(wait(lambda: all(ph_kind(p) == "text" for p in [A, Bp, C, D])), "every phone shows the lie input")
     it = item()
-    check(it["a"] == "три", "test question in place")
+    check(it["a"] == T("три", "three"), "test question in place")
     tvshot(tv, "21-write")
     shot(A, "p21-write")
     explore(tv, "write")
     # the truth must not be anywhere on the TV now
     body = tv.evaluate("TV.current().root.innerText.toUpperCase()")
-    check("ТРИ" not in re.findall(r"[А-ЯЁ]+", body), "TV does not show the truth during writing")
+    check(T("ТРИ", "THREE") not in re.findall(T(r"[А-ЯЁ]+", "[A-Z]+"), body), "TV does not show the truth during writing")
 
     type_lie(A, "3")                            # the truth (digit)
-    check(wait(lambda: "Это правда" in ph_title(A)), "typing the truth -> «Это правда! Придумай другое»", ph_title(A))
+    check(wait(lambda: T("Это правда", "That's the truth") in ph_title(A)), "typing the truth -> «Это правда! Придумай другое»", ph_title(A))
     shot(A, "p22-truth-rejected")
-    type_lie(A, "трёх сердец")                  # still the truth, inflected
-    check(wait(lambda: "Это правда" in ph_title(A) and G()["Q"]["tries"].get(pid("Аня")) == 2), "an inflected truth is caught too")
-    type_lie(A, "пять")
-    check(wait(lambda: ph_title(A) == "Сдано в номер"), "a real lie is accepted", ph_title(A))
+    type_lie(A, T("трёх сердец", "Three hearts!"))                  # still the truth, inflected
+    check(wait(lambda: T("Это правда", "That's the truth") in ph_title(A) and G()["Q"]["tries"].get(pid("Аня")) == 2), "an inflected truth is caught too")
+    type_lie(A, T("пять", "five"))
+    check(wait(lambda: ph_title(A) == T("Сдано в номер", "Sent to print")), "a real lie is accepted", ph_title(A))
     shot(A, "p23-written")
-    type_lie(Bp, "Семь!")
-    check(wait(lambda: ph_title(Bp) == "Сдано в номер"), "Борис's lie accepted")
-    type_lie(C, "семь")                         # same as Борис
-    check(wait(lambda: "уже сдали" in ph_title(C)), "a duplicate lie must be retyped", ph_title(C))
-    type_lie(C, "одно большое")
-    check(wait(lambda: ph_title(C) == "Сдано в номер"), "Вика's second lie accepted")
+    type_lie(Bp, T("Семь!", "Seven!"))
+    check(wait(lambda: ph_title(Bp) == T("Сдано в номер", "Sent to print")), "Борис's lie accepted")
+    type_lie(C, T("семь", "seven"))                         # same as Борис
+    check(wait(lambda: T("уже сдали", "already sent") in ph_title(C)), "a duplicate lie must be retyped", ph_title(C))
+    type_lie(C, T("одно большое", "one big one"))
+    check(wait(lambda: ph_title(C) == T("Сдано в номер", "Sent to print")), "Вика's second lie accepted")
     g = G()
-    check(sorted(g["Q"]["lies"].values()) == sorted(["пять", "Семь!", "одно большое"]), "lies stored as typed", g["Q"]["lies"])
+    check(sorted(g["Q"]["lies"].values()) == sorted([T("пять", "five"), T("Семь!", "Seven!"), T("одно большое", "one big one")]), "lies stored as typed", g["Q"]["lies"])
     tvshot(tv, "22-write-3of4")
     # Гоша does not answer: the 14-second timer runs out and a house lie stands in for him
     check(wait_phase("vote", timeout=20), "timeout -> vote phase")
@@ -232,19 +232,19 @@ def run(pw):
     ci, co = opt_of(lambda o: o.get("by") == pid("Вика"))
     # Аня finds the truth; Борис and Вика fall for Аня's lie; Гоша falls for Борис's lie
     tap(A, truth_o["text"])
-    check(wait(lambda: "лайк" in ph_title(A).lower()), "after the vote: the like screen", ph_title(A))
+    check(wait(lambda: T("лайк", "like") in ph_title(A).lower()), "after the vote: the like screen", ph_title(A))
     like_opts = ph_opts(A)
     check(truth_o["text"] not in like_opts and ao["text"] not in like_opts, "like list: not own, not the one just voted for", like_opts)
     shot(A, "p31-like")
-    tap(A, "Без лайка")
+    tap(A, T("Без лайка", "No like"))
     tap(Bp, ao["text"]); tap(C, ao["text"]); tap(D, bo["text"])
-    check(wait(lambda: "лайк" in ph_title(D).lower()), "Гоша reaches the like screen")
+    check(wait(lambda: T("лайк", "like") in ph_title(D).lower()), "Гоша reaches the like screen")
     tap(Bp, co["text"]); tap(C, bo["text"]); tap(D, ao["text"])
-    check(wait(lambda: ph_title(C) == "Голос принят"), "after the like: «Голос принят»")
+    check(wait(lambda: ph_title(C) == T("Голос принят", "Vote in")), "after the like: «Голос принят»")
     # ------------------------------------------------------------- reveal
     print("\n[4] reveal one answer at a time, truth last")
     check(wait_phase("reveal"), "everybody voted and liked -> reveal")
-    check(wait(lambda: ph_title(A) == "Разоблачение"), "phones say: look at the TV")
+    check(wait(lambda: ph_title(A) == T("Разоблачение", "The exposé")), "phones say: look at the TV")
     g = G()
     order = g["Q"]["order"]
     check(order[-1] == truth_o["oid"], "the truth is revealed last")
@@ -260,11 +260,11 @@ def run(pw):
     check(tv.evaluate("TV.current().root.querySelector('.bn-rv-text').textContent") == ao["text"], "second card: Аня's lie")
     press(tv, "Enter")
     tvshot(tv, "42-reveal-lie-likes")
-    check("лайк" in tv.evaluate("TV.current().root.innerText"), "likes shown on the author card")
+    check(T("лайк", "like") in tv.evaluate("TV.current().root.innerText"), "likes shown on the author card")
     press(tv, "Enter")
     check(tv.evaluate("TV.current().root.querySelector('.bn-rv-text').textContent") == truth_o["text"], "third card: the truth")
     press(tv, "Enter")
-    check(tv.evaluate("TV.current().root.querySelector('.bn-stamp').textContent") == "Правда!", "ПРАВДА stamp")
+    check(tv.evaluate("TV.current().root.querySelector('.bn-stamp').textContent") == T("Правда!", "True!"), "ПРАВДА stamp")
     check(it["why"] in tv.evaluate("TV.current().root.innerText"), "the «а вот почему» note is shown with the truth")
     tvshot(tv, "43-reveal-truth")
     press(tv, "Enter")
@@ -288,7 +288,7 @@ def run(pw):
     goto_id(tv, "next"); press(tv, "Enter")
     check(wait(lambda: phase() in ("pick", "write")), "question 2 starts")
     join(E, code, "Дима")
-    check(wait(lambda: "Вопрос уже идёт" in ph_title(E)), "a late joiner waits for the next question", ph_title(E))
+    check(wait(lambda: T("Вопрос уже идёт", "A question is under way") in ph_title(E)), "a late joiner waits for the next question", ph_title(E))
     shot(E, "p60-late-joiner")
     if phase() == "pick":
         chp = byname[G()["players"][G()["Q"]["chooser"]]["name"]]
@@ -300,27 +300,27 @@ def run(pw):
     A.reload()
     check(wait(lambda: ph_kind(A) == "text"), "a phone reload mid-question comes back to the lie input")
     for n, ph in [("Аня", A), ("Борис", Bp), ("Вика", C), ("Гоша", D)]:
-        type_lie(ph, "небылица " + n)
+        type_lie(ph, T("небылица ", "fable by ") + n)
     check(wait_phase("vote"), "all four wrote -> vote at once")
     g = G()
     check(g["Q"]["mult"] == 1 and len([o for o in g["Q"]["options"] if o.get("house")]) == 0, "4 players: no extra house lies")
     t2 = [o for o in g["Q"]["options"] if o["truth"]][0]
-    tap(A, t2["text"]); tap(A, "Без лайка")
+    tap(A, t2["text"]); tap(A, T("Без лайка", "No like"))
     check(wait(lambda: pid("Аня") in G()["Q"]["liked"]), "Аня voted before the TV restart")
     tv.reload()
     check(wait(lambda: screen(tv) == "home"), "TV restarted: home screen")
-    check(wait(lambda: "Продолжить" in tv.evaluate("TV.current().root.querySelector('[data-id=play]').innerText")), "home offers to continue the game")
+    check(wait(lambda: T("Продолжить", "Continue") in tv.evaluate("TV.current().root.querySelector('[data-id=play]').innerText")), "home offers to continue the game")
     tvshot(tv, "60-home-continue")
-    check(wait(lambda: "на связи" in hubchip(tv)), "hub detected after the reload")
+    check(wait(lambda: T("на связи", "online") in hubchip(tv)), "hub detected after the reload")
     press(tv, "Enter")
     check(wait(lambda: screen(tv) == "play" and phase() == "vote", 10), "resumed straight into the vote")
     check(G()["Q"]["votes"].get(pid("Аня")) == t2["oid"], "Аня's vote survived the TV restart")
     check(wait(lambda: ph_kind(Bp) == "choice"), "Борис gets the answers again after the restart")
     tvshot(tv, "61-vote-resumed")
     lies2 = {o["by"]: o for o in G()["Q"]["options"] if o.get("by")}
-    tap(Bp, lies2[pid("Вика")]["text"]); tap(Bp, "Без лайка")
-    tap(C, t2["text"]); tap(C, "Без лайка")
-    tap(D, lies2[pid("Вика")]["text"]); tap(D, "Без лайка")
+    tap(Bp, lies2[pid("Вика")]["text"]); tap(Bp, T("Без лайка", "No like"))
+    tap(C, t2["text"]); tap(C, T("Без лайка", "No like"))
+    tap(D, lies2[pid("Вика")]["text"]); tap(D, T("Без лайка", "No like"))
     check(wait_phase("reveal"), "reveal of question 2")
     s_before = {n: score(n) for n in NAMES}
     for _ in range(12):
@@ -333,7 +333,7 @@ def run(pw):
           {n: score(n) - s_before[n] for n in NAMES})
     # ------------------------------------------------------------- round 2 (×2), pause to the menu
     print("\n[7] round 2 doubles the points; pause to the menu and back")
-    check(tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent").startswith("Раунд 2"), "button announces round 2")
+    check(tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent").startswith(T("Раунд 2", "Round 2")), "button announces round 2")
     press(tv, "Enter")
     check(wait(lambda: phase() in ("pick", "write")), "question 3 starts")
     check(pid("Дима") in G()["Q"]["roster"], "the late joiner plays from question 3")
@@ -344,7 +344,7 @@ def run(pw):
     press(tv, "ArrowRight"); press(tv, "Enter")       # «Пауза и меню»
     check(wait(lambda: screen(tv) == "home"), "paused to the menu")
     check(G()["paused"], "game marked paused")
-    check(wait(lambda: ph_title(A) == "Пауза"), "phones show the pause")
+    check(wait(lambda: ph_title(A) == T("Пауза", "Pause")), "phones show the pause")
     press(tv, "Enter")
     check(wait(lambda: screen(tv) == "play"), "continue from the menu")
     check(not G()["paused"], "resumed")
@@ -359,7 +359,7 @@ def run(pw):
             tap(byname[ch], ph_opts(byname[ch])[0])
         check(wait_phase("write"), "write phase")
         for n in names5:
-            type_lie(byname[n], "враки от " + n)
+            type_lie(byname[n], T("враки от ", "fibs from ") + n)
         if not check(wait_phase("vote"), "vote phase"):
             print("DEBUG", G()["Q"]["lies"], G()["Q"]["roster"], [ph_title(byname[n]) for n in names5], item())
         q = G()["Q"]
@@ -372,7 +372,7 @@ def run(pw):
                 tap(byname[n], an["text"])
             else:
                 tap(byname[n], tr["text"])
-            tap(byname[n], "Без лайка")
+            tap(byname[n], T("Без лайка", "No like"))
         check(wait_phase("reveal"), "reveal")
         before = {n: score(n) for n in names5}
         for _ in range(14):
@@ -389,14 +389,14 @@ def run(pw):
     press(tv, "Enter")
     gains, mult = play_question(["Вика"], [])
     check(mult == 2, "question 4 is ×2")
-    check(tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent").startswith("Финал"), "button announces the final")
+    check(tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent").startswith(T("Финал", "Final")), "button announces the final")
     press(tv, "Enter")
     check(wait(lambda: phase() in ("pick", "write")), "the final question starts")
     tvshot(tv, "73-pick-final")
     gains, mult = play_question(["Гоша"], [])
     check(mult == 3, "the final is ×3")
     check(gains["Гоша"] == 3000 and gains["Аня"] == 3000 + 3 * 1500, "×3: truth 3000, each victim 1500", gains)
-    check(tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent") == "Итоги игры", "last button: «Итоги игры»")
+    check(tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent") == T("Итоги игры", "Final results"), "last button: «Итоги игры»")
     press(tv, "Enter")
     # ------------------------------------------------------------- final
     print("\n[8] final front page")
@@ -404,7 +404,7 @@ def run(pw):
     check(wait(lambda: phase() == "final"), "phase final")
     top = sorted(G()["players"].values(), key=lambda p: -p["score"])[0]["name"]
     check(top in tv.evaluate("TV.current().root.querySelector('.bn-front-head').textContent"), "headline names the winner")
-    check(wait(lambda: "брехун" in ph_title(byname[top]).lower()), "the winner's phone says so", ph_title(byname[top]))
+    check(wait(lambda: T("брехун", "fibber") in ph_title(byname[top]).lower()), "the winner's phone says so", ph_title(byname[top]))
     shot(byname[top], "p80-final-winner")
     tvshot(tv, "80-final")
     explore(tv, "final")
@@ -436,7 +436,7 @@ def run(pw):
     check(item()["cat"] == "newyear", "the question is a New Year one")
     tvshot(tv, "91-write-fest")
     for n in ["Аня", "Борис", "Вика"]:
-        type_lie(byname[n], "сказки " + n)
+        type_lie(byname[n], T("сказки ", "tales of ") + n)
     check(wait_phase("vote"), "festive vote")
     check(len(G()["Q"]["options"]) == 5, "3 players: one extra house lie (4 lies + truth)")
     tvshot(tv, "92-vote-fest")
