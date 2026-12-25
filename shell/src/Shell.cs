@@ -46,6 +46,7 @@ namespace TvShell
             catch (Exception e) { Log("shell.json: " + e.Message); }
             int port = cfg["port"] != null && Hub.TryNum(cfg["port"], out var pd) ? (int)pd : 8800;
             Http.LanIp = FindLanIp();
+            Http.Upstream = Hub.Str(cfg["upstream"]);
             Http.ShellJs = ShellJs;
 
             status = new TextLabel("Запуск…")

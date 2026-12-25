@@ -40,11 +40,14 @@ jobs:
           GAMES="$INPUT_GAMES"
           [ -n "$GAMES" ] || GAMES=$(grep -v '^#' shell/BUILD_GAMES | xargs)
           SUFFIX=$(grep '^#suffix ' shell/BUILD_GAMES | sed 's/^#suffix //' || true)
+          UPSTREAM=$(grep '^#upstream ' shell/BUILD_GAMES | sed 's/^#upstream //' || true)
+          OPTS="--packs packs"
+          [ -n "$UPSTREAM" ] && OPTS="$OPTS --upstream $UPSTREAM"
           mkdir -p shell/dist
           : > shell/build.log
           FAIL=0
           for G in $GAMES; do
-            if [ -n "$SUFFIX" ]; then python3 tools/build_shell.py "$G" --packs packs --suffix " $SUFFIX"; else python3 tools/build_shell.py "$G" --packs packs; fi
+            if [ -n "$SUFFIX" ]; then python3 tools/build_shell.py "$G" $OPTS --suffix " $SUFFIX"; else python3 tools/build_shell.py "$G" $OPTS; fi
             echo "===== $G" >> shell/build.log
             dotnet build "build/shell/$G/TvShell.csproj" -c Release 2>&1 | tee -a shell/build.log | tail -5
             TPK=$(find "build/shell/$G/bin/Release" -name '*.tpk' | head -n1)

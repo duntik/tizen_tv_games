@@ -1,4 +1,18 @@
 # Games built into C# .tpk packages by .github/workflows/shell-build.yml (one folder name per line).
-# Label suffix while the old .wgt is still installed next to it:
-#suffix C#
+# Lines starting with "#suffix " / "#upstream " are options (label suffix; home hub for packs the app lacks).
+#upstream http://192.168.55.78:8787
+five-letters
 hat
+higher-lower
+quiz
+timeline
+geo
+spy
+whoami
+codenames
+svoya
+mafia
+wavelength
+brekhnya
+risovalka
+kadr

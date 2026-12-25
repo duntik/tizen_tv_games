@@ -29,6 +29,9 @@ namespace TvShell
         public static int Port;
         public static string LanIp, ResDir, Error;
         public static Func<string> ShellJs = () => "";
+        public static string Upstream;   // optional home hub: packs this app does not carry come from there
+        static readonly Dictionary<string, byte[]> UpstreamCache = new Dictionary<string, byte[]>();
+        static DateTime upstreamDownUntil = DateTime.MinValue;   // not reachable: do not wait on it again for a minute
         const int MaxBody = 64 * 1024, MaxSendBody = 160 * 1024;
         const int PingEveryMs = 10000;
 
@@ -237,6 +240,29 @@ namespace TvShell
             if (!file.EndsWith(".json") || file.Contains("..")) throw new ApiError(404, "not_found", "Нет такого адреса");
             var name = file.Substring(0, file.Length - 5);
             var p = Path.Combine(ResDir, "packs", file);
+            if (!System.IO.File.Exists(p) && !string.IsNullOrEmpty(Upstream))
+            {
+                byte[] up = null;
+                lock (UpstreamCache) UpstreamCache.TryGetValue(file, out up);
+                if (up == null && DateTime.UtcNow > upstreamDownUntil)
+                {
+                    try
+                    {
+                        using (var hc = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(4) })
+                        {
+                            var resp = hc.GetAsync(Upstream.TrimEnd('/') + "/packs/" + Uri.EscapeDataString(name) + ".json").Result;
+                            if (resp.IsSuccessStatusCode) up = resp.Content.ReadAsByteArrayAsync().Result;
+                        }
+                    }
+                    catch (Exception e) { upstreamDownUntil = DateTime.UtcNow.AddMinutes(1); Shell.Log("upstream " + name + ": " + e.GetBaseException().Message); }
+                    if (up != null) lock (UpstreamCache) UpstreamCache[file] = up;
+                }
+                if (up != null)
+                {
+                    Write(s, 200, Mime[".json"], up, new Dictionary<string, string> { ["Cache-Control"] = "no-cache", ["X-Pack-From"] = "upstream" });
+                    return;
+                }
+            }
             if (!System.IO.File.Exists(p))
             {
                 Reply(s, 404, new JsonObject { ["ok"] = false, ["error"] = "not_built", ["message"] = "Набор «" + name + "» есть только на сервере" });

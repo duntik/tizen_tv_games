@@ -69,7 +69,8 @@ def slug_of(game_dir):
 
 
 PACKS_DIR = None   # --packs DIR: content packs (*.json from the cloud-packs workflow) shipped in res/packs
-LABEL_SUFFIX = ""   # --suffix " C#": a second icon next to the old .wgt while testing
+LABEL_SUFFIX = ""
+UPSTREAM = None    # --upstream URL: the home hub; packs not shipped in the app are fetched from it   # --suffix " C#": a second icon next to the old .wgt while testing
 
 
 def build(name):
@@ -102,7 +103,7 @@ def build(name):
     icon = pkg.split(".")[-1] + ".png"
     shutil.copy(src / "icon.png", out / "shared" / "res" / icon)
     (out / "res" / "shell.json").write_text(json.dumps({
-        "port": PORTS[slug], "app": pkg, "game": slug, "name": meta["name"], "version": meta["version"],
+        "port": PORTS[slug], "app": pkg, "upstream": UPSTREAM, "game": slug, "name": meta["name"], "version": meta["version"],
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "TvShell.csproj").write_text(CSPROJ, encoding="utf-8")
     (out / "tizen-manifest.xml").write_text(MANIFEST.format(
@@ -112,7 +113,11 @@ def build(name):
 
 
 def main(argv):
-    global LABEL_SUFFIX, PACKS_DIR
+    global LABEL_SUFFIX, PACKS_DIR, UPSTREAM
+    if "--upstream" in argv:
+        i = argv.index("--upstream")
+        UPSTREAM = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
     if "--packs" in argv:
         i = argv.index("--packs")
         PACKS_DIR = argv[i + 1]
