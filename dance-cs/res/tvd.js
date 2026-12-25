@@ -29,7 +29,7 @@
     if (T.q.length > 200) { T.q.shift(); }
   }
   T.drain = function () { var q = T.q; T.q = []; return JSON.stringify(q); };
-  function log(s) { if (posts++ < 400) { post('log:' + s); } }
+  function log(s) { if (posts++ < 2000) { post('log:' + s); } }
   function short(s, n) { s = String(s == null ? '' : s); n = n || 120; return s.length > n ? s.slice(0, n) + '…' : s; }
   T.log = log;
 
@@ -169,6 +169,59 @@
     NW.__tvd = true;
     window.WebSocket = NW;
   }
+  // Song loading diagnostics: failed or slow requests, media-type requests, codec questions, MSE errors.
+  var MEDIA_RE = /\.(webm|mp4|m4s|m3u8|mpd|ogg|mp3|json|bundle|ckd|jdmap)(\?|$)/i;
+  function net(kind, url, status, ms) {
+    var u = short(url, 140);
+    if (!(status >= 200 && status < 400)) { log('net FAIL ' + kind + ' ' + status + ' ' + ms + 'ms ' + u); }
+    else if (MEDIA_RE.test(String(url)) && /song|map|video|media|jdn|bundle|cdn/i.test(String(url))) { log('net ' + kind + ' ' + status + ' ' + ms + 'ms ' + u); }
+  }
+  if (window.fetch && !window.fetch.__tvd) {
+    var OF = window.fetch;
+    var NF = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || String(input), t0 = Date.now();
+      return OF.apply(this, arguments).then(function (r) { net('fetch', url, r.status, Date.now() - t0); return r; },
+        function (e) { net('fetch', url, 'ERR ' + (e && e.message), Date.now() - t0); throw e; });
+    };
+    NF.__tvd = true; window.fetch = NF;
+  }
+  var XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;
+  if (!XO.__tvd) {
+    XMLHttpRequest.prototype.open = function (m, u) { this.__tvdU = u; return XO.apply(this, arguments); };
+    XMLHttpRequest.prototype.open.__tvd = true;
+    XMLHttpRequest.prototype.send = function () {
+      var x = this, t0 = Date.now();
+      x.addEventListener('loadend', function () { net('xhr', x.__tvdU, x.status || 'ERR', Date.now() - t0); });
+      x.addEventListener('timeout', function () { log('net TIMEOUT xhr ' + short(x.__tvdU, 140)); });
+      return XS.apply(this, arguments);
+    };
+  }
+  if (window.MediaSource && !MediaSource.__tvd) {
+    var IS = MediaSource.isTypeSupported, seenT = {};
+    MediaSource.isTypeSupported = function (t) { var r = IS.call(MediaSource, t); if (!seenT[t]) { seenT[t] = 1; log('mse isTypeSupported ' + t + ' = ' + r); } return r; };
+    var AS = MediaSource.prototype.addSourceBuffer;
+    MediaSource.prototype.addSourceBuffer = function (t) {
+      try { var sb = AS.call(this, t); log('mse addSourceBuffer ' + t);
+        sb.addEventListener('error', function () { log('mse sourcebuffer error ' + t); }); return sb; }
+      catch (e) { log('mse addSourceBuffer FAIL ' + t + ' ' + e.name + ' ' + e.message); throw e; }
+    };
+    MediaSource.__tvd = true;
+  }
+  var CPT = HTMLMediaElement.prototype.canPlayType, seenC = {};
+  HTMLMediaElement.prototype.canPlayType = function (t) { var r = CPT.call(this, t); if (!seenC[t]) { seenC[t] = 1; log('canPlayType ' + t + ' = "' + r + '"'); } return r; };
+  // Resource load errors (img/script/source/link) do not bubble: catch them on the way down.
+  window.addEventListener('error', function (e) {
+    var el = e && e.target;
+    if (el && el !== window && el.tagName) { log('load FAIL ' + el.tagName + ' ' + short(el.src || el.href || el.currentSrc || '', 140)); }
+  }, true);
+  ['loadstart', 'loadedmetadata', 'canplay', 'stalled', 'suspend', 'abort', 'emptied'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var m = e.target; if (!m || m.tagName !== 'VIDEO') { return; }
+      var s = String(m.currentSrc || m.src || '');
+      if (!s || s === location.href) { return; }
+      log('video ' + ev + ' ' + short(s, 120) + ' rs=' + m.readyState + ' ns=' + m.networkState);
+    }, true);
+  });
   function err(s) { T.errs.push(short(s, 300)); if (T.errs.length > 40) { T.errs.shift(); } log('js ' + short(s, 300)); }
   window.addEventListener('error', function (e) {
     if (e && e.message) { err('error: ' + e.message + ' @ ' + short(e.filename, 80) + ':' + e.lineno); }
