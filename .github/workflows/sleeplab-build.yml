@@ -1,0 +1,69 @@
+# Builds «Сон-тест» / Sleep Lab (sleeplab/: a test app that finds out what keeps the TV screensaver away from
+# our C# games) and commits the package to sleeplab/dist/SleepLab.tpk. The offline tests run first.
+# Input log_url (optional, e.g. a LAN log receiver like dance/tools/beacon_server.py): builds a second,
+# debug package that sends every log line there. That one is only a workflow artifact, never committed,
+# so no address ends up in the public repository.
+name: sleeplab-build
+
+on:
+  push:
+    branches: [main]
+    paths: ["sleeplab/**", "!sleeplab/dist/**", "!sleeplab/build.log", ".github/workflows/sleeplab-build.yml"]
+  workflow_dispatch:
+    inputs:
+      log_url:
+        description: "optional log receiver for a debug build (artifact only), e.g. http://IP:8765"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  tpk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Offline tests (plain .NET parts)
+        run: dotnet run --project sleeplab/test/SleepTest.csproj
+      - name: Build
+        run: |
+          mkdir -p sleeplab/dist
+          rm -f sleeplab/res/config.json
+          : > sleeplab/build.log
+          dotnet build sleeplab/SleepLab.csproj -c Release 2>&1 | tee -a sleeplab/build.log
+          TPK=$(find sleeplab/bin/Release -name '*.tpk' | head -n1)
+          if [ -z "$TPK" ]; then echo "::error::no .tpk"; exit 1; fi
+          cp "$TPK" sleeplab/dist/SleepLab.tpk
+          unzip -l sleeplab/dist/SleepLab.tpk | tee -a sleeplab/build.log
+          if unzip -l sleeplab/dist/SleepLab.tpk | grep -q config.json; then echo "::error::config.json in the public package"; exit 1; fi
+          ls -la sleeplab/dist
+      - name: Debug build with a log receiver (artifact only)
+        if: ${{ inputs.log_url != '' }}
+        env:
+          LOG_URL: ${{ inputs.log_url }}
+        run: |
+          python3 -c 'import json,os; open("sleeplab/res/config.json","w").write(json.dumps({"log_url": os.environ["LOG_URL"]}))'
+          dotnet build sleeplab/SleepLab.csproj -c Release > /tmp/debug-build.log 2>&1 || { tail -40 /tmp/debug-build.log; exit 1; }
+          mkdir -p /tmp/debug
+          cp "$(find sleeplab/bin/Release -name '*.tpk' | head -n1)" /tmp/debug/SleepLab-debug.tpk
+          rm -f sleeplab/res/config.json
+      - name: Upload the debug package
+        if: ${{ inputs.log_url != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sleeplab-debug
+          path: /tmp/debug/SleepLab-debug.tpk
+      - name: Commit the package
+        if: always()
+        run: |
+          rm -f sleeplab/res/config.json
+          git config user.name duntik
+          git config user.email duntiknews@yandex.ru
+          git add -f sleeplab/dist/SleepLab.tpk sleeplab/build.log 2>/dev/null || git add -f sleeplab/build.log
+          git commit -m "sleeplab: сборка .tpk [skip ci]" || exit 0
+          git pull --rebase -q origin main
+          git push origin HEAD:main

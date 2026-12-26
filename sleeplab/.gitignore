@@ -1,0 +1,5 @@
+bin/
+obj/
+__pycache__/
+# written by the workflow for a debug build (log_url): never committed
+res/config.json

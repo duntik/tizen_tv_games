@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Type-checks the whole app (src/Core + src/Tv) against compile-only Tizen stubs, offline:
+       dotnet build sleeplab/test/stubs/StubCheck.csproj. Not a replacement for the Tizen build (CI). -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0067;CS0649;CS0169</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/**/*.cs" />
+    <Compile Include="Stubs.cs" />
+  </ItemGroup>
+</Project>
