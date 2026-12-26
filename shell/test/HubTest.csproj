@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../src/Hub.cs" />
     <Compile Include="../src/Http.cs" />
+    <Compile Include="../src/Awake.cs" />
   </ItemGroup>
 </Project>

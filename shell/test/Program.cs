@@ -8,6 +8,7 @@ namespace TvShell
     {
         public static void Main(string[] a)
         {
+            if (a.Length > 0 && a[0] == "--awake-test") { Environment.Exit(AwakeTest.Run()); return; }
             Http.ResDir = a.Length > 1 ? a[1] : ".";
             if (a.Length > 2) { Hub.StatePath = a[2]; Hub.Load(); }
             Http.LanIp = "127.0.0.1";

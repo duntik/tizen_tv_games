@@ -3,6 +3,7 @@
 //   /                  the phone page (res/phone)          /party.js
 //   /game/...          the game (res/game), index.html gets /shell.js injected
 //   /shell.js          the bridge between the game page and the C# shell
+//   /shell/log         GET: the shell's recent log (start-up, keep-awake decisions, page errors)
 //   /packs/<name>.json a pack shipped in res/packs, else 404 "not_built" (the game uses its own data)
 using System;
 using System.Collections.Generic;
@@ -29,6 +30,7 @@ namespace TvShell
         public static int Port;
         public static string LanIp, ResDir, Error;
         public static Func<string> ShellJs = () => "";
+        public static Func<string> LogText = () => "";   // GET /shell/log: the shell's recent log lines (plain text)
         public static string Upstream;   // optional home hub: packs this app does not carry come from there
         static readonly Dictionary<string, byte[]> UpstreamCache = new Dictionary<string, byte[]>();
         static DateTime upstreamDownUntil = DateTime.MinValue;   // not reachable: do not wait on it again for a minute
@@ -194,6 +196,11 @@ namespace TvShell
                 if (req.Path == "/health") { Reply(s, 200, Hub.Health()); return; }
                 if (parts.Length == 2 && parts[0] == "packs") { Pack(s, req, parts[1]); return; }
                 if (parts.Length == 1 && parts[0] == "packs") { Reply(s, 200, new JsonObject { ["ok"] = true, ["packs"] = new JsonArray() }); return; }
+                if (req.Path == "/shell/log")
+                {
+                    Write(s, 200, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(LogText()), new Dictionary<string, string> { ["Cache-Control"] = "no-store" });
+                    return;
+                }
                 if (req.Path == "/shell.js") { Write(s, 200, Mime[".js"], Encoding.UTF8.GetBytes(ShellJs()), null); return; }
                 if (req.Path == "/" || req.Path == "/index.html") { File(s, Path.Combine(ResDir, "phone", "index.html"), false); return; }
                 if (req.Path == "/party.js") { File(s, Path.Combine(ResDir, "party.js"), false); return; }

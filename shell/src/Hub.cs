@@ -393,6 +393,7 @@ namespace TvShell
                 p = new Player { Id = "p" + Hex(4), Key = TokenUrl(18), Name = name };
                 r.Players.Add(p);
                 Dirty();
+                Awake.Human("phone: new player");   // a reconnect (rejoin with the key) does not count
             }
             return new JsonObject { ["ok"] = true, ["id"] = p.Id, ["key"] = p.Key, ["name"] = p.Name, ["rejoined"] = rejoined, ["room"] = r.Info(), ["now"] = NowMs() };
         } }
@@ -442,6 +443,8 @@ namespace TvShell
                 var r = GetRoom(code);
                 var p = NeedPlayer(r, data["id"], data["key"]);
                 r.Touch();
+                // a person pressed something on a phone (a network retry of the same action does not count again)
+                if (cid == null || !p.Cids.Contains(cid.Length > 40 ? cid.Substring(0, 40) : cid)) Awake.Human("phone: " + etype);
                 var v = p.View ?? new JsonObject();
                 if (string.IsNullOrEmpty(viewId) || Str(v["id"]) != viewId) throw new ApiError(409, "stale", "Этот экран уже сменился");
                 bool drawing = Str(v["type"]) == "draw";
@@ -512,6 +515,7 @@ namespace TvShell
                     targets = ids.Where(i => i != null).Select(r.Find).Where(x => x != null).ToList();
                 }
                 string viewId = null;
+                bool newScreen = false;
                 if (view != null)
                 {
                     viewId = Str(payload["id"]);
@@ -523,7 +527,7 @@ namespace TvShell
                     {
                         var nv = Clone(payload);
                         nv["id"] = viewId; nv["sent"] = at;
-                        if (p.View == null || Str(p.View["id"]) != viewId) p.Done = null;
+                        if (p.View == null || Str(p.View["id"]) != viewId) { p.Done = null; newScreen = true; }
                         else nv["sent"] = p.View["sent"] != null ? CloneNode(p.View["sent"]) : at;
                         p.View = nv;
                     }
@@ -541,6 +545,9 @@ namespace TvShell
                     p.Conn?.Put(new JsonObject { ["t"] = "view", ["view"] = Clone(p.View), ["done"] = Clone(p.Done), ["now"] = at });
                 }
                 Dirty();
+                // the game moved on (a round/question/turn starts, results): a new screen on the phones, not a
+                // patch (timers, locks) and not the same screen again. Counts only inside the human window.
+                if (newScreen) Awake.Game("new screen on the phones");
                 var delivered = new JsonArray(); foreach (var p in targets) delivered.Add(p.Id);
                 return new JsonObject { ["ok"] = true, ["at"] = at, ["view_id"] = viewId, ["delivered"] = delivered };
             }

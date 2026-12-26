@@ -1,7 +1,8 @@
 // TV game shell: a .NET app for Samsung TVs that carries its own Party Hub. It starts the hub on
 // 0.0.0.0:<port>, shows the game (res/game) full screen in a WebView loaded from that same hub, and
 // bridges what a web game on a Samsung TV normally gets from the platform: remote keys, exit,
-// keeping the screen on. Phones join through the TV's own address — no home server, no internet.
+// keeping the screen on while people play (Awake.cs). Phones join through the TV's own address — no home
+// server, no internet.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -20,6 +21,8 @@ namespace TvShell
         static readonly object LogLock = new object();
         static readonly List<string> LogLines = new List<string>();
         static string logPath;
+        const int MaxLogLines = 1000;   // GET /shell/log; the keep-awake log adds ~2 lines a minute while people play
+        static string LogText() { lock (LogLock) return string.Join("\n", LogLines) + "\n"; }
 
         WebView web;
         TextLabel status;
@@ -36,7 +39,7 @@ namespace TvShell
         bool revealed, slowShown, webFocused;
         int loads;
         Animation fade, statusFade;
-        Timer bootTimer, slowTimer, capTimer, loadTimer;
+        Timer bootTimer, slowTimer, capTimer, loadTimer, awakeTimer;
         readonly DateTime started = DateTime.UtcNow;
         float W = 1920, H = 1080;
         int port = 8800;
@@ -49,7 +52,7 @@ namespace TvShell
         public static void Log(string s)
         {
             string line = DateTime.Now.ToString("HH:mm:ss.fff") + " " + s;
-            lock (LogLock) { LogLines.Add(line); if (LogLines.Count > 200) LogLines.RemoveAt(0); }
+            lock (LogLock) { LogLines.Add(line); if (LogLines.Count > MaxLogLines) LogLines.RemoveAt(0); }
             try { if (logPath != null) File.AppendAllText(logPath, line + "\n"); } catch { }
         }
 
@@ -94,11 +97,20 @@ namespace TvShell
             cover.Add(status);
             win.Add(cover);
             win.KeyEvent += OnKey;
+            // a screensaver over the app takes the window's focus; logged to see it come and go (Awake.cs)
+            try { win.FocusChanged += (s, e) => Log("window focus " + (e.FocusGained ? "back" : "lost")); } catch (Exception e) { Log("focus event: " + e.Message); }
 
             port = cfg["port"] != null && Hub.TryNum(cfg["port"], out var pd) ? (int)pd : 8800;
             Http.LanIp = FindLanIp();
             Http.Upstream = Hub.Str(cfg["upstream"]);
             Http.ShellJs = ShellJs;
+            Http.LogText = LogText;
+
+            // keep-awake: the TV's screensaver timer is restarted only while people play (Awake.cs);
+            // the native call runs here, on the UI thread
+            awakeTimer = new Timer(1000);
+            awakeTimer.Tick += (s, e) => { try { Awake.Tick(); } catch (Exception ex) { Log("awake tick: " + ex.Message); } return true; };
+            awakeTimer.Start();
 
             // let the window draw its first frame (the cover) before the slow part: the hub and the WebView
             bootTimer = new Timer(30);
@@ -268,15 +280,18 @@ namespace TvShell
             if (msg == "leaving") { Cover("page left"); return; }
             if (msg == "exit") { Log("page asked to exit"); Exit(); return; }
             if (msg == "hide") { Log("page asked to hide"); try { Window.Instance.Lower(); } catch { } return; }
-            if (msg != null && msg.StartsWith("awake:")) { Log("keep screen on: " + msg.Substring(6)); return; }
+            // tvkit asks to keep the screen on while the app is open: not followed, only people playing keep it on (Awake.cs)
+            if (msg != null && msg.StartsWith("awake:")) { Log("page keep-awake request " + msg.Substring(6) + " (ignored: Awake.cs decides)"); return; }
             Log("page: " + msg);
         }
 
         // Every remote key also goes to the page; shell.js drops it if the page already got it itself.
         void OnKey(object sender, Window.KeyEventArgs e)
         {
-            if (e.Key.State != Key.StateType.Down || web == null || !webFocused) return;
+            if (e.Key.State != Key.StateType.Down) return;
             var name = e.Key.KeyPressedName ?? "";
+            Awake.Human("remote " + name);   // the TV restarts its own timer on a key too; this opens the window
+            if (web == null || !webFocused) return;
             try { web.EvaluateJavaScript("window.__shellKey&&window.__shellKey(" + JsonSerializer.Serialize(name) + ")"); }
             catch (Exception ex) { Log("key bridge: " + ex.Message); }
         }
@@ -284,6 +299,7 @@ namespace TvShell
         protected override void OnPause()
         {
             Log("paused");
+            Awake.SetPaused(true);
             try { web?.EvaluateJavaScript("window.__shellVisible&&window.__shellVisible(false)"); } catch { }
             base.OnPause();
         }
@@ -291,6 +307,7 @@ namespace TvShell
         protected override void OnResume()
         {
             Log("resumed");
+            Awake.SetPaused(false);
             try { web?.EvaluateJavaScript("window.__shellVisible&&window.__shellVisible(true)"); } catch { }
             base.OnResume();
         }

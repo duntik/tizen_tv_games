@@ -338,6 +338,12 @@ no text under 28px · no console errors · no network requests · `build.py` pro
   the `.wgt`'s index.html only (src/ and the `.ipk` are untouched; game.json `"keep_awake": false` skips the tag and the
   LG setting). Samsung: when «Auto Protection Time» is off in the TV settings the screensaver call has no effect.
   Not verified on the TV; tested with shims in `tests/test_awake.py`.
+- **In the C# `.tpk` (shell/)** the page's keep-awake request is logged and not followed. The shell keeps the TV awake
+  only while people play (`shell/src/Awake.cs`): each phone action (answer, button, vote, drawing, a new player) or
+  remote key opens a 10-minute window (`Awake.WindowMinutes`), during which the shell calls the TV's own
+  `screensaver_reset_timeout()` (`libcapi-screensaver.so`) every 30 s; a new screen sent to the phones only resets
+  inside that window. After it the TV's screensaver comes as usual (~2 min later). Proven on a QE65S99HATXXU with
+  `sleeplab/`; the decisions are in the shell log, `GET http://<TV IP>:<game port>/shell/log`.
 
 ## 8. LG webOS notes
 
