@@ -1,0 +1,23 @@
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj (in 1.4 sec).
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(31,29): warning CS0108: 'App.Version' hides inherited member 'Application.Version'. Use the new keyword if hiding was intended. [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(53,21): warning CS0108: 'App.Post(Action)' hides inherited member 'CoreApplication.Post(Action)'. Use the new keyword if hiding was intended. [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(211,27): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(259,32): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(350,94): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(351,143): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(44,81): warning CS0169: The field 'App.lastTvApiPoll' is never used [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+
+Build FAILED.
+
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(31,29): warning CS0108: 'App.Version' hides inherited member 'Application.Version'. Use the new keyword if hiding was intended. [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(53,21): warning CS0108: 'App.Post(Action)' hides inherited member 'CoreApplication.Post(Action)'. Use the new keyword if hiding was intended. [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(44,81): warning CS0169: The field 'App.lastTvApiPoll' is never used [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(211,27): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(259,32): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(350,94): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/Variants.cs(351,143): error CS0104: 'Path' is an ambiguous reference between 'System.IO.Path' and 'Tizen.NUI.Path' [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+    3 Warning(s)
+    4 Error(s)
+
+Time Elapsed 00:00:03.75
