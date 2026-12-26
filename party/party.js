@@ -2958,7 +2958,7 @@ var qrcode = function() {
           if (b.parentNode === null && b._partyShown) continue;     // thrown away with its screen
           if (b.parentNode) b._partyShown = true;
           b.textContent = t;
-          b.className = 'party-host' + (on ? ' is-on' : ' is-none');
+          b.className = ((' ' + b.className + ' ').replace(/ (party-host|is-on|is-none)(?= )/g, ' ') + ' party-host ' + (on ? 'is-on' : 'is-none')).replace(/\s+/g, ' ').replace(/^ | $/g, '');
           keep.push(b);
         }
         H.badges = keep;

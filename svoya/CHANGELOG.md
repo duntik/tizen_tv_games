@@ -9,6 +9,12 @@ All notable changes to this game are listed here. The format follows
 ### Changed
 - Without a host phone, «Next» after a question and the round break's button are on the players' phones; a majority (half, rounded up) moves on. «Play again» / «Menu» on the result are on the phones too. The TV shows the count; the remote works as before.
 - Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+- Choosing the host (party.js 1.5.0): in the lobby every phone shows who hosts. "Become the host" takes the role when
+  nobody has it; "I want to be the host" asks the host, who hands over at once (or a majority of the others agrees);
+  the host can hand the role to another player, who accepts, or step down. If the host leaves the lobby, the next
+  player is asked. On the TV: the host line, a Host button and OK on a player (the remote). If the host leaves
+  mid-game, the TV says so and the remote judges.
+- The host's phone shows a "★ host" pill and the scores on the board and at the round break.
 
 ## [1.0.0] - 2026-12-25
 

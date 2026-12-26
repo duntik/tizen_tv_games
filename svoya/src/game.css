@@ -347,3 +347,5 @@
 /* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
 .sv-vote { flex: none; margin-top: 14px; text-align: center; }
 .sv-res-btns + .sv-vote { text-align: left; }
+/* 1.0.1: the host line in the lobby (party.js hostRole badge) */
+.sv-tip .sv-host-badge { color: var(--gold); font-size: 30px; }

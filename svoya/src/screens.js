@@ -255,6 +255,11 @@
       var c1 = el('div', 'tv-col sv-opt-col', null, opts), c2 = el('div', 'tv-col sv-opt-col', null, opts);
       optRow('length', c1);
       sourcesRow(c1);
+      /* 1.0.1: who hosts — the remote picks here, the phones have their own buttons */
+      this.hostBtn = btn('', function () { if (A.role) { A.role.dialog({ noneLabel: L('Без ведущего (судит пульт)', 'No host (the remote judges)') }); } }, 'tv-btn--wide tv-btn--left sv-opt', 'host');
+      this.hostBtn.textContent = L('Ведущий', 'Host');
+      this.hostNote = el('span', 'tv-btn-note sv-note-clip', '', this.hostBtn);
+      c1.appendChild(this.hostBtn);
       var rb = btn('', function () { TV.go('rules', { mode: 'phones' }); }, 'tv-btn--wide tv-btn--left sv-opt', 'rules');
       rb.textContent = L('Правила', 'Rules');
       el('span', 'tv-btn-note', L('время, кнопки, финал', 'time, buzzers, final'), rb);
@@ -293,15 +298,17 @@
       }
       this.count.textContent = L('Игроки · ', 'Players · ') + np;
       var host = A.lobbyHost && A.hub.room && A.hub.room.player(A.lobbyHost);
+      this.hostNote.textContent = host ? host.name + (host.online === false ? L(' · нет связи', ' · offline') : '') : L('нет — судит пульт', 'none — the remote judges');
       TV.clear(this.tip);
-      el('b', null, host ? L('Ведущий: ', 'Host: ') + host.name + '. ' : L('Ведущий по желанию: ', 'Optional host: '), this.tip);
-      this.tip.appendChild(document.createTextNode(host ? L('на его телефоне ответы и кнопки «Верно / Неверно».', 'their phone shows the answers and Right / Wrong buttons.') : L('нажмите OK на игроке — его телефон покажет ответы, судить можно и пультом.', 'press OK on a player — their phone will show the answers; you can also judge with the remote.')));
+      /* party.js badge: «★ Ведущий: Аня», a request or an offer from the phones while it is in progress */
+      if (A.role) { if (!this.badge) { this.badge = A.role.badge(); this.badge.classList.add('sv-host-badge'); } this.tip.appendChild(this.badge); }
+      this.tip.appendChild(document.createTextNode(host ? L(' На его телефоне вопросы с ответами и кнопки «Верно / Неверно».', ' Their phone shows the questions with answers and Right / Wrong buttons.') : L(' Стать ведущим можно с телефона или здесь: OK на игроке.', ' Become the host on a phone, or here: OK on a player.')));
       if (np > S.MAX_PLAYERS) { el('span', 'tv-bad', L(' Игроков больше ', ' More than ') + S.MAX_PLAYERS + L(' — удалите лишних.', ' players — remove the extra ones.'), this.tip); }
       this.start.classList.toggle('is-dim', np < S.MIN_PLAYERS);
       var f = TV.focused();
       if (focusedId && (!f || !document.body.contains(f))) { if (!TV.focus('[data-id="' + focusedId + '"]', true)) { TV.focus('[data-id="start"]', true); } }
     },
-    onShow: function (root) { if (A.G && !A.inGame) { A.G = null; } A.look('lobby'); this.sig = null; paintOptions(root); this.paint(); },
+    onShow: function (root) { if (A.G && !A.inGame) { A.G = null; } A.look('lobby'); A.roleOpen(true); this.sig = null; paintOptions(root); this.paint(); },
     onHub: function () { this.paint(); },
     onState: function () { this.paint(); },
     onData: function () { TV.refresh(); }

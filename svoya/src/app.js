@@ -282,6 +282,9 @@ var SV = (function () {
       onStatus: function (s) { hub.link = s; A.notify(); },
       onError: function () { /* onStatus tells the screens */ }
     });
+    A.makeRole(hub.room);
+    var c = TV.current();
+    if (c && c.name === 'lobby') { A.roleOpen(true); }
   };
   A.roomPlayers = function () {
     var out = [], list = A.hub.room ? A.hub.room.players() : [];
@@ -307,9 +310,22 @@ var SV = (function () {
   };
   A.hubHost = function () { return window.Party ? Party.url().replace(/^https?:\/\//, '') : ''; };
 
-  /* lobby host (the phone that judges): kept outside G while in the lobby */
+  /* lobby host (the phone that judges): kept outside G while in the lobby. 1.0.1: party.js hostRole — picked on the
+     TV (OK on a player, the Host button) or on the phones (Become the host / ask / hand over); A.lobbyHost mirrors it */
   A.lobbyHost = TV.store.get('lobbyHost', null);
-  A.setLobbyHost = function (pid) { A.lobbyHost = pid || null; TV.store.set('lobbyHost', A.lobbyHost); A.changed(); };
+  A.role = null;
+  A.hostAbout = function () { return L('Ведущий читает вопросы, видит ответы на своём телефоне и судит: «Верно» / «Неверно». Сам он не играет. Без ведущего судят пультом.', 'The host reads the questions, sees the answers on their phone and judges: Right / Wrong. The host does not play. Without a host, judge with the remote.'); };
+  A.makeRole = function (room) {
+    A.role = room.hostRole({ host: A.lobbyHost, about: A.hostAbout(), none: L('Ведущего нет — судим пультом', 'No host — judge with the remote'),
+      onChange: function (id) {
+        A.lobbyHost = id || null;
+        TV.store.set('lobbyHost', A.lobbyHost);
+        A.changed();
+      } });
+  };
+  A.setLobbyHost = function (pid) { if (A.role) { A.role.set(pid || null); } else { A.lobbyHost = pid || null; TV.store.set('lobbyHost', A.lobbyHost); A.changed(); } };
+  /* the phones show the host box only in the lobby */
+  A.roleOpen = function (on) { if (A.role) { if (on) { A.role.open(); } else { A.role.close(); } } };
 
   /* =========================================================== game shell */
   A.G = null;          /* Svoya state of the running game (persisted) */

@@ -26,7 +26,7 @@ langs="en ru"
 [ "$1" = "one" ] && langs="${GAME_LANG:-en}"
 for l in $langs; do
   echo "== language: $l"
-  for t in test_remote test_newyear test_sources test_many test_party; do
+  for t in test_remote test_newyear test_sources test_many test_party test_host; do
     run "$t/$l" env GAME_LANG="$l" python3 "tests/$t.py"
   done
 done
