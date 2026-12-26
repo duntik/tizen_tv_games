@@ -4,6 +4,12 @@ All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-25
+
+### Changed
+- Without a host phone, «Next» after a question and the round break's button are on the players' phones; a majority (half, rounded up) moves on. «Play again» / «Menu» on the result are on the phones too. The TV shows the count; the remote works as before.
+- Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+
 ## [1.0.0] - 2026-12-25
 
 First standalone release.

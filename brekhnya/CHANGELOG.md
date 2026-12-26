@@ -3,6 +3,12 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-25
+
+### Changed
+- The TV's buttons are on the phones too: «Next question» after the scores, «Start game» in the lobby (once three players are in) and «Play again» / «Menu» on the final page. A majority of the players (half, rounded up) moves the game on; the TV shows «From phones: 1 of 2» by the button. The remote works as before.
+- Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+
 ## [1.0.0] — 2026-12-25
 
 First standalone release.

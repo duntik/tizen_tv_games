@@ -330,11 +330,24 @@ def run(pw):
     exp = dict(before); exp[spy] += 4
     check({n: score(n) for n in NAMES} == exp, "R2: right guess = 4 for the spy, 0 for the rest")
     tvshot("21-reveal-guess")
-    press(tv, "Enter"); wait(lambda: screen(tv) == "scores")
+    # 1.0.1: the reveal's and the scores' buttons are on the phones too; a majority moves on
+    lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+    def vote_on(want_screen, what):
+        label = tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent")
+        check(wait(lambda: sum(1 for p in phones.values() if lab(p) == [label]) >= 4), "%s: the phones have «%s»" % (what, label))
+        check(wait(lambda: T("С телефонов: 0 из ", "From phones: 0 of ") in tv.inner_text(".sp-vote")), "%s: the vote line on the TV" % what)
+        for p in phones.values():
+            if screen(tv) == want_screen:
+                break
+            if lab(p):
+                p.locator("#view .nextbox .btn").tap(); time.sleep(0.5)
+        check(wait(lambda: screen(tv) == want_screen), "%s: most phones pressed -> %s" % (what, want_screen))
+    vote_on("scores", "reveal")
+    tvshot("21b-scores-vote", layout=False)
 
     # ======================================================================= R3
     print("\n[4] round 3: time runs out, the final vote convicts an innocent")
-    press(tv, "Enter")
+    vote_on("round", "scores")
     check(wait_round(3), "round 3 starts")
     R = G()["R"]
     check(len(R["roster"]) == 6 and ids()["Ева"] in R["roster"], "the late joiner plays from round 3")
@@ -428,6 +441,7 @@ def run(pw):
     # ======================================================================= extra round, pause, cancel
     print("\n[7] «Ещё раунд», pause, cancel the round")
     total = {n: score(n) for n in everyone}
+    check(wait(lambda: lab(phones[rows[0]["name"]]) == [T("Ещё раунд", "One more round"), T("Новая игра", "New game"), T("В меню", "Menu")]), "final: the three buttons on the phones")
     check(fid(tv) == "more", "«Ещё раунд» focused"); press(tv, "Enter")
     check(wait_round(6), "round 6 starts (6 of 6)")
     check(G()["rounds"] == 6, "the game now has 6 rounds")

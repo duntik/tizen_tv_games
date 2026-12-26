@@ -11,6 +11,7 @@
     sets: function () { var o = {}; for (var k in A.sets) { if (A.sets.hasOwnProperty(k)) { o[k] = { themes: A.sets[k].themes.length, finals: A.sets[k].finals.length, packages: A.sets[k].packages.length, source: A.setSource[k] }; } } return o; },
     newYear: function () { return { mode: A.nyMode(), visible: A.nyVisible(), snow: A.snowOn(), festive: A.isFestive() }; },
     hub: function () { return { state: A.hub.state, code: A.hub.code, link: A.hub.link }; },
-    sent: function () { return A.sent; }
+    sent: function () { return A.sent; },
+    changed: function () { A.changed(); }
   };
 })(SV);

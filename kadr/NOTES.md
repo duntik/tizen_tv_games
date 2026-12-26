@@ -22,6 +22,15 @@ tests/               engine, ES5, pack, solo, offline, party, 8 phones, New Year
 
 Build: `python3 ../kit/build.py .` → `dist/KadrGame01.wgt`. Tests: `sh tests/run_all.sh` (`npm install` in tests/ once).
 
+## 1.0.1 (25 Dec 2026)
+
+- «Угадай фильм» / «По кусочкам»: a 3 s still picture first (`LEAD_MS`; `G.R.t0 = now() + leadMs()`): the coarsest
+  pixel step, every cover closed, the TV clock at full time; the phone timer includes it (`leadLeft()`), and the hub's
+  `ms` of a phone answer is counted from the end of it (`sent[pid].lead`), so speed points start with the clock.
+  Paused (solo) during it, it goes on where it stopped (t0 moves by the pause).
+- Phones: «Дальше» after the reveal (party.js 1.4 `nextVote`, majority of the players), «Ещё раз» / «В меню» on the
+  result (`voteButtons`). `VERSION` 1.0.1.
+
 ## 1.0.0 — standalone repository (25 Dec 2026)
 
 - Moves to its own repository `duntik/tizen_game_frame`: game.json has `name_en`, `description(_en)`, `repo`; the

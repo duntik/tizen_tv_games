@@ -347,3 +347,7 @@
 .hl-res-ny { display: flex; align-items: center; margin-bottom: 14px; font-size: 40px; font-weight: 900; color: #ffcf4a; }
 .hl-res-ny-flake { flex: none; margin-right: 16px; }
 .hl-res-ny-flake svg { display: block; }
+
+/* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
+.hl-pg-next .party-next { margin-top: 14px; }
+.hl-vote { flex: none; }

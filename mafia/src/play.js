@@ -733,6 +733,7 @@
   };
   A.party.left = function () { return !G || !G.endsAt ? 0 : (G.paused ? G.left : Math.max(0, G.endsAt - now())); };
   A.party.backToLobby = function () {
+    if (room && room.vote()) { room.nextVote(null); }
     var all = entries(), i;
     for (i = 0; i < all.length; i++) { if (all[i].gone) { drop(all[i].id); } else { all[i].spect = false; } }
     G.phase = 'lobby'; G.started = false; G.roles = null; G.alive = []; G.endsAt = 0; G.paused = false;
@@ -1193,6 +1194,9 @@
       var row = el('div', 'tv-row mf-final-btns', null, left);
       row.appendChild(TV.button(L('Ещё партия', 'Play again'), function () { A.party.backToLobby(); TV.replace('lobby'); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
       row.appendChild(TV.button(L('В меню', 'Menu'), function () { self.leave(); }, '', { id: 'menu' }));
+      /* 1.0.1: both choices on the phones too; the first to get a majority wins (party.js voteButtons) */
+      var nv = room && present().length ? room.voteButtons([row.children[0], row.children[1]], { key: 'final' + G.no + ':' + Date.now() }) : null;
+      if (nv) { el('div', 'mf-vote', [nv.badge()], left); }
       var right = el('div', 'mf-final-right', null, wrap);
       el('div', 'tv-eyebrow', L('Как это было', 'How it went'), right);
       var tl = el('div', 'mf-timeline tv-scroll', null, right);

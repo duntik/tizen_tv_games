@@ -930,6 +930,15 @@
     return seen.map(function (s) { return S.set(s) ? S.set(s).name : s; }).join(' · ');
   };
 
+  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
+  function phoneVote(buttons, key, parent) {
+    if (!room || !present().length) { return null; }
+    var nv = room.voteButtons(buttons, { key: key });
+    if (nv && parent) { el('div', 'sp-vote', [nv.badge()], parent); }
+    return nv;
+  }
+  function unvote() { if (room && room.vote()) { room.nextVote(null); } }
+
   /* ================================================================== reveal */
   var HEAD = {
     caught: [TV.L('Шпион пойман', 'Spy caught'), 'is-civ'], wrong: [TV.L('Осудили невиновного', 'Wrong suspect'), 'is-spy'], escaped: [TV.L('Шпион ускользнул', 'The spy got away'), 'is-spy'],
@@ -969,6 +978,7 @@
       }
       var btns = el('div', 'sp-reveal-btns', null, side);
       btns.appendChild(TV.button(G.roundNo >= G.rounds ? TV.L('Итоги игры', 'Final results') : TV.L('Счёт', 'Score'), function () { self.next(); }, 'tv-btn--primary', { autofocus: true, id: 'next' }));
+      phoneVote(btns.children, 'rv' + R.n, side);
       TV.after(250, function () { TV.sfx(R.winner === 'civ' ? 'good' : (R.winner ? 'win' : 'bad')); });
     },
     why: function (R, o) {
@@ -984,6 +994,7 @@
     onShow: function () { listener = this; S.decor('game'); },
     onHide: function () { if (listener === this) { listener = null; } },
     next: function () {
+      unvote();
       G.phase = G.roundNo >= G.rounds ? 'final' : 'scores';
       save();
       toAll(function (e) { room.send(e.id, scoreView(e)); });
@@ -1027,10 +1038,12 @@
       var btns = el('div', 'sp-scores-btns', null, wrap);
       btns.appendChild(TV.button(TV.L('Следующий раунд · ', 'Next round · ') + (G.roundNo + 1) + TV.L(' из ', ' of ') + G.rounds, function () { self.go(); }, 'tv-btn--primary', { autofocus: true, id: 'next' }));
       btns.appendChild(TV.button(TV.L('Игроки и настройки', 'Players and settings'), function () { TV.back(); }, '', { id: 'lobby' }));
+      phoneVote([btns.children[0]], 'sc' + G.roundNo, btns);
     },
     onShow: function () { listener = this; S.decor('game'); },
     onHide: function () { if (listener === this) { listener = null; } },
     go: function () {
+      unvote();
       if (startRound()) { TV.replace('round'); }
     },
     players: function (e, isNew) { if (isNew && e) { TV.toast(e.name + TV.L(' присоединился', ' joined')); } }
@@ -1075,16 +1088,19 @@
       btns.appendChild(TV.button(TV.L('Ещё раунд', 'One more round'), function () { self.more(); }, 'tv-btn--primary', { autofocus: true, id: 'more' }));
       btns.appendChild(TV.button(TV.L('Новая игра', 'New game'), function () { self.again(); }, '', { id: 'again' }));
       btns.appendChild(TV.button(TV.L('В меню', 'Menu'), function () { closeRoom(); TV.home(); }, '', { id: 'menu' }));
+      phoneVote(btns.children, 'final' + G.roundNo + ':' + Date.now(), ui.right);    /* in the header: the column may be full */
       TV.after(900, function () { TV.sfx('win'); });
     },
     onShow: function () { listener = this; S.decor('game'); },
     onHide: function () { if (listener === this) { listener = null; } },
     more: function () {
+      unvote();
       G.rounds = G.roundNo + 1;
       if (startRound()) { TV.replace('round'); }
       else { G.rounds = G.roundNo; }
     },
     again: function () {
+      unvote();
       resetGame();
       toAll(function (e) { room.send(e.id, lobbyView()); });
       TV.back();

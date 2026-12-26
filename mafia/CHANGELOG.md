@@ -3,6 +3,11 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-25
+
+### Changed
+- «Play again» / «Menu» on the final screen are on the phones too; the first choice with a majority of the players (half, rounded up) wins, the TV shows the count.
+
 ## [1.0.0] — 2026-12-25
 
 First standalone release.

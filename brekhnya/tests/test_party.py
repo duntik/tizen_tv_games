@@ -73,6 +73,16 @@ def tap(ph, text):
     ph.locator("#view .opts .btn", has_text=re.compile("^" + re.escape(text))).first.tap()
 
 
+def next_btns(ph):
+    """labels of the phone's «Next» buttons (party.js 1.4 nextVote)"""
+    return ph.evaluate("""() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)""")
+
+
+def next_tap(ph, text=None):
+    loc = ph.locator("#view .nextbox .btn", has_text=re.compile("^" + re.escape(text))) if text else ph.locator("#view .nextbox .btn")
+    loc.first.tap()
+
+
 def run(pw):
     browser = pw.chromium.launch()
     iphone = pw.devices["iPhone 13"]
@@ -285,8 +295,18 @@ def run(pw):
     explore(tv, "scores")
     # ------------------------------------------------------------- question 2: late joiner, phone reload, TV reload
     print("\n[6] question 2: late joiner, phone reload, TV reload mid-vote")
-    goto_id(tv, "next"); press(tv, "Enter")
-    check(wait(lambda: phase() in ("pick", "write")), "question 2 starts")
+    # 1.0.1: the TV's «Следующий вопрос» is on every phone; a majority (2 of 4) moves on
+    label = tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent")
+    check(wait(lambda: all(next_btns(p) == [label] for p in [A, Bp, C, D])), "every phone has the TV's button «%s»" % label, next_btns(A))
+    check(wait(lambda: T("С телефонов: 0 из 2", "From phones: 0 of 2") in tv.evaluate("TV.current().root.innerText")), "TV: «С телефонов: 0 из 2» by the button")
+    shot(A, "p52-result-next")
+    next_tap(A)
+    check(wait(lambda: T("С телефонов: 1 из 2", "From phones: 1 of 2") in tv.evaluate("TV.current().root.innerText")), "TV: «1 из 2» after Аня")
+    tvshot(tv, "51-scores-vote")
+    check(phase() == "scores", "one of four is not enough")
+    next_tap(C)
+    check(wait(lambda: phase() in ("pick", "write")), "question 2 starts (2 of 4 phones pressed)")
+    check(wait(lambda: next_btns(A) == []), "no «Next» on the new question")
     join(E, code, "Дима")
     check(wait(lambda: T("Вопрос уже идёт", "A question is under way") in ph_title(E)), "a late joiner waits for the next question", ph_title(E))
     shot(E, "p60-late-joiner")
@@ -410,9 +430,18 @@ def run(pw):
     explore(tv, "final")
     st = tv.evaluate("TV.store.get('stats', {})")
     check(st.get("games") == 1 and st.get("lastWinner") == top, "statistics saved", st)
-    # «Ещё партия»: back to the lobby with the same players, scores reset
-    goto_id(tv, "again"); press(tv, "Enter")
-    check(wait(lambda: screen(tv) == "lobby" and phase() == "lobby"), "«Ещё партия» -> lobby")
+    # «Ещё партия» / «В меню» on the phones too (1.0.1): 5 players, the first choice with 3 votes wins
+    want = [T("Ещё партия", "Play again"), T("В меню", "Menu")]
+    check(wait(lambda: all(next_btns(p) == want for p in [A, Bp, C, D, E])), "every phone: «Ещё партия» and «В меню»", next_btns(A))
+    next_tap(A, want[0]); next_tap(Bp, want[1])
+    check(wait(lambda: T("нужно 3: Ещё партия 1 · В меню 1", "3 needed: Play again 1 · Menu 1") in tv.evaluate("TV.current().root.innerText")),
+          "TV shows both counts: «… нужно 3: Ещё партия 1 · В меню 1»")
+    tvshot(tv, "81-final-vote"); shot(A, "p81-final-choices")
+    next_tap(C, want[0])
+    time.sleep(0.4)
+    check(screen(tv) == "final", "2 of 5 is not enough")
+    next_tap(D, want[0])
+    check(wait(lambda: screen(tv) == "lobby" and phase() == "lobby"), "«Ещё партия» chosen on 3 of 5 phones -> lobby")
     check(all(p["score"] == 0 for p in G()["players"].values()), "scores reset for the new game")
     check(wait(lambda: ph_kind(A) == "lobby"), "phones back in the lobby")
     # ------------------------------------------------------------- festive game
@@ -431,7 +460,10 @@ def run(pw):
     tvshot(tv, "90-lobby-fest")
     check(tv.evaluate("Brek.decorState().snow"), "snow is falling in the festive lobby")
     tv.evaluate("Brek.cfg.write = 45")
-    goto_id(tv, "start"); press(tv, "Enter")
+    check(wait(lambda: next_btns(byname["Аня"]) == [T("Начать игру", "Start game")]), "lobby with 3 players: «Начать игру» on the phones", next_btns(byname["Аня"]))
+    next_tap(byname["Аня"])
+    check(wait(lambda: T("С телефонов: 1 из 2", "From phones: 1 of 2") in tv.evaluate("TV.current().root.innerText")), "lobby TV: «С телефонов: 1 из 2»")
+    goto_id(tv, "start"); press(tv, "Enter")      # the remote still starts at once
     check(wait_phase("write"), "festive game goes straight to writing (one rubric)")
     check(item()["cat"] == "newyear", "the question is a New Year one")
     tvshot(tv, "91-write-fest")

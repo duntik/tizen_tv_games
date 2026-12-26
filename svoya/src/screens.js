@@ -461,6 +461,11 @@
         TV.home(); TV.go(mode === 'phones' ? 'lobby' : 'setup');
       }, 'tv-btn--primary', 'again', true));
       row.appendChild(btn(L('В меню', 'Menu'), function () { A.inGame = false; A.G = null; A.syncPhones(); TV.home(); }, '', 'menu'));
+      /* 1.0.1: a phone game — both choices on the phones too; the first to get a majority wins */
+      if (mode === 'phones' && A.hub.room) {
+        var nv = A.hub.room.voteButtons([row.children[0], row.children[1]], { key: 'res' + A.NONCE });
+        if (nv) { el('div', 'sv-vote', [nv.badge()], side); }
+      }
     },
     onKey: function (key) {
       if (key === TV.KEY.BACK) { A.inGame = false; A.G = null; A.syncPhones(); TV.home(); return true; }

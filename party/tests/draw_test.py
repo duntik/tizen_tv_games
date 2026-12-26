@@ -341,7 +341,7 @@ def main():
         # ---------------------------------------------------------------- compatibility
         st, j = api("GET", "/health")
         check(j["version"] == "1.3.0", "hub reports 1.3.0", j)
-        check(tv.evaluate("Party.version") == "1.3.0", "party.js reports 1.3.0")
+        check(tv.evaluate("Party.version") == "1.4.0", "party.js reports 1.4.0")
 
         real = [e for e in console_errors]
         check(not real, "no unexpected console errors", real[:5])

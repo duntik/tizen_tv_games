@@ -2,7 +2,7 @@
   "id": "GeoGuessTV",
   "name": "Гео",
   "name_en": "Geo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description_en": "Geography quiz: flags, outlines, capitals and the world map, with the remote or with phones.",
   "description": "Викторина по географии: флаги, силуэты, столицы и карта мира — с пультом или с телефонами.",
   "repo": "duntik/tizen_game_geo"

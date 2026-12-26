@@ -288,3 +288,7 @@ body.mf-fest .mf-banner--town { background: linear-gradient(110deg, #8a1020, #1d
 
 /* language switch in the home header, next to the hub chip */
 .mf-lang { margin-right: 20px; }
+
+/* 1.0.1: the final buttons on the phones too — the vote line (party.js nextVote) */
+.mf-vote { flex: none; margin-top: 14px; }
+.mf-vote .party-next { background: var(--mf-panel) !important; opacity: 1 !important; border: 2px solid var(--mf-line); }

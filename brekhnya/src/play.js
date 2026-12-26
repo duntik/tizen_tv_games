@@ -55,6 +55,14 @@
     return present().slice().sort(function (a, b) { return b.score - a.score || G.order.indexOf(a.id) - G.order.indexOf(b.id); });
   }
   function placeOf(id) { var r = standings(); for (var i = 0; i < r.length; i++) { if (r[i].id === id) { return i + 1; } } return r.length; }
+  /* 1.0.1: the TV's buttons also on the phones — a majority of the players presses them (party.js nextVote) */
+  function vote(opts) { return room ? room.nextVote(opts) : null; }
+  function unvote(prefix) {
+    var v = room && room.vote();
+    if (v && (!prefix || String(v.key).indexOf(prefix) === 0)) { room.nextVote(null); }
+  }
+  B.party.vote = vote;
+  B.party.unvote = unvote;
   B.party.standings = standings;
   B.party.name = name;
   B.party.online = online;
@@ -280,6 +288,7 @@
     },
     cats: function () { return G.fest ? [B.FEST_CAT] : B.activeCats(); },
     nextQuestion: function () {
+      unvote();
       if (G.qi >= G.plan.length - 1) { F.finish(); return; }
       G.qi++;
       var step = G.plan[G.qi], list = present(), ids = list.slice(0, B.MAX_PLAYERS).map(function (e) { return e.id; });
@@ -422,6 +431,7 @@
       call('paint');
     },
     finish: function () {
+      unvote();
       if (G.phase === 'reveal' && G.Q && !G.Q.applied) { F.afterReveal(); }
       G.phase = 'final';
       G.paused = false;
@@ -440,6 +450,7 @@
     pause: function () {
       var Q = G.Q;
       if (!Q || G.paused) { return; }
+      unvote();
       Q.left = Math.max(0, Q.endsAt - Date.now());
       G.paused = true;
       save();
@@ -549,7 +560,7 @@
       this.paintOpts();
       this.status(hubStatus);
     },
-    onHide: function () { if (listener === this) { listener = null; } },
+    onHide: function () { if (listener === this) { listener = null; } unvote('lobby:'); },
     ready: function () {
       if (G.phase === 'final') { resetGame(); toAll(function (e) { room.send(e.id, lobbyView()); }); }
       this.paintRoom(); this.paintPlayers(); this.paintOpts();
@@ -612,6 +623,7 @@
       }
       var can = list.length >= B.MIN_PLAYERS || !!(G && G.started);
       B.disable(this.startBtn, !can);
+      this.syncVote(list);
       if (TV.current().name !== 'lobby' || TV.dialogOpen()) { return; }
       var first = can && !this.couldStart;
       this.couldStart = can;
@@ -621,6 +633,15 @@
       if (wasPlayer || !now || !document.body.contains(now) || now.hasAttribute('data-disabled')) {
         if (!(can && TV.focus(this.startBtn, true))) { TV.focus(this.rTime, true); }
       }
+    },
+    /* «Начать игру» on the phones too, once there are enough players (1.0.1) */
+    syncVote: function (list) {
+      var self = this;
+      if (TV.current().name === 'lobby' && info && G && !G.started && list.length >= B.MIN_PLAYERS) {
+        var ids = list.map(function (e) { return e.id; });
+        var v = vote({ key: 'lobby:' + ids.join(','), players: ids, text: L('Начать игру', 'Start game'), onPass: function () { self.start(); } });
+        if (v) { this.startBtn.parentNode.insertBefore(v.badge(), this.startBtn.nextSibling); }
+      } else { unvote('lobby:'); }
     },
     playerMenu: function (e) {
       var self = this;

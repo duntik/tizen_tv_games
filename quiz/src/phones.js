@@ -492,15 +492,24 @@
     /* run fn after ms (or on OK). manual=true: in «по кнопке OK» pace there is no timer at all. */
     wait: function (ms, fn, manual) {
       var self = this, token = ++this.token;
+      if (room && room.vote()) { room.nextVote(null); }
       function run() {
         if (self.token !== token) { return; }
         if (TV.dialogOpen()) { TV.after(400, run); return; }      /* the pause dialog holds the show */
         self.skip = null;
         self.token++;
+        if (room && room.vote()) { room.nextVote(null); }
         fn();
       }
       this.skip = run;
       if (!(manual && Q.cfg.pace === 'manual')) { TV.after(ms, run); }
+      else if (room) {
+        /* 1.0.1: «по кнопке OK» — or «Дальше» on most of the phones */
+        var ids = [], list = this.active();
+        for (var i = 0; i < list.length; i++) { ids.push(list[i].id); }
+        var v = room.nextVote({ key: 'w' + token, players: ids, onPass: function () { run(); } });
+        if (v && this.ui.hints) { this.ui.hints.appendChild(el('span', 'qz-vote', [v.badge()])); }
+      }
     },
 
     begin: function () {
@@ -1200,6 +1209,7 @@
     /* ------------------------------------------------------------ final */
     finish: function () {
       var rows = standings(), list = entries(), i, best = null;
+      if (room && room.vote()) { room.nextVote(null); }
       G.phase = 'final'; G.idx = G.plan.length; save();
       for (i = 0; i < list.length; i++) { if (!best || list[i].score > best.score) { best = list[i]; } }
       var st = TV.store.get('stats', {}) || {};
@@ -1222,6 +1232,7 @@
       var stats = [[G.plan.length, Q.plural(G.plan.length, L('вопрос', 'question'), L('вопроса', 'questions'), L('вопросов', 'questions'))], [list.length, Q.plural(list.length, L('игрок', 'player'), L('игрока', 'players'), L('игроков', 'players'))]];
       if (best) { stats.push([best.name, G.teams ? L('лучший игрок · ', 'best player · ') + Q.fmt(best.score) : L('больше всех верных: ', 'most right answers: ') + mostRight(list)]); }
       TV.replace('final', {
+        room: room, players: list.filter(function (e) { return !e.gone; }).map(function (e) { return e.id; }),
         sub: L('Награждение', 'Awards'), eyebrow: G.teams ? L('Команды-победители', 'Winning teams') : L('Победители', 'Winners'), rows: rows, stats: stats,
         buttons: [
           { label: L('Ещё игра', 'Another game'), primary: true, onPick: function () { TV.replace('lobby'); } },

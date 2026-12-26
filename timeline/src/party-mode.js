@@ -267,6 +267,13 @@
     scr.draw();
   }
 
+  function sentIds() {
+    var out = [], id;
+    if (!P || !P.cur) { return out; }
+    for (id in P.cur.sent) { if (P.cur.sent.hasOwnProperty(id)) { out.push(id); } }
+    return out;
+  }
+
   function finale() {
     P.phase = 'final';
     save();
@@ -491,7 +498,11 @@
       TV.el('div', 'tv-eyebrow', L('Раунд ', 'Round ') + P.round + L(' из ', ' of ') + P.rounds + L(' · правильный порядок', ' · the right order'), text);
       TV.el('h1', 'pt-h2', L('Вот как было на самом деле', 'Here is how it really was'), text);
       var act = TV.el('div', 'pt-actions', null, head);
-      act.appendChild(TV.button(last ? L('К итогам', 'To the results') : L('Следующий раунд', 'Next round'), function () { ask(); }, 'tv-btn--primary', { autofocus: true, id: 'main' }));
+      var nb = TV.button(last ? L('К итогам', 'To the results') : L('Следующий раунд', 'Next round'), function () { ask(); }, 'tv-btn--primary', { autofocus: true, id: 'main' });
+      act.appendChild(nb);
+      /* 1.0.1: the same button on the phones; a majority moves on */
+      var nv = room && room.voteButtons([nb], { key: 'rv' + P.round, players: sentIds() });
+      if (nv) { TV.el('div', 'pt-vote', [nv.badge()], act); }
       self.cards(box, !!quiet);
       var board = TV.el('div', 'pt-board' + (quiet ? '' : ' is-hidden'), null, box);
       self.board(board);
@@ -563,6 +574,9 @@
       if (rank.length > 8) { TV.el('div', 'pt-more', L('и ещё ', 'and ') + (rank.length - 8), rest); }
       side.appendChild(TV.button(L('Сыграть ещё раз', 'Play again'), function () { again(); }, 'tv-btn--primary tv-btn--wide', { autofocus: true, id: 'main' }));
       side.appendChild(TV.button(L('Закрыть комнату', 'Close the room'), function () { closeRoom(); }, 'tv-btn--wide', { id: 'close' }));
+      /* 1.0.1: both choices on the phones too; the first to get a majority wins */
+      var nv = room && room.voteButtons([side.children[side.children.length - 2], side.children[side.children.length - 1]], { key: 'fin' });
+      if (nv) { TV.el('div', 'pt-vote', [nv.badge()], side); }
       this.hints([['▲ ▼', L('выбор', 'choose')], ['OK', L('нажать', 'press')], [L('Назад', 'Back'), L('закрыть комнату', 'close the room')]]);
     },
 

@@ -147,8 +147,17 @@ def main():
             tv.keyboard.press("Enter")
             check(wait(lambda: st(tv, "G.album.item") == 2), "next: the caption")
             shot(tv, "26-album-caption")
-            tv.keyboard.press("Enter")
-            check(wait(lambda: st(tv, "G.album.item") == 3), "next: the last drawing")
+            # 1.0.1: «Дальше ▶» on the phones turns the album too (a majority of the phones)
+            lab = lambda p: p.page.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+            allp = phones + [late]
+            check(wait(lambda: sum(1 for p in allp if lab(p) == ["Дальше ▶"]) >= 3), "album: «Дальше ▶» on the phones")
+            check("С телефонов: 0 из " in tv.inner_text(".album-nav"), "album: the vote line by the button")
+            for p in allp:
+                if st(tv, "G.album.item") == 3:
+                    break
+                if lab(p):
+                    p.page.locator("#view .nextbox .btn").tap(); time.sleep(0.5)
+            check(wait(lambda: st(tv, "G.album.item") == 3), "next (voted on the phones): the last drawing")
             shot(tv, "27-album-last")
             check(not overflow(tv), "album: nothing outside the stage")
             tv.keyboard.press("Escape")
@@ -169,6 +178,7 @@ def main():
             check(len(rows) == 4, "four chains in the summary")
             check(PHRASES[order[0]] in rows[0].inner_text() and "Мяч на ниточке" in tv.inner_text(".chains"), "«было → стало» for every chain")
             shot(tv, "28-chain-result")
+            check(wait(lambda: lab(phones[0]) == ["Ещё раз", "Смотреть альбом", "В меню"]), "chain result: the three buttons on the phones")
             check(not small_text(tv), "chain result: no text under 28 px")
             explore(tv, "chain result")
             ok(tv, "replay")

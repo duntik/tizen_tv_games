@@ -3,6 +3,12 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-25
+
+### Changed
+- With «After an answer: on OK» every phone gets «Next» after the answer and the scoreboard's button; a majority of the players (half, rounded up) moves on, the TV shows the count. The remote works as before.
+- «Another round» / «Finish» on the podium are on the phones too; the first choice with a majority wins.
+
 ## [1.0.0] — 2026-12-25
 
 First standalone release.

@@ -241,3 +241,8 @@
 .hub-badge { color: var(--bad); border-color: var(--bad); }
 
 .hint-count { margin-left: 8px; color: var(--text); font-weight: 700; }
+
+/* 1.0.1: «Next» / the final buttons on the phones too — the vote line (party.js nextVote) */
+.q-vote { display: block; margin-top: 10px; }
+.board-vote { flex: none; margin-left: 24px; }
+.final-vote { flex: none; }

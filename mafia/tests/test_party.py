@@ -489,9 +489,17 @@ def run(pw):
 
     # ------------------------------------------------------------------ game 2: kids, free vote, disconnect, late joiner
     tv.evaluate("() => { Mf.cfg.theme = 'kids'; Mf.cfg.nominate = 'free'; Mf.cfg.tie = 'none'; Mf.cfg.intro = false; Mf.cfg.last = 'day'; Mf.saveCfg(); }")
-    goto_id(tv, "again")
-    tv.keyboard.press("Enter")
-    check(wait(lambda: screen(tv) == "lobby" and phase() == "lobby", 6), "Ещё партия -> lobby with the same players")
+    # 1.0.1: «Ещё партия» / «В меню» on the phones too; a majority picks «Ещё партия»
+    lab = lambda ph: ph.page.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+    want = [T("Ещё партия", "Play again"), T("В меню", "Menu")]
+    check(wait(lambda: lab(phones[COM]) == want and lab(phones[DON]) == want), "final: both buttons on the phones")
+    shot(phones[COM].page, "p12b-final-choices")
+    for ph in phones.values():
+        if screen(tv) == "lobby":
+            break
+        if lab(ph) == want:
+            ph.page.locator("#view .nextbox .btn").nth(0).tap(); time.sleep(0.5)
+    check(wait(lambda: screen(tv) == "lobby" and phase() == "lobby", 6), "Ещё партия (voted on the phones) -> lobby with the same players")
     # 7 players: one leaves via its phone menu
     leaver = CIV[2]
     tv_press_id("p-" + pid(leaver))

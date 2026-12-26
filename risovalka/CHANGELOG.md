@@ -3,6 +3,12 @@
 All notable changes to this game are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-25
+
+### Changed
+- In the chain game the album turns from the phones too: «Next ▶» on a majority of the phones (half, rounded up) shows the next page. The result's «Play again» / «View the album» / «Menu» are on the phones too; the TV shows the count.
+- Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+
 ## [1.0.0] — 2026-12-25
 
 First standalone release.

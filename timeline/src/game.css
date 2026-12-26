@@ -385,3 +385,7 @@
 .tv-tile.ny-deck.is-focus .ny-deck-new { color: var(--text); }
 .ny-deck.is-perfect .ny-deck-check { background: var(--accent); color: var(--accent-ink); }
 .tv-tile.ny-deck.is-focus .ny-deck-state { color: var(--text); }
+
+/* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
+.pt-actions .pt-vote { flex: none; align-self: center; margin-left: 24px; }
+.pt-final-side .pt-vote { margin-top: 16px; }

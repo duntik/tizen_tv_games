@@ -343,3 +343,7 @@
 @keyframes ny-tfall-0 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(24px, 230px, 0); } }
 @keyframes ny-tfall-1 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-24px, 230px, 0); } }
 @media (prefers-reduced-motion: reduce) { .ny-flake, .ny-tflake { animation: none; display: none; } }
+
+/* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
+.sv-vote { flex: none; margin-top: 14px; text-align: center; }
+.sv-res-btns + .sv-vote { text-align: left; }

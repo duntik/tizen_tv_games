@@ -2340,10 +2340,12 @@ var qrcode = function() {
   var MSG = {
     ru: { network: 'Нет связи с хабом', closed: 'Комната закрыта', hub: 'Ошибка хаба', busy: 'Хаб перегружен',
           create: 'Не удалось создать комнату', unreachable: 'Хаб недоступен: ', room_lost: 'Комната пропала на хабе (перезапуск или простой)',
-          replaced: 'Комнату ведёт другой экран', game: 'Игра', qr: 'QR-код' },
+          replaced: 'Комнату ведёт другой экран', game: 'Игра', qr: 'QR-код', next_tv: 'Дальше с телефонов: {n} из {need}',
+          next_tv_l: 'С телефонов: {n} из {need}', next_tv_m: 'С телефонов, нужно {need}: {list}', next_tv_o: '{n} из {need}' },
     en: { network: 'No connection to the hub', closed: 'The room is closed', hub: 'Hub error', busy: 'The hub is busy',
           create: 'Could not create a room', unreachable: 'Hub unreachable: ', room_lost: 'The room is gone from the hub (restart or idle)',
-          replaced: 'Another screen took over the room', game: 'Game', qr: 'QR code' }
+          replaced: 'Another screen took over the room', game: 'Game', qr: 'QR code', next_tv: 'Next from phones: {n} of {need}',
+          next_tv_l: 'From phones: {n} of {need}', next_tv_m: 'From phones, {need} needed: {list}', next_tv_o: '{n} of {need}' }
   };
   function msgFor(lang, key) { return (MSG[lang] || MSG.ru)[key]; }
   /* a hub error message: the hub's own text is Russian, so in English the library's text wins */
@@ -2353,6 +2355,10 @@ var qrcode = function() {
   }
 
   function noop() {}
+
+  /* the event a phone sends for its «Next» button (1.4.0): {type: 'action', value: NEXT_VALUE}, or
+     NEXT_VALUE + ':' + id for one of several choices */
+  var NEXT_VALUE = '_next';
 
   function lsGet(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
@@ -2438,7 +2444,10 @@ var qrcode = function() {
         return list;
       },
       player: function (id) { return players[id] || null; },
-      send: function (target, view, done) { post('send', { to: target, view: view }, done); },
+      send: function (target, view, done) {
+        if (vote) { vote.send(target, view, done); return; }   // a «Next» vote is open: its button rides along
+        post('send', { to: target, view: view }, done);
+      },
       update: function (target, patch, done) { post('send', { to: target, patch: patch }, done); },
       kick: function (id, done) {
         post('kick', { player: id }, function (err, res) {
@@ -2470,14 +2479,274 @@ var qrcode = function() {
           if (st === 200 && json && json.ok) done(null, json);
           else done({ code: (json && json.error) || (st ? 'http_' + st : 'network'), message: hubMsg(lang, json, st ? 'hub' : 'network') });
         });
-      }
+      },
+      /* «Next» from the phones (1.4.0): every phone gets a «Next» button (or the TV's own choices) under what it
+         shows; when a majority of the players (ceil(n/2) of those online) has pressed one, opts.onPass(id) runs.
+         opts: {onPass(id, state), onChange(state), players: [ids] (default: everyone online now), key,
+                text: label of the single button (default «Дальше» / “Next” in the phone's language),
+                options: [{id, text}] — several choices; each player votes for one (and may change it),
+                the first to reach the majority wins}.
+         The same key while that vote is open -> the same vote. room.nextVote(null) closes it. */
+      nextVote: function (opts) { return openVote(opts); },
+      /* The TV's own buttons on the phones (1.4.0): voteButtons([btn, …], {key, players, labels, onChange}).
+         One button -> one labelled «Next»; several -> a choice. The winner is clicked exactly like the remote's OK
+         (btn.click()); the vote ends by itself once those buttons are gone from the screen. */
+      voteButtons: function (buttons, o) {
+        o = o || {};
+        var list = [], k;
+        for (k = 0; buttons && k < buttons.length; k++) if (buttons[k] && buttons[k].nodeType === 1) list.push(buttons[k]);
+        if (!list.length) { if (vote && o.key !== undefined && vote.key === o.key) vote.close(); return null; }
+        function label(b, i) {
+          if (o.labels && o.labels[i]) return String(o.labels[i]);
+          return String(b.textContent || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        }
+        function alive() {
+          for (var i = 0; i < list.length; i++) {
+            var b = list[i];
+            if (!document.documentElement.contains(b) || !b.getClientRects().length) return false;
+          }
+          return true;
+        }
+        var v = { key: o.key !== undefined ? o.key : 'btn:' + list.map(label).join('|'), players: o.players, onChange: o.onChange, alive: alive };
+        if (list.length === 1) v.text = label(list[0], 0);
+        else { v.options = []; for (k = 0; k < list.length; k++) v.options.push({ id: String(k), text: label(list[k], k) }); }
+        v.onPass = function (id) {
+          var b = list.length === 1 ? list[0] : list[parseInt(id, 10)];
+          if (b && alive() && !b.hasAttribute('data-disabled')) b.click();
+        };
+        var api = openVote(v);
+        if (vote) vote.buttons = list;
+        if (!clickHook && document.addEventListener) {
+          /* the remote's OK (or a click) on one of those buttons ends the vote before the game's own handler
+             runs, so the views it sends next never carry the old buttons */
+          clickHook = function (e) {
+            var bs = vote && vote.buttons, t = e.target;
+            if (!bs) return;
+            for (var i = 0; i < bs.length; i++) if (bs[i] === t || (bs[i].contains && bs[i].contains(t))) { vote.close(); return; }
+          };
+          document.addEventListener('click', clickHook, true);
+        }
+        return api;
+      },
+      vote: function () { return vote ? vote.api : null; }
     };
 
-    function call(name, a, b) {
-      if (typeof cb[name] !== 'function') return;
-      try { cb[name](a, b); } catch (e) {
-        if (window.console && console.error) console.error('Party callback ' + name + ' failed', e);
+    /* ---- «Next» vote (1.4.0) ---- */
+    var vote = null, voteSeq = 0, clickHook = null;
+    function openVote(opts) {
+      if (!opts) { if (vote) vote.close(); return null; }
+      if (vote && opts.key !== undefined && opts.key !== null && vote.key === opts.key) {
+        if (opts.onPass) vote.onPass = opts.onPass;
+        if (opts.onChange) vote.onChange = opts.onChange;
+        if (opts.alive) vote.alive = opts.alive;
+        return vote.api;
       }
+      if (vote) vote.close();
+      vote = makeVote(opts);
+      vote.start();
+      return vote.api;
+    }
+    function makeVote(opts) {
+      var V = { key: opts.key, onPass: opts.onPass, onChange: opts.onChange, alive: opts.alive, ids: [], voted: {}, since: null,
+                open: true, passing: false, badgeEl: null, optEls: {}, last: '', opts: [],
+                text: typeof opts.text === 'string' && opts.text ? opts.text : '',
+                serial: (++voteSeq).toString(36) + Math.floor(Math.random() * 1e6).toString(36) };
+      var list = opts.players, i, id;
+      if (isArray(opts.options)) {
+        for (i = 0; i < opts.options.length && V.opts.length < 4; i++) {
+          var o = opts.options[i];
+          if (o === null || o === undefined) continue;
+          if (typeof o !== 'object') o = { id: String(o), text: String(o) };
+          if (o.id === undefined || o.id === null) continue;
+          V.opts.push({ id: String(o.id), text: String(o.text || o.id) });
+        }
+        if (V.opts.length === 1) { V.text = V.text || V.opts[0].text; V.single = V.opts[0].id; V.opts = []; }
+      }
+      if (!isArray(list)) {
+        list = [];
+        for (i = 0; i < order.length; i++) { id = order[i]; if (players[id] && players[id].online && !players[id].gone) list.push(id); }
+      }
+      for (i = 0; i < list.length; i++) {
+        id = list[i] && typeof list[i] === 'object' ? list[i].id : list[i];
+        if (id && players[id] && V.ids.indexOf(id) < 0) V.ids.push(id);
+      }
+      var multi = V.opts.length > 1;
+      function live() {
+        var out = [];
+        for (var k = 0; k < V.ids.length; k++) { var p = players[V.ids[k]]; if (p && p.online && !p.gone) out.push(V.ids[k]); }
+        return out;
+      }
+      V.state = function () {
+        var on = live(), n = 0, counts = {}, k, best = null;
+        for (k = 0; k < V.opts.length; k++) counts[V.opts[k].id] = 0;
+        for (k = 0; k < on.length; k++) {
+          var c = V.voted[on[k]];
+          if (!c) continue;
+          n++;
+          if (multi) counts[c] = (counts[c] || 0) + 1;
+        }
+        if (multi) { for (k = 0; k < V.opts.length; k++) if (best === null || counts[V.opts[k].id] > counts[best]) best = V.opts[k].id; }
+        return { open: V.open, votes: multi ? (best === null ? 0 : counts[best]) : n, voters: n, need: Party.nextNeed(on.length),
+                 total: on.length, counts: counts, lead: best };
+      };
+      /* what a phone gets in its view */
+      function nextField(st) {
+        var f = { v: V.serial, votes: st.votes, need: st.need }, k;
+        if (V.text) f.text = V.text;
+        if (multi) {
+          f.options = [];
+          for (k = 0; k < V.opts.length; k++) f.options.push({ id: V.opts[k].id, text: V.opts[k].text, votes: st.counts[V.opts[k].id] || 0 });
+        }
+        return f;
+      }
+      function doneOf(pid) { var c = V.voted[pid]; return !c ? null : (multi ? c : true); }
+      V.start = function () {
+        var st = V.state();
+        if (V.ids.length) {
+          post('send', { to: V.ids.slice(0), patch: { next: nextField(st), next_done: null, repeat: true, locked: null, timer: null } }, function (err, res) {
+            if (!err && res && res.at && V.since === null) V.since = res.at;
+          });
+        }
+        V.paint(st);
+      };
+      /* a view sent while the vote is open: voters get it with the button(s) */
+      /* opts.alive (e.g. the TV buttons are still on screen): when it says no, the vote is over */
+      V.dead = function () {
+        var a = true;
+        if (typeof V.alive === 'function') { try { a = !!V.alive(); } catch (e) { a = false; } }
+        if (!a) V.close();
+        return !a;
+      };
+      if (typeof V.alive === 'function') V.poll = setInterval(function () { if (!V.open) clearInterval(V.poll); else V.dead(); }, 400);
+      V.send = function (target, view, done) {
+        if (V.dead()) { post('send', { to: target, view: view }, done); return; }
+        var to = target === 'all' ? order.slice(0) : (isArray(target) ? target.slice(0) : [target]);
+        var plain = [], groups = {}, keys = [], k, st = V.state();
+        for (k = 0; k < to.length; k++) {
+          if (V.ids.indexOf(to[k]) < 0) { plain.push(to[k]); continue; }
+          var g = String(doneOf(to[k]));
+          if (!groups[g]) { groups[g] = []; keys.push(g); }
+          groups[g].push(to[k]);
+        }
+        if (!keys.length) { post('send', { to: target, view: view }, done); return; }
+        var id = view.id || ('nv' + new Date().getTime().toString(36) + Math.floor(Math.random() * 1e6).toString(36));
+        function copy() { var v = {}, key; for (key in view) if (Object.prototype.hasOwnProperty.call(view, key)) v[key] = view[key]; v.id = id; return v; }
+        var parts = [];
+        if (plain.length) parts.push({ to: plain, view: copy() });
+        for (k = 0; k < keys.length; k++) {
+          var v = copy(), d = doneOf(groups[keys[k]][0]);
+          v.next = nextField(st); v.repeat = true;
+          delete v.locked; delete v.timer;
+          if (d) v.next_done = d; else delete v.next_done;
+          parts.push({ to: groups[keys[k]], view: v });
+        }
+        var left = parts.length, got = [], firstErr = null, firstRes = null;
+        for (k = 0; k < parts.length; k++) (function (part) {
+          post('send', part, function (err, res) {
+            if (err && !firstErr) firstErr = err;
+            if (res) { firstRes = firstRes || res; if (res.delivered) got = got.concat(res.delivered); }
+            if (--left === 0 && done) done(firstErr, firstErr ? undefined : { at: firstRes.at, view_id: firstRes.view_id, delivered: got });
+          });
+        })(parts[k]);
+      };
+      V.press = function (p, ev, choice) {
+        if (!V.open || V.passing || V.ids.indexOf(p.id) < 0 || V.dead()) return;
+        if (V.since !== null && ev && typeof ev.at === 'number' && ev.at < V.since) return;   // a replayed press of an older vote
+        var c = true, k;
+        if (multi) {
+          c = null;
+          for (k = 0; k < V.opts.length; k++) if (V.opts[k].id === choice) c = choice;
+          if (c === null) return;                                                          // not one of the choices
+        }
+        if (V.voted[p.id] === c) return;                                                   // idempotent
+        V.voted[p.id] = c;                                                                 // (a choice may be changed)
+        post('send', { to: [p.id], patch: { next_done: doneOf(p.id) } });
+        V.recount(true);
+      };
+      V.recount = function (force) {
+        if (!V.open) return;
+        var st = V.state(), sig = JSON.stringify([st.votes, st.need, st.counts]);
+        if (force || sig !== V.last) {
+          if (V.ids.length) post('send', { to: V.ids.slice(0), patch: { next: nextField(st) } });
+          V.paint(st);
+          if (typeof V.onChange === 'function') { try { V.onChange(st); } catch (e) { if (window.console) console.error(e); } }
+        }
+        if (st.need > 0 && st.votes >= st.need && !V.passing) { V.passing = true; V.fire(multi ? st.lead : (V.single || 'next')); }
+      };
+      /* the majority is there: run onPass (held while a tvkit dialog — the pause menu — is open) */
+      V.fire = function (winner) {
+        if (!V.open || V.dead()) return;
+        if (window.TV && typeof window.TV.dialogOpen === 'function' && window.TV.dialogOpen()) { setTimeout(function () { V.fire(winner); }, 400); return; }
+        var fn = V.onPass, st = V.state();
+        V.close();
+        if (typeof fn === 'function') { try { fn(winner, st); } catch (e) { if (window.console) console.error('Party nextVote onPass failed', e); } }
+      };
+      V.close = function () {
+        if (!V.open) return;
+        V.open = false;
+        if (V.poll) clearInterval(V.poll);
+        if (vote === V) vote = null;
+        var all = [V.badgeEl], k;
+        for (k in V.optEls) if (Object.prototype.hasOwnProperty.call(V.optEls, k)) all.push(V.optEls[k]);
+        for (k = 0; k < all.length; k++) if (all[k] && all[k].parentNode) all[k].parentNode.removeChild(all[k]);
+      };
+      function fill(s, a) { return s.replace(/\{(\w+)\}/g, function (x, k) { return a[k] !== undefined ? String(a[k]) : x; }); }
+      V.paint = function (st) {
+        V.last = JSON.stringify([st.votes, st.need, st.counts]);
+        var k, show = st.need > 0;
+        if (V.badgeEl) {
+          var txt;
+          if (multi) {
+            var parts = [];
+            for (k = 0; k < V.opts.length; k++) parts.push(V.opts[k].text + ' ' + (st.counts[V.opts[k].id] || 0));
+            txt = fill(M('next_tv_m'), { need: st.need, list: parts.join(' · ') });
+          } else txt = fill(M(V.text ? 'next_tv_l' : 'next_tv'), { n: st.votes, need: st.need });
+          V.badgeEl.textContent = txt;
+          if (multi) { V.badgeEl.style.whiteSpace = 'normal'; V.badgeEl.style.maxWidth = '100%'; V.badgeEl.style.boxSizing = 'border-box'; }
+          V.badgeEl.style.display = show ? '' : 'none';
+        }
+        for (k in V.optEls) if (Object.prototype.hasOwnProperty.call(V.optEls, k)) {
+          V.optEls[k].textContent = fill(M('next_tv_o'), { n: multi ? (st.counts[k] || 0) : st.votes, need: st.need });
+          V.optEls[k].style.display = show ? '' : 'none';
+        }
+      };
+      function pill() {
+        var b = document.createElement('span');
+        b.className = 'party-next';
+        b.style.cssText = 'display:inline-block;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.14);' +
+          'color:inherit;font-size:28px;line-height:1.3;font-weight:600;white-space:nowrap;opacity:.9;vertical-align:middle';
+        return b;
+      }
+      V.api = {
+        key: V.key,
+        state: function () { return V.state(); },
+        close: function () { V.close(); },
+        isOpen: function () { return V.open; },
+        /* badge(): a small «Next from phones: 1 of 2» pill for the TV (with several choices: every choice and its
+           count); badge(id): just «1 of 2» for one choice, to put beside that TV button */
+        badge: function (optId) {
+          if (typeof document === 'undefined') return null;
+          if (optId !== undefined && optId !== null) {
+            optId = String(optId);
+            if (!V.optEls[optId]) { V.optEls[optId] = pill(); V.optEls[optId].className = 'party-next party-next--opt'; V.paint(V.state()); }
+            return V.optEls[optId];
+          }
+          if (!V.badgeEl) { V.badgeEl = pill(); V.paint(V.state()); }
+          return V.badgeEl;
+        },
+        mount: function (parent, optId) { var b = V.api.badge(optId); if (parent && b && V.open) parent.appendChild(b); return b; }
+      };
+      return V;
+    }
+
+    function call(name, a, b) {
+      if (typeof cb[name] === 'function') {
+        try { cb[name](a, b); } catch (e) {
+          if (window.console && console.error) console.error('Party callback ' + name + ' failed', e);
+        }
+      }
+      // players coming and going change the majority of an open «Next» vote
+      if (vote && (name === 'onLeave' || name === 'onJoin' || name === 'onRejoin' || name === 'onPlayers')) vote.recount(false);
     }
     function setStatus(s) {
       if (status === s) return;
@@ -2715,6 +2984,11 @@ var qrcode = function() {
         if (seq !== null && msg.seq <= seq) return;   // already delivered before a reconnect
         seq = msg.seq;
         p = players[msg.event.player];
+        if (p && msg.event.type === 'action' && typeof msg.event.value === 'string' &&
+            (msg.event.value === NEXT_VALUE || msg.event.value.indexOf(NEXT_VALUE + ':') === 0)) {   // «Next» from a phone (1.4.0)
+          if (vote) vote.press(p, msg.event, msg.event.value.slice(NEXT_VALUE.length + 1));
+          return;
+        }
         if (p) call('onEvent', p, msg.event);
       } else if (msg.t === 'draw') {
         // live strokes from a draw view: not numbered, not replayed (see room.sketch)
@@ -2936,7 +3210,9 @@ var qrcode = function() {
   }
 
   window.Party = {
-    version: '1.3.0',
+    version: '1.4.0',
+    /* «Next» vote (1.4.0): how many of n players must press «Next» — ceil(n / 2): 1→1, 2→1, 3→2, 4→2, 5→3 */
+    nextNeed: function (n) { n = Math.max(0, Math.floor(Number(n) || 0)); return n ? Math.ceil(n / 2) : 0; },
     /* Colours of choice buttons on the phone, so the TV can paint the same ones. */
     colors: {
       red: '#e5484d', blue: '#3b82f6', green: '#1fa85c', yellow: '#f6b90b',

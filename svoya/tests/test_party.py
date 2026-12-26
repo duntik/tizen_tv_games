@@ -348,8 +348,18 @@ def main():
             shot(tv, "20-break")
             screen_checks(tv, "break")
             pshot(ph[A], "p15-break")
-            go_ok(tv, "next")
-            check(wait(lambda: stage(tv) == "board:" and app(tv, "G.round") == 1), "round 2")
+            # 1.0.1: without a host phone the break's button is on the players' phones (majority moves on)
+            lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+            check(wait(lambda: lab(ph[A]) == []), "with a host phone: no vote on the players' phones")
+            host_id = app(tv, "G.hostId")
+            tv.evaluate("() => { SVOYA.G().hostId = null; SVOYA.changed(); }")
+            label = tv.inner_text('[data-id="next"]').strip()
+            check(wait(lambda: lab(ph[A]) == [label] and lab(ph[B]) == [label]), "no host phone: the players get «%s»" % label)
+            check(wait(lambda: L("С телефонов: 0 из 2", "From phones: 0 of 2") in tv.inner_text(".sv-vote")), "TV: «С телефонов: 0 из 2»")
+            pshot(ph[A], "p15b-break-next")
+            ph[A].locator("#view .nextbox .btn").tap(); ph[B].locator("#view .nextbox .btn").tap()
+            check(wait(lambda: stage(tv) == "board:" and app(tv, "G.round") == 1), "round 2 (2 of 3 phones)")
+            tv.evaluate("(h) => { SVOYA.G().hostId = h; SVOYA.changed(); }", host_id)
             check(app(tv, "G.rounds[1].rows[0].cells.map(c => c.price).join()") == "200,400,600,800,1000", "prices doubled")
             lowest = app(tv, "Object.values(G.P).filter(p => !p.gone && p.id !== G.hostId).sort((a, b) => a.score - b.score)[0].name")
             check(app(tv, "G.P[G.picker].name") == lowest, "the lowest score picks first: " + lowest)
@@ -454,8 +464,14 @@ def main():
             pshot(ph[A], "p21-over")
             check(tv.evaluate("() => JSON.parse(localStorage['tv.svoya.stats']).games") == 1, "stats: 1 game")
             check(not tv.evaluate("() => localStorage['tv.svoya.game']"), "finished game is not offered for resume")
-            go_ok(tv, "again")
-            check(wait(lambda: screen(tv) == "lobby"), "«Ещё игру» → lobby with the same phones")
+            want = [L("Ещё игру", "Play again"), L("В меню", "Menu")]
+            check(wait(lambda: lab(ph[A]) == want), "result: both buttons on the phones")
+            for p in ph.values():                     # a majority of the phones in the room picks «Ещё игру»
+                if screen(tv) == "lobby":
+                    break
+                if p.locator("#view .nextbox .btn").count() == 2:
+                    p.locator("#view .nextbox .btn").nth(0).tap(); time.sleep(0.5)
+            check(wait(lambda: screen(tv) == "lobby"), "«Ещё игру» on most phones → lobby with the same phones")
             check(wait(lambda: anyof(ptext(ph[A]), "ты в игре", "you\u2019re in", "you're in")), "phones back in the lobby")
             tv.keyboard.press("Escape")
             check(screen(tv) == "home", "Back: home")

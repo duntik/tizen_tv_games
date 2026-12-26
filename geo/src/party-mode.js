@@ -451,7 +451,17 @@
       self.revealAt = Date.now();
       pace = U.partyPace();
       if (pace.reveal) { self.nextT = TV.after(pace.reveal, function () { self.showBoard(); }); }
-      else { TV.el('span', 'q-prompt-next', L('OK — счёт', 'OK — scores'), self.prompt); }
+      else {
+        TV.el('span', 'q-prompt-next', L('OK — счёт', 'OK — scores'), self.prompt);
+        /* 1.0.1: «по кнопке OK» — or «Дальше» on most of the phones */
+        var nv = self.room.nextVote({ key: self.vid + ':r', players: self.askedIds(), onPass: function () { if (self.S.phase === 'reveal' && !self.boardShown) { self.showBoard(); } } });
+        if (nv) { TV.el('span', 'q-vote', [nv.badge()], self.prompt); }
+      }
+    },
+    askedIds: function () {
+      var out = [], id;
+      for (id in this.asked) { if (Object.prototype.hasOwnProperty.call(this.asked, id)) { out.push(id); } }
+      return out;
     },
 
     ranking: function () {
@@ -469,6 +479,7 @@
         total = U.partyPace().board, deadline = Date.now() + total, shown = -1;
       if (self.boardShown || S.phase !== 'reveal') { return; }
       self.boardShown = true;
+      if (self.room.vote()) { self.room.nextVote(null); }
       if (self.nextT) { self.nextT.stop(); self.nextT = null; }
       rank = self.ranking();
       self.side.className = 'board' + (rank.length > 6 ? ' board--dense' : '');
@@ -507,6 +518,11 @@
       TV.focus(btn, true);
       self.hints([['OK', last ? L('итоги', 'results') : L('следующий вопрос', 'next question')], [L('Назад', 'Back'), L('завершить игру', 'end the game')]]);
       if (total) { self.boardT = TV.every(200, function () { if (Date.now() >= deadline) { go(true); } else { label(); } }); }
+      else {
+        /* 1.0.1: the same button on the phones */
+        var nv = self.room.voteButtons([btn], { key: self.vid + ':b', players: self.askedIds() });
+        if (nv) { TV.el('div', 'board-vote', [nv.badge()], foot); }
+      }
     },
 
     showFinal: function () {
@@ -540,6 +556,9 @@
       }, 'tv-btn--primary', { id: 'again' }));
       buttons.appendChild(TV.button(L('Закончить', 'Finish'), function () { self.quit(true); }, '', { id: 'finish' }));
       TV.focus(buttons.firstChild, true);
+      /* 1.0.1: «Ещё раунд» / «Закончить» on the phones too; the first to get a majority wins */
+      var nv = self.room.voteButtons([buttons.children[0], buttons.children[1]], { key: 'final:' + S.gameNo + ':' + Date.now() });
+      if (nv) { buttons.appendChild(TV.el('div', 'final-vote', [nv.badge()])); }
       self.hints([['◀ ▶', L('выбор', 'choose')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('закрыть комнату', 'close the room')]]);
       TV.sfx('win');
       for (i = 0; i < rank.length; i++) {

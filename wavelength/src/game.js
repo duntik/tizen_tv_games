@@ -692,8 +692,19 @@
     sent[pid] = { base: r.base, json: json, id: id, kind: r.kind };
     hub.room.send(pid, v);
   }
+  /* 1.0.1: during the reveal «Дальше» is on the phones too; a majority moves on (party.js nextVote) */
+  function syncVote() {
+    var v = hub.room.vote();
+    if (G && inGame && G.phase === 'reveal' && live.revealed) {
+      var ids = [], k;
+      for (k in G.P) { if (G.P.hasOwnProperty(k) && !G.P[k].gone) { ids.push(k); } }
+      hub.room.nextVote({ key: 'rv' + G.turnNo, players: ids, text: Volna.isOver(G) ? L('Итоги', 'Results') : L('Дальше', 'Next'),
+        onPass: function () { doNext(); } });
+    } else if (v && String(v.key).indexOf('rv') === 0) { hub.room.nextVote(null); }
+  }
   function syncPhones() {
     if (!hub.room) { return; }
+    syncVote();
     var list = roomPlayers();
     for (var i = 0; i < list.length; i++) { push(list[i].id); }
   }
@@ -1175,6 +1186,8 @@
         el('div', 'rev-line is-yes', L('Новый рекорд!', 'New record!'), box);
       }
       b(Volna.isOver(G) ? L('Итоги', 'Results') : L('Дальше', 'Next'), doNext, 'tv-btn--primary', 'next', true);
+      var nv = hub.room && hub.room.vote();
+      if (nv && String(nv.key).indexOf('rv') === 0) { el('div', 'phase-vote', [nv.badge()], box); }
     },
     onKey: function (key, ev) {
       if (!G) { return false; }
@@ -1258,6 +1271,11 @@
       var row = el('div', 'tv-row tv-row--center tv-mt-3', null, box);
       row.appendChild(btn(L('Ещё партия', 'Play again'), function () { startGame(true); }, 'tv-btn--primary', 'again', true));
       row.appendChild(btn(L('В меню', 'Menu'), function () { leaveGame(false); TV.home(); }, null, 'menu'));
+      /* 1.0.1: both choices on the phones too; the first to get a majority wins */
+      if (hub.room && roomPlayers().length) {
+        var nv = hub.room.voteButtons([row.children[0], row.children[1]], { key: 'res' + NONCE + G.turnNo });
+        if (nv) { el('div', 'result-vote', [nv.badge()], box); }
+      }
     },
     onKey: function (key) {
       if (key === K.BACK) { leaveGame(false); TV.home(); return true; }

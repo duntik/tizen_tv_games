@@ -193,6 +193,35 @@
     live.readEnd = live.buzzEnd = 0;
     A.changed();
   };
+  /* 1.0.1: with no host phone, «Дальше» after a question and the round break are on the players' phones too;
+     a majority moves on (party.js nextVote). Called by A.changed before the phones are synced. */
+  A.syncVote = function () {
+    var room = A.hub.room, g = A.G;
+    if (!room) { return; }
+    var key = null, text = null, onPass = null;
+    if (g && A.inGame && !hostPhone()) {
+      if (g.phase === 'q' && g.cur && g.cur.stage === 'shown') {
+        key = 'sh' + g.seq; text = L('Дальше', 'Next'); onPass = A.nextFromShown;
+      } else if (g.phase === 'break') {
+        key = 'br' + g.round;
+        text = S.hasNextRound(g) ? g.rounds[g.round + 1].name : g.cfg.final && g.finals.length ? L('К финалу', 'To the final') : L('Итоги', 'Results');
+        onPass = A.afterBreak;
+      }
+    }
+    if (key) {
+      var ids = [], k;
+      for (k in g.P) { if (g.P.hasOwnProperty(k) && !g.P[k].gone && k !== g.hostId) { ids.push(k); } }
+      var fresh = !room.vote() || room.vote().key !== key;
+      var nv = room.nextVote({ key: key, text: text, players: ids, onPass: function () { onPass(); } });
+      /* the screen may not be redrawn for it: put the line under the button now */
+      var nb = fresh && nv && document.querySelector('.tv-screen:not([hidden]) [data-id="next"]');
+      if (nb && nb.parentNode) { nb.parentNode.insertBefore(el('div', 'sv-vote', [nv.badge()]), nb.nextSibling); }
+    } else if (room.vote() && String(room.vote().key).indexOf('res') !== 0) { room.nextVote(null); }
+  };
+  A.voteBadge = function (parent) {
+    var v = A.hub.room && A.hub.room.vote();
+    if (v && v.isOpen()) { el('div', 'sv-vote', [v.badge()], parent); }
+  };
   A.nextFromShown = function () {
     var g = A.G;
     if (!g || g.phase !== 'q' || !g.cur || g.cur.stage !== 'shown') { return; }
@@ -811,6 +840,7 @@
         if (C.last && C.last.right) { res.textContent = g.P[C.last.pid].name + ': +' + S.fmt(C.last.delta) + L('. Следующий вопрос выбирает ', '. The next question is picked by ') + g.P[C.last.pid].name + '.'; }
         else { res.textContent = L('Никто не ответил верно. Выбирает ', 'Nobody got it right. Picking: ') + (g.P[g.picker] ? g.P[g.picker].name : '—') + '.'; }
         foot.appendChild(btn(L('Дальше', 'Next'), function () { A.nextFromShown(); }, 'tv-btn--primary', 'next', true));
+        A.voteBadge(foot);
       }
       void self;
     },
@@ -883,6 +913,7 @@
         el('div', 'tv-lead sv-break-note', fin.length ? L('В финал проходят все, у кого больше нуля: ', 'Everyone above zero goes to the final: ') + fin.length + ' ' + S.plural(fin.length, L('игрок', 'player'), L('игрока', 'players'), L('игроков', 'players')) + '.' : L('Ни у кого нет плюса — финала не будет.', 'Nobody is above zero — there is no final.'), box);
       }
       box.appendChild(btn(label, function () { A.afterBreak(); }, 'tv-btn--primary tv-btn--big', 'next', true));
+      A.voteBadge(box);
     },
 
     /* ------------------------------------------------------------- final */

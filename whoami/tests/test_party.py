@@ -420,9 +420,16 @@ def main():
             rows = app(tv, "WhoApp.state() && Who.standings(G).map(r => r.name + ':' + r.pts)")
             check(rows[0].split(":")[1] in ("3",), "standings sorted (%s)" % rows)
 
-            # another round: new cards, same room, totals kept
+            # another round: new cards, same room, totals kept — chosen on the phones (1.0.1)
             tv.evaluate("() => WhoApp.setShowLead(2)")
-            ok(tv, "again")
+            lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+            check(wait(lambda: lab(B) == [T("Ещё раунд", "One more round"), T("Меню", "Menu")]), "result: «Ещё раунд» / «Меню» on the phones (no settings)")
+            pshot(B, "p11b-over-choices")
+            for p in (A, B, C, D):
+                if screen(tv) == "game":
+                    break
+                if len(lab(p)) == 2:
+                    p.locator("#view .nextbox .btn").nth(0).tap(); time.sleep(0.5)
             check(wait(lambda: screen(tv) == "game" and app(tv, "G.round") == 2), "«Ещё раунд» → round 2")
             cards2 = {n: card_of(tv, n) for n in ["Аня", "Борис", "Вика", "Гоша"]}
             check(not (set(cards2.values()) & set(cards.values())), "no card repeats in the next round")
@@ -526,7 +533,13 @@ def main():
             clean(tv, "review")
             ok(tv, "rv-1")
             check(app(tv, "G.quick.turn.words[1].ok") is True, "review: a skipped word can be corrected to ✓")
-            ok(tv, "q-next")
+            label = tv.inner_text('[data-id="q-next"]').strip()
+            check(wait(lambda: sum(1 for p in phones.values() if lab(p) == [label]) >= 3), "review: «%s» on the phones" % label)
+            for p in phones.values():
+                if app(tv, "G.quick.phase") != "review":
+                    break
+                if lab(p) == [label]:
+                    p.locator("#view .nextbox .btn").tap(); time.sleep(0.5)
             check(wait(lambda: app(tv, "G.quick.phase") == "ready" and app(tv, "G.quick.n") == 1), "next turn")
             check(app(tv, "G.quick.teams[%d].score" % g["team"]) == 3, "team scored 3")
             # play the remaining turns quickly from the remote

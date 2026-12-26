@@ -8,7 +8,7 @@
   function L(ru, en) { return EN ? en : ru; }
   Kadr.setLang(TV.lang);
   var GAME_TITLE = L('Кадр', 'Frame');
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   TV.init({ id: 'kadr', title: GAME_TITLE });
 
   var K = TV.KEY;
@@ -395,7 +395,14 @@
   }
   function leaveGame() { G = null; inGame = false; TV.store.remove('game'); syncPhones(); }
   var dirty = false;
-  function changed() { save(); syncPhones(); paint(); }
+  function changed() { save(); syncVote(); syncPhones(); paint(); }
+  /* 1.0.1: during the reveal every phone has «Next»; a majority of the players moves on (party.js nextVote) */
+  function syncVote() {
+    if (!hub.room) { return; }
+    if (G && inGame && !G.cfg.solo && G.phase === 'reveal' && G.R) {
+      hub.room.nextVote({ key: 'r' + NONCE + '-' + G.n + '-' + G.R.tries, players: players(), onPass: function () { nextRound(); } });
+    } else if (hub.room.vote()) { hub.room.nextVote(null); }
+  }
   function paint() {
     if (TV.dialogOpen()) { dirty = true; return; }       /* never redraw (and move focus) under a dialog */
     dirty = false;
@@ -540,12 +547,17 @@
   function beginQuestion() {
     if (!G || G.phase !== 'load') { return; }
     G.phase = 'q';
-    G.R.t0 = now();
+    /* frame / tiles: the first picture holds still for a moment, so everyone can read the question first;
+       the clock and the points start after it */
+    G.R.t0 = now() + leadMs();
     G.R.dur = durMs();
     live.step = -1; live.open = -1; live.shownSec = -1;
     changed();
     tick();
   }
+  var LEAD_MS = 3000;
+  function leadMs() { return G && (G.cfg.mode === 'frame' || G.cfg.mode === 'tiles') ? LEAD_MS : 0; }
+  function leadLeft() { return G && G.R && G.R.t0 ? Math.max(0, G.R.t0 - (live.paused || now())) : 0; }
   function elapsed() {
     if (!G || !G.R || !G.R.t0) { return 0; }
     var t = live.paused || now();
@@ -715,12 +727,14 @@
     var json = JSON.stringify(v), prev = sent[pid];
     if (prev && prev.json === json) { return; }
     var id = fixed || ('v' + NONCE + '-' + (++vseq));
+    var lead = prev && prev.id === id ? prev.lead || 0 : 0;
     if (fixed && (!prev || prev.id !== fixed) && G && G.phase === 'q') {
-      var left = Math.max(3, Math.ceil((G.R.dur - elapsed()) / 1000));
+      var left = Math.max(3, Math.ceil((G.R.dur - elapsed() + leadLeft()) / 1000));
       v.timer = { seconds: left };
+      lead = leadLeft();          /* the hub counts `ms` from this send: the still picture is not answer time */
     }
     v.id = id;
-    sent[pid] = { json: json, id: id };
+    sent[pid] = { json: json, id: id, lead: lead };
     hub.room.send(pid, v);
   }
   function syncPhones() {
@@ -731,6 +745,7 @@
   function onPhoneEvent(player, ev) {
     var pid = player.id, s = sent[pid];
     if (!s || ev.view_id !== s.id || !G || G.phase !== 'q') { return; }
+    ev = { value: ev.value, ms: Math.max(0, (ev.ms || 0) - (s.lead || 0)) };
     if (G.cfg.mode === 'year') {
       var y = parseInt(ev.value, 10);
       if (!isNaN(y)) { answer(pid, y, ev.ms); }
@@ -1472,6 +1487,8 @@
       if (G.phase === 'reveal') {
         var last = G.n + 1 >= G.seq.length;
         side.appendChild(TV.button(last ? L('Итоги', 'Results') : L('Дальше', 'Next'), function () { nextRound(); }, 'tv-btn--primary tv-btn--wide next-btn', { id: 'next', autofocus: true }));
+        var nv = hub.room && hub.room.vote();
+        if (nv) { el('div', 'next-vote', [nv.badge()], side); }
       }
       if (keepId && TV.focus('[data-id="' + keepId + '"]', true)) { return; }
       var auto = side.querySelector('[data-autofocus]');
@@ -1553,7 +1570,7 @@
         drawPixels(this.px, live.img, Kadr.PIXEL_COLS[0]);
       }
       if (this.tiles) {
-        var n = Kadr.tilesOpen(e, G.R.dur);
+        var n = leadLeft() > 0 ? -1 : Kadr.tilesOpen(e, G.R.dur);      /* the still picture: every cover closed */
         for (var i = live.open + 1; i <= n; i++) { if (this.tiles[i]) { this.tiles[i].classList.add('is-off'); } }
         live.open = Math.max(live.open, n);
       }
@@ -1687,6 +1704,11 @@
         startGame(c);
       }, 'tv-btn--primary', { id: 'again', autofocus: true }));
       if (!cfg.daily) { btns.appendChild(TV.button(L('В меню', 'Menu'), function () { G = null; TV.home(); }, '', { id: 'menu' })); }
+      /* 1.0.1: the same choices on the phones; the first to get a majority wins */
+      if (!cfg.solo && hub.room) {
+        var nv = hub.room.voteButtons(btns.children, { key: 'result' + NONCE + (++vseq), players: players() });
+        if (nv) { el('div', 'next-vote next-vote--result', [nv.badge()], right); }
+      }
       lastOver = {};
       if (!G.cfg.solo) { var pl = players(); for (var j = 0; j < pl.length; j++) { lastOver[pl[j]] = overView(pl[j]); } }
       function stat(p, v, l) { el('div', 'tv-stat', [el('div', 'tv-stat-value', v), el('div', 'tv-stat-label', l)], p); }

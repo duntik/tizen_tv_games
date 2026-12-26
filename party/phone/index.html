@@ -216,6 +216,16 @@ input { -webkit-user-select: text; user-select: text; }
 .status .ic { flex: none; width: 24px; height: 24px; border-radius: 50%; background: currentColor; position: relative; }
 .status .ic:after { content: ""; position: absolute; left: 8.5px; top: 4.5px; width: 5px; height: 10px; border: solid var(--bg); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 
+/* «Next» under any view (1.4.0): the TV moves on when most players have pressed it */
+.nextbox { position: sticky; bottom: 0; margin-top: auto; padding-top: 14px; background: linear-gradient(rgba(0,0,0,0), var(--bg) 14px); }
+.nextbox .btn { width: 100%; min-height: 72px; font-size: 24px; }
+.nextbox .status { margin-top: 0; }
+.nextbox .count { text-align: center; color: var(--dim); font-size: 15px; font-weight: 700; margin-top: 8px; }
+.nextbox.many .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 66px; font-size: 21px; }
+.nextbox.many .btn + .btn { margin-top: 10px; }
+.nextbox.many .btn .votes { font-size: 14px; font-weight: 700; opacity: .75; }
+.nextbox.many .btn.is-picked { box-shadow: 0 0 0 3px var(--good) inset; }
+
 .result {
   display: flex; align-items: center; gap: 12px;
   margin: 2px 0 12px; padding: 13px 16px; border-radius: 18px;
@@ -489,7 +499,9 @@ input { -webkit-user-select: text; user-select: text; }
       sending_drawing: 'Отправляем рисунок…', drawing_sent: 'Рисунок отправлен', drawing_closed: 'Рисунок закрыт',
       draw_first: 'Сначала нарисуй что-нибудь', color_n: 'Цвет {n}', size_n: 'Толщина {n}', eraser: 'Ластик',
       undo: 'Отменить', clear_all: 'Стереть всё', look_tv: 'Смотри на экран', cannot_show: 'Этот экран не удалось показать',
-      connecting: 'Подключаемся…', looking: 'Ищем игру в сети', join_again: 'Войди в игру заново.'
+      connecting: 'Подключаемся…', looking: 'Ищем игру в сети', join_again: 'Войди в игру заново.',
+      next: 'Дальше', next_wait: 'Ждём остальных', next_count: 'Дальше: {n} из {need}', next_count_l: 'Нажали {n} из {need}',
+      next_count_o: '{n} из {need}'
     },
     en: {
       brand: 'Player remote', brand_sub: 'Your phone is the controller', code_label: 'Code from the TV screen',
@@ -516,7 +528,9 @@ input { -webkit-user-select: text; user-select: text; }
       sending_drawing: 'Sending the drawing…', drawing_sent: 'Drawing sent', drawing_closed: 'Drawing closed',
       draw_first: 'Draw something first', color_n: 'Colour {n}', size_n: 'Size {n}', eraser: 'Eraser',
       undo: 'Undo', clear_all: 'Clear all', look_tv: 'Look at the TV', cannot_show: 'This screen could not be shown',
-      connecting: 'Connecting…', looking: 'Looking for the game on the network', join_again: 'Please join the game again.'
+      connecting: 'Connecting…', looking: 'Looking for the game on the network', join_again: 'Please join the game again.',
+      next: 'Next', next_wait: 'Waiting for the others', next_count: 'Next: {n} of {need}', next_count_l: 'Pressed: {n} of {need}',
+      next_count_o: '{n} of {need}'
     }
   };
   function validLang(l) { l = String(l || '').toLowerCase(); return l === 'en' || l === 'ru' ? l : null; }
@@ -900,6 +914,76 @@ input { -webkit-user-select: text; user-select: text; }
       }, 6000);
   }
 
+  /* «Next» (1.4.0): its own little state per view, apart from the view's answer.
+     v.next = {votes, need, text?, options?: [{id, text, votes}]}; v.next_done = true | the chosen option id */
+  function nextOpts(v) { return v.next && v.next.options instanceof Array && v.next.options.length > 1 ? v.next.options : null; }
+  function nextChosen(v) {
+    var l = loc(v.id);
+    if (l.nextSent && l.nextSent.vk !== (v.next && v.next.v)) l.nextSent = null;   // a new vote on the same screen
+    if (l.nextSent) return l.nextSent.opt;
+    return v.next_done || null;
+  }
+  function emitNext(opt) {
+    var v = S.view;
+    if (!v || !S.inGame || !v.next) return;
+    var l = loc(v.id), multi = !!nextOpts(v), cur = nextChosen(v);
+    if (multi ? (cur === opt || (l.nextSent && !l.nextSent.ok)) : cur) return;
+    l.nextSent = { cid: rid(), tries: 0, opt: multi ? opt : true, value: multi ? '_next:' + opt : '_next', vk: v.next.v };
+    buzzPhone(18);
+    render();
+    pushNext(v.id);
+  }
+  function pushNext(viewId) {
+    var l = loc(viewId), p = l.nextSent;
+    if (!p || p.ok) return;
+    http('POST', '/api/rooms/' + S.code + '/event',
+      { id: S.me.id, key: S.me.key, view_id: viewId, type: 'action', value: p.value, cid: p.cid },
+      function (st, j) {
+        if (l.nextSent !== p) return;
+        if (st === 200 && j && j.ok) { p.ok = true; if (S.view && S.view.id === viewId) render(); return; }
+        if (st === 0 || st >= 500) {
+          if (!S.view || S.view.id !== viewId) return;
+          p.tries++;
+          setTimeout(function () { pushNext(viewId); }, Math.min(3000, 350 * p.tries));
+          return;
+        }
+        l.nextSent = null;
+        if (st === 410 || st === 403) return leaveLocally(t('not_in'));
+        if (st === 404) return leaveLocally(t('over'));
+        if (S.view && S.view.id === viewId) {
+          render();
+          if (j && j.error !== 'stale') toast(hubText(j, 'rejected'));
+        }
+      }, 6000);
+  }
+  function nextBlock(v) {
+    var n = v.next && typeof v.next === 'object' ? v.next : {}, opts = nextOpts(v);
+    var votes = Math.max(0, parseInt(n.votes, 10) || 0), need = Math.max(0, parseInt(n.need, 10) || 0);
+    var box = el('div', 'nextbox' + (opts ? ' many' : '')), chosen = nextChosen(v), s, b;
+    if (opts) {
+      for (var i = 0; i < opts.length && i < 4; i++) (function (o) {
+        var id = String(o.id), mine = chosen === id;
+        b = el('button', 'btn' + (i === 0 ? ' primary' : '') + (mine ? ' is-picked' : ''), str(o.text || id));
+        b.type = 'button';
+        add(b, el('span', 'votes', (mine ? '✓ ' : '') + t('next_count_o', { n: Math.max(0, parseInt(o.votes, 10) || 0), need: need })));
+        b.onclick = function () { emitNext(id); };
+        add(box, b);
+      })(opts[i]);
+      return box;
+    }
+    if (chosen) {
+      s = el('div', 'status ok'); add(s, el('span', 'ic'), el('span', null, t('next_wait')));
+      add(box, s);
+    } else {
+      b = el('button', 'btn primary', typeof n.text === 'string' && n.text ? n.text : t('next'));
+      b.type = 'button';
+      b.onclick = function () { emitNext(true); };
+      add(box, b);
+    }
+    if (need) add(box, el('div', 'count', t(typeof n.text === 'string' && n.text ? 'next_count_l' : 'next_count', { n: votes, need: need })));
+    return box;
+  }
+
   var toastTimer = null;
   function toast(text) {
     var t = $('toast');
@@ -997,7 +1081,7 @@ input { -webkit-user-select: text; user-select: text; }
   }
 
   function canAct(v, done) {
-    if (!S.inGame || v.reveal || v.locked) return false;
+    if (!S.inGame || v.reveal || v.locked || v.next) return false;
     if (done && !v.repeat) return false;
     if (loc(v.id).pending) return false;
     return !(loc(v.id).timeUp || expired(v));
@@ -1775,7 +1859,10 @@ input { -webkit-user-select: text; user-select: text; }
       fn = VIEWS.message;
       v = { type: 'message', id: v.id, title: v.title || t('look_tv'), text: v.text || '', header: v.header, score: v.score };
     }
-    try { fn(v, root); } catch (e) {
+    try {
+      fn(v, root);
+      if (v.next && S.inGame) add(root, nextBlock(v));
+    } catch (e) {
       while (root.firstChild) root.removeChild(root.firstChild);
       add(root, add(el('div', 'center'), el('h1', 'title', t('look_tv')), el('p', 'text', t('cannot_show'))));
       if (window.console) console.error(e);

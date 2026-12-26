@@ -286,8 +286,18 @@ def main():
             shot(tv, "36-reveal-phones")
             clean(tv, "reveal (phones)")
 
+            # 1.0.1: «Дальше» on the phones too; a majority (2 of 4) moves on
+            lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+            four = list(phones.values())
+            check(wait(lambda: all(lab(p) == [T("Дальше", "Next")] for p in four)), "every phone has «Дальше»")
+            check(wait(lambda: T("С телефонов: 0 из 2", "From phones: 0 of 2") in tv.inner_text(".phase-vote")), "TV: «С телефонов: 0 из 2»")
+            pshot(mate, "p10b-reveal-next")
+            four[0].locator("#view .nextbox .btn").tap()
+            check(wait(lambda: T("С телефонов: 1 из 2", "From phones: 1 of 2") in tv.inner_text(".phase-vote")), "TV: «1 из 2»")
+            shot(tv, "36b-reveal-vote")
+
             # ------------------------------------------------------------ turn 2: reload + late joiner
-            ok(tv, "next")
+            four[1].locator("#view .nextbox .btn").tap()
             check(wait(lambda: app(tv, "G.turn") == 1 and app(tv, "G.phase") == "prep"), "turn 2 → the other team")
             P2 = phones[app(tv, "G.P[G.psychic].name")]
             check(P2 in opp, "the psychic is from team 2")
@@ -365,6 +375,8 @@ def main():
             pshot(allp[winners[0]], "p12-win")
             shot(tv, "37-result-phones")
             clean(tv, "result (phones)")
+            check(wait(lambda: lab(allp[winners[0]]) == [T("Ещё партия", "Play again"), T("В меню", "Menu")]), "result: both buttons on the phones")
+            check(T("нужно", "needed") in tv.inner_text(".result-vote"), "result: the vote line on the TV")
 
             # ------------------------------------------------------------ co-op with phones
             ok(tv, "menu")

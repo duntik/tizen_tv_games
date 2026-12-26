@@ -4,6 +4,14 @@ All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-25
+
+### Changed
+- After the answer every phone has «Next»; when a majority of the players (half, rounded up) presses it, the next frame starts by itself. The TV shows «Next from phones: 1 of 2» under its button; the remote's OK works as before.
+- «Play again» / «Menu» on the result screen are on the phones too; the first choice with a majority wins.
+- «Guess the film» and «Piece by piece» begin with a 3-second still picture (the coarsest pixels / all covers closed), so everybody can read the question; the clock, the points and the phones' timer start after it.
+- Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+
 ## [1.0.0] - 2026-12-25
 
 First standalone release.

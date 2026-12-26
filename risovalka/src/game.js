@@ -342,7 +342,17 @@
 
   /* everything visible follows the state: views on phones and the current screen */
   var changeQueued = false;
+  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons).
+     The vote belongs to the game phase it was opened in: a new phase ends it before the phones are synced. */
+  var votePhase = null;
+  function phoneVote(buttons, key, parent) {
+    if (!phonesUsable() || !hub.room.players().length || !G) { return null; }
+    var nv = hub.room.voteButtons(buttons, { key: key });
+    if (nv) { votePhase = G.phase; if (parent) { el('div', 'riso-vote', [nv.badge()], parent); } }
+    return nv;
+  }
   function changed() {
+    if (hub.room && hub.room.vote() && (!G || G.phase !== votePhase)) { hub.room.nextVote(null); }
     if (changeQueued) { return; }
     changeQueued = true;
     setTimeout(function () {
@@ -1479,6 +1489,9 @@
       for (var i = 0; i < list.length; i++) { el('span', 'tv-step' + (i < a.item ? ' is-done' : (i === a.item ? ' is-now' : '')), null, self.dots); }
       var end = last && a.chain === G.ch.items.length - 1;
       self.next.firstChild.textContent = end ? L('Итоги ▶', 'Results ▶') : (last ? L('Следующая ▶', 'Next one ▶') : L('Дальше ▶', 'Next ▶'));
+      /* the album page by page: «Дальше» on most of the phones turns it too */
+      var nv = phoneVote([self.next], 'album:' + a.chain + ':' + a.item);
+      if (nv) { var nb = nv.badge(); if (nb.parentNode !== self.next.parentNode) { self.next.parentNode.appendChild(nb); } }
     },
     card: function (it, idx, cls) {
       var box = el('div', 'acard ' + cls, null, this.stage);
@@ -1520,6 +1533,7 @@
       row.appendChild(TV.button(L('Ещё раз', 'Play again'), function () { var f = G && G.festive; dropGame(); prefs.festive = !!f; changed(); TV.home(); TV.go('lobby'); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
       if (G.mode === 'chain') { row.appendChild(TV.button(L('Смотреть альбом', 'View the album'), function () { G.phase = 'album'; G.album = { chain: 0, item: 0 }; changed(); TV.replace('album'); }, '', { id: 'replay' })); }
       row.appendChild(TV.button(L('В меню', 'Menu'), function () { dropGame(); changed(); TV.home(); }, '', { id: 'menu' }));
+      phoneVote(row.children, 'res:' + (G.turnNo || 0) + ':' + Date.now(), wrap);
     },
     onKey: function (key) { if (key === TV.KEY.BACK) { dropGame(); changed(); TV.home(); return true; } return false; },
     classic: function (wrap) {

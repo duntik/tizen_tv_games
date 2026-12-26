@@ -4,6 +4,13 @@ All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-25
+
+### Changed
+- With «Next question: on OK» every phone gets «Next» after the answer and on the scoreboard; a majority of the players (half, rounded up) moves on, the TV shows the count in its key hints. The remote works as before.
+- The final screen's «Another game» / «Menu» are on the phones too; the first choice with a majority wins.
+- Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+
 ## [1.0.0] - 2026-12-25
 
 First standalone release.

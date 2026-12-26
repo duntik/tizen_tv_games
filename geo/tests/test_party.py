@@ -175,6 +175,27 @@ def to_next(tv):
     tv.keyboard.press("Enter")
 
 
+def labels(ph):
+    return ph.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+
+
+def to_next_phones(tv, phones, qi):
+    """1.0.1 «По OK» with phones: «Дальше» on most phones -> scoreboard, then its button on most phones -> next."""
+    check(wait(lambda: party(tv, "S.phase === 'reveal'"), 30), "q%d: reveal reached" % (qi + 1))
+    need = (len(phones) + 1) // 2
+    check(wait(lambda: all(labels(ph) == [tr("Дальше", "Next")] for ph in phones)), "q%d: every phone has «Дальше»" % (qi + 1))
+    check(wait(lambda: tr("Дальше с телефонов: 0 из %d" % need, "Next from phones: 0 of %d" % need) in tv.inner_text(".q-prompt")), "q%d: the TV shows «… 0 of %d»" % (qi + 1, need))
+    for ph in phones[:need]:
+        ph.locator("#view .nextbox .btn").tap()
+    check(wait(lambda: party(tv, "P.view === 'board'"), 5), "q%d: %d phones -> scoreboard" % (qi + 1, need))
+    label = tv.inner_text('[data-id="next"]').strip()
+    check(wait(lambda: all(labels(ph) == [label] for ph in phones)), "q%d: phones get the board's button «%s»" % (qi + 1, label))
+    shot(tv, "55b-board-vote"); shot(phones[0], "55c-phone-board-next")
+    for ph in phones[:need]:
+        ph.locator("#view .nextbox .btn").tap()
+    check(wait(lambda: party(tv, "S.qi === %d" % (qi + 1)), 5), "q%d: %d phones -> next question" % (qi + 1, need))
+
+
 def to_next_ok(tv, qi):
     """«По кнопке OK»: nothing moves by itself; OK -> scoreboard, OK -> next question."""
     check(wait(lambda: party(tv, "S.phase === 'reveal'"), 30), "q%d: reveal reached" % (qi + 1))
@@ -350,7 +371,7 @@ def main():
         for ph in phones:
             tap_answer(ph, c)
         check(wait(lambda: party(tv, "S.phase === 'reveal'"), 5), "the round does not wait for a phone that is gone")
-        to_next_ok(tv, 4)
+        to_next_phones(tv, phones, 4)
 
         print("== question 6: the TV restarts during the reveal; «Сразу» from here on")
         wait_question(tv, 5, phones)
@@ -412,6 +433,10 @@ def main():
         check(wait(lambda: tr("место", "place") in phones[2].inner_text("#view")), "other phones show their place")
         T.layout_ok(tv, "podium"); shot(tv, "56-podium"); shot(phones[0], "57-phone-winner"); shot(phones[2], "58-phone-place")
         T.explore(tv, "podium")
+
+        want = [tr("Ещё раунд", "Another round"), tr("Закончить", "Finish")]
+        check(wait(lambda: all(labels(ph) == want for ph in phones)), "podium: phones show «Ещё раунд» / «Закончить»")
+        check(wait(lambda: tr("нужно", "needed") in tv.inner_text(".podium-buttons")), "podium: the vote line by the buttons")
 
         print("== another round, then close the room")
         check(T.focus_id(tv) == "again", "«Ещё раунд» focused")

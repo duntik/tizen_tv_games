@@ -275,9 +275,19 @@ def main():
             phones[2].screenshot(path=str(SHOTS / "43-phone-reveal-partial.png"))
 
             # ------------------------------------------------------------------
+            # 1.0.1: «Следующий раунд» on the phones too: 2 of 3 move on
+            lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+            check(wait(lambda: all(lab(p) == [T("Следующий раунд", "Next round")] for p in phones[:3])), "every phone has «Следующий раунд»")
+            check(wait(lambda: T("С телефонов: 0 из 2", "From phones: 0 of 2") in tv.inner_text(".pt-actions")), "TV: «С телефонов: 0 из 2» by the button")
+            phones[0].screenshot(path=str(SHOTS / "44b-phone-reveal-next.png"))
+            phones[0].locator("#view .nextbox .btn").tap()
+            check(wait(lambda: T("С телефонов: 1 из 2", "From phones: 1 of 2") in tv.inner_text(".pt-actions")), "TV: «1 из 2»")
+            look(tv, "35b-party-reveal-vote")
+            check(pstate(tv)["phase"] == "reveal", "1 of 3 is not enough")
+
             print("\n[4] round 2: late joiner")
             PHASE[0] = "round2"
-            tv.keyboard.press("Enter")
+            phones[2].locator("#view .nextbox .btn").tap()
             check(wait(lambda: pstate(tv)["phase"] == "ask" and pstate(tv)["round"] == 2), "round 2")
             ps = pstate(tv); tx = texts_for(tv); correct = ps["cur"]["correct"]
             check(wait(lambda: all(p.locator(".row").count() == 4 and p.locator(".mv.up").count() == 4 for p in phones[:3])), "phones got round 2")
@@ -401,8 +411,14 @@ def main():
             check(wait(lambda: T("место") in phones[3].inner_text("#view") or T("Победа") in phones[3].inner_text("#view")), "other phones show their place")
             win.screenshot(path=str(SHOTS / "46-phone-final-winner.png"))
 
-            print("\n[10] play again, then close the room")
-            tv.keyboard.press("Enter")                                          # «Сыграть ещё раз»
+            print("\n[10] play again (voted on the phones), then close the room")
+            check(wait(lambda: lab(phones[0]) == [T("Сыграть ещё раз", "Play again"), T("Закрыть комнату", "Close the room")]), "final: phones show «Сыграть ещё раз» / «Закрыть комнату»", lab(phones[0]))
+            for p in phones:
+                if pstate(tv)["phase"] == "lobby":
+                    break
+                if p.locator("#view .nextbox .btn").count() == 2:
+                    p.locator("#view .nextbox .btn").nth(0).tap()
+                    time.sleep(0.6)
             check(wait(lambda: pstate(tv)["phase"] == "lobby" and pstate(tv)["round"] == 0), "«Сыграть ещё раз» returns to the lobby of the same room")
             check(all(v["score"] == 0 for v in pstate(tv)["scores"].values()) and tv.locator(".pt-chip").count() == 4 and tv.inner_text(".pt-code") == code, "same code, same 4 players, scores reset")
             check(wait(lambda: all(p.locator(".lobby").count() == 1 for p in phones)), "phones are back in the lobby view")

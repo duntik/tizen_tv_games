@@ -2,7 +2,7 @@
   "id": "KodNames01",
   "name": "Шифровки",
   "name_en": "Codewords",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description_en": "Word-association game for two teams: captains give one-word clues, teams find their agents on the board.",
   "description": "Игра в ассоциации для двух команд: капитаны подсказывают одним словом, команды ищут своих агентов.",
   "repo": "duntik/tizen_game_codewords"

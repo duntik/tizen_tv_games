@@ -7,6 +7,8 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.4.0** (25 December 2026) adds «Next» from the phones, backward compatible and with **no hub change** (the Python, C# and cloud hubs all work as they are): `room.nextVote(opts)` / `room.voteButtons(buttons, opts)` put a «Next» button — or the TV's own choices — under whatever each phone shows, and move the game on when a majority of the players (ceil(n/2) of those online) has pressed. See «Next from the phones» in §3 and the `next` field in §4. A phone page older than 1.4 simply shows no button; the remote works as before.
+
 **Version 1.3.0** (December 2026) adds languages, backward compatible: rooms have `lang` (`'en'`/`'ru'`, from tvkit's `TV.lang`), the join link carries `&l=`, and the phone page shows its own text in the room's language (see «Languages» in §3). A 1.2 `party.js` creates Russian rooms exactly as before; a 1.3 `party.js` works with a 1.2 hub (the phone then goes by `?l=`).
 
 **Addendum to 1.2.0** (late December 2026, `Party.version` stays `1.2.0`): `party.js` also reads `window.PARTY_DEFAULT_HUB` as the default hub address (below `localStorage.PARTY_URL`), so a build can point at the cloud hub; nothing else changed.
@@ -161,6 +163,34 @@ Behaviour worth knowing:
 - **Room lost** (hub restarted without its state file, or the room expired): `onError({code:'room_lost'})`, `onLeave` for every player, then a new room is created and `onReady` fires with the new code. Phones show the join screen and must enter the new code.
 - If a second TV page opens the same room, the newer one wins and the older gets `onError({code:'replaced'})`.
 
+### Next from the phones (since 1.4.0)
+Where the TV waits for the remote (after a reveal, on a scoreboard, on a final screen), the players can press the
+button on their phones instead. **Majority**: `Party.nextNeed(n)` = ceil(n/2) of the voters that are online —
+1→1, 2→1, 3→2, 4→2, 5→3, 6→3. One vote per player and vote (presses are idempotent; with several choices a player may
+change their mind), players who go offline or leave stop counting (the majority shrinks and may pass at once), a new
+vote starts from zero. The remote keeps working: the game simply closes the vote when it moves on.
+
+```js
+// one «Next» (label: the phone's own «Дальше» / “Next”, or opts.text)
+var v = room.nextVote({ key: 'reveal-' + n, players: ids, onPass: function () { next(); } });
+side.appendChild(v.badge());                 // «Дальше с телефонов: 1 из 2» / “Next from phones: 1 of 2”
+// the TV's own buttons: one -> a labelled «Next», several -> a choice; the winner is btn.click()-ed like OK
+room.voteButtons([againBtn, menuBtn], { key: 'final' });   // badge: «С телефонов, нужно 2: Ещё партия 1 · В меню 0»
+room.nextVote(null);                         // close it (do this before sending the next screen's views)
+```
+`opts`: `onPass(id, state)` (`id` = the winning option, `'next'` for one button), `onChange(state)`, `players` (ids,
+default everyone online now), `key` (the same key while that vote is open returns it — safe to call on every redraw),
+`text`, `options: [{id, text}]` (2–4), `alive()` (false → the vote ends; `voteButtons` uses «the buttons are still on
+screen» and also ends the vote when one of them is clicked). `vote.state()` → `{open, votes, voters, need, total,
+counts, lead}`; `vote.badge(id?)` a small pill (the whole line, or just «1 из 2» for one choice); `room.vote()` the open
+vote or `null`. `onPass` waits while a tvkit dialog (the pause menu) is open.
+
+How it rides on the protocol: opening patches the voters' current views with `{next, next_done: null, repeat: true,
+locked: null, timer: null}` (so the hub accepts the press after the answer and after the timer); a press is an event
+`{type: 'action', value: '_next'}` (or `'_next:<id>'`), swallowed by `party.js` — it never reaches `onEvent`; every
+`room.send` to a voter while the vote is open carries the same fields. **Close the vote before sending the next
+screen**, or that screen gets the button too.
+
 ### `Party.qr(text, sizePx [, opts])` → `<svg>` element
 QR code generated locally (no network, no external service) with the embedded qrcode-generator. Includes the white quiet zone, so it can sit directly on a dark background. `opts`: `margin` (modules, default 4), `ecc` (`'L'|'M'|'Q'|'H'`, default `'M'`), `dark`, `light`.
 
@@ -313,6 +343,13 @@ The canvas survives view updates (`room.update` mid-stroke keeps the stroke). A 
 ```json
 {"type": "text", "id": "s2", "title": "Что здесь нарисовано?", "max": 60, "drawing": {"strokes": [...], "paper": "#fffaf0"}}
 ```
+
+### `next` — the «Next» button under any view (since 1.4.0)
+Set by `room.nextVote` (see §3), not by hand: `next: {v, votes, need, text?, options?: [{id, text, votes}]}` and
+`next_done: true | <option id>` for a player who has pressed. The phone shows, under the view, one big «Дальше» /
+“Next” button (or `text`) with «Дальше: 1 из 2» under it — after the press «Ждём остальных» / “Waiting for the others”
+— or, with `options`, one button per choice with its count, the chosen one marked (a tap on another changes the vote).
+While `next` is there the view's own inputs are disabled; its result banner and marks stay.
 
 ### Events as the host receives them
 ```json

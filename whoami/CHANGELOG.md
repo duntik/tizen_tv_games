@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-25
+
+### Changed
+- The quick round's «Next» after a turn and «One more round» / «Menu» on the result are on the phones too (Settings stay on the remote); a majority of the players (half, rounded up) decides, the TV shows the count.
+
 ## [1.0.0] - 2026-12-25
 
 First standalone release.

@@ -2,7 +2,7 @@
   "id": "VolnaGame1",
   "name": "Одной волной",
   "name_en": "Same Wavelength",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description_en": "Team guessing game on a spectrum: one clue, one needle, how close can you get? Remote or phones.",
   "description": "Командная угадайка на шкале: одна подсказка, одна стрелка — насколько близко попадёте? Пульт или телефоны.",
   "repo": "duntik/tizen_game_wavelength"

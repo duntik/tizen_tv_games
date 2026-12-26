@@ -151,8 +151,17 @@ def main():
             phones[0].screenshot(path=str(SHOTS / "38-phone-reveal-right.png")); phones[1].screenshot(path=str(SHOTS / "39-phone-reveal-wrong.png"))
             scores = {n: b[n]["score"] for n in names}
 
+            # 1.0.1: «Дальше» on the phones too; 2 of 3 move on
+            lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+            check(wait(lambda: all(lab(p) == [T("Дальше", "Next")] for p in phones)), "every phone has «Дальше»")
+            check(wait(lambda: T("С телефонов: 0 из 2", "From phones: 0 of 2") in t(tv, ".hl-pg-next")), "TV: «С телефонов: 0 из 2» under the button")
+            phones[0].screenshot(path=str(SHOTS / "39b-phone-reveal-next.png"))
+            phones[0].locator("#view .nextbox .btn").tap()
+            check(wait(lambda: T("С телефонов: 1 из 2", "From phones: 1 of 2") in t(tv, ".hl-pg-next")), "TV: «1 из 2»")
+            tidy(tv, "party reveal vote"); shot(tv, "37b-party-reveal-vote")
+
             print("== round 2: a phone reloads mid-round; reveal happens by itself when all answered")
-            key(tv, "Enter", 300)
+            phones[1].locator("#view .nextbox .btn").tap()
             r = wait_question(tv, phones, 2)
             tap(phones[0], r["right"])
             phones[1].reload()
@@ -253,9 +262,12 @@ def main():
             check(wait(lambda: T("место") in live[2].inner_text("#view")), "other phones show their place")
             live[0].screenshot(path=str(SHOTS / "46-phone-winner.png"))
 
-            print("== play again, abort, close")
-            key(tv, "Enter", 600)
-            check(screen(tv) == "pgame", "«Сыграть ещё» starts a new game with the same players")
+            print("== play again (voted on the phones), abort, close")
+            check(wait(lambda: lab(live[0]) == [T("Сыграть ещё", "Play again"), T("В комнату", "To the room")]), "podium: the two buttons on the phones")
+            need = (len(live) + 1) // 2
+            for p in live[:need]:
+                p.locator("#view .nextbox .btn").nth(0).tap()
+            check(wait(lambda: screen(tv) == "pgame"), "«Сыграть ещё» on %d phones starts a new game with the same players" % need)
             r = wait_question(tv, live, 1)
             check(all(x["score"] == 0 for x in board(tv)), "scores are reset")
             key(tv, "Escape", 300)

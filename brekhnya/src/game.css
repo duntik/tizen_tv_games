@@ -408,3 +408,9 @@ body.bn-fest .bn-burst::before { background: var(--gold); }
 
 /* language switch in the home header, next to the hub chip */
 .bn-lang { margin-right: 20px; }
+
+/* 1.0.1: «From phones: 1 of 2» by the buttons (party.js nextVote) */
+.bn-vote { text-align: center; margin-top: 14px; color: var(--ink-dim, inherit); }
+.bn-final-side .bn-vote { margin-top: auto; text-align: left; }
+.bn-final-side .bn-vote + .bn-final-btns { margin-top: 14px; }
+.bn-lobby-btns .party-next { align-self: center; }

@@ -14,7 +14,7 @@ driven ONLY with the keyboard, and 6–7 emulated phones (iPhone 13, touch).
 
     python3 tests/test_party.py
 """
-import os, re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from playwright.sync_api import sync_playwright
@@ -444,8 +444,17 @@ def run(pw):
     # ========================================================================= R2
     print("\n[7] round 2: new words, rotated captains, phone «Закончить ход», the trap -> match over")
     caps_before = dict(G()["caps"])
-    check(goto_id(tv, "next"), "focus «Следующий раунд»"); press(tv, "Enter")
-    check(wait(lambda: screen(tv) == "game" and G()["R"]["n"] == 2), "round 2 starts")
+    # 1.0.1: «Следующий раунд» on the phones too (not «Команды»); a majority starts it
+    lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+    want = ["Next round" if LANG == "en" else "Следующий раунд"]
+    check(wait(lambda: sum(1 for p in phones.values() if lab(p) == want) >= 3), "result: «Следующий раунд» on the phones")
+    check(("From phones: 0 of " if LANG == "en" else "С телефонов: 0 из ") in tv.inner_text(".cn-vote"), "result: the vote line on the TV")
+    for p in phones.values():
+        if screen(tv) == "game":
+            break
+        if lab(p) == want:
+            p.locator("#view .nextbox .btn").tap(); time.sleep(0.5)
+    check(wait(lambda: screen(tv) == "game" and G()["R"]["n"] == 2), "round 2 starts (most phones pressed)")
     g = G(); R = g["R"]
     check(not set(R["words"]) & set(words1), "round 2 words do not repeat round 1")
     check(R["first"] != first1, "the other team starts round 2")

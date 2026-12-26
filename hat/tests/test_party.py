@@ -235,7 +235,16 @@ def main():
             check(app(tv, "S.round") == 1 and app(tv, "L.phase") == "intro" and app(tv, "S.hat.length") == 20, "round 2 starts with all 20 words back")
             check(sorted(app(tv, "S.hat")) == sorted(app(tv, "S.all")), "same words as in round 1")
             shot(tv, "40-intro-round2")
-            tv.keyboard.press("Enter")
+            # 1.0.1: «Поехали!» is on the phones too; a majority starts the round
+            lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
+            check(wait(lambda: lab(A) == ["Поехали!"] and lab(C) == ["Поехали!"]), "intro: «Поехали!» on the phones")
+            check(wait(lambda: "С телефонов: 0 из " in tv.inner_text(".intro")), "intro: the vote line on the TV")
+            pshot(A, "35b-phone-intro-next")
+            for p in (A, B, C):
+                if app(tv, "L.phase") != "intro":
+                    break
+                p.locator("#view .nextbox .btn").tap(); time.sleep(0.5)
+            check(wait(lambda: app(tv, "L.phase") == "ready"), "most phones pressed «Поехали!» -> the turn screen")
 
             print("round 2: rotation inside the team")
             check(app(tv, "S.teamIdx") == 0 and app(tv, "L.explainer.name") == "Вика", "team «Коты» again: now Вика explains (Аня was last)")
@@ -257,7 +266,11 @@ def main():
                     break
                 act(C, 0, tv); n += 1
             check(n == 20, "Вика shows all 20 words")
-            ok(tv, "commit")
+            check(wait(lambda: lab(A) == ["Записать счёт"]), "review: «Записать счёт» on the phones")
+            for p in (A, B, C):
+                if app(tv, "L.phase") != "review":
+                    break
+                p.locator("#view .nextbox .btn").tap(); time.sleep(0.5)
             check(app(tv, "S.scores") == [24, 14] and app(tv, "S.round") == 2, "round 2 scored; round 3 next")
             tv.keyboard.press("Enter")
 

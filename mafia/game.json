@@ -2,7 +2,7 @@
   "id": "MafiaTVgm1",
   "name": "Мафия",
   "name_en": "Mafia",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description_en": "Mafia for 5 to 16 players: the TV hosts the game, secret roles and night moves are on your phones.",
   "description": "Мафия на 5–16 игроков: телевизор ведёт игру, тайные роли и ночные ходы — на телефонах.",
   "repo": "duntik/tizen_game_mafia"

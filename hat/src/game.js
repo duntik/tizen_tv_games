@@ -221,6 +221,13 @@
   }
 
   function phonesUsable() { return hub.state === 'on' && !!hub.room && !!hub.code && hub.link === 'connected'; }
+  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
+  function phoneVote(buttons, key, parent) {
+    if (!phonesUsable() || !hub.room.players().length) { return null; }
+    var nv = hub.room.voteButtons(buttons, { key: key });
+    if (nv && parent) { el('div', 'hat-vote', [nv.badge()], parent); }
+    return nv;
+  }
   function isOnline(id) { var p = hub.room ? hub.room.player(id) : null; return !!p && p.online !== false && !p.gone; }
   function teamIds(t) {
     var out = [];
@@ -906,6 +913,7 @@
       box.appendChild(TV.button(L('Поехали!', 'Let’s go!'), function () {
         S.intro = false; saveGame(); self.showReady();
       }, 'tv-btn--primary tv-btn--big', { id: 'go' }));
+      phoneVote([box.querySelector('[data-id="go"]')], 'intro' + S.round + ':' + Hat.progress(S), box);
       TV.focus('[data-id="go"]', true);
       syncPhones();
     },
@@ -1135,6 +1143,7 @@
       self.delta = el('div', 'review-delta', '', side);
       self.breakdown = el('div', 'review-break', '', side);
       side.appendChild(TV.button(L('Записать счёт', 'Save the score'), function () { self.commitTurn(); }, 'tv-btn--primary', { id: 'commit' }));
+      phoneVote([side.querySelector('[data-id="commit"]')], 'review' + turn.round + ':' + turn.turnNo + ':' + turn.team, side);
 
       var list = el('div', 'review-list tv-scroll', null, box);
       if (!turn.words.length) { el('div', 'review-empty', L('В этот ход не было ни одного слова.', 'No words in this turn.'), list); }
@@ -1331,6 +1340,7 @@
         TV.replace('play');
       }, 'tv-btn--primary', { autofocus: true, id: 'again' }));
       actions.appendChild(TV.button(L('В меню', 'Menu'), function () { self.leave(); }, '', { id: 'menu' }));
+      phoneVote([actions.children[0], actions.children[1]], 'final:' + Date.now(), left);
 
       var right = el('div', 'final-right', null, topRow);
       var st = el('div', 'final-stats', null, box);

@@ -42,6 +42,14 @@
     return out;
   }
   function present() { return entries().filter(function (e) { return !e.gone; }); }
+  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
+  function phoneVote(buttons, key, parent) {
+    if (!room || !present().length) { return null; }
+    var nv = room.voteButtons(buttons, { key: key });
+    if (nv && parent) { TV.el('div', 'cn-vote', [nv.badge()], parent); }
+    return nv;
+  }
+  function unvote() { if (room && room.vote()) { room.nextVote(null); } }
   function online(id) { var p = room && room.player(id); return !!(p && p.online); }
   function name(id) { return id && G.players[id] ? G.players[id].name : '?'; }
   function members(t) { return present().filter(function (e) { return e.team === t; }); }
@@ -321,6 +329,7 @@
      Lives here (not in a screen) so that phone events are handled under dialogs and sub-screens too. */
   var F = {
     startRound: function () {
+      unvote();
       placeFree();
       if (!readiness().ok) { return false; }
       if (!G.started) { G.started = true; G.target = S.cfg.target; G.wins = { r: 0, b: 0 }; G.roundNo = 0; G.fest = S.mode === 'fest'; }
@@ -443,6 +452,7 @@
       save(); syncAll();
     },
     toLobby: function () {
+      unvote();
       G.phase = 'lobby';
       G.R = null;
       if (matchOver()) { G.started = false; G.wins = { r: 0, b: 0 }; G.roundNo = 0; }
@@ -450,6 +460,7 @@
       save(); syncAll();
     },
     newMatch: function () {
+      unvote();
       G.started = false; G.wins = { r: 0, b: 0 }; G.roundNo = 0; G.lastFirst = null; G.target = S.cfg.target;
       G.fest = S.mode === 'fest';
       return F.startRound();
@@ -891,6 +902,7 @@
       var btns = el('div', 'cn-panel-btns', null, p);
       btns.appendChild(TV.button(mo ? TV.L('Новый матч', 'New match') : TV.L('Следующий раунд', 'Next round'), function () { self.next(mo); }, 'tv-btn--primary', { id: 'next', autofocus: true }));
       btns.appendChild(TV.button(TV.L('Команды', 'Teams'), function () { F.toLobby(); TV.back(); }, '', { id: 'lobby' }));
+      phoneVote([btns.children[0]], 'res' + R.n + ':' + (mo ? 'm' : 'r') + G.wins.r + '-' + G.wins.b, ui2.right);   /* «Команды» stays on the remote */
       if (w) { TV.sfx('win'); }
     },
     onShow: function () { listener = this; S.decor('game'); if (this.b) { S.fitCards(this.b.cards); } },

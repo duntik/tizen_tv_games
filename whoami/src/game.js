@@ -593,7 +593,15 @@
     TV.sfx(ok ? 'good' : 'move');
     changed();
   }
+  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
+  function phoneVote(buttons, key, parent) {
+    if (!phonesUsable() || !hub.room.players().length) { return null; }
+    var nv = hub.room.voteButtons(buttons, { key: key });
+    if (nv && parent) { el('div', 'who-vote', [nv.badge()], parent); }
+    return nv;
+  }
   function quickNext() {
+    if (hub.room && hub.room.vote()) { hub.room.nextVote(null); }
     if (!G || !G.quick || G.quick.phase !== 'review') { return; }
     if (!Who.quickCommit(G)) { endRound(); return; }
     changed();
@@ -1492,7 +1500,8 @@
       if (T.left) { el('div', 'rv rv--left', [el('span', 'rv-mark', '…'), el('span', 'rv-word', T.left.t + TV.L(' — не успели', ' — out of time'))], list); }
       var last = Q.n + 1 >= Who.quickTotal(G);
       var btn = TV.button(last ? TV.L('Итоги', 'Results') : TV.L('Дальше', 'Next'), function () { quickNext(); }, 'tv-btn--primary', { id: 'q-next', autofocus: true });
-      el('div', 'review-foot', [btn], body);
+      var foot = el('div', 'review-foot', [btn], body);
+      phoneVote([btn], 'qr' + Q.n, foot);
     },
 
     onState: function () {
@@ -1700,6 +1709,8 @@
       btns.appendChild(TV.button(TV.L('Ещё раунд', 'One more round'), function () { startGame(true); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
       btns.appendChild(TV.button(TV.L('Настройки', 'Settings'), function () { leaveGame(); TV.back(); }, '', { id: 'lobby' }));
       btns.appendChild(TV.button(TV.L('Меню', 'Menu'), function () { leaveGame(); TV.home(); TV.refresh(); }, '', { id: 'menu' }));
+      /* 1.0.1: «Ещё раунд» / «Меню» on the phones too (settings stay on the remote) */
+      phoneVote([btns.children[0], btns.children[2]], 'res' + NONCE + ':' + G.round, side);
     },
     onKey: function (key) {
       if (key === K.BACK) { leaveGame(); TV.back(); return true; }

@@ -489,3 +489,7 @@
 .qz-letter-prize { margin-top: 26px; text-align: center; font-size: 40px; font-weight: 800; color: var(--gold); }
 .qz-letters .qz-order-res { margin: 18px 0 0; justify-content: center; }
 .qz-letter-row { margin-top: 30px; }
+
+/* 1.0.1: «Next» / the final buttons on the phones too — the vote line (party.js nextVote) */
+.qz-vote { margin-left: auto; }
+.qz-final-vote { flex: none; }

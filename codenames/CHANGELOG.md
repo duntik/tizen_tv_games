@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-25
+
+### Changed
+- «Next round» / «New match» on the result is on the phones too («Teams» stays on the remote); a majority of the players (half, rounded up) starts it, the TV shows the count.
+- Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+
 ## [1.0.0] - 2026-12-25
 
 First standalone release.

@@ -2,7 +2,7 @@
   "id": "HigherLowr",
   "name": "Больше-меньше",
   "name_en": "Higher or Lower",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description_en": "Higher or lower? Compare two facts and keep the streak going, with the remote or with phones.",
   "description": "Больше или меньше? Сравни два факта и не прерви серию — с пультом или с телефонами.",
   "repo": "duntik/tizen_game_higherlower"

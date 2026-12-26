@@ -3,6 +3,11 @@
 All notable changes to this game are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-25
+
+### Changed
+- «Let's go!» before a round, «Save the score» after a turn and «Play again» / «Menu» at the end are on the phones too; a majority of the players (half, rounded up) presses them, the TV shows the count. Correcting the word list stays on the remote.
+
 ## [1.0.0] — 2026-12-25
 
 First standalone release.

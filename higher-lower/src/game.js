@@ -1233,6 +1233,7 @@
 
     ask: function (first) {
       var self = this, st = PT.st;
+      if (PT.room && PT.room.vote()) { PT.room.nextVote(null); }
       var r = ptRound(st.round);
       self.r = r;
       self.revealed = false;
@@ -1328,6 +1329,12 @@
       self.num.textContent = nAns ? nOk + '/' + nAns : '—';
       self.numLabel.textContent = nAns ? L('ответили верно', 'got it right') : L('никто не ответил', 'nobody answered');
       self.nextBtn.textContent = st.round + 1 >= st.plan.length ? L('Итоги', 'Results') : L('Дальше', 'Next');
+      /* 1.0.1: the same button on the phones; a majority moves on */
+      var asked = [], aid;
+      for (aid in PT.asked) { if (PT.asked.hasOwnProperty(aid)) { asked.push(aid); } }
+      var nv = PT.room.nextVote({ key: st.qid + ':next', players: asked, text: self.nextBtn.textContent,
+        onPass: function () { if (self.revealed && PT.st && PT.st.phase === 'reveal') { self.onNext(); } } });
+      if (nv) { self.nextBtn.parentNode.appendChild(nv.badge()); }
       self.arena.b.reveal(null, (right === 'hi' ? '▲ ' + r.cat.hi : '▼ ' + r.cat.lo), function () {
         self.arena.showSign(r, null);
         TV.sfx(nOk ? 'good' : 'bad');
@@ -1434,7 +1441,11 @@
       row.appendChild(TV.button(L('В комнату', 'To the room'), function () { TV.back(); }, '', { id: 'lobby' }));
 
       if (PT.room) {
+        if (PT.room.vote()) { PT.room.nextVote(null); }
         for (var j = 0; j < list.length; j++) { ptSendFinal(list[j]); }
+        /* 1.0.1: both choices on the phones too; the first to get a majority wins */
+        var nv = PT.room.voteButtons([row.children[0], row.children[1]], { key: 'pfinal' });
+        if (nv) { row.appendChild(TV.el('div', 'hl-vote', [nv.badge()])); }
       }
       TV.sfx('win');
     },

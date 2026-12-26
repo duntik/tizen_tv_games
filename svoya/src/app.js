@@ -327,6 +327,7 @@ var SV = (function () {
   var dirty = false;
   A.changed = function () {
     A.save();
+    if (A.syncVote) { A.syncVote(); }
     A.syncPhones();
     dirty = true;
     A.flushPaint();
