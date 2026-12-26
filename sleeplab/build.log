@@ -1,13 +1,43 @@
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj (in 978 ms).
-/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Core/Http.cs(125,58): error CS1061: 'FileInfo' does not contain a definition for 'ResolveLinkTarget' and no accessible extension method 'ResolveLinkTarget' accepting a first argument of type 'FileInfo' could be found (are you missing a using directive or an assembly reference?) [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj (in 1.07 sec).
 /home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(44,81): warning CS0169: The field 'App.lastTvApiPoll' is never used [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/SleepLab.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+  SleepLab -> /home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/bin/Release/tizen10.0/SleepLab.dll
+  TizenTpkFiles : res/media/black.h264
+  TizenTpkFiles : res/media/black.mp4
+  TizenTpkFiles : res/media/silent.m4a
+  TizenTpkFiles : res/page.html
+  TizenTpkFiles : shared/res/sleeplab.png
+  TizenTpkFiles : tizen-manifest.xml
+  SleepLab is signed with Default Certificates!
+  SleepLab -> /home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/bin/Release/tizen10.0/org.duntik.sleeplab-1.1.0.tpk
 
-Build FAILED.
+Build succeeded.
 
 /home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Tv/App.cs(44,81): warning CS0169: The field 'App.lastTvApiPoll' is never used [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
-/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/src/Core/Http.cs(125,58): error CS1061: 'FileInfo' does not contain a definition for 'ResolveLinkTarget' and no accessible extension method 'ResolveLinkTarget' accepting a first argument of type 'FileInfo' could be found (are you missing a using directive or an assembly reference?) [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
-    1 Warning(s)
-    1 Error(s)
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/SleepLab.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/sleeplab/SleepLab.csproj]
+    2 Warning(s)
+    0 Error(s)
 
-Time Elapsed 00:00:03.06
+Time Elapsed 00:00:03.50
+Archive:  sleeplab/dist/SleepLab.tpk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     7034  2026-12-26 20:30   author-signature.xml
+     7142  2026-12-26 20:30   signature1.xml
+     3356  2026-12-26 20:30   SleepLab.deps.json
+     1168  2026-12-26 20:30   tizen-manifest.xml
+        0  2026-12-26 20:30   lib/
+     7822  2026-12-26 20:30   res/page.html
+    18024  2021-10-22 23:40   bin/System.Runtime.CompilerServices.Unsafe.dll
+    19104  2023-10-31 14:58   bin/Microsoft.Bcl.AsyncInterfaces.dll
+   608520  2024-09-16 23:14   bin/System.Text.Json.dll
+    48264  2026-12-26 20:30   bin/SleepLab.pdb
+   144896  2026-12-26 20:30   bin/SleepLab.dll
+    79120  2023-10-31 15:01   bin/System.Text.Encodings.Web.dll
+    11960  2026-12-26 20:30   res/media/black.mp4
+     3704  2026-12-26 20:30   res/media/black.h264
+     5541  2026-12-26 20:30   res/media/silent.m4a
+     1003  2026-12-26 20:30   shared/res/sleeplab.png
+---------                     -------
+   966658                     16 files
