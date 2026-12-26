@@ -97,7 +97,7 @@ def main():
         print("\n[1] the majority rule")
         need = tv.evaluate("[0,1,2,3,4,5,6,7,8].map(Party.nextNeed)")
         check(need == [0, 1, 1, 2, 2, 3, 3, 4, 4], "Party.nextNeed 0..8 -> 0 1 1 2 2 3 3 4 4", need)
-        check(tv.evaluate("Party.version") == "1.4.0", "party.js 1.4.0")
+        check(tv.evaluate("Party.version") >= "1.4.0", "party.js 1.4.0 or newer")
         st = tv.evaluate("open_({})")
         check({k: st[k] for k in ("open", "votes", "need", "total")} == {"open": True, "votes": 0, "need": 0, "total": 0}, "no phones: a vote has nobody to count and never passes", st)
         tv.evaluate("H.room.nextVote(null)")

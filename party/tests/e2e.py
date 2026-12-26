@@ -273,7 +273,7 @@ def lang_section(browser, pw, server):
     p.goto("file://" + os.path.join(HERE, "tvkit-host.html") + "?hub=http://127.0.0.1:9&game=down")
     err = wait(lambda: p.evaluate("H.errors.length && H.errors[0]"), 8)
     check(err and err["code"] == "unreachable" and err["message"].startswith("Hub unreachable: "), "party.js error text in English", err)
-    check(p.evaluate("Party.version") == "1.4.0", "party.js reports 1.4.0")
+    check(p.evaluate("Party.version") == "1.5.0", "party.js reports 1.5.0")
     c.close()
     return server
 

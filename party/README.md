@@ -7,6 +7,8 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.5.0** (26 December 2026) adds the **host role**, backward compatible and again with **no hub change**: `room.hostRole(opts)` keeps one player as the game's host (who judges or reads out) and, while it is open (the lobby), puts a host box under every phone's view — «Host: Anna», «Become the host», a request the host agrees to (or a majority of the others passes), a hand-over the other player accepts; when the host leaves for good the role is offered to the next player. The TV gets a badge and a picker for the remote. See «The host role» in §3 and the `host` field in §4. A phone page older than 1.5 shows no box; the TV and the remote work as before.
+
 **Version 1.4.0** (25 December 2026) adds «Next» from the phones, backward compatible and with **no hub change** (the Python, C# and cloud hubs all work as they are): `room.nextVote(opts)` / `room.voteButtons(buttons, opts)` put a «Next» button — or the TV's own choices — under whatever each phone shows, and move the game on when a majority of the players (ceil(n/2) of those online) has pressed. See «Next from the phones» in §3 and the `next` field in §4. A phone page older than 1.4 simply shows no button; the remote works as before.
 
 **Version 1.3.0** (December 2026) adds languages, backward compatible: rooms have `lang` (`'en'`/`'ru'`, from tvkit's `TV.lang`), the join link carries `&l=`, and the phone page shows its own text in the room's language (see «Languages» in §3). A 1.2 `party.js` creates Russian rooms exactly as before; a 1.3 `party.js` works with a 1.2 hub (the phone then goes by `?l=`).
@@ -22,7 +24,7 @@ party.js             TV-side library, global `Party` (ES5, includes the QR encod
 example-host.html    complete minimal game: room, QR, players, choice, reveal, score, pack
 packs/               content packs, one .py per pack (example_countries.py)
 vendor/qrcode.js     qrcode-generator 2.0.4 (MIT), the copy embedded in party.js
-tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view)
+tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view, next_test.py: «Next», host_test.py: the host role)
 shots/               screenshots of every phone view and the example host
 ```
 
@@ -191,6 +193,47 @@ locked: null, timer: null}` (so the hub accepts the press after the answer and a
 `room.send` to a voter while the vote is open carries the same fields. **Close the vote before sending the next
 screen**, or that screen gets the button too.
 
+### The host role (since 1.5.0)
+For games where one player judges or reads out (Quiz Board: the host sees the answers and says right / wrong). Most
+games do not need one: leave it out there. One role per room; `room.hostRole(opts)` again updates its options.
+
+```js
+var role = room.hostRole({
+  host: TV.store.get('host', null),          // the host kept from last time (dropped if that player is gone)
+  about: TV.L('Ведущий видит ответы и судит. Сам не играет.', 'The host sees the answers and judges. The host does not play.'),
+  none: TV.L('Без ведущего — судит пульт', 'No host — the remote judges'),   // the TV badge with nobody hosting
+  onChange: function (id, how) { TV.store.set('host', id); redraw(); }       // how: tv claim vote agree offer drop left
+});
+role.open();                       // in the lobby: the phones show the box under whatever the game sends them
+lobbyLine.appendChild(role.badge());      // «★ Ведущий: Аня» / “★ Host: Anna”, with a request or an offer in progress
+okOnHostButton = function () { role.dialog(); };   // tvkit dialog: one button per player + «Без ведущего»
+role.close();                      // the game starts: no box, phone presses ignored; role.id() stays
+```
+Members: `id()`, `name()`, `online()`, `set(id | null)` (the TV decides: at once, clears any request), `open()`,
+`close()`, `isOpen()`, `state()` → `{open, host, name, online, req: {by, name, votes, need, voters, yes, no} | null,
+offer: {to, name, from: 'left' | 'host', left} | null}`, `text()` (the badge's text), `badge()`, `dialog({title, text,
+noneLabel, onPick, onClose})`. Options also `onState(state)` (any change, e.g. a request).
+
+Rules on the phones (all while the role is open):
+- **Nobody hosts** → «Стать ведущим» / “Become the host” takes the role at once.
+- **Someone hosts** → «Хочу быть ведущим» / “I want to be the host” is a request. The host's «Передать: Борис» hands
+  over at once; «Оставить себе» is shown as a «no», and the others can still pass it: `Party.nextNeed(n)` of the n
+  players online other than the one asking (the host included, as a «no» until they agree). Nobody to ask (the host
+  offline, no one else) → at once.
+- **The host hands over** («Передать роль» → a name) → that player is asked and becomes the host on «Да, буду вести».
+  «Не вести» leaves the role empty (the TV / remote does the job).
+- **The host leaves for good** (Leave, kicked) → the next player in join order who has not said no is asked; anyone
+  can still take it with «Стать ведущим». With the role closed (a game on) it just becomes empty: `onChange(null, 'left')`.
+  An offline host (a locked screen) stays the host; the badge and the phones say «нет связи» / “offline”.
+
+What the host's phone shows *during* the game is the game's own business: send the host its own views (answers, judge
+buttons that act at once — no vote) and leave the host out of `nextVote` players while they are online.
+
+How it rides on the protocol: while open, every `room.send` to a player adds `{host: {v, id, name, on, about,
+players: [{id, name}], req?, offer?}, repeat: true}`, and every change patches it into everyone's current view; a tap
+is an event `{type: 'action', value: '_host:<act>[:<arg>]'}` (`claim`, `yes:<by>`, `keep:<by>`, `cancel`,
+`give:<id>`, `accept`, `decline`, `drop`), swallowed by `party.js`.
+
 ### `Party.qr(text, sizePx [, opts])` → `<svg>` element
 QR code generated locally (no network, no external service) with the embedded qrcode-generator. Includes the white quiet zone, so it can sit directly on a dark background. `opts`: `margin` (modules, default 4), `ecc` (`'L'|'M'|'Q'|'H'`, default `'M'`), `dark`, `light`.
 
@@ -350,6 +393,11 @@ Set by `room.nextVote` (see §3), not by hand: `next: {v, votes, need, text?, op
 “Next” button (or `text`) with «Дальше: 1 из 2» under it — after the press «Ждём остальных» / “Waiting for the others”
 — or, with `options`, one button per choice with its count, the chosen one marked (a tap on another changes the vote).
 While `next` is there the view's own inputs are disabled; its result banner and marks stay.
+
+### `host` — the host box under a view (since 1.5.0)
+Set by `room.hostRole` (see §3), not by hand. The phone shows, under the view, who hosts and what this player can do
+(take the role, ask for it, agree to someone's request, hand it over, answer an offer). The view's own inputs are
+not affected.
 
 ### Events as the host receives them
 ```json

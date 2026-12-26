@@ -226,6 +226,24 @@ input { -webkit-user-select: text; user-select: text; }
 .nextbox.many .btn .votes { font-size: 14px; font-weight: 700; opacity: .75; }
 .nextbox.many .btn.is-picked { box-shadow: 0 0 0 3px var(--good) inset; }
 
+/* the host box (1.5.0): who hosts, and how to take or hand over the role */
+.hostbox { margin-top: 14px; padding: 14px 14px 12px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
+.hostbox.is-me { box-shadow: inset 0 0 0 2px rgba(255, 204, 51, .7); background: linear-gradient(rgba(255, 204, 51, .10), rgba(255, 204, 51, .03)), var(--surface); }
+.hostbox.is-ask { box-shadow: inset 0 0 0 2px rgba(43, 208, 123, .6); }
+.hostbox .hb-head { display: flex; align-items: center; gap: 12px; }
+.hostbox .hb-star { flex: none; width: 40px; height: 40px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: var(--surface-2); color: var(--dim); }
+.hostbox.has-host .hb-star, .hostbox.is-me .hb-star { background: var(--accent); color: var(--accent-ink); }
+.hostbox .hb-kick { color: var(--dim); font-size: 12.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+.hostbox .hb-name { font-size: 19px; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; }
+.hostbox .hb-name .off { color: var(--bad); font-size: 14px; font-weight: 800; }
+.hostbox .hb-about { margin: 8px 0 0; color: var(--dim); font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.hostbox .hb-line { margin: 10px 0 0; font-size: 16px; font-weight: 800; line-height: 1.25; }
+.hostbox .hb-note { margin: 6px 0 0; color: var(--dim); font-size: 14px; font-weight: 700; }
+.hostbox .btn { min-height: 54px; font-size: 18px; margin-top: 10px; }
+.hostbox .hb-row { display: flex; gap: 10px; }
+.hostbox .hb-row .btn { flex: 1; font-size: 16.5px; padding: 10px 12px; }
+.hostbox .status { min-height: 46px; margin-top: 10px; font-size: 15.5px; }
+
 .result {
   display: flex; align-items: center; gap: 12px;
   margin: 2px 0 12px; padding: 13px 16px; border-radius: 18px;
@@ -501,7 +519,16 @@ input { -webkit-user-select: text; user-select: text; }
       undo: 'Отменить', clear_all: 'Стереть всё', look_tv: 'Смотри на экран', cannot_show: 'Этот экран не удалось показать',
       connecting: 'Подключаемся…', looking: 'Ищем игру в сети', join_again: 'Войди в игру заново.',
       next: 'Дальше', next_wait: 'Ждём остальных', next_count: 'Дальше: {n} из {need}', next_count_l: 'Нажали {n} из {need}',
-      next_count_o: '{n} из {need}'
+      next_count_o: '{n} из {need}',
+      host_kicker: 'Ведущий', host_you: 'Ты ведущий', host_none: 'Ведущего пока нет', host_off: 'нет связи',
+      host_claim: 'Стать ведущим', host_ask: 'Хочу быть ведущим', host_cancel: 'Отменить',
+      host_wait: 'Ждём: согласится {name} — или остальные ({n} из {need})', host_said_no: '{name} против. Остальные ещё могут согласиться: {n} из {need}',
+      host_req: '{name} хочет быть ведущим', host_agree: 'Я за', host_agreed: 'Ты за · {n} из {need}',
+      host_give_to: 'Передать: {name}', host_keep: 'Оставить себе', host_kept: 'Ты против. Остальные решают: {n} из {need}',
+      host_hand: 'Передать роль', host_who: 'Кому передать роль?', host_back: 'Назад', host_drop: 'Не вести',
+      host_offer_q: 'Будешь ведущим?', host_offer_left: '{name} вышел(а) из игры.', host_offer_gone: 'Ведущий вышел из игры.',
+      host_offer_from: '{name} передаёт тебе роль ведущего.', host_yes: 'Да, буду вести', host_no: 'Нет, спасибо',
+      host_offered: 'Предложили: {name}…', host_wait_answer: 'Ждём ответа: {name}', host_votes: 'За: {n} из {need}'
     },
     en: {
       brand: 'Player remote', brand_sub: 'Your phone is the controller', code_label: 'Code from the TV screen',
@@ -530,7 +557,16 @@ input { -webkit-user-select: text; user-select: text; }
       undo: 'Undo', clear_all: 'Clear all', look_tv: 'Look at the TV', cannot_show: 'This screen could not be shown',
       connecting: 'Connecting…', looking: 'Looking for the game on the network', join_again: 'Please join the game again.',
       next: 'Next', next_wait: 'Waiting for the others', next_count: 'Next: {n} of {need}', next_count_l: 'Pressed: {n} of {need}',
-      next_count_o: '{n} of {need}'
+      next_count_o: '{n} of {need}',
+      host_kicker: 'Host', host_you: 'You are the host', host_none: 'No host yet', host_off: 'offline',
+      host_claim: 'Become the host', host_ask: 'I want to be the host', host_cancel: 'Cancel',
+      host_wait: 'Waiting for {name} to agree \u2014 or the others ({n} of {need})', host_said_no: '{name} said no. The others can still agree: {n} of {need}',
+      host_req: '{name} wants to be the host', host_agree: 'Agree', host_agreed: 'You agreed \u00b7 {n} of {need}',
+      host_give_to: 'Hand over to {name}', host_keep: 'Keep it', host_kept: 'You said no. The others decide: {n} of {need}',
+      host_hand: 'Hand over', host_who: 'Who takes over?', host_back: 'Back', host_drop: 'Stop hosting',
+      host_offer_q: 'Will you be the host?', host_offer_left: '{name} has left the game.', host_offer_gone: 'The host has left the game.',
+      host_offer_from: '{name} is handing the host role to you.', host_yes: 'Yes, I\u2019ll host', host_no: 'No, thanks',
+      host_offered: 'Offered to {name}…', host_wait_answer: 'Waiting for {name} to answer', host_votes: 'Agreed: {n} of {need}'
     }
   };
   function validLang(l) { l = String(l || '').toLowerCase(); return l === 'en' || l === 'ru' ? l : null; }
@@ -981,6 +1017,116 @@ input { -webkit-user-select: text; user-select: text; }
       add(box, b);
     }
     if (need) add(box, el('div', 'count', t(typeof n.text === 'string' && n.text ? 'next_count_l' : 'next_count', { n: votes, need: need })));
+    return box;
+  }
+
+  /* The host box (1.5.0): v.host = {v, id, name, on, about, players: [{id, name}], req?: {by, name, votes, need, yes, no},
+     offer?: {to, name, from: 'left'|'host', left}}. A tap sends {type: 'action', value: '_host:<act>[:<arg>]'}. */
+  function emitHost(value) {
+    var v = S.view;
+    if (!v || !S.inGame || !v.host) return;
+    var l = loc(v.id);
+    if (l.hostSent && !l.hostSent.done) return;
+    l.hostSent = { cid: rid(), tries: 0, value: value, hv: v.host.v };
+    l.hostList = false;
+    buzzPhone(15);
+    render();
+    pushHost(v.id);
+  }
+  function pushHost(viewId) {
+    var l = loc(viewId), p = l.hostSent;
+    if (!p || p.done) return;
+    http('POST', '/api/rooms/' + S.code + '/event',
+      { id: S.me.id, key: S.me.key, view_id: viewId, type: 'action', value: p.value, cid: p.cid },
+      function (st, j) {
+        if (l.hostSent !== p) return;
+        if (st === 200 && j && j.ok) {                              // the TV answers with a new host box
+          p.done = true;
+          setTimeout(function () { if (l.hostSent === p) { l.hostSent = null; if (S.view && S.view.id === viewId) render(); } }, 2500);
+          return;
+        }
+        if (st === 0 || st >= 500) {
+          if (!S.view || S.view.id !== viewId) return;
+          p.tries++;
+          setTimeout(function () { pushHost(viewId); }, Math.min(3000, 350 * p.tries));
+          return;
+        }
+        l.hostSent = null;
+        if (st === 410 || st === 403) return leaveLocally(t('not_in'));
+        if (st === 404) return leaveLocally(t('over'));
+        if (S.view && S.view.id === viewId) { render(); if (j && j.error !== 'stale') toast(hubText(j, 'rejected')); }
+      }, 6000);
+  }
+  function hostBlock(v) {
+    var h = v.host, me = S.me && S.me.id, l = loc(v.id), b;
+    if (l.hostSent && l.hostSent.hv !== h.v) l.hostSent = null;        // the TV has answered
+    var busy = !!l.hostSent;
+    var mine = h.id && h.id === me, req = h.req && typeof h.req === 'object' ? h.req : null;
+    var offer = h.offer && typeof h.offer === 'object' ? h.offer : null;
+    var box = el('div', 'hostbox' + (mine ? ' is-me' : '') + (h.id ? ' has-host' : '') + (offer && offer.to === me ? ' is-ask' : ''));
+    var head = el('div', 'hb-head'), who = el('div');
+    add(head, el('span', 'hb-star', '★'), who);
+    add(who, el('div', 'hb-kick', t('host_kicker')));
+    var nm = el('div', 'hb-name', mine ? t('host_you') : (h.id ? str(h.name) : t('host_none')));
+    if (h.id && !mine && h.on === false) { add(nm, document.createTextNode(' '), el('span', 'off', '· ' + t('host_off'))); }
+    add(who, nm);
+    add(box, head);
+    if (h.about) add(box, el('p', 'hb-about', str(h.about)));
+    function button(label, cls, value) {
+      var x = el('button', 'btn' + (cls ? ' ' + cls : ''), label);
+      x.type = 'button';
+      x.disabled = busy;
+      if (busy) x.className += ' is-off';
+      x.onclick = function () { if (typeof value === 'function') value(); else emitHost(value); };
+      return x;
+    }
+    function row() { var r = el('div', 'hb-row'); for (var i = 0; i < arguments.length; i++) add(r, arguments[i]); return r; }
+    function status(text, ok) { var s = el('div', 'status' + (ok ? ' ok' : ' warn')); if (ok) add(s, el('span', 'ic')); add(s, el('span', null, text)); return s; }
+    var counts = req ? { n: Math.max(0, parseInt(req.votes, 10) || 0), need: Math.max(0, parseInt(req.need, 10) || 0) } : null;
+    if (offer && offer.to === me && !mine) {
+      add(box, el('p', 'hb-line', offer.from === 'left' ? (offer.left ? t('host_offer_left', { name: offer.left }) : t('host_offer_gone')) + ' ' + t('host_offer_q')
+                                                       : t('host_offer_from', { name: str(h.name) }) + ' ' + t('host_offer_q')));
+      add(box, row(button(t('host_yes'), 'primary', '_host:accept'), button(t('host_no'), 'ghost', '_host:decline')));
+    } else if (mine) {
+      if (req) {
+        add(box, el('p', 'hb-line', t('host_req', { name: str(req.name) })));
+        if (req.no) add(box, el('p', 'hb-note', t('host_kept', counts)));
+        add(box, row(button(t('host_give_to', { name: str(req.name) }), 'primary', '_host:yes:' + req.by),
+                     req.no ? null : button(t('host_keep'), 'ghost', '_host:keep:' + req.by)));
+      } else if (offer) {
+        add(box, status(t('host_wait_answer', { name: str(offer.name) })));
+        add(box, button(t('host_cancel'), 'ghost', '_host:cancel'));
+      } else if (l.hostList) {
+        add(box, el('p', 'hb-line', t('host_who')));
+        var list = h.players instanceof Array ? h.players : [];
+        for (var i = 0; i < list.length && i < 30; i++) {
+          if (!list[i] || list[i].id === me) continue;
+          add(box, button(str(list[i].name), '', '_host:give:' + list[i].id));
+        }
+        add(box, button(t('host_back'), 'ghost', function () { l.hostList = false; render(); }));
+      } else {
+        var others = (h.players instanceof Array ? h.players : []).length > 1;
+        add(box, row(others ? button(t('host_hand'), 'ghost', function () { l.hostList = true; render(); }) : null,
+                     button(t('host_drop'), 'ghost', '_host:drop')));
+      }
+    } else if (!h.id) {
+      if (offer) add(box, el('p', 'hb-note', t('host_offered', { name: str(offer.name) })));
+      add(box, button(t('host_claim'), 'primary', '_host:claim'));
+    } else if (req && req.by === me) {
+      add(box, status(req.no ? t('host_said_no', { name: str(h.name), n: counts.n, need: counts.need })
+                             : t('host_wait', { name: str(h.name), n: counts.n, need: counts.need })));
+      add(box, button(t('host_cancel'), 'ghost', '_host:cancel'));
+    } else if (req) {
+      var voted = req.yes instanceof Array && req.yes.indexOf(me) >= 0;
+      add(box, el('p', 'hb-line', t('host_req', { name: str(req.name) })));
+      if (voted) add(box, status(t('host_agreed', counts), true));
+      else {
+        add(box, button(t('host_agree'), 'primary', '_host:yes:' + req.by));
+        add(box, el('p', 'hb-note', t('host_votes', counts)));
+      }
+    } else {
+      add(box, button(t('host_ask'), 'ghost', '_host:claim'));
+    }
     return box;
   }
 
@@ -1861,6 +2007,7 @@ input { -webkit-user-select: text; user-select: text; }
     }
     try {
       fn(v, root);
+      if (v.host && typeof v.host === 'object' && S.inGame) add(root, hostBlock(v));
       if (v.next && S.inGame) add(root, nextBlock(v));
     } catch (e) {
       while (root.firstChild) root.removeChild(root.firstChild);
