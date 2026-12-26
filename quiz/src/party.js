@@ -2341,11 +2341,17 @@ var qrcode = function() {
     ru: { network: 'Нет связи с хабом', closed: 'Комната закрыта', hub: 'Ошибка хаба', busy: 'Хаб перегружен',
           create: 'Не удалось создать комнату', unreachable: 'Хаб недоступен: ', room_lost: 'Комната пропала на хабе (перезапуск или простой)',
           replaced: 'Комнату ведёт другой экран', game: 'Игра', qr: 'QR-код', next_tv: 'Дальше с телефонов: {n} из {need}',
-          next_tv_l: 'С телефонов: {n} из {need}', next_tv_m: 'С телефонов, нужно {need}: {list}', next_tv_o: '{n} из {need}' },
+          next_tv_l: 'С телефонов: {n} из {need}', next_tv_m: 'С телефонов, нужно {need}: {list}', next_tv_o: '{n} из {need}',
+          host_is: '★ Ведущий: {name}', host_off: 'нет связи', host_none: 'Ведущего нет', host_nobody: 'Без ведущего',
+          host_req: '{name} просит роль ({n} из {need})', host_req_no: '{name} просит роль, {host} против ({n} из {need})',
+          host_offer: 'предлагаем: {name}…', host_pick: 'Кто ведущий?', cancel: 'Отмена' },
     en: { network: 'No connection to the hub', closed: 'The room is closed', hub: 'Hub error', busy: 'The hub is busy',
           create: 'Could not create a room', unreachable: 'Hub unreachable: ', room_lost: 'The room is gone from the hub (restart or idle)',
           replaced: 'Another screen took over the room', game: 'Game', qr: 'QR code', next_tv: 'Next from phones: {n} of {need}',
-          next_tv_l: 'From phones: {n} of {need}', next_tv_m: 'From phones, {need} needed: {list}', next_tv_o: '{n} of {need}' }
+          next_tv_l: 'From phones: {n} of {need}', next_tv_m: 'From phones, {need} needed: {list}', next_tv_o: '{n} of {need}',
+          host_is: '★ Host: {name}', host_off: 'offline', host_none: 'No host', host_nobody: 'No host',
+          host_req: '{name} asks to host ({n} of {need})', host_req_no: '{name} asks to host, {host} says no ({n} of {need})',
+          host_offer: 'offered to {name}…', host_pick: 'Who is the host?', cancel: 'Cancel' }
   };
   function msgFor(lang, key) { return (MSG[lang] || MSG.ru)[key]; }
   /* a hub error message: the hub's own text is Russian, so in English the library's text wins */
@@ -2359,6 +2365,8 @@ var qrcode = function() {
   /* the event a phone sends for its «Next» button (1.4.0): {type: 'action', value: NEXT_VALUE}, or
      NEXT_VALUE + ':' + id for one of several choices */
   var NEXT_VALUE = '_next';
+  /* the host box (1.5.0): {type: 'action', value: '_host:<act>[:<arg>]'} */
+  var HOST_VALUE = '_host';
 
   function lsGet(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
@@ -2445,13 +2453,18 @@ var qrcode = function() {
       },
       player: function (id) { return players[id] || null; },
       send: function (target, view, done) {
+        if (hostR && hostR.open) view = hostR.decorate(target, view);   // the host box rides along (1.5.0)
         if (vote) { vote.send(target, view, done); return; }   // a «Next» vote is open: its button rides along
         post('send', { to: target, view: view }, done);
       },
       update: function (target, patch, done) { post('send', { to: target, patch: patch }, done); },
       kick: function (id, done) {
         post('kick', { player: id }, function (err, res) {
-          if (!err) forget(id);
+          if (!err) {
+            var kp = players[id];
+            forget(id);
+            if (kp && hostR) { kp.gone = true; kp.online = false; hostR.presence('onLeave', kp); }   // a kicked host leaves the role
+          }
           if (done) done(err, res);
         });
       },
@@ -2528,7 +2541,12 @@ var qrcode = function() {
         }
         return api;
       },
-      vote: function () { return vote ? vote.api : null; }
+      vote: function () { return vote ? vote.api : null; },
+      /* The host role (1.5.0), for games where one player judges or reads out: room.hostRole(opts) -> the role
+         (one per room; a second call updates its options). Picked on the TV (role.set / role.dialog) or on the
+         phones («Become the host», a request the host agrees to or a majority passes, a hand-over the other
+         player accepts); when the host leaves for good the role is offered to the next player. See README §3. */
+      hostRole: function (opts) { return openHost(opts); }
     };
 
     /* ---- «Next» vote (1.4.0) ---- */
@@ -2739,6 +2757,254 @@ var qrcode = function() {
       return V;
     }
 
+    /* ---- the host role (1.5.0) ----
+       One player who judges / reads out. Phones show a host box under the views sent while the role is open (the
+       lobby): `host: {v, id, name, on, about, players, req?, offer?}` + `repeat: true`; a phone acts with an event
+       {type: 'action', value: '_host:<act>[:<arg>]'} that never reaches onEvent:
+         claim          no host -> I am the host now; a host -> a request (the host agrees, or a majority of the
+                        others online — ceil(n/2) of everyone online but the one asking — passes it)
+         yes:<by>       agree to <by>'s request (from the host: hand over at once)
+         keep:<by>      the host says no (shown to everyone; the others can still pass it)
+         cancel         withdraw my request / my offer
+         give:<id>      the host hands over: <id> is asked and becomes the host when they accept
+         accept|decline answer to an offer
+         drop           the host steps down (no host: the TV / remote does the job)
+       The host leaving for good (Leave, kicked) while the role is open offers it to the next player in join order;
+       while it is closed (a game is on) the role is simply empty (onChange(null, 'left')). */
+    var hostR = null;
+    function openHost(opts) {
+      opts = opts || {};
+      if (hostR) { hostR.config(opts); return hostR.api; }
+      hostR = makeHost(opts);
+      return hostR.api;
+    }
+    function makeHost(opts) {
+      var H = { id: null, open: false, req: null, offer: null, declined: {}, about: '', none: '', onChange: null, onState: null,
+                rev: 0, sent: '', since: null, badges: [], checked: false };
+      H.config = function (o) {
+        if (o.about !== undefined) H.about = String(o.about || '');
+        if (o.none !== undefined) H.none = String(o.none || '');
+        if (typeof o.onChange === 'function') H.onChange = o.onChange;
+        if (typeof o.onState === 'function') H.onState = o.onState;
+        H.paint();
+        if (H.open) H.push();
+      };
+      function nameOf(id) { var p = players[id]; return p ? p.name : ''; }
+      function isOn(id) { var p = id && players[id]; return !!(p && p.online && !p.gone); }
+      function here(id) { var p = id && players[id]; return !!(p && !p.gone); }
+      function alive() { var out = []; for (var i = 0; i < order.length; i++) if (here(order[i])) out.push(order[i]); return out; }
+      /* who decides a request: everyone online except the one asking (the host's «yes» hands over at once) */
+      function voters() {
+        var out = [], l = alive();
+        for (var i = 0; i < l.length; i++) if (isOn(l[i]) && (!H.req || l[i] !== H.req.by) && l[i] !== H.id) out.push(l[i]);
+        return out;
+      }
+      function reqState() {
+        if (!H.req) return null;
+        var v = voters(), n = 0, yes = [], i;
+        for (i = 0; i < v.length; i++) if (H.req.yes[v[i]]) { n++; yes.push(v[i]); }
+        /* the host counts towards the majority (as a «no» until they agree) when online */
+        var total = v.length + (isOn(H.id) ? 1 : 0);
+        return { by: H.req.by, name: nameOf(H.req.by), votes: n, need: Party.nextNeed(total), voters: total, yes: yes, no: !!H.req.no };
+      }
+      H.state = function () {
+        var o = H.offer;
+        return { open: H.open, host: H.id, name: H.id ? nameOf(H.id) : null, online: isOn(H.id), req: reqState(),
+                 offer: o ? { to: o.to, name: nameOf(o.to), from: o.from, left: o.left || null } : null };
+      };
+      function field() {
+        var st = H.state(), f = { v: (H.serial + '.' + H.rev), id: H.id, name: st.name, on: st.online, players: [] }, l = alive(), i;
+        if (H.about) f.about = H.about;
+        for (i = 0; i < l.length; i++) f.players.push({ id: l[i], name: nameOf(l[i]) });
+        if (st.req) f.req = { by: st.req.by, name: st.req.name, votes: st.req.votes, need: st.req.need, yes: st.req.yes, no: st.req.no };
+        if (st.offer) f.offer = { to: st.offer.to, name: st.offer.name, from: st.offer.from, left: st.offer.left };
+        return f;
+      }
+      H.serial = (++voteSeq).toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      /* a view sent to the players while the role is open carries the box */
+      H.decorate = function (target, view) {
+        if (!H.open || !view || typeof view !== 'object') return view;
+        var v = {}, k;
+        for (k in view) if (Object.prototype.hasOwnProperty.call(view, k)) v[k] = view[k];
+        v.host = field(); v.repeat = true;
+        return v;
+      };
+      H.push = function (force) {
+        if (!H.open) return;
+        var f = field(), sig = JSON.stringify([f.id, f.name, f.on, f.about, f.players, f.req || null, f.offer || null]);
+        if (!force && sig === H.sent) return;
+        H.sent = sig;
+        H.rev++;
+        f.v = H.serial + '.' + H.rev;
+        var ids = alive();
+        if (ids.length) post('send', { to: ids, patch: { host: f, repeat: true } }, function (err, res) {
+          if (!err && res && res.at && H.since === null) H.since = res.at;
+        });
+      };
+      H.changed = function (how, prev) {
+        H.push();
+        H.paint();
+        if (how && prev !== H.id && H.onChange) { try { H.onChange(H.id, how); } catch (e) { if (window.console) console.error('Party hostRole onChange failed', e); } }
+        if (H.onState) { try { H.onState(H.state()); } catch (e2) { if (window.console) console.error(e2); } }
+      };
+      function take(id, how) {
+        var prev = H.id;
+        H.id = id || null; H.req = null; H.offer = null; H.declined = {};
+        H.changed(how, prev);
+      }
+      /* the host left: offer the role to the next player (join order) who has not said no */
+      function offerNext(left) {
+        var l = alive(), i;
+        for (i = 0; i < l.length; i++) if (isOn(l[i]) && !H.declined[l[i]] && l[i] !== H.id) { H.offer = { to: l[i], from: 'left', left: left || null }; return; }
+        for (i = 0; i < l.length; i++) if (!H.declined[l[i]] && l[i] !== H.id) { H.offer = { to: l[i], from: 'left', left: left || null }; return; }
+        H.offer = null;
+      }
+      function check() {
+        if (!H.req) return false;
+        if (!here(H.req.by)) { H.req = null; return false; }
+        if (!here(H.id)) { take(H.req.by, 'claim'); return true; }
+        var st = reqState();
+        if ((st.voters === 0 && !isOn(H.id)) || (st.need > 0 && st.votes >= st.need)) { take(H.req.by, 'vote'); return true; }
+        return false;
+      }
+      H.set = function (id, how) {
+        if (id && !here(id)) id = null;
+        take(id, how || 'tv');
+      };
+      H.press = function (p, ev, value) {
+        if (!H.open || !p || p.gone) return;
+        if (H.since !== null && ev && typeof ev.at === 'number' && ev.at < H.since) return;   // replayed from an older lobby
+        var parts = value.split(':'), act = parts[1] || '', arg = parts[2] || '', me = p.id;
+        if (act === 'claim') {
+          if (!here(H.id)) { take(me, 'claim'); return; }
+          if (H.id === me) return;
+          if (H.offer && H.offer.to === me) { take(me, 'offer'); return; }
+          if (H.req && H.req.by !== me) { H.req.yes[me] = true; if (!check()) H.changed(); return; }
+          if (!H.req) H.req = { by: me, yes: {}, no: false };
+          if (!check()) H.changed();
+        } else if (act === 'yes') {
+          if (!H.req || H.req.by !== arg || me === arg) return;
+          if (me === H.id) { take(arg, 'agree'); return; }
+          H.req.yes[me] = true;
+          if (!check()) H.changed();
+        } else if (act === 'keep') {
+          if (me === H.id && H.req && H.req.by === arg) { H.req.no = true; H.changed(); }
+        } else if (act === 'cancel') {
+          if (H.req && H.req.by === me) { H.req = null; H.changed(); }
+          else if (H.offer && H.offer.from === 'host' && H.id === me) { H.offer = null; H.changed(); }
+        } else if (act === 'give') {
+          if (me !== H.id || !arg || arg === me || !here(arg)) return;
+          if (H.req && H.req.by === arg) { take(arg, 'agree'); return; }
+          H.offer = { to: arg, from: 'host' };
+          H.changed();
+        } else if (act === 'accept') {
+          if (H.offer && H.offer.to === me) take(me, 'offer');
+        } else if (act === 'decline') {
+          if (!H.offer || H.offer.to !== me) return;
+          H.declined[me] = true;
+          if (H.offer.from === 'left' && !here(H.id)) offerNext(H.offer.left); else H.offer = null;
+          H.changed();
+        } else if (act === 'drop') {
+          if (me === H.id) { var prev = H.id; H.id = null; H.req = null; H.offer = null; H.changed('drop', prev); }
+        }
+      };
+      /* players coming and going */
+      H.presence = function (name, p) {
+        var prev = H.id;
+        if (name === 'onPlayers') {
+          H.checked = true;
+          if (H.id && !here(H.id)) { H.id = null; H.req = null; H.offer = null; if (H.open) offerNext(null); H.changed('left', prev); return; }
+        }
+        if (p && p.gone) {
+          if (H.req) { delete H.req.yes[p.id]; if (H.req.by === p.id) H.req = null; }
+          if (p.id === H.id) {
+            H.id = null; H.req = null; H.declined = {};
+            if (H.open) offerNext(p.name); else H.offer = null;
+            H.changed('left', prev);
+            return;
+          }
+          if (H.offer && H.offer.to === p.id) {
+            H.declined[p.id] = true;
+            if (H.offer.from === 'left') offerNext(H.offer.left); else H.offer = null;
+          }
+        }
+        if (!check()) H.changed();
+      };
+      H.setOpen = function (on) {
+        on = !!on;
+        if (H.open === on) return;
+        H.open = on;
+        if (on) { H.since = null; H.sent = ''; H.push(true); }
+        else {
+          H.req = null; H.offer = null; H.declined = {};
+          var ids = alive();
+          if (ids.length) post('send', { to: ids, patch: { host: null } });
+        }
+        H.paint();
+      };
+      function fill(s, a) { return s.replace(/\{(\w+)\}/g, function (x, k) { return a[k] !== undefined ? String(a[k]) : x; }); }
+      H.text = function () {
+        var st = H.state(), t;
+        if (st.host) t = fill(M('host_is'), { name: st.name }) + (st.online ? '' : ' · ' + M('host_off'));
+        else t = H.none || M('host_none');
+        if (H.open && st.req) t += ' · ' + fill(M(st.req.no ? 'host_req_no' : 'host_req'), { name: st.req.name, n: st.req.votes, need: st.req.need, host: st.name || '' });
+        else if (H.open && st.offer) t += ' · ' + fill(M('host_offer'), { name: st.offer.name });
+        return t;
+      };
+      H.paint = function () {
+        var keep = [], t = H.text(), on = !!H.id;
+        for (var i = 0; i < H.badges.length; i++) {
+          var b = H.badges[i];
+          if (b.parentNode === null && b._partyShown) continue;     // thrown away with its screen
+          if (b.parentNode) b._partyShown = true;
+          b.textContent = t;
+          b.className = ((' ' + b.className + ' ').replace(/ (party-host|is-on|is-none)(?= )/g, ' ') + ' party-host ' + (on ? 'is-on' : 'is-none')).replace(/\s+/g, ' ').replace(/^ | $/g, '');
+          keep.push(b);
+        }
+        H.badges = keep;
+      };
+      H.dialog = function (o) {
+        o = o || {};
+        var TVk = window.TV;
+        if (!TVk || typeof TVk.dialog !== 'function') return null;
+        var l = alive(), buttons = [], i;
+        if (o.exclude) l = l.filter ? l.filter(function (id) { return o.exclude.indexOf(id) < 0; }) : l;
+        for (i = 0; i < l.length; i++) (function (id) {
+          buttons.push({ label: (id === H.id ? '★ ' : '') + nameOf(id) + (isOn(id) ? '' : ' · ' + M('host_off')), primary: id === H.id,
+                         onPick: function () { H.set(id, 'tv'); if (o.onPick) o.onPick(id); } });
+        })(l[i]);
+        buttons.push({ label: o.noneLabel || M('host_nobody'), primary: !H.id, onPick: function () { H.set(null, 'tv'); if (o.onPick) o.onPick(null); } });
+        buttons.push({ label: M('cancel') });
+        return TVk.dialog({ title: o.title || M('host_pick'), text: o.text !== undefined ? o.text : H.about, buttons: buttons, column: true, onClose: o.onClose });
+      };
+      H.api = {
+        id: function () { return H.id; },
+        get: function () { return H.id; },
+        name: function () { return H.id ? nameOf(H.id) : null; },
+        online: function () { return isOn(H.id); },
+        set: function (id) { H.set(id, 'tv'); },
+        open: function () { H.setOpen(true); return H.api; },
+        close: function () { H.setOpen(false); return H.api; },
+        isOpen: function () { return H.open; },
+        state: function () { return H.state(); },
+        text: function () { return H.text(); },
+        badge: function () {
+          if (typeof document === 'undefined') return null;
+          var b = document.createElement('span');
+          b.style.cssText = 'display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(255,204,51,.16);color:inherit;' +
+            'font-size:28px;line-height:1.3;font-weight:700;vertical-align:middle;max-width:100%;box-sizing:border-box';
+          H.badges.push(b);
+          H.paint();
+          return b;
+        },
+        dialog: function (o) { return H.dialog(o); }
+      };
+      if (opts.host) H.id = String(opts.host);          // checked against the room's players once they are known
+      H.config(opts);
+      if (opts.open) H.setOpen(true);
+      return H;
+    }
+
     function call(name, a, b) {
       if (typeof cb[name] === 'function') {
         try { cb[name](a, b); } catch (e) {
@@ -2747,6 +3013,7 @@ var qrcode = function() {
       }
       // players coming and going change the majority of an open «Next» vote
       if (vote && (name === 'onLeave' || name === 'onJoin' || name === 'onRejoin' || name === 'onPlayers')) vote.recount(false);
+      if (hostR && (name === 'onLeave' || name === 'onJoin' || name === 'onRejoin' || name === 'onPlayers')) hostR.presence(name, name === 'onPlayers' ? null : a);
     }
     function setStatus(s) {
       if (status === s) return;
@@ -2989,6 +3256,10 @@ var qrcode = function() {
           if (vote) vote.press(p, msg.event, msg.event.value.slice(NEXT_VALUE.length + 1));
           return;
         }
+        if (p && msg.event.type === 'action' && typeof msg.event.value === 'string' && msg.event.value.indexOf(HOST_VALUE + ':') === 0) {
+          if (hostR) hostR.press(p, msg.event, msg.event.value);          // the host box on a phone (1.5.0)
+          return;
+        }
         if (p) call('onEvent', p, msg.event);
       } else if (msg.t === 'draw') {
         // live strokes from a draw view: not numbered, not replayed (see room.sketch)
@@ -3210,7 +3481,7 @@ var qrcode = function() {
   }
 
   window.Party = {
-    version: '1.4.0',
+    version: '1.5.0',
     /* «Next» vote (1.4.0): how many of n players must press «Next» — ceil(n / 2): 1→1, 2→1, 3→2, 4→2, 5→3 */
     nextNeed: function (n) { n = Math.max(0, Math.floor(Number(n) || 0)); return n ? Math.ceil(n / 2) : 0; },
     /* Colours of choice buttons on the phone, so the TV can paint the same ones. */

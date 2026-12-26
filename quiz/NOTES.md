@@ -315,8 +315,9 @@ the technology template, and the sitelink thresholds. Run: `python3 server.py --
   amount up to max(own points, 300), a loss never goes below 0 (see 0.3.0 above). New round types: see the table above.
 - Round plan «классика» (0.2): every third question from the 3rd is special, alternating «Ближе всех» / «Кто быстрее»;
   the last question is «Ставка» (8: c c N c c B c S). «Микс раундов» (default since 0.3) and «только вопросы» — above.
-- In «Кто быстрее» the host does not judge right/wrong: they pick, with the remote, the option the player said
-  aloud (or «Нет ответа»), and the game decides.
+- In «Кто быстрее» nobody judges right/wrong: the player says the answer aloud and taps it on their own phone (1.0.1;
+  the remaining options, as a `choice` view), or the remote picks the option the player said (or «Нет ответа»), and
+  the game decides. No host role is needed, so phones alone never stall here.
 - With more than 10 players the answer strip shows one light per player instead of names; name chips are never
   squeezed (extra chips fold into «+N»).
 - Late joiners get «Игра уже идёт» and play from the next question. A player who taps «Выйти» stays in the table

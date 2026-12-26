@@ -10,6 +10,9 @@ All notable changes to this game are listed here. The format follows
 - With «Next question: on OK» every phone gets «Next» after the answer and on the scoreboard; a majority of the players (half, rounded up) moves on, the TV shows the count in its key hints. The remote works as before.
 - The final screen's «Another game» / «Menu» are on the phones too; the first choice with a majority wins.
 - Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+- «Fastest finger»: the player who pressed first says the answer out loud and taps it on their phone (the answers
+  still open are shown); the remote can still pick it on the TV. A game with phones alone no longer needs anyone at
+  the remote to judge, so no host role is added.
 
 ## [1.0.0] - 2026-12-25
 
