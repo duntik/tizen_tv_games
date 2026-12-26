@@ -82,6 +82,10 @@ GitHub Actions runs the same steps on every push and attaches both files to a re
 
 Code: MIT — see LICENSE. Third-party data and images keep their own licences, listed above.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_quiz/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -169,3 +173,7 @@ GitHub Actions делает то же самое при каждом push и п�
 ## Лицензия
 
 Код: MIT — см. LICENSE. Данные и изображения третьих сторон — под своими лицензиями, они перечислены выше.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_quiz/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

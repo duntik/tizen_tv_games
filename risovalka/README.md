@@ -79,6 +79,10 @@ pictures in `docs/`.
 
 Code: MIT — see [LICENSE](../LICENSE). The words and phrases are covered by the same licence.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_doodle/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -146,3 +150,7 @@ IP компьютера, с которого ставите, перезагру�
 ### Лицензия
 
 Код — MIT, см. [LICENSE](../LICENSE). Слова и фразы — под той же лицензией.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_doodle/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

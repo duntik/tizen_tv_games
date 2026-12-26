@@ -95,6 +95,10 @@ QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 
 
 Code: MIT — see LICENSE. Third-party data keeps its own licence or terms, listed above.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_quizboard/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -193,3 +197,7 @@ QR-коды: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generato
 ## Лицензия
 
 Код: MIT — см. LICENSE. Данные третьих сторон — под своими лицензиями и условиями, они перечислены выше.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_quizboard/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

@@ -82,6 +82,10 @@ implemented: `wavelength/NOTES.md`.
 
 Code: MIT — see [LICENSE](../LICENSE). The cards are CC0 and the QR code library is MIT, as listed above.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_wavelength/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -148,3 +152,7 @@ Party Hub (`party/server.py`) на компьютере в домашней се
 ### Лицензия
 
 Код — MIT, см. [LICENSE](../LICENSE). Карточки — CC0, библиотека QR-кодов — MIT, как указано выше.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_wavelength/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

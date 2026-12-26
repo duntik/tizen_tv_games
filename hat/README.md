@@ -82,6 +82,10 @@ Tests: `sh hat/tests/run_all.sh` (Node, Python + Playwright with Chromium; both 
 
 Code: MIT — see [LICENSE](../LICENSE). The word lists and data keep their own licences, listed above.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_hat/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -152,3 +156,7 @@ Chromium, оба языка, временный хаб на 127.0.0.1:8931). К�
 ### Лицензия
 
 Код — MIT, см. [LICENSE](../LICENSE). У словарей и данных свои лицензии, они перечислены выше.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_hat/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

@@ -77,6 +77,8 @@ Tests: `higher-lower/tests/run_all.sh` (Python Playwright with Chromium, and Nod
 
 Code: MIT — see LICENSE. The data listed above keeps its own licence.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
 Found a problem? [Open an issue](https://github.com/duntik/tizen_game_higherlower/issues/new/choose) — please include your TV model and app version.
 
 ---
@@ -161,5 +163,7 @@ GitHub Actions делает то же самое при каждом push и п�
 ## Лицензия
 
 Код — MIT, см. LICENSE. У данных из списка выше своя лицензия.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
 
 Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_higherlower/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

@@ -74,6 +74,10 @@ Tests: `sh five-letters/tests/run_all.sh` (Python + Playwright with Chromium; bo
 
 Code: MIT — see [LICENSE](../LICENSE). The word lists keep their own licences, listed above.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_5letters/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -135,3 +139,7 @@ Chromium, оба языка). Картинки в `docs/` пересоздаёт
 ### Лицензия
 
 Код — MIT, см. [LICENSE](../LICENSE). У словарей свои лицензии, они перечислены выше.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_5letters/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

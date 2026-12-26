@@ -73,6 +73,10 @@ Tests: `geo/tests/run_all.sh` (Python Playwright with Chromium, and Node). How t
 
 Code: MIT — see LICENSE. The data and images listed above keep their own licences.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_geo/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -149,3 +153,7 @@ GitHub Actions делает то же самое при каждом push и п�
 ## Лицензия
 
 Код — MIT, см. LICENSE. У данных и картинок из списка выше свои лицензии.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_geo/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.

@@ -81,6 +81,10 @@ the research behind them: `mafia/NOTES.md`.
 
 Code: MIT — see [LICENSE](../LICENSE). The QR code library keeps its own MIT licence, listed above.
 
+Tested on a Samsung QE65S99HATXXU (Tizen 10). Needs Tizen 7.0 or newer.
+
+Found a problem? [Open an issue](https://github.com/duntik/tizen_game_mafia/issues/new/choose) — please include your TV model and app version.
+
 ---
 
 ## Русский
@@ -148,3 +152,7 @@ Chromium, оба языка; один раз `npm install` в `mafia/tests`). К
 ### Лицензия
 
 Код — MIT, см. [LICENSE](../LICENSE). У библиотеки QR-кодов своя лицензия MIT, она указана выше.
+
+Проверено на Samsung QE65S99HATXXU (Tizen 10). Нужен Tizen 7.0 или новее.
+
+Нашли проблему? [Откройте issue](https://github.com/duntik/tizen_game_mafia/issues/new/choose) — укажите, пожалуйста, модель телевизора и версию приложения.
