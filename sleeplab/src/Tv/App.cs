@@ -28,7 +28,7 @@ namespace SleepLab
     public class App : NUIApplication, IHost
     {
         public const string Id = "org.duntik.sleeplab";
-        public const string AppVersion = "1.0.0";
+        public const string AppVersion = "1.1.0";
         public const int HttpPort = 8830;
 
         WebView web;
@@ -134,6 +134,7 @@ namespace SleepLab
             };
             remote.Start();
             Discovery.Start();
+            Log.Try("tv screensaver wrapper", () => Log.W("tvsaver: wrapper " + (TvSaver.Type != null ? "loaded" : "missing")));
             StartTvApiPoll();
 
             tick = new Tizen.NUI.Timer(250);
@@ -206,6 +207,13 @@ namespace SleepLab
         }
         readonly object v7Lock = new object();
         string v7 = "";
+
+        protected override void OnAppControlReceived(Tizen.Applications.AppControlReceivedEventArgs e)
+        {
+            Log.W("app control received (launched again, e.g. by our own dismiss attempt)");
+            Signal("back", "app-control");
+            base.OnAppControlReceived(e);
+        }
 
         protected override void OnPause() { Log.W("app paused"); Signal("away", "app-paused"); base.OnPause(); }
         protected override void OnResume() { Log.W("app resumed"); Signal("back", "app-resumed"); base.OnResume(); }
@@ -320,7 +328,12 @@ namespace SleepLab
                 case "Down": sel = (sel + 1) % rows.Count; break;
                 case "Left": sel = (sel + rows.Count - 1) % rows.Count; break;
                 case "Right": sel = (sel + 1) % rows.Count; break;
-                case "Return": case "KP_Enter": case "Select": Activate(rows[Math.Min(sel, rows.Count - 1)], now, sinceLast); break;
+                case "Return": case "KP_Enter": case "Select":
+                    var row = rows[Math.Min(sel, rows.Count - 1)];
+                    // during Auto, OK only marks (the key that wakes the TV must not stop the run or switch things)
+                    if (runner.Running && row.Kind != "mark") { Toast("Идёт Авто. Стоп — кнопка Назад"); break; }
+                    Activate(row, now, sinceLast);
+                    break;
                 case "XF86Red": Mark(now, sinceLast); break;
                 case "XF86Green": ToggleAuto(now, false); break;
                 case "XF86Back": case "Escape": case "Back":
@@ -409,13 +422,62 @@ namespace SleepLab
         // ---------------------------------------------------------------- IHost (the runner)
         public bool Enable(string id) => vars.Enable(id);
         public void Disable(string id) => vars.Disable(id);
-        public bool CanDismiss => remote != null && remote.IsReady;
-        public void Dismiss(int attempt)
+        // v2: the app closes the screensaver itself (nobody needs to be at the TV). Each attempt is logged; the
+        // runner logs which one brought the "back" signal.
+        public bool CanDismiss => true;
+        public int DismissAttempts => 4;
+        public string Dismiss(int attempt)
         {
-            string key = attempt == 1 ? "KEY_RIGHT" : "KEY_LEFT";
-            vars.ExpectKey(Variants.KeyName(key), 6000);
-            Log.W("dismiss attempt " + (attempt + 1) + ": remote key " + key);
-            remote.SendKey(key);
+            string what;
+            switch (attempt)
+            {
+                case 0:
+                    what = "Screensaver.Reset() (.NET ТВ) → " + TvSaver.Call("Reset");
+                    break;
+                case 1:
+                    {
+                        int rc = Variants.ResetTimeout();
+                        what = "screensaver_reset_timeout() → " + rc;
+                        break;
+                    }
+                case 2:
+                    {
+                        int a = -999, b = -999, c = -999;
+                        Log.Try("dismiss override", () => { a = Native.ScreensaverOverrideReset(1); b = Variants.ResetTimeout(); c = Native.ScreensaverOverrideReset(0); });
+                        what = "override_reset(1) → " + a + ", reset_timeout → " + b + ", override_reset(0) → " + c;
+                        break;
+                    }
+                default:
+                    {
+                        var parts = new List<string>();
+                        Log.Try("dismiss raise", () => { win.Raise(); parts.Add("Raise"); });
+                        Log.Try("dismiss activate", () => { win.Activate(); parts.Add("Activate"); });
+                        Log.Try("dismiss appcontrol", () =>
+                        {
+                            var ac = new Tizen.Applications.AppControl { ApplicationId = Id, Operation = Tizen.Applications.AppControlOperations.Default };
+                            Tizen.Applications.AppControl.SendLaunchRequest(ac);
+                            parts.Add("AppControl");
+                        });
+                        what = "окно/запуск себя: " + string.Join("+", parts);
+                        break;
+                    }
+            }
+            if (remote != null && remote.IsReady)
+            {
+                vars.ExpectKey("Left", 6000);
+                remote.SendKey("KEY_LEFT");
+                what += " + пульт KEY_LEFT";
+            }
+            Log.W("dismiss attempt " + (attempt + 1) + ": " + what);
+            return what;
+        }
+
+        /// <summary>Before every step: restart the TV's idle timer the way the web player does, so every step starts equal.</summary>
+        public void StepStarting()
+        {
+            int rc = Variants.ResetTimeout();
+            Log.W("step start: screensaver_reset_timeout() -> " + rc + " (timer restart for an equal start)");
+            runner.InputSent(Log.Ms);
         }
         public void Changed() { changed = true; SaveResults(); }
 
@@ -474,7 +536,9 @@ namespace SleepLab
                 Remote.St.WaitingAllow => "пульт ТВ: нажмите «Разрешить» на экране телевизора",
                 Remote.St.Connecting => "пульт ТВ: подключаюсь…",
                 Remote.St.Denied => "пульт ТВ: запрещено (Настройки → Подключения → Диспетчер устройств)",
-                Remote.St.Failed => "пульт ТВ: нет связи",
+                Remote.St.Failed => remote.TimeOuts > 0
+                    ? "пульт ТВ: телевизор сразу отклоняет. Настройки → Подключение → Диспетчер внешних устройств → Диспетчер подключения устройств: «Уведомление о доступе» включить, в «Список устройств» удалить «Сон-тест»/SleepLab, затем «Пульт ТВ: подключить заново»"
+                    : "пульт ТВ: нет связи",
                 _ => "пульт ТВ: выкл",
             };
             string line = runner.Running || runner.Ph == Runner.Phase.Done ? runner.Line : (vars.On.Count > 0 ? "Вручную: включено " + string.Join(", ", vars.On) + " · без клавиш " + ((now - lastKeyMs) / 1000) + " с" : "Выберите вариант или «Авто»");

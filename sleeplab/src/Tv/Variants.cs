@@ -26,7 +26,77 @@ namespace SleepLab
         public Action<string, long> ExpectKey = (k, ms) => { };   // a key we send ourselves will arrive: do not treat it as the user's
         public Action InputSent = () => { };
 
-        long next2, next4, next8a, next8b, next8c;
+        static bool initTried;
+        /// <summary>screensaver_reset_timeout(); if it fails the first time, screensaver_init() once and again
+        /// (the web player calls it without init, so init should not be needed). -999 = exception.</summary>
+        public static int ResetTimeout()
+        {
+            int rc = -999;
+            Log.Try("screensaver_reset_timeout", () => rc = Native.ScreensaverResetTimeout());
+            if (rc != 0 && rc != -999 && !initTried)
+            {
+                initTried = true;
+                int irc = -999;
+                Log.Try("screensaver_init", () => irc = Native.ScreensaverInit());
+                Log.W("screensaver_reset_timeout() -> " + rc + ": tried screensaver_init() -> " + irc);
+                Log.Try("screensaver_reset_timeout", () => rc = Native.ScreensaverResetTimeout());
+                Log.W("screensaver_reset_timeout() after init -> " + rc);
+            }
+            return rc;
+        }
+
+        long next2, next4, next8a, next8b, next8c, nextS1, nextS1m;
+        const long EveryS = 30000;
+
+        // ---------------------------------------------------------------- S: libcapi-screensaver (the TV's own screensaver library)
+        bool OnS2()
+        {
+            int rc = -999;
+            Log.Try("S2: screensaver_always_on", () => rc = Native.ScreensaverAlwaysOn(1));
+            Log.W("S2: screensaver_always_on(1) -> " + Err(rc));
+            Set("S2", "always_on(1) → " + Err(rc));
+            return rc != -999;
+        }
+
+        /// <summary>Read-only: there is no getter for the timeout in libcapi-screensaver (only set_timeout), so
+        /// nothing is changed; this logs what the TV's wrapper knows (its constants) and the auto-protection vconf key.</summary>
+        void S3()
+        {
+            var t = TvSaver.Type;
+            Log.W("S3: no getter for the screensaver timeout exists (capi: set_timeout only; the TV wrapper: SetTimeout only); nothing is changed");
+            Log.W("S3: vconf db/menu/system/auto_protection_time -> " + Discovery.ReadKey("db/menu/system/auto_protection_time"));
+            string def = "?";
+            if (t != null) Log.Try("S3 fields", () => { var f = t.GetField("TargetDefaultTimeout", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic); if (f != null) def = Convert.ToString(f.GetValue(null)); });
+            Set("S3", "только чтение; TargetDefaultTimeout=" + def + ", auto_protection_time " + Discovery.ReadKey("db/menu/system/auto_protection_time"));
+        }
+
+        // ---------------------------------------------------------------- H: the window manager's screensaver hints
+        readonly Dictionary<string, List<uint>> hintIds = new Dictionary<string, List<uint>>();
+        bool OnHints(string id, params string[] hints)
+        {
+            var ids = new List<uint>();
+            var notes = new List<string>();
+            var supported = SupportedHints(Win);
+            foreach (var h in hints)
+            {
+                uint hid = Win.AddAuxiliaryHint(h, "1");
+                string v = "";
+                Log.Try(id + ": read back", () => v = Win.GetAuxiliaryHintValue(hid));
+                Log.W(id + ": AddAuxiliaryHint(" + h + ", 1) -> id " + hid + ", value now \"" + v + "\"" + (supported.Contains(h) ? "" : " (not in the supported list)"));
+                if (hid != 0) ids.Add(hid);
+                notes.Add(hid != 0 ? "id " + hid : "отказ");
+            }
+            hintIds[id] = ids;
+            Set(id, string.Join(", ", notes));
+            return ids.Count > 0;
+        }
+
+        void OffHints(string id)
+        {
+            if (!hintIds.TryGetValue(id, out var ids)) return;
+            foreach (var hid in ids) Log.W(id + ": RemoveAuxiliaryHint(" + hid + ") -> " + Win.RemoveAuxiliaryHint(hid));
+            hintIds.Remove(id);
+        }
         const long Every8 = 60000, Every2 = 20000;
 
         void Set(string id, string s) { lock (Info) Info[id] = s; }
@@ -41,7 +111,16 @@ namespace SleepLab
             {
                 switch (id)
                 {
-                    case "1": ok = true; Set(id, "ничего не делаю"); break;
+                    case "1": case "1r": ok = true; Set(id, "ничего не делаю"); break;
+                    case "S1": nextS1 = 0; ok = true; break;
+                    case "S1m": nextS1m = 0; ok = TvSaver.Type != null; if (!ok) Set(id, "нет обёртки ТВ"); break;
+                    case "S2": ok = OnS2(); break;
+                    case "S2m": { var r = TvSaver.Call("AlwaysOn", true); Set(id, "AlwaysOn(true): " + r); ok = TvSaver.Type != null; break; }
+                    case "S3": S3(); ok = false; break;
+                    case "H1": ok = OnHints(id, "wm.screensaver.exception"); break;
+                    case "H2": ok = OnHints(id, "wm.screensaver.reset.allowed"); break;
+                    case "H3": ok = OnHints(id, "wm.screensaver.reset.timeout.exception.hint"); break;
+                    case "H*": ok = OnHints(id, "wm.screensaver.exception", "wm.screensaver.reset.allowed", "wm.screensaver.reset.timeout.exception.hint"); break;
                     case "2": ok = On2(); break;
                     case "3": ok = On3(); break;
                     case "3e": ok = On3e(); break;
@@ -72,6 +151,9 @@ namespace SleepLab
                 switch (id)
                 {
                     case "2": Off2(); break;
+                    case "S2": Log.Try("S2 off", () => Log.W("S2: screensaver_always_on(0) -> " + Err(Native.ScreensaverAlwaysOn(0)))); break;
+                    case "S2m": TvSaver.Call("AlwaysOn", false); break;
+                    case "H1": case "H2": case "H3": case "H*": OffHints(id); break;
                     case "3": Off3(); break;
                     case "3e": Log.W("3e: efl_util_set_window_screen_mode(DEFAULT) -> " + Native.EflUtilSetWindowScreenMode(EcoreWindow, Native.EFL_UTIL_SCREEN_MODE_DEFAULT)); break;
                     case "4": Off4(); break;
@@ -114,6 +196,18 @@ namespace SleepLab
                 Set("8b", ok ? "мышь: отправлено " + DateTime.Now.ToString("HH:mm:ss") : "пульт не готов");
             }
             if (On.Contains("8c") && now >= next8c) { next8c = now + Every8; Generate8c(); }
+            if (On.Contains("S1") && now >= nextS1)
+            {
+                nextS1 = now + EveryS;
+                int rc = ResetTimeout();
+                Log.W("S1: screensaver_reset_timeout() -> " + Err(rc));
+                Set("S1", "reset_timeout → " + Err(rc) + " в " + DateTime.Now.ToString("HH:mm:ss"));
+            }
+            if (On.Contains("S1m") && now >= nextS1m)
+            {
+                nextS1m = now + EveryS;
+                Set("S1m", "ResetTimeout → " + TvSaver.Call("ResetTimeout") + " в " + DateTime.Now.ToString("HH:mm:ss"));
+            }
         }
         int moveSign = 1;
 
@@ -146,7 +240,7 @@ namespace SleepLab
         {
             var hints = SupportedHints(Win);
             Log.W("3: supported auxiliary hints (" + hints.Count + "): " + string.Join(", ", hints));
-            var pick = hints.Where(h => Regex.IsMatch(h, "screen|saver|idle|dpms|lcd|power|always|keep|wake|dim|sleep|awake", RegexOptions.IgnoreCase)).ToList();
+            var pick = hints.Where(h => Regex.IsMatch(h, "idle|dpms|lcd|wake|sleep|awake", RegexOptions.IgnoreCase)).ToList();   // the screensaver hints are H1-H3 now
             foreach (var h in pick)
             {
                 uint id = Win.AddAuxiliaryHint(h, "1");

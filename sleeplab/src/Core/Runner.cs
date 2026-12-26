@@ -31,8 +31,12 @@ namespace SleepLab
         bool Enable(string id);
         void Disable(string id);
         bool CanDismiss { get; }
-        /// <summary>Send something that should close the screensaver (attempt 0, 1, 2…).</summary>
-        void Dismiss(int attempt);
+        /// <summary>How many different ways to close the screensaver the host has.</summary>
+        int DismissAttempts { get; }
+        /// <summary>Try to close the screensaver (attempt 0, 1, 2…); returns what was tried, for the log.</summary>
+        string Dismiss(int attempt);
+        /// <summary>Called before a step switches on: restart the TV's idle timer if the host can (equal start for every step).</summary>
+        void StepStarting();
         void Changed();
     }
 
@@ -41,6 +45,16 @@ namespace SleepLab
         public static readonly List<VariantInfo> Variants = new List<VariantInfo>
         {
             new VariantInfo { Id = "1", Title = "Ничего (база)", Note = "baseline: timing and detection" },
+            new VariantInfo { Id = "1r", Title = "База ещё раз", Note = "baseline again, after a screensaver closed by the app itself" },
+            new VariantInfo { Id = "S1", Title = "reset_timeout каждые 30 с", Note = "libcapi-screensaver screensaver_reset_timeout() every 30 s (what the web player does)" },
+            new VariantInfo { Id = "S1m", Title = "ResetTimeout (.NET ТВ)", Note = "Tizen.TV.Application.Window.Screensaver.ResetTimeout() every 30 s" },
+            new VariantInfo { Id = "S2", Title = "always_on(1)", Note = "libcapi-screensaver screensaver_always_on(1), off: (0)" },
+            new VariantInfo { Id = "S2m", Title = "AlwaysOn(true) (.NET ТВ)", Note = "Tizen.TV.Application.Window.Screensaver.AlwaysOn(true), off: (false)" },
+            new VariantInfo { Id = "S3", Title = "Таймер: только чтение", Note = "logs what can be read about the screensaver timeout; changes nothing" },
+            new VariantInfo { Id = "H1", Title = "wm.screensaver.exception", Note = "window aux hint wm.screensaver.exception=1" },
+            new VariantInfo { Id = "H2", Title = "wm.screensaver.reset.allowed", Note = "window aux hint wm.screensaver.reset.allowed=1" },
+            new VariantInfo { Id = "H3", Title = "…reset.timeout.exception.hint", Note = "window aux hint wm.screensaver.reset.timeout.exception.hint=1" },
+            new VariantInfo { Id = "H*", Title = "Все три подсказки", Note = "H1+H2+H3 together" },
             new VariantInfo { Id = "2", Title = "Окно: экран не гасить", Note = "NUI Window.SetScreenOffMode(Never) + KeepRendering" },
             new VariantInfo { Id = "3", Title = "Окно: aux-подсказки", Note = "window auxiliary hints that look like screen/idle/saver" },
             new VariantInfo { Id = "4", Title = "Блокировки питания", Note = "Power.RequestLock + device_power_request_lock + Display.State=Normal" },
@@ -56,14 +70,23 @@ namespace SleepLab
             new VariantInfo { Id = "9", Title = "Найденные функции", Note = "calls of discovered set-screensaver functions / D-Bus methods", Risky = true },
         };
 
+        /// <summary>v2: the variants proven useless in v1 (2, 3, 4, 5b, 8c, 9v, 3e, 9) stay in manual mode only;
+        /// 6 (ESPlayer) held in v1. 5 (system player) held too and runs last as the known-good control.</summary>
         public static List<List<string>> DefaultSteps() => new List<List<string>>
         {
-            new List<string> { "1" },
-            new List<string> { "2", "3", "4" },
-            new List<string> { "5" }, new List<string> { "5b" }, new List<string> { "6" }, new List<string> { "7" },
-            new List<string> { "8a", "8b" }, new List<string> { "8c" }, new List<string> { "9v" },
-            new List<string> { "3e" }, new List<string> { "9" },
+            new List<string> { "1" }, new List<string> { "1r" },
+            new List<string> { "S1" },
+            new List<string> { "H1" }, new List<string> { "H2" }, new List<string> { "H3" }, new List<string> { "H*" },
+            new List<string> { "S2" },
+            new List<string> { "7" },
+            new List<string> { "8a", "8b" },
+            new List<string> { "5" },
         };
+
+        /// <summary>A screensaver this soon after a step started means the TV's timer was not restarted: no verdict.</summary>
+        public const int TooSoonSec = 30;
+        readonly HashSet<string> requeued = new HashSet<string>();
+        string lastDismiss = "";
 
         public enum Phase { Idle, Wait, Control, Dismiss, WaitUser, Settle, Done }
 
@@ -76,8 +99,9 @@ namespace SleepLab
         public int WaitSec = 160;          // after the baseline: its time + 30 s
         public const int BaselineWaitSec = 240;
         public const int SettleMs = 4000;
-        public const int DismissTimeoutMs = 9000;
+        public const int DismissTimeoutMs = 7000;
         public int DismissAttempt;
+        int userRetries;
         public string Line = "";            // what is going on, for the screen
         public bool CameBackSeen;
         readonly IHost host;
@@ -131,6 +155,7 @@ namespace SleepLab
             var s = Queue[0];
             Queue.RemoveAt(0);
             StepNo++;
+            Safe(() => host.StepStarting());
             if (StepTotal < StepNo + Queue.Count) StepTotal = StepNo + Queue.Count;
             var on = new List<string>();
             foreach (var id in s)
@@ -150,7 +175,7 @@ namespace SleepLab
             foreach (var id in on) { var r = R(id); r.Status = "run"; r.Text = "идёт…"; }
             Ph = Phase.Wait;
             PhaseStartMs = now;
-            int sec = on.Contains("1") ? BaselineWaitSec : WaitSec;
+            int sec = on.Contains("1") || on.Contains("1r") ? BaselineWaitSec : WaitSec;
             DeadlineMs = now + sec * 1000L;
             Line = "Шаг " + StepNo + "/" + StepTotal + ": " + StepName(on) + " — ждём заставку";
             Log.W("STEP " + StepNo + " " + StepName(on) + ": on, waiting up to " + sec + " s with no input");
@@ -164,10 +189,23 @@ namespace SleepLab
             {
                 double t = (now - PhaseStartMs) / 1000.0, ti = (now - LastInputMs) / 1000.0;
                 Log.W("STEP " + StepName(Step) + ": SCREENSAVER? signal " + signal + " at " + t.ToString("0") + " s (" + ti.ToString("0") + " s after the last input)");
+                bool tooSoon = t < TooSoonSec;
                 foreach (var id in Step)
                 {
                     var r = R(id);
-                    if (id == "1")
+                    if (tooSoon && signal != "manual mark")
+                    {
+                        r.Status = "error"; r.Text = "сразу (" + t.ToString("0") + " с): таймер не сброшен"; r.Seconds = t; r.Note = "signal " + signal;
+                        Log.W("RESULT " + id + ": NO VERDICT, screensaver " + t.ToString("0") + " s after the start (the TV's timer was not restarted)");
+                        if (requeued.Add(id)) { Queue.Add(new List<string> { id }); StepTotal++; Log.W(id + ": queued again at the end"); }
+                        continue;
+                    }
+                    if (id == "1r")
+                    {
+                        r.Status = "base"; r.Text = "заставка через " + t.ToString("0") + " с";
+                        Log.W("baseline after a self-closed screensaver: " + t.ToString("0") + " s (first baseline: " + R("1").Text + ")");
+                    }
+                    else if (id == "1")
                     {
                         r.Status = "base"; r.Text = "заставка через " + t.ToString("0") + " с";
                         WaitSec = Math.Max(60, Math.Min(300, (int)Math.Round(t) + 30));
@@ -196,7 +234,8 @@ namespace SleepLab
         {
             if (Ph == Phase.Dismiss || Ph == Phase.WaitUser)
             {
-                Log.W("back: " + signal + " (" + ((now - PhaseStartMs) / 1000.0).ToString("0.0") + " s after the screensaver)");
+                Log.W("back: " + signal + " (" + ((now - PhaseStartMs) / 1000.0).ToString("0.0") + " s after the screensaver)" +
+                      (Ph == Phase.Dismiss ? "; DISMISS OK after attempt " + (DismissAttempt + 1) + ": " + lastDismiss : "; the user woke it"));
                 Settle(now);
             }
         }
@@ -204,7 +243,9 @@ namespace SleepLab
         /// <summary>The user pressed «заставка была» (red row): the screensaver came, and the key press already closed it.</summary>
         public void Mark(long now)
         {
-            if (Ph == Phase.Wait || Ph == Phase.Control)
+            if ((Ph == Phase.Wait || Ph == Phase.Control) && now - PhaseStartMs < 20000)
+                Log.W("manual mark " + (now - PhaseStartMs) / 1000 + " s into the wait: ignored (too soon, probably the key that woke the TV)");
+            else if (Ph == Phase.Wait || Ph == Phase.Control)
             {
                 Away("manual mark", now, true);   // the press itself has woken the TV
             }
@@ -242,7 +283,7 @@ namespace SleepLab
                 Ph = Phase.Dismiss;
                 DeadlineMs = now + DismissTimeoutMs;
                 Line = "Заставка — убираю сам";
-                Safe(() => host.Dismiss(0));
+                Safe(() => lastDismiss = host.Dismiss(0));
                 LastInputMs = now;
             }
             else
@@ -273,9 +314,9 @@ namespace SleepLab
                         double t = (now - PhaseStartMs) / 1000.0;
                         var held = Step;
                         foreach (var id in held) Safe(() => host.Disable(id));
-                        if (held.Contains("1"))
+                        if (held.Contains("1") || held.Contains("1r"))
                         {
-                            var r = R("1");
+                            var r = R(held[0]);
                             r.Status = "nosig"; r.Text = "нет сигнала " + t.ToString("0") + " с"; r.Seconds = t;
                             Log.W("RESULT 1: NO SIGNAL in " + t.ToString("0") + " s — either no screensaver came or the app cannot see it (use «заставка была»)");
                         }
@@ -310,25 +351,37 @@ namespace SleepLab
                     break;
                 case Phase.Dismiss:
                     DismissAttempt++;
-                    if (DismissAttempt < 3 && host.CanDismiss)
+                    if (DismissAttempt < host.DismissAttempts && host.CanDismiss)
                     {
-                        Log.W("dismiss: not back yet, attempt " + (DismissAttempt + 1));
+                        Log.W("dismiss: not back yet after: " + lastDismiss + "; attempt " + (DismissAttempt + 1));
                         DeadlineMs = now + DismissTimeoutMs;
-                        Safe(() => host.Dismiss(DismissAttempt));
+                        Safe(() => lastDismiss = host.Dismiss(DismissAttempt));
                     }
                     else
                     {
                         // no "back" signal: maybe the app sees no signals at all; the sent keys may have worked anyway
                         Ph = Phase.WaitUser;
-                        DeadlineMs = now + 60000;
+                        DeadlineMs = now + 20000;
+                        userRetries = 0;
                         Line = "Нажмите любую кнопку, чтобы продолжить";
-                        Log.W("dismiss: no 'back' signal after " + DismissAttempt + " tries; waiting for a key (or 60 s)");
+                        Log.W("dismiss: no 'back' signal after " + DismissAttempt + " tries (last: " + lastDismiss + "); waiting for a key, retrying every 20 s");
                         host.Changed();
                     }
                     break;
                 case Phase.WaitUser:
-                    Log.W("no key for 60 s: going on anyway");
-                    Settle(now);
+                    if (userRetries < 3 && host.CanDismiss)
+                    {
+                        Log.W("still no 'back' signal: trying all the ways again (" + (userRetries + 1) + "/3)");
+                        for (int a = 0; a < host.DismissAttempts; a++) { int k = a; Safe(() => lastDismiss = host.Dismiss(k)); }
+                        userRetries++;
+                        DeadlineMs = now + 20000;
+                    }
+                    else
+                    {
+                        // maybe the app simply cannot see the screensaver go: go on, the next step's time will show it
+                        Log.W("no 'back' signal and no key: going on anyway");
+                        Settle(now);
+                    }
                     break;
                 case Phase.Settle:
                     NextStep(now);

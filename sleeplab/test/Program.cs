@@ -77,6 +77,7 @@ namespace SleepLab
             var u = Remote.Url("wss", "127.0.0.1", 8002, "Сон-тест", "123");
             var b64 = Convert.ToBase64String(Encoding.UTF8.GetBytes("Сон-тест"));
             Check(u.StartsWith("wss://127.0.0.1:8002/api/v2/channels/samsung.remote.control?name=") && u.Contains(Uri.EscapeDataString(b64)) && u.EndsWith("&token=123"), "url " + u);
+            Check(Remote.Url("ws", "1.2.3.4", 8001, null, null) == "ws://1.2.3.4:8001/api/v2/channels/samsung.remote.control", "url without a name");
             var k = JsonNode.Parse(Remote.KeyMessage("KEY_LEFT"));
             Check((string)k["method"] == "ms.remote.control" && (string)k["params"]["DataOfCmd"] == "KEY_LEFT" && (string)k["params"]["TypeOfRemote"] == "SendRemoteKey", "key message");
             var m = JsonNode.Parse(Remote.MoveMessage(1, 0));
@@ -93,7 +94,10 @@ namespace SleepLab
             public bool Enable(string id) { if (Broken.Contains(id)) return false; On.Add(id); return true; }
             public void Disable(string id) => On.Remove(id);
             public bool CanDismiss => Dismissable;
-            public void Dismiss(int attempt) => Dismissed++;
+            public int DismissAttempts => 4;
+            public string Dismiss(int attempt) { Dismissed++; return "fake " + attempt; }
+            public Action OnStep = () => { };
+            public void StepStarting() => OnStep();
             public void Changed() { }
             public bool Holding => On.Any(Holds.Contains);
         }
@@ -101,9 +105,10 @@ namespace SleepLab
         // a simulated TV: the screensaver comes 120 s after the last input unless a holding variant is on
         static void RunnerCheck()
         {
-            var h = new FakeHost { Holds = { "4" }, Broken = { "3e" } };
+            var h = new FakeHost { Holds = { "S1" }, Broken = { "8a", "8b" } };
             var r = new Runner(h);
             long now = 0, lastInput = 0;
+            h.OnStep = () => lastInput = now;   // screensaver_reset_timeout() at every step start works
             bool saver = false;
             r.StartAuto(now, true);
             for (int i = 0; i < 4 * 60 * 120 && r.Running; i++)   // up to 2 hours in 250 ms ticks
@@ -125,12 +130,27 @@ namespace SleepLab
             Check(r.Ph == Runner.Phase.Done, "auto run finished, phase " + r.Ph);
             Check(r.Results["1"].Status == "base" && Math.Abs(r.Results["1"].Seconds - 120) < 2, "baseline 120 s: " + r.Results["1"].Text);
             Check(r.WaitSec == 150, "wait after the baseline " + r.WaitSec);
-            Check(r.Results["4"].Status == "hold", "4 holds: " + r.Results["4"].Status);
-            Check(r.Results["2"].Status == "fail" && r.Results["3"].Status == "fail", "2 and 3 fail after the group split");
-            Check(r.Results["5"].Status == "fail" && r.Results["9"].Status == "fail", "others fail");
-            Check(r.Results["3e"].Status == "error", "broken variant is an error");
-            Check(r.Results["4"].Note.Contains("после выкл"), "control note on 4: " + r.Results["4"].Note);
+            Check(r.Results["1r"].Status == "base", "second baseline: " + r.Results["1r"].Text);
+            Check(r.Results["S1"].Status == "hold", "S1 holds: " + r.Results["S1"].Status);
+            Check(r.Results["H1"].Status == "fail" && r.Results["H*"].Status == "fail" && r.Results["7"].Status == "fail", "hints and 7 fail");
+            Check(r.Results["5"].Status == "fail", "5 fails in the fake TV");
+            Check(r.Results["8a"].Status == "error", "8a without the remote is an error");
+            Check(r.Results["S1"].Note.Contains("после выкл"), "control note on S1: " + r.Results["S1"].Note);
+            Check(!r.Results.ContainsKey("2"), "2 is not in Auto any more");
             Console.WriteLine("simulated run: " + (now / 60000.0).ToString("0") + " min; " + r.Summary());
+
+            // a screensaver right after a step started: no verdict, the step runs again at the end
+            var h5 = new FakeHost();
+            var r5 = new Runner(h5);
+            r5.StartAuto(0, true);
+            r5.Away("window-focus-out", 121000);
+            r5.Back("window-focus-in", 122000);
+            r5.Tick(130000);                    // settle over: step 2 (1r) starts
+            Check(r5.Step != null && r5.Step[0] == "1r", "second step is 1r");
+            int qn = r5.Queue.Count;
+            r5.Away("window-focus-out", 135000);
+            Check(r5.Results["1r"].Status == "error" && r5.Queue.Count == qn + 1 && r5.Queue.Last()[0] == "1r", "too soon: no verdict, queued again");
+            Check(r5.Results["1"].Status == "base", "first baseline kept");
 
             // saved and loaded mid-run: the running step counts as a crash
             var h2 = new FakeHost();
@@ -177,6 +197,17 @@ namespace SleepLab
             Check(got == "Down", "key from the web");
             var bad = c.GetAsync("http://127.0.0.1:" + Http.Port + "/../SleepLab.csproj").Result;
             Check((int)bad.StatusCode == 404, "no files outside res");
+            Check(Http.LibPath("/etc/passwd") == null && Http.LibPath("/usr/lib/../../etc/passwd") == null && Http.LibPath("/usr/library") == null, "lib path filter");
+            Check(Http.LibPath("/usr/lib/libx.so") == "/usr/lib/libx.so", "lib path ok");
+            Check((int)c.GetAsync("http://127.0.0.1:" + Http.Port + "/file?path=/etc/passwd").Result.StatusCode == 404, "/file outside /usr/lib refused");
+            var lib = Directory.GetFiles("/usr/lib").FirstOrDefault(f => !new FileInfo(f).Attributes.HasFlag(FileAttributes.ReparsePoint) && new FileInfo(f).Length > 0);
+            if (lib != null)
+            {
+                var got2 = c.GetByteArrayAsync("http://127.0.0.1:" + Http.Port + "/file?path=" + Uri.EscapeDataString(lib)).Result;
+                Check(got2.Length == new FileInfo(lib).Length, "/file copies " + lib);
+            }
+            var ls = c.GetStringAsync("http://127.0.0.1:" + Http.Port + "/ls?path=/usr/lib").Result;
+            Check(ls.Contains("/usr/lib/"), "/ls lists /usr/lib");
         }
     }
 }

@@ -10,11 +10,50 @@ a WebView showing a page with a ticking clock.
 - Package `org.duntik.sleeplab`, "Sleep Lab" / «Сон-тест» in the app list. Tizen 10, .NET 8.
 - Built by `.github/workflows/sleeplab-build.yml` into `sleeplab/dist/SleepLab.tpk`.
 
+## Version 1.1.0 (v2)
+
+What v1 found on the TV (QE65S99H, Tizen 10, 32-bit):
+
+- The screensaver comes 121 s after the last key. The app sees it reliably as a window focus-out.
+- Two things keep it away: **5** (system player) and **6** (ESPlayer). Variants 2, 3, 4, 5b and 9 do not.
+- The TV has its own screensaver library, `/usr/lib/libcapi-screensaver.so` (capi-screensaver 0.0.45).
+  The web player (`libwebapis_avplay.so`) calls `screensaver_reset_timeout()` "on every 30 sec" while it plays.
+  The TV's .NET wrapper `Tizen.TV.Application.Window.Screensaver` gives the prototypes:
+  `int screensaver_reset_timeout(void)`, `int screensaver_always_on(unsigned char)`,
+  `int screensaver_override_reset(unsigned char)`, `int screensaver_init(void)`, `void screensaver_fini(void)`.
+  There is no getter for the timeout.
+- The window manager supports the hints `wm.screensaver.exception`, `wm.screensaver.reset.allowed` and
+  `wm.screensaver.reset.timeout.exception.hint`.
+
+What is new in v2:
+
+- New variants: **S1** (`screensaver_reset_timeout()` every 30 s), **S2** (`screensaver_always_on(1)`) and
+  **H1–H3, H\*** (the window manager's screensaver hints).
+- Manual only: **S1m/S2m** (the same calls through the TV's .NET wrapper) and **S3** (read-only).
+- **Auto runs unattended.** After each screensaver the app closes it itself. It tries, in order: `Screensaver.Reset()`,
+  `screensaver_reset_timeout()`, `override_reset` + reset, then window Raise/Activate plus relaunching itself.
+  The log says which one worked. Before every step, `screensaver_reset_timeout()` restarts the TV's timer,
+  so every step starts equal. A screensaver less than 30 s into a step gives no verdict, and that step runs
+  again at the end.
+- Auto order: 1, 1r (a second baseline after a screensaver the app closed itself), S1, H1, H2, H3, H\*, S2, 7, 8a+8b,
+  and 5 last as the known-good control. The others stay in manual mode.
+- During Auto, OK only works on «Заставка была», and only from 20 s into a wait. Back stops the run.
+- `/file?path=/usr/lib/…` (read-only, /usr/lib only) and `/ls?path=…`, to copy a TV library off for study.
+- The remote service: v2 tries an ASCII name, the LAN address, port 8001 and no name. If all of these fail,
+  the screen names the TV setting to change.
+
 ## Variants
 
 | # | What it does |
 |---|---|
 | 1 | Nothing: the baseline. It measures when the screensaver comes and checks that the app can see it. |
+| 1r | The baseline again, after a screensaver that the app closed itself. |
+| S1 | `screensaver_reset_timeout()` every 30 s (libcapi-screensaver, what the web player does). |
+| S1m | `Tizen.TV.Application.Window.Screensaver.ResetTimeout()` every 30 s (the TV's .NET wrapper, by reflection). |
+| S2 | `screensaver_always_on(1)`, set back with `(0)`. |
+| S2m | `Screensaver.AlwaysOn(true)` through the .NET wrapper. |
+| S3 | Read-only: what can be read about the timeout. It changes nothing. |
+| H1 / H2 / H3 / H\* | The window hints `wm.screensaver.exception`, `wm.screensaver.reset.allowed` and `wm.screensaver.reset.timeout.exception.hint`, each set to 1, then all three together. |
 | 2 | `Window.SetScreenOffMode(Never)` and `KeepRendering`, set again every 20 s (DALi sends the Wayland `tizen_policy` screen-mode request). |
 | 3 | Window auxiliary hints: all supported hints are logged, and any that mention screen/idle/saver/dpms/… are set to 1. |
 | 3e | `efl_util_set_window_screen_mode(ALWAYS_ON)` with the NUI window's Ecore_Wl2 handle. efl_util expects an Elementary window, so this one is risky. It runs near the end. |
@@ -36,12 +75,12 @@ introspection, at the TV's .NET assemblies and at vconf keys. Everything it find
 ## How to use
 
 1. Install `sleeplab/dist/SleepLab.tpk` and start **Сон-тест**.
-2. The first time, the TV asks whether to allow a remote-control connection. Choose **Разрешить** (Allow).
-   The app then wakes the TV by itself after each screensaver, so the whole run needs nobody at the TV.
+2. You can walk away: the app closes the screensaver itself.
+   If the TV asks whether to allow a remote-control connection, choose **Разрешить** (Allow).
 3. Choose **▶ Авто: начать** and press OK (or press the green key). Then do not touch the remote.
-   - The baseline runs first (up to 4 min). Then come steps of about 2.5 min each: switch on, wait, and note
-     whether the screensaver came. A step that holds is followed by a control wait with everything off.
-   - With nothing holding, the whole run takes about 30 minutes. Each variant that holds adds about 5 minutes.
+   - Each step that fails takes about 2.2 min. A step that holds takes about 4.7 min (151 s, then a control wait
+     with everything off until the screensaver comes back).
+   - The whole v2 run takes about 25–30 minutes.
    - If the app crashes in a step, start it again and choose **Авто: продолжить**. That step is marked
      «упало» and the run goes on with the next one.
 4. Manual mode: ▲▼ chooses a variant, OK switches it on or off, and the red key (or the

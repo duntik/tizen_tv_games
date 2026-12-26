@@ -2,6 +2,8 @@
 // log and results be read from a phone or computer on the home network:
 //   /            the test page (what the TV shows)       /log     the whole log (text)
 //   /state       results and current step (JSON)         /key?k=  presses a remote key in the app (Up, Down, Return, Back…)
+//   /file?path=/usr/lib/…  a copy of a TV library (read-only, /usr/lib only), to study its code on a computer
+//   /ls?path=/usr/lib/…    the names in a folder under /usr/lib
 using System;
 using System.IO;
 using System.Net;
@@ -113,6 +115,38 @@ namespace SleepLab
                     if (!string.IsNullOrEmpty(k)) OnKey(k);
                     Text(s, 200, "text/plain; charset=utf-8", "ok " + k + "\n");
                     return;
+                case "/file":
+                    {
+                        var p = LibPath(Query(query, "path"));
+                        if (p == null || !File.Exists(p)) { Text(s, 404, "text/plain", "only existing files under /usr/lib\n"); return; }
+                        try
+                        {
+                            // a link may point anywhere: follow it, the target must be a library folder too
+                            var target = new FileInfo(p).ResolveLinkTarget(true);
+                            if (target != null && !target.FullName.StartsWith("/usr/lib/", StringComparison.Ordinal) && !target.FullName.StartsWith("/lib/", StringComparison.Ordinal))
+                            { Text(s, 404, "text/plain", "link outside the library folders\n"); return; }
+                        }
+                        catch { }
+                        if (new FileInfo(p).Length > 64L << 20) { Text(s, 404, "text/plain", "too big\n"); return; }
+                        byte[] bytes;
+                        try { bytes = File.ReadAllBytes(p); } catch (Exception e) { Text(s, 404, "text/plain", e.Message + "\n"); return; }
+                        Send(s, 200, "application/octet-stream", bytes, "Content-Disposition: attachment; filename=\"" + Path.GetFileName(p) + "\"\r\n");
+                        return;
+                    }
+                case "/ls":
+                    {
+                        var p = LibPath(Query(query, "path") ?? "/usr/lib");
+                        if (p == null || !Directory.Exists(p)) { Text(s, 404, "text/plain", "only folders under /usr/lib\n"); return; }
+                        var sb = new StringBuilder();
+                        try
+                        {
+                            foreach (var d in Directory.GetDirectories(p)) sb.Append(d).Append("/\n");
+                            foreach (var f in Directory.GetFiles(p)) { long n = -1; try { n = new FileInfo(f).Length; } catch { } sb.Append(f).Append(' ').Append(n).Append('\n'); }
+                        }
+                        catch (Exception e) { sb.Append(e.Message); }
+                        Text(s, 200, "text/plain; charset=utf-8", sb.ToString());
+                        return;
+                    }
                 case "/": path = "/page.html"; break;
             }
             // files from res/ only, no ".." anywhere
@@ -135,6 +169,15 @@ namespace SleepLab
                 return;
             }
             Send(s, 200, type, data, null);
+        }
+
+        /// <summary>The full path if it is /usr/lib or below it (no "..", no other folder), otherwise null.</summary>
+        public static string LibPath(string p)
+        {
+            if (string.IsNullOrEmpty(p) || p.Contains("..") || p.Contains("\0")) return null;
+            p = p.TrimEnd('/');
+            if (p != "/usr/lib" && !p.StartsWith("/usr/lib/", StringComparison.Ordinal)) return null;
+            return p;
         }
 
         static string Mime(string f)

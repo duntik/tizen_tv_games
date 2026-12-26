@@ -9,6 +9,14 @@ using System.Threading.Tasks;
 namespace Tizen.Applications
 {
     public class DirectoryInfo { public string Data => "/tmp/"; public string Resource => "/tmp/"; }
+    public static class AppControlOperations { public const string Default = "http://tizen.org/appcontrol/operation/default"; }
+    public class AppControl
+    {
+        public string ApplicationId { get; set; }
+        public string Operation { get; set; }
+        public static void SendLaunchRequest(AppControl launchRequest) { }
+    }
+    public class AppControlReceivedEventArgs : EventArgs { }
     public class ApplicationRunningContext
     {
         public enum AppState { Undefined = 0, Foreground, Background, Service, Terminated }
@@ -88,6 +96,7 @@ namespace Tizen.NUI
         protected virtual void OnPause() { }
         protected virtual void OnResume() { }
         protected virtual void OnTerminate() { }
+        protected virtual void OnAppControlReceived(Tizen.Applications.AppControlReceivedEventArgs e) { }
         public void Exit() { }
         public void Run(string[] args) { }
     }
@@ -118,6 +127,9 @@ namespace Tizen.NUI
         public string GetSupportedAuxiliaryHint(uint i) => "";
         public uint AddAuxiliaryHint(string hint, string value) => 0;
         public bool RemoveAuxiliaryHint(uint id) => true;
+        public string GetAuxiliaryHintValue(uint id) => "";
+        public void Raise() { }
+        public void Activate() { }
         public class KeyEventArgs : EventArgs { public Key Key { get; set; } }
         public class FocusChangedEventArgs : EventArgs { public bool FocusGained { get; set; } }
         public class VisibilityChangedEventArgs : EventArgs { public bool Visibility { get; } }

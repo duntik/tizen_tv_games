@@ -43,6 +43,23 @@ namespace SleepLab
         [return: MarshalAs(UnmanagedType.I1)]
         public static extern bool WindowKeygrabSet(IntPtr window, [MarshalAs(UnmanagedType.LPStr)] string key, int mod, int notMod, int priority, int mode);
 
+        // ---------------------------------------------------------------- capi-screensaver (TV)
+        // Prototypes from the TV's own .NET wrapper (Tizen.TV.Application.Window.Interop.Screensaver, logged by the
+        // v1 discovery): int screensaver_reset_timeout(void); int screensaver_always_on(unsigned char enable);
+        // int screensaver_override_reset(unsigned char enable); int screensaver_init(void); void screensaver_fini(void).
+        // libwebapis_avplay (the web player) calls screensaver_reset_timeout() every 30 s while it plays.
+        const string Saver = "libcapi-screensaver.so";
+        [DllImport(Saver, EntryPoint = "screensaver_reset_timeout", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ScreensaverResetTimeout();
+        [DllImport(Saver, EntryPoint = "screensaver_always_on", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ScreensaverAlwaysOn(byte enable);
+        [DllImport(Saver, EntryPoint = "screensaver_override_reset", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ScreensaverOverrideReset(byte enable);
+        [DllImport(Saver, EntryPoint = "screensaver_init", CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ScreensaverInit();
+        [DllImport(Saver, EntryPoint = "screensaver_fini", CallingConvention = CallingConvention.Cdecl)]
+        public static extern void ScreensaverFini();
+
         // ---------------------------------------------------------------- vconf
         const string Vconf = "libvconf.so.0";
         [DllImport(Vconf, EntryPoint = "vconf_get_int", CallingConvention = CallingConvention.Cdecl)]

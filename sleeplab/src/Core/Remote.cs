@@ -41,10 +41,10 @@ namespace SleepLab
 
         public static string Url(string scheme, string host, int port, string displayName, string token)
         {
-            string n = Convert.ToBase64String(Encoding.UTF8.GetBytes(displayName));
-            string u = scheme + "://" + host + ":" + port + "/api/v2/channels/samsung.remote.control?name=" + Uri.EscapeDataString(n);
-            if (!string.IsNullOrEmpty(token)) u += "&token=" + Uri.EscapeDataString(token);
-            return u;
+            var q = new System.Collections.Generic.List<string>();
+            if (displayName != null) q.Add("name=" + Uri.EscapeDataString(Convert.ToBase64String(Encoding.UTF8.GetBytes(displayName))));
+            if (!string.IsNullOrEmpty(token)) q.Add("token=" + Uri.EscapeDataString(token));
+            return scheme + "://" + host + ":" + port + "/api/v2/channels/samsung.remote.control" + (q.Count > 0 ? "?" + string.Join("&", q) : "");
         }
 
         public static string KeyMessage(string key) => new JsonObject
@@ -72,35 +72,41 @@ namespace SleepLab
             Task.Run(Connect);
         }
 
+        public int TimeOuts;
+        volatile bool gotTimeOut;
+
+        // v1 on the TV: every wss://127.0.0.1:8002 connection got {"event":"ms.channel.timeOut"} at once and no question
+        // appeared. v2 tries the documented variations one after another: an ASCII name, the TV's LAN address instead
+        // of 127.0.0.1, the plain port 8001, no name at all. A variation that does not time out at once is waited on.
         async Task Connect()
         {
             State = St.Connecting;
-            var hosts = new System.Collections.Generic.List<string> { "127.0.0.1" };
             var lan = LanIp();
-            if (!string.IsNullOrEmpty(lan)) hosts.Add(lan);
-            foreach (var host in hosts)
-                foreach (var (scheme, port) in new[] { ("wss", 8002), ("ws", 8001) })
-                {
-                    // an endpoint that opened is the right one: retry it (the question may have timed out)
-                    for (int attempt = 0; attempt < 6; attempt++)
-                    {
-                        if (cts.IsCancellationRequested) return;
-                        bool opened = await TryOne(scheme, host, port);
-                        if (!opened) break;
-                        if (State == St.Denied || State == St.Ready || State == St.Off) return;
-                        await Task.Delay(2000);
-                    }
-                    if (lastOpened) { State = St.Failed; Log.W("remote: gave up on " + Endpoint + " (" + Detail + ")"); return; }
-                }
-            if (State != St.Denied) { State = St.Failed; Log.W("remote: no connection (" + Detail + ")"); }
+            var tries = new System.Collections.Generic.List<(string scheme, string host, int port, string name)>
+            {
+                ("wss", "127.0.0.1", 8002, name),
+                ("wss", "127.0.0.1", 8002, "SleepLab"),
+            };
+            if (!string.IsNullOrEmpty(lan)) tries.Add(("wss", lan, 8002, "SleepLab"));
+            tries.Add(("ws", "127.0.0.1", 8001, "SleepLab"));
+            if (!string.IsNullOrEmpty(lan)) tries.Add(("ws", lan, 8001, "SleepLab"));
+            tries.Add(("wss", "127.0.0.1", 8002, null));
+            foreach (var t in tries)
+            {
+                if (cts.IsCancellationRequested) return;
+                gotTimeOut = false;
+                bool opened = await TryOne(t.scheme, t.host, t.port, t.name);
+                if (State == St.Denied || State == St.Ready || State == St.Off) return;
+                Log.W("remote: variation " + t.scheme + "://" + t.host + ":" + t.port + " name=" + (t.name ?? "(none)") + " -> " + (opened ? (gotTimeOut ? "timeOut at once" : "closed") : "no connection"));
+                await Task.Delay(1500);
+            }
+            if (State != St.Denied) { State = St.Failed; Log.W("remote: no variation worked (" + TimeOuts + " immediate timeOuts): a TV setting probably blocks new devices"); }
         }
 
-        bool lastOpened;
-
         /// <returns>true if the socket opened (the TV answered on this endpoint)</returns>
-        async Task<bool> TryOne(string scheme, string host, int port)
+        async Task<bool> TryOne(string scheme, string host, int port, string displayName)
         {
-            string url = Url(scheme, host, port, name, token);
+            string url = Url(scheme, host, port, displayName, token);
             var c = new ClientWebSocket();
             bool opened = false;
             try
@@ -114,7 +120,7 @@ namespace SleepLab
                     to.CancelAfter(5000);
                     await c.ConnectAsync(new Uri(url), to.Token);
                 }
-                opened = lastOpened = true;
+                opened = true;
                 Log.W("remote: socket open " + Endpoint + ", waiting for the TV's answer (the TV may ask «Allow?»)");
                 ws = c;
                 State = St.WaitingAllow;
@@ -187,6 +193,8 @@ namespace SleepLab
             else if (ev == "ms.channel.timeOut")
             {
                 Detail = "the TV's question timed out";
+                TimeOuts++;
+                gotTimeOut = true;
                 Log.W("remote: " + Detail);
             }
         }
