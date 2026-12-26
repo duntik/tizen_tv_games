@@ -77,9 +77,12 @@ namespace Tizen.NUI
 
     public delegate R EventHandlerWithReturnType<T, U, R>(T source, U e);
     public enum ScreenOffMode { Timout, Never }
+    public class Path { }   // exists in Tizen.NUI: clashes with System.IO.Path
 
     public class NUIApplication
     {
+        public static string Version => "";            // Application.Version in Tizen
+        public static void Post(Action a) { }          // CoreApplication.Post in Tizen
         public Tizen.Applications.DirectoryInfo DirectoryInfo { get; } = new Tizen.Applications.DirectoryInfo();
         protected virtual void OnCreate() { }
         protected virtual void OnPause() { }

@@ -28,7 +28,7 @@ namespace SleepLab
     public class App : NUIApplication, IHost
     {
         public const string Id = "org.duntik.sleeplab";
-        public const string Version = "1.0.0";
+        public const string AppVersion = "1.0.0";
         public const int HttpPort = 8830;
 
         WebView web;
@@ -50,7 +50,7 @@ namespace SleepLab
         static readonly object QLock = new object();
         static readonly Queue<Action> mainQ = new Queue<Action>();
 
-        static void Post(Action a) { lock (QLock) mainQ.Enqueue(a); }
+        static void PostMain(Action a) { lock (QLock) mainQ.Enqueue(a); }
 
         // ---------------------------------------------------------------- start
         protected override void OnCreate()
@@ -59,7 +59,7 @@ namespace SleepLab
             dataDir = DirectoryInfo.Data;
             resDir = DirectoryInfo.Resource;
             Log.Init(dataDir);
-            Log.W("start " + Id + " " + Version + ", .NET " + Environment.Version + ", " + (IntPtr.Size * 8) + "-bit");
+            Log.W("start " + Id + " " + AppVersion + ", .NET " + Environment.Version + ", " + (IntPtr.Size * 8) + "-bit");
             Log.Try("config", () =>
             {
                 var f = Path.Combine(resDir, "config.json");
@@ -84,7 +84,7 @@ namespace SleepLab
 
             Http.ResDir = resDir;
             Http.State = () => stateJson;
-            Http.OnKey = k => Post(() => { Log.W("key from the web page: " + k); OnKeyName(k, true); });
+            Http.OnKey = k => PostMain(() => { Log.W("key from the web page: " + k); OnKeyName(k, true); });
             if (Http.Start(HttpPort, 5)) Log.W("http: http://" + (lanIp ?? "?") + ":" + Http.Port + "/ (log: /log, results: /state)");
             else Log.W("http failed: " + Http.Error);
 
@@ -239,7 +239,7 @@ namespace SleepLab
                         bool first = !fgSeen;
                         fgSeen = true;
                         lastFg = s;
-                        Post(() =>
+                        PostMain(() =>
                         {
                             Log.W("foreground apps: [" + s + "] (was [" + was + "])");
                             if (first) return;
@@ -253,7 +253,7 @@ namespace SleepLab
                         });
                     }
                 }
-                catch (Exception e) { Post(() => Log.W("foreground poll: " + e.GetType().Name + ": " + e.Message)); }
+                catch (Exception e) { PostMain(() => Log.W("foreground poll: " + e.GetType().Name + ": " + e.Message)); }
                 finally { Interlocked.Exchange(ref fgBusy, 0); }
             });
         }
@@ -492,7 +492,7 @@ namespace SleepLab
                 ["idle"] = (now - lastKeyMs) / 1000,
                 ["toast"] = now < toastUntil ? toast : "",
                 ["waitSec"] = runner.WaitSec,
-                ["version"] = Version,
+                ["version"] = AppVersion,
             };
             stateJson = new JsonObject
             {
@@ -503,7 +503,7 @@ namespace SleepLab
                 ["lastSignal"] = lastAway,
             }.ToJsonString();
             if (web != null && pageReady) Log.Try("render", () => web.EvaluateJavaScript("window.render&&render(" + st.ToJsonString() + ")"));
-            status.Text = "Сон-тест " + Version + " · " + line + (left >= 0 ? " · " + left + " с" : "") + " · " + remoteText + " · журнал: " + st["addr"];
+            status.Text = "Сон-тест " + AppVersion + " · " + line + (left >= 0 ? " · " + left + " с" : "") + " · " + remoteText + " · журнал: " + st["addr"];
         }
 
         void SaveResults()
