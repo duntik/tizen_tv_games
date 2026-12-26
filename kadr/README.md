@@ -15,8 +15,9 @@ names the film first? Play with the remote or with everyone's phones.
 - **From the plot:** the story in one line on a silent-film card; pick the film. Works without frames.
 - **Daily frame:** five rounds, the same for everyone that day, with a record and a streak of days.
 - **With phones**, everyone answers on their own phone; **Hardcore** makes you type the title (small typos are
-  forgiven, the host can overrule). Categories and difficulty are chosen in the lobby; films you saw recently
-  are skipped.
+  forgiven). In Hardcore one player can be the host: they play too, and after each frame accept or reject the
+  typed titles on their phone (without a host, the remote does it). Categories and difficulty are chosen in the
+  lobby; films you saw recently are skipped.
 - From 1 December to 15 January the home screen also has **Christmas films**.
 
 ## Screenshots
@@ -114,8 +115,9 @@ licence.
 - **По описанию:** сюжет одной строкой на карточке, как в немом кино; выберите фильм. Работает без кадров.
 - **Кадр дня:** пять раундов, в этот день одни на всех, с рекордом и серией дней.
 - **С телефонами** каждый отвечает со своего телефона; в режиме **«Хардкор»** название нужно написать (мелкие
-  опечатки прощаются, ведущий может поправить решение). Категории и сложность выбираются в лобби; недавно
-  виденные фильмы пропускаются.
+  опечатки прощаются). В «Хардкоре» один игрок может быть ведущим: он тоже играет, а после каждого кадра на своём
+  телефоне засчитывает или нет написанные названия (без ведущего это делают пультом). Категории и сложность
+  выбираются в лобби; недавно виденные фильмы пропускаются.
 - С 1 декабря по 15 января на главном экране есть **Новогоднее кино**.
 
 ## Скриншоты

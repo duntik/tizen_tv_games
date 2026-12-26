@@ -330,3 +330,6 @@
 
 /* 1.0.1: «Next from phones: 1 of 2» under the Next button (party.js nextVote) */
 .next-vote { flex: none; margin-top: 12px; text-align: center; color: var(--text-dim); }
+/* 1.0.1: the host line in a Hardcore lobby (party.js hostRole badge) */
+.lobby-host { margin: -6px 0 18px; }
+.pl.is-host { border-color: var(--accent); }

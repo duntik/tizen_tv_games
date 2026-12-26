@@ -7,7 +7,7 @@ from file:// driven by keyboard only, 3-4 emulated iPhones (touch).
 Covers: QR decodes to the join URL, lobby with players, «Угадай фильм» on phones (same options as the TV, no answer in
 the phone DOM, speed ranking, early end when everybody answered, phone reveal), a phone reload mid-round, «Открыть
 ответ» from the remote, a late joiner, the 10 s grace for a phone that just went dark, a TV reload mid-game (same
-room, scores kept), final standings on TV and phones, «Хардкор» (typed answers with a typo, host override), «Год
+room, scores kept), final standings on TV and phones, «Хардкор» (typed answers with a typo, host override from the remote and from the host phone, choosing the host in the lobby), «Год
 выпуска» with the number pad (closest bonus), focus walks, text size, no console errors.
 """
 import sys, time, re, os, subprocess, tempfile, json
@@ -139,7 +139,7 @@ def main():
             check(tv.evaluate("() => document.querySelectorAll('.opt[data-focus]').length") == 0, "TV options are display-only in a phone game")
             secrecy(tv, "party q1")
             classes = A.evaluate("() => Array.from(document.querySelectorAll('.opts .btn')).map(b => b.className.replace(/c-\\w+/, ''))")
-            check(len(set(classes)) == 1 and not re.search(r"correct|right|good", A.evaluate("() => document.querySelector('.opts').outerHTML")), "phone DOM: the four buttons look alike, nothing marks the right one")
+            check(len(set(classes)) == 1 and not re.search(r"correct|right|good", A.evaluate("() => document.querySelector('.opts').outerHTML")), "phone DOM: the four buttons look alike, nothing marks the right one %s" % classes)
             pshot(A, "p02-phone-choice")
             c = st(tv, "G.R.correct")
             tap_opt(A, c)
@@ -246,6 +246,15 @@ def main():
             ok(tv, "mode-frame"); tv.wait_for_timeout(400)
             ok(tv, "opt-answer"); tv.wait_for_timeout(200)
             check(L("хардкор", "hardcore") in tv.evaluate("() => document.querySelector('[data-id=\"opt-answer\"]').innerText"), "lobby: answers = хардкор")
+            print("== «Хардкор»: the host (1.0.1)")
+            hb = lambda p: p.inner_text("#view .hostbox") if p.locator("#view .hostbox").count() else ""
+            check(wait(lambda: L("Ведущего пока нет", "No host yet") in hb(A)), "Hardcore lobby: the phones show the host box")
+            check(L("ведущий", "host") in tv.evaluate("() => document.querySelector('[data-id=\"opt-host\"]').innerText").lower(), "TV: a Host row in the lobby")
+            D.locator("#view .hostbox .btn").filter(has_text=L("Стать ведущим", "Become the host")).tap()
+            check(wait(lambda: L("Ведущий: Дима", "Host: Дима") in tv_text(tv)), "TV: «★ Host: Дима»")
+            check(wait(lambda: "Дима" in hb(A)), "the phones: Дима hosts")
+            shot(tv, "34a-hardcore-lobby-host"); look_ok(tv, "hardcore lobby with a host")
+            pshot(D, "p07a-host-lobby")
             ok(tv, "start"); wait_for(tv, "G && G.phase === 'q'")
             check(st(tv, "G.cfg.answer === 'type' && G.R.dur === 30000"), "typed rounds last 30 s")
             check(tv.evaluate("() => document.querySelectorAll('.opt').length") == 0 and L("Пишите название", "Type the title") in tv_text(tv), "TV shows no options in Хардкор")
@@ -265,6 +274,18 @@ def main():
             check(wait(lambda: anyof(ptext(B), "Верно", "Correct")), "B's phone updates to «Верно»")
             ok(tv, "typed-" + pb); tv.wait_for_timeout(300)
             check(st(tv, "!G.R.res[%s].ok && G.P[%s].score === 0" % (json.dumps(pb), json.dumps(pb))), "and back")
+            check(wait(lambda: L("ведущий · это", "host · it was") in ptext(D).lower()), "host phone: the title and the typed answers")
+            pshot(D, "p08b-host-check")
+            check(A.locator("#view .nextbox").count() == 0, "players have no «Next» while the host is online")
+            bb = lambda: D.locator(".opts .btn").filter(has_text="Борис")
+            check(wait(lambda: bb().count() == 1 and bb().inner_text().startswith("✗")), "host phone: ✗ Борис")
+            check(D.locator(".opts .btn").filter(has_text="Дима").count() == 0, "the host's own title is not on the list")
+            bb().tap()
+            check(wait(lambda: st(tv, "G.R.res[%s].ok" % json.dumps(pb))), "host tap: Борис's title counts")
+            check(wait(lambda: anyof(ptext(B), "Верно", "Correct")), "Борис's phone: «Верно»")
+            check(wait(lambda: bb().count() == 1 and bb().inner_text().startswith("✓")), "host phone: ✓ Борис")
+            D.locator(".opts .btn").filter(has_text=L("Дальше", "Next")).tap()
+            check(wait(lambda: st(tv, "G.n === 1")), "host: «Next» moves on at once")
             pshot(A, "p08-phone-type-right")
             end_game(tv)
 

@@ -11,6 +11,11 @@ All notable changes to this game are listed here. The format follows
 - «Play again» / «Menu» on the result screen are on the phones too; the first choice with a majority wins.
 - «Guess the film» and «Piece by piece» begin with a 3-second still picture (the coarsest pixels / all covers closed), so everybody can read the question; the clock, the points and the phones' timer start after it.
 - Phone page: a text answer shows just the number of characters typed (no «12/60» limit counter).
+- Hardcore has an optional host (party.js 1.5.0): in the lobby the phones show who hosts ("Become the host", ask,
+  hand over; the next player is asked if the host leaves), and the TV has a Host row and the host line. The host
+  plays too; after each frame their phone lists the other players' typed titles — a tap accepts or rejects one at
+  once — and "Next" moves on at once (no vote while the host is online). Without a host the remote does it as
+  before. Other modes have no host.
 
 ## [1.0.0] - 2026-12-25
 

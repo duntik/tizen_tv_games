@@ -368,7 +368,25 @@
       onStatus: function (s) { hub.link = s; notifyHub(); },
       onError: function () { /* onStatus tells the screens */ }
     });
+    /* 1.0.1: the host (party.js hostRole) — only for Hardcore: plays too, and accepts or rejects typed titles */
+    hub.role = hub.room.hostRole({ host: TV.store.get('host', null),
+      about: L('В «Хардкоре» ведущий тоже играет, а после каждого кадра на своём телефоне засчитывает или нет написанные названия. Без ведущего это делают пультом.', 'In Hardcore the host plays too, and after each frame accepts or rejects the typed titles on their phone. Without a host, use the remote.'),
+      none: L('Ведущего нет — спорное решает пульт', 'No host — the remote settles disputes'),
+      onChange: function (id) {
+        TV.store.set('host', id || null);
+        if (G && inGame && G.hostId && G.hostId !== id) { G.hostId = id && G.P[id] && !G.P[id].gone ? id : null; }
+        changed();
+      } });
+    syncRole();
   }
+  /* the phones show the host box in the lobby, and only when titles are typed */
+  function hardcore() { return prefs.mode !== 'year' && prefs.answer === 'type'; }
+  function syncRole() {
+    if (!hub.role) { return; }
+    var c = TV.current(), want = !inGame && c && c.name === 'lobby' && hardcore();
+    if (want) { hub.role.open(); } else { hub.role.close(); }
+  }
+  function hostOn() { return !!(G && G.hostId && G.P[G.hostId] && !G.P[G.hostId].gone && isOnline(G.hostId)); }
   function roomPlayers() {
     var out = [], list = hub.room ? hub.room.players() : [];
     for (var i = 0; i < list.length; i++) { if (!list[i].gone) { out.push(list[i]); } }
@@ -399,7 +417,7 @@
   /* 1.0.1: during the reveal every phone has «Next»; a majority of the players moves on (party.js nextVote) */
   function syncVote() {
     if (!hub.room) { return; }
-    if (G && inGame && !G.cfg.solo && G.phase === 'reveal' && G.R) {
+    if (G && inGame && !G.cfg.solo && G.phase === 'reveal' && G.R && !hostOn()) {
       hub.room.nextVote({ key: 'r' + NONCE + '-' + G.n + '-' + G.R.tries, players: players(), onPass: function () { nextRound(); } });
     } else if (hub.room.vote()) { hub.room.nextVote(null); }
   }
@@ -471,6 +489,11 @@
   }
   function startGame(cfg) {
     newGame(cfg);
+    if (hub.role) {
+      var h = hub.role.id();
+      if (cfg.answer === 'type' && !cfg.solo && h && G.P[h]) { G.hostId = h; }
+      hub.role.close();
+    }
     sent = {};
     TV.go('game');
     startRound();
@@ -680,6 +703,7 @@
     if (G.phase === 'load' || G.phase === 'stuck') {
       return { type: 'message', icon: '●', title: L('Заряжаем плёнку…', 'Loading the reel…'), text: L('Смотри на экран телевизора.', 'Watch the TV.') };
     }
+    if (G.phase === 'reveal' && item && pid === G.hostId && G.cfg.answer === 'type' && hostOn()) { return hostReveal(pid, item); }
     if ((G.phase === 'q' || G.phase === 'reveal') && item) {
       var v, id = 'q' + NONCE + '-' + G.n + '-' + R.tries;
       if (mode === 'year') {
@@ -697,6 +721,20 @@
       return v;
     }
     return { type: 'lobby', text: L('Смотри на экран телевизора', 'Watch the TV') };
+  }
+  /* the host's phone after a Hardcore frame: their own result, every other typed title (tap = accept / reject,
+     at once) and «Next» (at once, no vote). A new view id per change: each tap is a fresh screen. */
+  function hostReveal(pid, item) {
+    var R = G.R, r = R.res && R.res[pid], a = R.ans[pid], list = players(), opts = [], last = G.n + 1 >= G.seq.length;
+    for (var i = 0; i < list.length && opts.length < 7; i++) {
+      var x = list[i], ax = R.ans[x], rx = R.res && R.res[x];
+      if (x === pid || !ax || !ax.typed) { continue; }
+      opts.push({ id: x, text: (rx && rx.ok ? '✓ ' : '✗ ') + G.P[x].name + ': ' + ax.v, color: rx && rx.ok ? 'green' : 'gray' });
+    }
+    opts.push({ id: '_next', text: last ? L('Итоги ▶', 'Results ▶') : L('Дальше ▶', 'Next ▶'), color: 'blue' });
+    var mine = !a ? L('Ты не ответил(а)', 'You did not answer') : (r && r.ok ? L('Ты угадал(а): +', 'You got it: +') + r.pts : L('Ты не угадал(а)', 'You missed it'));
+    return { type: 'choice', title: L('Ведущий · это «' + item.t + '»', 'Host · it was ' + q(item.t)), _host: true,
+      text: mine + '. ' + (opts.length > 1 ? L('Нажми на ответ, чтобы засчитать или нет.', 'Tap an answer to accept or reject it.') : L('Больше никто не писал.', 'Nobody else typed a title.')), options: opts };
   }
   function revealFor(pid, item) {
     var r = G.R.res && G.R.res[pid], a = G.R.ans[pid], total = G.P[pid].score;
@@ -724,6 +762,7 @@
     v.header = G ? header() : GAME_TITLE;
     if (G && G.P[pid] && !G.cfg.solo) { v.score = G.P[pid].score; }
     var fixed = v._id; delete v._id;
+    if (v._host) { delete v._host; fixed = null; }
     var json = JSON.stringify(v), prev = sent[pid];
     if (prev && prev.json === json) { return; }
     var id = fixed || ('v' + NONCE + '-' + (++vseq));
@@ -744,6 +783,10 @@
   }
   function onPhoneEvent(player, ev) {
     var pid = player.id, s = sent[pid];
+    if (s && ev.view_id === s.id && G && G.phase === 'reveal' && pid === G.hostId) {
+      if (ev.value === '_next') { nextRound(); } else if (ev.value !== pid && G.P[ev.value]) { toggleTyped(ev.value); }
+      return;
+    }
     if (!s || ev.view_id !== s.id || !G || G.phase !== 'q') { return; }
     ev = { value: ev.value, ms: Math.max(0, (ev.ms || 0) - (s.lead || 0)) };
     if (G.cfg.mode === 'year') {
@@ -1190,8 +1233,15 @@
       self.ansBtn = setRow(colB, 'opt-answer', L('Ответы', 'Answers'), '', function (b) {
         if (prefs.mode === 'year') { TV.toast(L('В «Годе выпуска» год вводят числом', 'In Release year the answer is a number')); return; }
         if (!roomPlayers().length) { TV.toast(L('Писать названия можно только с телефонов', 'Titles can only be typed on phones')); }
-        prefs.answer = prefs.answer === 'type' ? 'choice' : 'type'; savePrefs(); self.paint();
+        prefs.answer = prefs.answer === 'type' ? 'choice' : 'type'; savePrefs(); TV.refresh();
       });
+      if (hardcore() && hub.role) {
+        self.hostBtn = setRow(colA, 'opt-host', L('Ведущий', 'Host'), '', function () {
+          if (hub.role) { hub.role.dialog({ noneLabel: L('Без ведущего (решает пульт)', 'No host (the remote decides)') }); }
+        });
+        self.hostLine = el('div', 'lobby-host', [hub.role.badge()]);
+        main.insertBefore(self.hostLine, self.grid);
+      } else { self.hostBtn = null; self.hostLine = null; }
       self.start = TV.button(L('Начать', 'Start'), function () { self.go(); }, 'tv-btn--primary tv-btn--wide start-btn', { id: 'start', autofocus: true });
       colB.appendChild(self.start);
       self.paint();
@@ -1225,6 +1275,11 @@
       for (var i = 0; i < list.length; i++) { self.grid.appendChild(lobbyPlayer(list[i], i)); }
       var typed = prefs.mode !== 'year' && prefs.answer === 'type' && list.length;
       self.ansBtn.querySelector('.tv-btn-note').textContent = prefs.mode === 'year' ? L('год числом', 'a number') : (typed ? L('хардкор: пишем название', 'hardcore: type the title') : (prefs.answer === 'type' ? L('хардкор (с телефонов)', 'hardcore (phones)') : L('4 варианта', '4 options')));
+      syncRole();
+      if (self.hostBtn) {
+        var hp = hub.role && hub.role.id() && hub.room.player(hub.role.id());
+        self.hostBtn.querySelector('.tv-btn-note').textContent = hp ? hp.name : L('нет', 'none');
+      }
       self.start.textContent = list.length && on ? L('Начать · ', 'Start · ') + list.length + ' ' + plural(list.length, 'телефон', 'телефона', 'телефонов', 'phone', 'phones') : L('Начать · пультом', 'Start · remote');
       if (keepId && !TV.dialogOpen()) { if (!TV.focus('[data-id="' + keepId + '"]', true)) { TV.focus('[data-id="start"]', true); } }
     },
@@ -1240,10 +1295,11 @@
     onData: function () { this.paint(); }
   });
   function lobbyPlayer(p, i) {
-    var tile = el('div', 'pl' + (p.online === false ? ' is-off' : ''));
+    var star = hardcore() && hub.role && hub.role.id() === p.id;
+    var tile = el('div', 'pl' + (p.online === false ? ' is-off' : '') + (star ? ' is-host' : ''));
     tile.style.setProperty('--c', COLORS[i % COLORS.length]);
     el('span', 'pl-dot', null, tile);
-    el('span', 'pl-name', p.name, tile);
+    el('span', 'pl-name', (star ? '★ ' : '') + p.name, tile);
     focusable(tile, 'pl-' + p.id);
     tile.addEventListener('click', function () {
       TV.dialog({ title: p.name, text: p.online === false ? L('Телефон сейчас не на связи.', 'This phone is offline right now.') : L('Игрок подключён.', 'This player is connected.'),
@@ -1511,7 +1567,7 @@
     },
     revealTyped: function (item) {
       var R = G.R, list = roundRows();
-      el('div', 'side-kicker', L('Ответы', 'Answers'), this.side);
+      el('div', 'side-kicker', hostOn() ? L('Ответы · проверяет ', 'Answers · checked by ') + G.P[G.hostId].name : L('Ответы', 'Answers'), this.side);
       var rows = el('div', 'res-rows res-rows--typed', null, this.side);
       for (var i = 0; i < list.length && i < MAX_ROWS + 1; i++) {
         var x = list[i], a = R.ans[x.id];
