@@ -122,11 +122,17 @@ namespace SleepLab
                         try
                         {
                             // a link may point anywhere: follow it, the target must be a library folder too
-                            var target = new FileInfo(p).ResolveLinkTarget(true);
-                            if (target != null && !target.FullName.StartsWith("/usr/lib/", StringComparison.Ordinal) && !target.FullName.StartsWith("/lib/", StringComparison.Ordinal))
-                            { Text(s, 404, "text/plain", "link outside the library folders\n"); return; }
+                            // (FileSystemInfo.ResolveLinkTarget is .NET 6+; the Tizen 10 reference set lacks it, the TV has it)
+                            var fi = new FileInfo(p);
+                            if (fi.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                            {
+                                var m = typeof(FileSystemInfo).GetMethod("ResolveLinkTarget", new[] { typeof(bool) });
+                                var target = m?.Invoke(fi, new object[] { true }) as FileSystemInfo;
+                                if (target == null || (!target.FullName.StartsWith("/usr/lib/", StringComparison.Ordinal) && !target.FullName.StartsWith("/lib/", StringComparison.Ordinal)))
+                                { Text(s, 404, "text/plain", "link outside the library folders\n"); return; }
+                            }
                         }
-                        catch { }
+                        catch { Text(s, 404, "text/plain", "cannot check the link\n"); return; }
                         if (new FileInfo(p).Length > 64L << 20) { Text(s, 404, "text/plain", "too big\n"); return; }
                         byte[] bytes;
                         try { bytes = File.ReadAllBytes(p); } catch (Exception e) { Text(s, 404, "text/plain", e.Message + "\n"); return; }
