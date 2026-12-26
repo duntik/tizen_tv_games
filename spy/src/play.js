@@ -930,7 +930,7 @@
     return seen.map(function (s) { return S.set(s) ? S.set(s).name : s; }).join(' · ');
   };
 
-  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
+  /* 1.1.0: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
   function phoneVote(buttons, key, parent) {
     if (!room || !present().length) { return null; }
     var nv = room.voteButtons(buttons, { key: key });

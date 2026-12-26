@@ -374,6 +374,6 @@
 /* language switch in the header of the home screen (kit TV.langButton) */
 .tv-btn.home-lang { height: 64px; min-height: 64px; padding: 0 28px; font-size: 30px; margin-right: 20px; }
 
-/* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
+/* 1.1.0: the TV buttons on the phones too — the vote line (party.js nextVote) */
 .who-vote { flex: none; margin-top: 14px; }
 .review-foot .who-vote { margin: 0 0 0 24px; align-self: center; order: -1; margin-right: 24px; margin-left: 0; }

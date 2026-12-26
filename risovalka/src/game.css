@@ -300,5 +300,5 @@
 .home-lang { height: 72px; margin-left: 24px; }
 .home-title.is-en { font-size: 112px; letter-spacing: -3px; }   /* «Doodle Party» is longer than «Рисовалка»: leave room for the pencil */
 
-/* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
+/* 1.1.0: the TV buttons on the phones too — the vote line (party.js nextVote) */
 .riso-vote { margin-top: 14px; text-align: center; }

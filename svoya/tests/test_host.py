@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""«Своя игра» — choosing the host (1.0.1, party.js hostRole): a real hub on 127.0.0.1:8942, the TV page and 4 iPhones.
+"""«Своя игра» — choosing the host (1.1.0, party.js hostRole): a real hub on 127.0.0.1:8942, the TV page and 4 iPhones.
 
     python3 tests/test_host.py          (GAME_LANG=ru for Russian)
 

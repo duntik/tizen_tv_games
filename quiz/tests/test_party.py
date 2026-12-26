@@ -275,7 +275,7 @@ def run(pw, hub):
             explore(tv, "buzzer judge")
             wrong = (r["right"] + 2) % 4
             check(goto_id(tv, "a%d" % wrong), "the remote can focus the answer the player named")
-            # 1.0.1: no host needed — the player taps the answer they say on their own phone
+            # 1.1.0: no host needed — the player taps the answer they say on their own phone
             check(wait(lambda: B.locator("#view .opts .btn:not([disabled])").count() == 4), "buzzer round: the answering phone shows the four answers")
             B.locator("#view .opts .btn").nth(wrong).tap()
             check(wait_phase("buzz"), "buzzer round: a wrong answer tapped on the phone reopens the buttons for the others")
@@ -317,7 +317,7 @@ def run(pw, hub):
     check(set(seen_ids) <= set(seen), "asked questions are remembered as seen")
 
     # ---------------------------------------------------------------- game 2: resume + teams
-    # 1.0.1: the final screen's buttons are on the phones too
+    # 1.1.0: the final screen's buttons are on the phones too
     labels = lambda ph: ph.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
     want = [L("Ещё игра", "Another game"), L("В меню", "Menu")]
     check(wait(lambda: labels(A) == want and labels(C) == want), "final: phones show «Ещё игра» / «В меню»", labels(A))
@@ -366,7 +366,7 @@ def run(pw, hub):
         members = [p for p in g["players"].values() if p["team"] == t]
         want = round(sum(p["score"] for p in members) / len(members) + 1e-9) if members else 0
         check(abs(g["teamScores"][t] - want) <= 1, "team %d score is the average of its members (%s vs %s)" % (t, g["teamScores"][t], want))
-    # 1.0.1: pace «по кнопке OK» — or «Дальше» on most of the phones
+    # 1.1.0: pace «по кнопке OK» — or «Дальше» on most of the phones
     tv.evaluate("Quiz.cfg.pace = 'manual'")
     tv.wait_for_timeout(300)
     check(phase() == "reveal", "reveal waits")

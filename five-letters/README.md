@@ -17,6 +17,9 @@ A word-guessing game for Samsung Smart TVs (Tizen), played with the TV remote: f
 - Statistics keep games played, wins, streaks, the try you usually solve on, and your best score.
 - From 1 December to 15 January there is a **Christmas** tile with festive words (Settings: festive mode auto / always / off, snow on or off).
 - The game is saved after every try, so you can leave and come back.
+- **The TV stays awake while you think** (the `.tpk` app): every key on the remote keeps the TV's screensaver away for
+  the next 10 minutes. After 10 minutes without a key press the TV's own screensaver comes as usual about 2 minutes
+  later, so an OLED screen is protected if you walk away.
 
 ## Screenshots
 
@@ -98,6 +101,9 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_5letters/i
 - С 1 декабря по 15 января появляется **новогодняя** плитка с праздничными словами (в настройках: новогодний режим
   авто / всегда / выключен, снег).
 - Игра сохраняется после каждой попытки — можно выйти и вернуться.
+- **Телевизор не засыпает, пока вы думаете** (приложение `.tpk`): любая кнопка пульта отодвигает заставку телевизора
+  на 10 минут. Если 10 минут ничего не нажимать, заставка включается как обычно, примерно через 2 минуты, — так
+  OLED-экран защищён, если вы отошли.
 
 ### Установка
 

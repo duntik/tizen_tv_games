@@ -48,6 +48,10 @@ browser. The phones must be on the same Wi-Fi as the TV. The `.tpk` runs its own
 works without internet and without any other computer. Players can join a guessing game late; a phone that reloads
 mid-drawing keeps its strokes and its place.
 
+**The TV's buttons on the phones:** In the chain game the album turns from the phones («Next ▶»), and the result's «Play again» / «View the album» / «Menu» are on the phones too. A majority of the players (half, rounded up) decides, the TV shows how many have pressed, and the remote works as before.
+
+**The TV stays awake while you play (`.tpk`):** each answer or button press on a phone, a drawing stroke, a new player joining or a key on the remote keeps the TV's screensaver away for the next 10 minutes, and a tap on a phone also closes a screensaver that is already on. When nobody has done anything for 10 minutes, the TV's own screensaver comes as usual about 2 minutes later, so an OLED screen is protected when everyone has left. Just having the game open or phones connected does not keep the TV on.
+
 ## Languages
 
 English and Russian, each with its own words and phrases (written separately, not translated) and saved games.
@@ -127,6 +131,10 @@ IP компьютера, с которого ставите, перезагру�
 браузера. Телефоны должны быть в той же сети Wi-Fi, что и телевизор. Версия `.tpk` запускает маленький игровой сервер
 прямо на телевизоре, поэтому интернет и другой компьютер не нужны. В «Угадай рисунок» можно подключиться посреди игры;
 телефон, перезагрузивший страницу во время рисования, сохраняет свои линии и место в игре.
+
+**Кнопки телевизора на телефонах:** В игре-цепочке альбом листается с телефонов, а на итогах можно сыграть ещё, посмотреть альбом или выйти в меню. Решает большинство игроков (половина, с округлением вверх), телевизор показывает, сколько уже нажали, а пульт работает как раньше.
+
+**Телевизор не засыпает, пока вы играете (`.tpk`):** каждый ответ или нажатие кнопки на телефоне, штрих рисунка, новый игрок или кнопка пульта не дают включиться заставке телевизора следующие 10 минут, а нажатие на телефоне убирает заставку, если она уже появилась. Если 10 минут никто ничего не делает, заставка телевизора включается как обычно, примерно через 2 минуты, — так OLED-экран защищён, когда все разошлись. Просто открытая игра или подключённые телефоны телевизор не держат.
 
 ### Языки
 

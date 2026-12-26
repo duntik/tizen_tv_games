@@ -283,5 +283,5 @@ body.cn-fest .cn-card:not([class*=cn-k-]) .cn-card-in { box-shadow: inset 0 0 0 
 
 @media (prefers-reduced-motion: reduce) { .cn-flake, .cn-garland i, .cn-mark-card { animation: none; } }
 
-/* 1.0.1: the TV button on the phones too — the vote line (party.js nextVote) */
+/* 1.1.0: the TV button on the phones too — the vote line (party.js nextVote) */
 .cn-vote { flex: none; margin-right: 24px; order: -1; }

@@ -286,7 +286,7 @@ def main():
             shot(tv, "36-reveal-phones")
             clean(tv, "reveal (phones)")
 
-            # 1.0.1: «Дальше» on the phones too; a majority (2 of 4) moves on
+            # 1.1.0: «Дальше» on the phones too; a majority (2 of 4) moves on
             lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             four = list(phones.values())
             check(wait(lambda: all(lab(p) == [T("Дальше", "Next")] for p in four)), "every phone has «Дальше»")

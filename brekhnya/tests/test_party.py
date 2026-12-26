@@ -295,7 +295,7 @@ def run(pw):
     explore(tv, "scores")
     # ------------------------------------------------------------- question 2: late joiner, phone reload, TV reload
     print("\n[6] question 2: late joiner, phone reload, TV reload mid-vote")
-    # 1.0.1: the TV's «Следующий вопрос» is on every phone; a majority (2 of 4) moves on
+    # 1.1.0: the TV's «Следующий вопрос» is on every phone; a majority (2 of 4) moves on
     label = tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent")
     check(wait(lambda: all(next_btns(p) == [label] for p in [A, Bp, C, D])), "every phone has the TV's button «%s»" % label, next_btns(A))
     check(wait(lambda: T("С телефонов: 0 из 2", "From phones: 0 of 2") in tv.evaluate("TV.current().root.innerText")), "TV: «С телефонов: 0 из 2» by the button")
@@ -430,7 +430,7 @@ def run(pw):
     explore(tv, "final")
     st = tv.evaluate("TV.store.get('stats', {})")
     check(st.get("games") == 1 and st.get("lastWinner") == top, "statistics saved", st)
-    # «Ещё партия» / «В меню» on the phones too (1.0.1): 5 players, the first choice with 3 votes wins
+    # «Ещё партия» / «В меню» on the phones too (1.1.0): 5 players, the first choice with 3 votes wins
     want = [T("Ещё партия", "Play again"), T("В меню", "Menu")]
     check(wait(lambda: all(next_btns(p) == want for p in [A, Bp, C, D, E])), "every phone: «Ещё партия» and «В меню»", next_btns(A))
     next_tap(A, want[0]); next_tap(Bp, want[1])

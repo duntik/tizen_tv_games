@@ -581,7 +581,7 @@
       for (var b = 0; b < list.length; b++) {
         btns.appendChild(TV.button(list[b].label, list[b].onPick, list[b].primary ? 'tv-btn--primary' : '', { autofocus: !!list[b].primary, id: 'fb' + b }));
       }
-      /* 1.0.1: a game with phones — the same buttons on the phones, the first to get a majority wins */
+      /* 1.1.0: a game with phones — the same buttons on the phones, the first to get a majority wins */
       if (params.room && params.room.voteButtons) {
         var nv = params.room.voteButtons(btns.children, { key: 'final' + Date.now(), players: params.players });
         if (nv) { btns.appendChild(el('div', 'qz-final-vote', [nv.badge()])); }

@@ -593,7 +593,7 @@
     TV.sfx(ok ? 'good' : 'move');
     changed();
   }
-  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
+  /* 1.1.0: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons) */
   function phoneVote(buttons, key, parent) {
     if (!phonesUsable() || !hub.room.players().length) { return null; }
     var nv = hub.room.voteButtons(buttons, { key: key });
@@ -1709,7 +1709,7 @@
       btns.appendChild(TV.button(TV.L('Ещё раунд', 'One more round'), function () { startGame(true); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
       btns.appendChild(TV.button(TV.L('Настройки', 'Settings'), function () { leaveGame(); TV.back(); }, '', { id: 'lobby' }));
       btns.appendChild(TV.button(TV.L('Меню', 'Menu'), function () { leaveGame(); TV.home(); TV.refresh(); }, '', { id: 'menu' }));
-      /* 1.0.1: «Ещё раунд» / «Меню» on the phones too (settings stay on the remote) */
+      /* 1.1.0: «Ещё раунд» / «Меню» on the phones too (settings stay on the remote) */
       phoneVote([btns.children[0], btns.children[2]], 'res' + NONCE + ':' + G.round, side);
     },
     onKey: function (key) {

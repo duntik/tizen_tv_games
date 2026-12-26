@@ -342,7 +342,7 @@
 
   /* everything visible follows the state: views on phones and the current screen */
   var changeQueued = false;
-  /* 1.0.1: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons).
+  /* 1.1.0: the TV's buttons on the phones too — a majority of the phones presses them (party.js voteButtons).
      The vote belongs to the game phase it was opened in: a new phase ends it before the phones are synced. */
   var votePhase = null;
   function phoneVote(buttons, key, parent) {

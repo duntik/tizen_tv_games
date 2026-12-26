@@ -275,7 +275,7 @@ def main():
             phones[2].screenshot(path=str(SHOTS / "43-phone-reveal-partial.png"))
 
             # ------------------------------------------------------------------
-            # 1.0.1: «Следующий раунд» on the phones too: 2 of 3 move on
+            # 1.1.0: «Следующий раунд» on the phones too: 2 of 3 move on
             lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             check(wait(lambda: all(lab(p) == [T("Следующий раунд", "Next round")] for p in phones[:3])), "every phone has «Следующий раунд»")
             check(wait(lambda: T("С телефонов: 0 из 2", "From phones: 0 of 2") in tv.inner_text(".pt-actions")), "TV: «С телефонов: 0 из 2» by the button")

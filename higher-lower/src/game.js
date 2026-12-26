@@ -1329,7 +1329,7 @@
       self.num.textContent = nAns ? nOk + '/' + nAns : '—';
       self.numLabel.textContent = nAns ? L('ответили верно', 'got it right') : L('никто не ответил', 'nobody answered');
       self.nextBtn.textContent = st.round + 1 >= st.plan.length ? L('Итоги', 'Results') : L('Дальше', 'Next');
-      /* 1.0.1: the same button on the phones; a majority moves on */
+      /* 1.1.0: the same button on the phones; a majority moves on */
       var asked = [], aid;
       for (aid in PT.asked) { if (PT.asked.hasOwnProperty(aid)) { asked.push(aid); } }
       var nv = PT.room.nextVote({ key: st.qid + ':next', players: asked, text: self.nextBtn.textContent,
@@ -1443,7 +1443,7 @@
       if (PT.room) {
         if (PT.room.vote()) { PT.room.nextVote(null); }
         for (var j = 0; j < list.length; j++) { ptSendFinal(list[j]); }
-        /* 1.0.1: both choices on the phones too; the first to get a majority wins */
+        /* 1.1.0: both choices on the phones too; the first to get a majority wins */
         var nv = PT.room.voteButtons([row.children[0], row.children[1]], { key: 'pfinal' });
         if (nv) { row.appendChild(TV.el('div', 'hl-vote', [nv.badge()])); }
       }

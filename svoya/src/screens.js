@@ -255,7 +255,7 @@
       var c1 = el('div', 'tv-col sv-opt-col', null, opts), c2 = el('div', 'tv-col sv-opt-col', null, opts);
       optRow('length', c1);
       sourcesRow(c1);
-      /* 1.0.1: who hosts — the remote picks here, the phones have their own buttons */
+      /* 1.1.0: who hosts — the remote picks here, the phones have their own buttons */
       this.hostBtn = btn('', function () { if (A.role) { A.role.dialog({ noneLabel: L('Без ведущего (судит пульт)', 'No host (the remote judges)') }); } }, 'tv-btn--wide tv-btn--left sv-opt', 'host');
       this.hostBtn.textContent = L('Ведущий', 'Host');
       this.hostNote = el('span', 'tv-btn-note sv-note-clip', '', this.hostBtn);
@@ -468,7 +468,7 @@
         TV.home(); TV.go(mode === 'phones' ? 'lobby' : 'setup');
       }, 'tv-btn--primary', 'again', true));
       row.appendChild(btn(L('В меню', 'Menu'), function () { A.inGame = false; A.G = null; A.syncPhones(); TV.home(); }, '', 'menu'));
-      /* 1.0.1: a phone game — both choices on the phones too; the first to get a majority wins */
+      /* 1.1.0: a phone game — both choices on the phones too; the first to get a majority wins */
       if (mode === 'phones' && A.hub.room) {
         var nv = A.hub.room.voteButtons([row.children[0], row.children[1]], { key: 'res' + A.NONCE });
         if (nv) { el('div', 'sv-vote', [nv.badge()], side); }

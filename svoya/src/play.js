@@ -198,7 +198,7 @@
     live.readEnd = live.buzzEnd = 0;
     A.changed();
   };
-  /* 1.0.1: with no host phone, «Дальше» after a question and the round break are on the players' phones too;
+  /* 1.1.0: with no host phone, «Дальше» after a question and the round break are on the players' phones too;
      a majority moves on (party.js nextVote). Called by A.changed before the phones are synced. */
   A.syncVote = function () {
     var room = A.hub.room, g = A.G;

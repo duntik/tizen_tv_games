@@ -124,7 +124,7 @@ def main():
             wait_for(tv, "G && G.phase === 'q'")
             check(st(tv, "!G.cfg.solo && G.order.length === 3"), "phone game with 3 players")
 
-            print("== frame 1: the still picture first (1.0.1), then everybody answers")
+            print("== frame 1: the still picture first (1.1.0), then everybody answers")
             check(wait(lambda: len(phone_opts(A)) == 4), "phone A: four options")
             lead = st(tv, "G.R.t0 - Date.now()")
             check(1000 < lead <= 3000, "frame mode: the first picture holds still for 3 s (%d ms left)" % lead)
@@ -160,7 +160,7 @@ def main():
             shot(tv, "32-party-reveal"); look_ok(tv, "party reveal")
             pshot(A, "p03-phone-right"); pshot(B, "p04-phone-wrong")
 
-            print("== «Next» from the phones (1.0.1)")
+            print("== «Next» from the phones (1.1.0)")
             nexts = lambda: [p.locator(".nextbox .btn").count() for p in (A, B, C)]
             check(wait(lambda: nexts() == [1, 1, 1]), "reveal: every phone has «Next»")
             check(wait(lambda: L("Дальше с телефонов: 0 из 2", "Next from phones: 0 of 2") in tv_text(tv)), "TV: «Next from phones: 0 of 2»")
@@ -232,7 +232,7 @@ def main():
             check(wait(lambda: anyof(ptext(A), *L(["место", "Первое"], ["place"]))), "phones: final place")
             pshot(A, "p06-phone-final")
 
-            print("== result: «Ещё раз» / «В меню» on the phones (1.0.1)")
+            print("== result: «Ещё раз» / «В меню» on the phones (1.1.0)")
             want = [L("Ещё раз", "Play again"), L("В меню", "Menu")]
             labels = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             check(wait(lambda: labels(A) == want and labels(D) == want), "phones: the result screen buttons")
@@ -246,7 +246,7 @@ def main():
             ok(tv, "mode-frame"); tv.wait_for_timeout(400)
             ok(tv, "opt-answer"); tv.wait_for_timeout(200)
             check(L("хардкор", "hardcore") in tv.evaluate("() => document.querySelector('[data-id=\"opt-answer\"]').innerText"), "lobby: answers = хардкор")
-            print("== «Хардкор»: the host (1.0.1)")
+            print("== «Хардкор»: the host (1.1.0)")
             hb = lambda p: p.inner_text("#view .hostbox") if p.locator("#view .hostbox").count() else ""
             check(wait(lambda: L("Ведущего пока нет", "No host yet") in hb(A)), "Hardcore lobby: the phones show the host box")
             check(L("ведущий", "host") in tv.evaluate("() => document.querySelector('[data-id=\"opt-host\"]').innerText").lower(), "TV: a Host row in the lobby")

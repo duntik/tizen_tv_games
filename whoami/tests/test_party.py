@@ -420,7 +420,7 @@ def main():
             rows = app(tv, "WhoApp.state() && Who.standings(G).map(r => r.name + ':' + r.pts)")
             check(rows[0].split(":")[1] in ("3",), "standings sorted (%s)" % rows)
 
-            # another round: new cards, same room, totals kept — chosen on the phones (1.0.1)
+            # another round: new cards, same room, totals kept — chosen on the phones (1.1.0)
             tv.evaluate("() => WhoApp.setShowLead(2)")
             lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             check(wait(lambda: lab(B) == [T("Ещё раунд", "One more round"), T("Меню", "Menu")]), "result: «Ещё раунд» / «Меню» on the phones (no settings)")

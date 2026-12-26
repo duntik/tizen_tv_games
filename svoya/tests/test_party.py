@@ -348,7 +348,7 @@ def main():
             shot(tv, "20-break")
             screen_checks(tv, "break")
             pshot(ph[A], "p15-break")
-            # 1.0.1: without a host phone the break's button is on the players' phones (majority moves on)
+            # 1.1.0: without a host phone the break's button is on the players' phones (majority moves on)
             lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             check(wait(lambda: lab(ph[A]) == []), "with a host phone: no vote on the players' phones")
             host_id = app(tv, "G.hostId")

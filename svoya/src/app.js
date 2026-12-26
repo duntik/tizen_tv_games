@@ -310,7 +310,7 @@ var SV = (function () {
   };
   A.hubHost = function () { return window.Party ? Party.url().replace(/^https?:\/\//, '') : ''; };
 
-  /* lobby host (the phone that judges): kept outside G while in the lobby. 1.0.1: party.js hostRole — picked on the
+  /* lobby host (the phone that judges): kept outside G while in the lobby. 1.1.0: party.js hostRole — picked on the
      TV (OK on a player, the Host button) or on the phones (Become the host / ask / hand over); A.lobbyHost mirrors it */
   A.lobbyHost = TV.store.get('lobbyHost', null);
   A.role = null;

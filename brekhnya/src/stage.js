@@ -336,7 +336,7 @@
       var last = g.qi >= g.plan.length - 1, nextRound = !last && g.plan[g.qi + 1].round !== Q.round;
       var label = last ? L('Итоги игры', 'Final results') : (nextRound ? (g.plan[g.qi + 1].round === 3 ? L('Финал! Очки ×3', 'Final! Points ×3') : L('Раунд 2: очки ×2', 'Round 2: points ×2')) : L('Следующий вопрос', 'Next question'));
       btns.appendChild(TV.button(label, function () { P.flow.nextQuestion(); }, 'tv-btn--primary', { id: 'next', autofocus: true }));
-      /* 1.0.1: the same button on the phones; a majority moves on */
+      /* 1.1.0: the same button on the phones; a majority moves on */
       var nv = P.vote({ key: 'sc' + g.qi, text: label, onPass: function () { if (G().phase === 'scores') { P.flow.nextQuestion(); } } });
       if (nv) { el('div', 'bn-vote', [nv.badge()], btns); }
       if (!last) {
@@ -411,7 +411,7 @@
       function menu() { P.unvote(); TV.home(); }
       row.appendChild(TV.button(L('Ещё партия', 'Play again'), again, 'tv-btn--primary', { id: 'again', autofocus: true }));
       row.appendChild(TV.button(L('В меню', 'Menu'), menu, '', { id: 'menu' }));
-      /* 1.0.1: both choices on the phones too; the first to get a majority wins */
+      /* 1.1.0: both choices on the phones too; the first to get a majority wins */
       var nv = P.vote({ key: 'final', options: [{ id: 'again', text: L('Ещё партия', 'Play again') }, { id: 'menu', text: L('В меню', 'Menu') }],
         onPass: function (id) { if (TV.current().name === 'final') { if (id === 'menu') { menu(); } else { again(); } } } });
       if (nv) { side.insertBefore(el('div', 'bn-vote', [nv.badge()]), row); }

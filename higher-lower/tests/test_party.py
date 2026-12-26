@@ -151,7 +151,7 @@ def main():
             phones[0].screenshot(path=str(SHOTS / "38-phone-reveal-right.png")); phones[1].screenshot(path=str(SHOTS / "39-phone-reveal-wrong.png"))
             scores = {n: b[n]["score"] for n in names}
 
-            # 1.0.1: «Дальше» on the phones too; 2 of 3 move on
+            # 1.1.0: «Дальше» on the phones too; 2 of 3 move on
             lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             check(wait(lambda: all(lab(p) == [T("Дальше", "Next")] for p in phones)), "every phone has «Дальше»")
             check(wait(lambda: T("С телефонов: 0 из 2", "From phones: 0 of 2") in t(tv, ".hl-pg-next")), "TV: «С телефонов: 0 из 2» under the button")

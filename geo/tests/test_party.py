@@ -180,7 +180,7 @@ def labels(ph):
 
 
 def to_next_phones(tv, phones, qi):
-    """1.0.1 «По OK» with phones: «Дальше» on most phones -> scoreboard, then its button on most phones -> next."""
+    """1.1.0 «По OK» with phones: «Дальше» on most phones -> scoreboard, then its button on most phones -> next."""
     check(wait(lambda: party(tv, "S.phase === 'reveal'"), 30), "q%d: reveal reached" % (qi + 1))
     need = (len(phones) + 1) // 2
     check(wait(lambda: all(labels(ph) == [tr("Дальше", "Next")] for ph in phones)), "q%d: every phone has «Дальше»" % (qi + 1))

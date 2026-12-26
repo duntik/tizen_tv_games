@@ -147,7 +147,7 @@ def main():
             tv.keyboard.press("Enter")
             check(wait(lambda: st(tv, "G.album.item") == 2), "next: the caption")
             shot(tv, "26-album-caption")
-            # 1.0.1: «Дальше ▶» on the phones turns the album too (a majority of the phones)
+            # 1.1.0: «Дальше ▶» on the phones turns the album too (a majority of the phones)
             lab = lambda p: p.page.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             allp = phones + [late]
             check(wait(lambda: sum(1 for p in allp if lab(p) == ["Дальше ▶"]) >= 3), "album: «Дальше ▶» on the phones")

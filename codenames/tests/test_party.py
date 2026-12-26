@@ -444,7 +444,7 @@ def run(pw):
     # ========================================================================= R2
     print("\n[7] round 2: new words, rotated captains, phone «Закончить ход», the trap -> match over")
     caps_before = dict(G()["caps"])
-    # 1.0.1: «Следующий раунд» on the phones too (not «Команды»); a majority starts it
+    # 1.1.0: «Следующий раунд» on the phones too (not «Команды»); a majority starts it
     lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
     want = ["Next round" if LANG == "en" else "Следующий раунд"]
     check(wait(lambda: sum(1 for p in phones.values() if lab(p) == want) >= 3), "result: «Следующий раунд» on the phones")

@@ -41,6 +41,10 @@ Open "With phones" on the TV and scan the QR code. Phones must be on the same Wi
 the phone page comes from the TV itself, and the game works without internet. Players can join late, and a phone
 that locks or reloads goes back into the game.
 
+**The TV's buttons on the phones:** With «After an answer: on OK», «Next» after the answer and the scoreboard's button; «Another round» / «Finish» on the podium (the first choice with a majority wins). A majority of the players (half, rounded up) decides, the TV shows how many have pressed, and the remote works as before.
+
+**The TV stays awake while you play (`.tpk`):** each answer or button press on a phone, a new player joining or a key on the remote keeps the TV's screensaver away for the next 10 minutes, and a tap on a phone also closes a screensaver that is already on. When nobody has done anything for 10 minutes, the TV's own screensaver comes as usual about 2 minutes later, so an OLED screen is protected when everyone has left. Just having the game open or phones connected does not keep the TV on.
+
 ## Languages
 
 English and Russian. The game starts in English; switch with the "Language" button on the home screen or in
@@ -121,6 +125,10 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_geo/issues
 На телевизоре открой «С телефонами» и отсканируй QR-код. Телефоны должны быть в той же сети Wi-Fi, что и телевизор.
 Ничего ставить не нужно: страницу для телефона раздаёт сам телевизор, интернет не нужен. Можно присоединиться
 посреди игры, а телефон, который заснул или перезагрузил страницу, вернётся в игру.
+
+**Кнопки телевизора на телефонах:** В режиме «После ответа: по OK» — «Дальше» после ответа и кнопка на табло; на пьедестале — «Ещё раунд» / «Закончить» (побеждает вариант, первым набравший большинство). Решает большинство игроков (половина, с округлением вверх), телевизор показывает, сколько уже нажали, а пульт работает как раньше.
+
+**Телевизор не засыпает, пока вы играете (`.tpk`):** каждый ответ или нажатие кнопки на телефоне, новый игрок или кнопка пульта не дают включиться заставке телевизора следующие 10 минут, а нажатие на телефоне убирает заставку, если она уже появилась. Если 10 минут никто ничего не делает, заставка телевизора включается как обычно, примерно через 2 минуты, — так OLED-экран защищён, когда все разошлись. Просто открытая игра или подключённые телефоны телевизор не держат.
 
 ## Языки
 

@@ -224,5 +224,5 @@
 .home-hdr { display: flex; align-items: center; gap: 24px; }
 .home-hdr .home-lang { min-width: 0; }
 
-/* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
+/* 1.1.0: the TV buttons on the phones too — the vote line (party.js nextVote) */
 .phase-vote, .result-vote { margin-top: 14px; text-align: center; }

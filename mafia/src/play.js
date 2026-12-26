@@ -1194,7 +1194,7 @@
       var row = el('div', 'tv-row mf-final-btns', null, left);
       row.appendChild(TV.button(L('Ещё партия', 'Play again'), function () { A.party.backToLobby(); TV.replace('lobby'); }, 'tv-btn--primary', { id: 'again', autofocus: true }));
       row.appendChild(TV.button(L('В меню', 'Menu'), function () { self.leave(); }, '', { id: 'menu' }));
-      /* 1.0.1: both choices on the phones too; the first to get a majority wins (party.js voteButtons) */
+      /* 1.1.0: both choices on the phones too; the first to get a majority wins (party.js voteButtons) */
       var nv = room && present().length ? room.voteButtons([row.children[0], row.children[1]], { key: 'final' + G.no + ':' + Date.now() }) : null;
       if (nv) { el('div', 'mf-vote', [nv.badge()], left); }
       var right = el('div', 'mf-final-right', null, wrap);

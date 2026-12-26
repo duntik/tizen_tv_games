@@ -235,7 +235,7 @@ def main():
             check(app(tv, "S.round") == 1 and app(tv, "L.phase") == "intro" and app(tv, "S.hat.length") == 20, "round 2 starts with all 20 words back")
             check(sorted(app(tv, "S.hat")) == sorted(app(tv, "S.all")), "same words as in round 1")
             shot(tv, "40-intro-round2")
-            # 1.0.1: «Поехали!» is on the phones too; a majority starts the round
+            # 1.1.0: «Поехали!» is on the phones too; a majority starts the round
             lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
             check(wait(lambda: lab(A) == ["Поехали!"] and lab(C) == ["Поехали!"]), "intro: «Поехали!» on the phones")
             check(wait(lambda: "С телефонов: 0 из " in tv.inner_text(".intro")), "intro: the vote line on the TV")

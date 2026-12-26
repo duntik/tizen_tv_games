@@ -2,7 +2,7 @@
   "id": "RisovalkaG",
   "name": "Рисовалка",
   "name_en": "Doodle Party",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description_en": "Draw on your phone while everyone guesses on the TV: Guess the Drawing and Telephone, 2–12 players.",
   "description": "Рисуешь на телефоне, остальные угадывают по телевизору: «Угадай рисунок» и «Испорченный телефон», 2–12 игроков.",
   "repo": "duntik/tizen_game_doodle"

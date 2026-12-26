@@ -386,7 +386,7 @@ body.sp-fest .sp-sil { --sil-band: #e0453a; }
 .sp-field--24 .sp-loc-n { width: 40px; }
 .sp-field--24 .sp-loc-name, .sp-field--24 .sp-loc-name.is-long { font-size: 28px; overflow-wrap: anywhere; }
 
-/* 1.0.1: the TV buttons on the phones too — the vote line (party.js nextVote) */
+/* 1.1.0: the TV buttons on the phones too — the vote line (party.js nextVote) */
 .sp-vote { flex: none; margin-top: 14px; }
 .sp-reveal-side > .sp-vote { text-align: right; }
 .sp-scores-btns > .sp-vote { margin-top: 0; align-self: center; }

@@ -57,6 +57,10 @@ Scan the QR code on the TV with the phone camera. The phone must be on the same 
 install: the controller is a web page served by the TV itself, so the phones need no internet. Late joiners
 get the round that is on screen, and after a TV restart the game continues in the same room.
 
+**The TV's buttons on the phones:** «Next» after the answer (the next frame then starts by itself; the TV shows «Next from phones: 1 of 2») and «Play again» / «Menu» on the result screen. A majority of the players (half, rounded up) decides, the TV shows how many have pressed, and the remote works as before.
+
+**The TV stays awake while you play (`.tpk`):** each answer or button press on a phone, a new player joining or a key on the remote keeps the TV's screensaver away for the next 10 minutes, and a tap on a phone also closes a screensaver that is already on. When nobody has done anything for 10 minutes, the TV's own screensaver comes as usual about 2 minutes later, so an OLED screen is protected when everyone has left. Just having the game open or phones connected does not keep the TV on.
+
 ## Languages
 
 English and Russian. The game starts in English; the Language button on the home screen (or the row in
@@ -157,6 +161,10 @@ Party Hub (`party/server.py`) на каком-нибудь компьютере 
 Ставить ничего не нужно: пульт — это веб-страница, которую раздаёт сам телевизор, поэтому телефонам интернет
 не нужен. Опоздавшие сразу получают текущий раунд, а после перезапуска телевизора игра продолжается в той же
 комнате.
+
+**Кнопки телевизора на телефонах:** «Дальше» после ответа (следующий кадр начинается сам; телевизор пишет, сколько телефонов уже нажали) и «Ещё раз» / «В меню» на итогах. Решает большинство игроков (половина, с округлением вверх), телевизор показывает, сколько уже нажали, а пульт работает как раньше.
+
+**Телевизор не засыпает, пока вы играете (`.tpk`):** каждый ответ или нажатие кнопки на телефоне, новый игрок или кнопка пульта не дают включиться заставке телевизора следующие 10 минут, а нажатие на телефоне убирает заставку, если она уже появилась. Если 10 минут никто ничего не делает, заставка телевизора включается как обычно, примерно через 2 минуты, — так OLED-экран защищён, когда все разошлись. Просто открытая игра или подключённые телефоны телевизор не держат.
 
 ## Языки
 

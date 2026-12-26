@@ -489,7 +489,7 @@ def run(pw):
 
     # ------------------------------------------------------------------ game 2: kids, free vote, disconnect, late joiner
     tv.evaluate("() => { Mf.cfg.theme = 'kids'; Mf.cfg.nominate = 'free'; Mf.cfg.tie = 'none'; Mf.cfg.intro = false; Mf.cfg.last = 'day'; Mf.saveCfg(); }")
-    # 1.0.1: «Ещё партия» / «В меню» on the phones too; a majority picks «Ещё партия»
+    # 1.1.0: «Ещё партия» / «В меню» on the phones too; a majority picks «Ещё партия»
     lab = lambda ph: ph.page.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
     want = [T("Ещё партия", "Play again"), T("В меню", "Menu")]
     check(wait(lambda: lab(phones[COM]) == want and lab(phones[DON]) == want), "final: both buttons on the phones")

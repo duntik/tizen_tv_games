@@ -8,7 +8,7 @@
   function L(ru, en) { return EN ? en : ru; }
   Kadr.setLang(TV.lang);
   var GAME_TITLE = L('Кадр', 'Frame');
-  var VERSION = '1.0.1';
+  var VERSION = '1.1.0';
   TV.init({ id: 'kadr', title: GAME_TITLE });
 
   var K = TV.KEY;
@@ -368,7 +368,7 @@
       onStatus: function (s) { hub.link = s; notifyHub(); },
       onError: function () { /* onStatus tells the screens */ }
     });
-    /* 1.0.1: the host (party.js hostRole) — only for Hardcore: plays too, and accepts or rejects typed titles */
+    /* 1.1.0: the host (party.js hostRole) — only for Hardcore: plays too, and accepts or rejects typed titles */
     hub.role = hub.room.hostRole({ host: TV.store.get('host', null),
       about: L('В «Хардкоре» ведущий тоже играет, а после каждого кадра на своём телефоне засчитывает или нет написанные названия. Без ведущего это делают пультом.', 'In Hardcore the host plays too, and after each frame accepts or rejects the typed titles on their phone. Without a host, use the remote.'),
       none: L('Ведущего нет — спорное решает пульт', 'No host — the remote settles disputes'),
@@ -414,7 +414,7 @@
   function leaveGame() { G = null; inGame = false; TV.store.remove('game'); syncPhones(); }
   var dirty = false;
   function changed() { save(); syncVote(); syncPhones(); paint(); }
-  /* 1.0.1: during the reveal every phone has «Next»; a majority of the players moves on (party.js nextVote) */
+  /* 1.1.0: during the reveal every phone has «Next»; a majority of the players moves on (party.js nextVote) */
   function syncVote() {
     if (!hub.room) { return; }
     if (G && inGame && !G.cfg.solo && G.phase === 'reveal' && G.R && !hostOn()) {
@@ -1760,7 +1760,7 @@
         startGame(c);
       }, 'tv-btn--primary', { id: 'again', autofocus: true }));
       if (!cfg.daily) { btns.appendChild(TV.button(L('В меню', 'Menu'), function () { G = null; TV.home(); }, '', { id: 'menu' })); }
-      /* 1.0.1: the same choices on the phones; the first to get a majority wins */
+      /* 1.1.0: the same choices on the phones; the first to get a majority wins */
       if (!cfg.solo && hub.room) {
         var nv = hub.room.voteButtons(btns.children, { key: 'result' + NONCE + (++vseq), players: players() });
         if (nv) { el('div', 'next-vote next-vote--result', [nv.badge()], right); }

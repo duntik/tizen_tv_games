@@ -692,7 +692,7 @@
     sent[pid] = { base: r.base, json: json, id: id, kind: r.kind };
     hub.room.send(pid, v);
   }
-  /* 1.0.1: during the reveal «Дальше» is on the phones too; a majority moves on (party.js nextVote) */
+  /* 1.1.0: during the reveal «Дальше» is on the phones too; a majority moves on (party.js nextVote) */
   function syncVote() {
     var v = hub.room.vote();
     if (G && inGame && G.phase === 'reveal' && live.revealed) {
@@ -1271,7 +1271,7 @@
       var row = el('div', 'tv-row tv-row--center tv-mt-3', null, box);
       row.appendChild(btn(L('Ещё партия', 'Play again'), function () { startGame(true); }, 'tv-btn--primary', 'again', true));
       row.appendChild(btn(L('В меню', 'Menu'), function () { leaveGame(false); TV.home(); }, null, 'menu'));
-      /* 1.0.1: both choices on the phones too; the first to get a majority wins */
+      /* 1.1.0: both choices on the phones too; the first to get a majority wins */
       if (hub.room && roomPlayers().length) {
         var nv = hub.room.voteButtons([row.children[0], row.children[1]], { key: 'res' + NONCE + G.turnNo });
         if (nv) { el('div', 'result-vote', [nv.badge()], box); }

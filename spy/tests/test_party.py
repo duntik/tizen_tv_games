@@ -330,7 +330,7 @@ def run(pw):
     exp = dict(before); exp[spy] += 4
     check({n: score(n) for n in NAMES} == exp, "R2: right guess = 4 for the spy, 0 for the rest")
     tvshot("21-reveal-guess")
-    # 1.0.1: the reveal's and the scores' buttons are on the phones too; a majority moves on
+    # 1.1.0: the reveal's and the scores' buttons are on the phones too; a majority moves on
     lab = lambda p: p.evaluate("() => Array.from(document.querySelectorAll('#view .nextbox .btn')).map(b => b.childNodes[0].textContent)")
     def vote_on(want_screen, what):
         label = tv.evaluate("TV.current().root.querySelector('[data-id=next]').textContent")

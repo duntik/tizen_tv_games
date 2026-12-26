@@ -11,7 +11,10 @@ The game's own README.md becomes the repo's front page (links rewritten to work 
 (.git, extra files) are left alone; everything it produces is overwritten.
 
 The workflow builds on every push to main; publishing a GitHub Release (tag v*) attaches the .tpk and
-.wgt to it from that one run (a tag push alone does not touch releases: no upload race).
+.wgt to it from that one run (a tag push alone does not touch releases: no upload race). If the release
+was published with an empty description, the same run fills it with the version's CHANGELOG section
+(tools/release_notes.py: English, then «По-русски»); or pass it yourself:
+    python3 tools/release_notes.py <slug> v1.1.0 > notes.md && gh release create v1.1.0 --notes-file notes.md
 """
 import json
 import os
@@ -101,6 +104,24 @@ jobs:
         with:
           name: {file}
           path: dist/*
+      - name: Release notes from the CHANGELOG
+        # an empty release description (or only GitHub's "Full Changelog" line) gets the version's CHANGELOG
+        # section, English then Russian (tools/release_notes.py); notes written by hand are left alone
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
+          TAG: ${{{{ github.event.release.tag_name }}}}
+        run: |
+          if ! python3 tools/release_notes.py {slug} "$TAG" > notes.md; then
+            echo "::warning::{slug}/CHANGELOG.md has no section for $TAG: release notes not set"; exit 0
+          fi
+          body=$(gh release view "$TAG" --json body --jq .body)
+          if [ -z "$(printf '%s' "$body" | grep -v '^\\*\\*Full Changelog\\*\\*' | tr -d '[:space:]')" ]; then
+            gh release edit "$TAG" --notes-file notes.md && echo "release notes set from the CHANGELOG"
+          else
+            echo "the release already has a description: left as it is"
+          fi
+          rm -f notes.md
       - name: Attach to the release
         if: github.event_name == 'release'
         env:
@@ -249,6 +270,7 @@ def main(argv):
     copy_tree(ROOT / "shell" / "src", target / "shell" / "src")
     (target / "tools").mkdir(exist_ok=True)
     shutil.copy2(ROOT / "tools" / "build_shell.py", target / "tools" / "build_shell.py")
+    shutil.copy2(ROOT / "tools" / "release_notes.py", target / "tools" / "release_notes.py")
 
     data = target / slug / "packs-data"
     data.mkdir(exist_ok=True)

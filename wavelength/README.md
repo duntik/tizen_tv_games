@@ -53,6 +53,10 @@ without internet. Each phone picks a team (the TV can move players too). The psy
 teammates get the needle buttons, the other team gets the bet. Late joiners go to the smaller team; a phone that
 locks or reloads gets its screen back.
 
+**The TV's buttons on the phones:** «Next» after the reveal and «Play again» / «Menu» on the result. A majority of the players (half, rounded up) decides, the TV shows how many have pressed, and the remote works as before.
+
+**The TV stays awake while you play (`.tpk`):** each answer or button press on a phone, a new player joining or a key on the remote keeps the TV's screensaver away for the next 10 minutes, and a tap on a phone also closes a screensaver that is already on. When nobody has done anything for 10 minutes, the TV's own screensaver comes as usual about 2 minutes later, so an OLED screen is protected when everyone has left. Just having the game open or phones connected does not keep the TV on.
+
 ## Languages
 
 English and Russian, each with its own cards written for it (not a translation). The game starts in English; switch
@@ -131,6 +135,10 @@ Party Hub (`party/server.py`) на компьютере в домашней се
 телевизора, интернет не нужен. Каждый выбирает команду на телефоне (пересадить игрока можно и с пульта). У экстрасенса
 на телефоне цель, у его команды — кнопки стрелки, у соперников — ставка. Опоздавшие попадают в меньшую команду; если
 телефон заснул или страницу перезагрузили, экран вернётся.
+
+**Кнопки телевизора на телефонах:** «Дальше» после раскрытия, а на итогах — сыграть ещё или выйти в меню. Решает большинство игроков (половина, с округлением вверх), телевизор показывает, сколько уже нажали, а пульт работает как раньше.
+
+**Телевизор не засыпает, пока вы играете (`.tpk`):** каждый ответ или нажатие кнопки на телефоне, новый игрок или кнопка пульта не дают включиться заставке телевизора следующие 10 минут, а нажатие на телефоне убирает заставку, если она уже появилась. Если 10 минут никто ничего не делает, заставка телевизора включается как обычно, примерно через 2 минуты, — так OLED-экран защищён, когда все разошлись. Просто открытая игра или подключённые телефоны телевизор не держат.
 
 ### Языки
 

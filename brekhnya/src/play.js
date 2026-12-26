@@ -55,7 +55,7 @@
     return present().slice().sort(function (a, b) { return b.score - a.score || G.order.indexOf(a.id) - G.order.indexOf(b.id); });
   }
   function placeOf(id) { var r = standings(); for (var i = 0; i < r.length; i++) { if (r[i].id === id) { return i + 1; } } return r.length; }
-  /* 1.0.1: the TV's buttons also on the phones — a majority of the players presses them (party.js nextVote) */
+  /* 1.1.0: the TV's buttons also on the phones — a majority of the players presses them (party.js nextVote) */
   function vote(opts) { return room ? room.nextVote(opts) : null; }
   function unvote(prefix) {
     var v = room && room.vote();
@@ -634,7 +634,7 @@
         if (!(can && TV.focus(this.startBtn, true))) { TV.focus(this.rTime, true); }
       }
     },
-    /* «Начать игру» on the phones too, once there are enough players (1.0.1) */
+    /* «Начать игру» on the phones too, once there are enough players (1.1.0) */
     syncVote: function (list) {
       var self = this;
       if (TV.current().name === 'lobby' && info && G && !G.started && list.length >= B.MIN_PLAYERS) {

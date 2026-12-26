@@ -504,7 +504,7 @@
       this.skip = run;
       if (!(manual && Q.cfg.pace === 'manual')) { TV.after(ms, run); }
       else if (room) {
-        /* 1.0.1: «по кнопке OK» — or «Дальше» on most of the phones */
+        /* 1.1.0: «по кнопке OK» — or «Дальше» on most of the phones */
         var ids = [], list = this.active();
         for (var i = 0; i < list.length; i++) { ids.push(list[i].id); }
         var v = room.nextVote({ key: 'w' + token, players: ids, onPass: function () { run(); } });
@@ -1052,7 +1052,7 @@
       this.setHints([['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('это ответ игрока', 'this is the player\'s answer')], ['1–4', L('то же, что A–D', 'same as A–D')]]);
       TV.sfx('ok');
       if (!TV.dialogOpen()) { for (i = 0; i < 4; i++) { if (!s.wrong[i]) { TV.focus(this.tiles[i], true); break; } } }
-      /* 1.0.1: no host needed — the one answering says it out loud and taps it on their own phone (the remote can
+      /* 1.1.0: no host needed — the one answering says it out loud and taps it on their own phone (the remote can
          still mark it on the TV), so a game with phones alone never stalls here */
       var left = [];
       for (i = 0; i < 4; i++) { if (!s.wrong[i]) { left.push({ id: 'o' + i, text: q.opts[i], color: Q.ANSWER_COLORS[i] }); } }
