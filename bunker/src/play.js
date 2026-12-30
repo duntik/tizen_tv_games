@@ -13,7 +13,13 @@
   var CHOOSE_SECS = 30, VOTE_SECS = 30, DEFENSE_SECS = 30, AFTER_SECS = 8, COURT_SECS = 60;
 
   function now() { return Date.now(); }
-  function save() { if (G) { TV.store.set('party', G); } }
+  /* the saved game is rewritten only when it changed (most updates are phones' presence and repaints) */
+  var lastSaved = '';
+  function save() {
+    if (!G) { return; }
+    var s = JSON.stringify(G);
+    if (s !== lastSaved) { lastSaved = s; try { window.localStorage.setItem('tv.bunker.party', s); } catch (e) { lastSaved = ''; } }
+  }
   function fresh(code) { return { code: code, phase: 'lobby', players: {}, order: [], world: A.world, started: false, games: 0 }; }
   function E() { return G.E; }
   function W() { return B.world(G.world); }
@@ -810,7 +816,7 @@
       }
     });
   }
-  function closeRoom() { if (room) { try { room.close(); } catch (e) { /* ignore */ } } room = null; G = null; cur = {}; role = null; TV.store.remove('party'); }
+  function closeRoom() { if (room) { try { room.close(); } catch (e) { /* ignore */ } } room = null; G = null; cur = {}; role = null; TV.store.remove('party'); lastSaved = ''; }
   A.party.open = openRoom;
   A.party.close = closeRoom;
   A.party.role = function () { return role; };
@@ -1063,12 +1069,15 @@
     el('div', 'bk-status-line', line, p);
     if (Wd.polis) { var rg = Wd.regBy[Ex.regime]; el('div', 'bk-status-regime', L(rg.ru, rg.en) + (Ex.regime === 'tyranny' && Ex.tyrant ? ' · ' + nm(Ex.tyrant) : ''), p); }
     meters(p, Ex.status);
-    var rooms = el('div', 'bk-status-list', null, p), i;
-    for (i = 0; i < Ex.roomsOpen && i < Ex.rooms.length; i++) { el('div', 'bk-chip-s', L(Wd.roomBy[Ex.rooms[i]].ru, Wd.roomBy[Ex.rooms[i]].en), rooms); }
-    if (Ex.rooms.length > Ex.roomsOpen) { el('div', 'bk-chip-s is-closed', '? ×' + (Ex.rooms.length - Ex.roomsOpen), rooms); }
-    var th = el('div', 'bk-status-list bk-status-threats', null, p);
+    /* threats first (they matter most), then the place cards: the last few opened (fewer when there are more threats), the rest as a count
+       (every card is listed in the overview) */
+    var th = el('div', 'bk-status-list bk-status-threats', null, p), i;
     for (i = 0; i < Ex.threatsOpen && i < Ex.threats.length; i++) { el('div', 'bk-chip-s bk-chip-threat', L(Wd.threatBy[Ex.threats[i]].ru, Wd.threatBy[Ex.threats[i]].en), th); }
     if (Ex.threats.length > Ex.threatsOpen) { el('div', 'bk-chip-s bk-chip-threat is-closed', '? ×' + (Ex.threats.length - Ex.threatsOpen), th); }
+    var rooms = el('div', 'bk-status-list', null, p), open = Math.min(Ex.roomsOpen, Ex.rooms.length), from = Math.max(0, open - Math.max(0, 3 - th.childNodes.length));
+    for (i = from; i < open; i++) { el('div', 'bk-chip-s', L(Wd.roomBy[Ex.rooms[i]].ru, Wd.roomBy[Ex.rooms[i]].en), rooms); }
+    if (from) { el('div', 'bk-chip-s is-closed', '+' + from, rooms); }
+    if (Ex.rooms.length > open) { el('div', 'bk-chip-s is-closed', '? ×' + (Ex.rooms.length - open), rooms); }
     return p;
   }
   function seats(parent) {
@@ -1705,6 +1714,16 @@
       var wrap = el('div', 'bk-final', null, ui.body);
       var lft = el('div', 'bk-final-left', null, wrap);
       var ban = el('div', 'bk-verdict-big is-' + F.level + ' tv-anim-pop', null, lft);
+      if (Wd.polis && F.alive) {
+        var wreath = el('div', 'pl-wreath', null, ban);
+        var leaves = '';
+        for (var li = 0; li < 7; li++) {
+          var a1 = 200 - li * 22, a2 = -20 + li * 22;
+          leaves += '<ellipse cx="' + (60 + 46 * Math.cos(a1 * Math.PI / 180)).toFixed(1) + '" cy="' + (60 + 46 * Math.sin(a1 * Math.PI / 180)).toFixed(1) + '" rx="11" ry="5" transform="rotate(' + (a1 + 70) + ' ' + (60 + 46 * Math.cos(a1 * Math.PI / 180)).toFixed(1) + ' ' + (60 + 46 * Math.sin(a1 * Math.PI / 180)).toFixed(1) + ')"/>';
+          leaves += '<ellipse cx="' + (60 + 46 * Math.cos(a2 * Math.PI / 180)).toFixed(1) + '" cy="' + (60 + 46 * Math.sin(a2 * Math.PI / 180)).toFixed(1) + '" rx="11" ry="5" transform="rotate(' + (a2 - 70) + ' ' + (60 + 46 * Math.cos(a2 * Math.PI / 180)).toFixed(1) + ' ' + (60 + 46 * Math.sin(a2 * Math.PI / 180)).toFixed(1) + ')"/>';
+        }
+        wreath.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true">' + leaves + '</svg>';
+      }
       el('div', 'bk-verdict-title', w('verdict_' + F.level), ban);
       var modeLine = A.modeName(G.opts.mode) + ' · ' + L('прочность ', 'strength ') + F.hp + '%';
       if (G.opts.mode === 'rebirth') { modeLine += ' · ' + (F.pair ? L('род продолжится', 'humanity goes on') : L('пары для продолжения рода нет', 'no couple to carry on humanity')); }

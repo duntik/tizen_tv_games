@@ -233,7 +233,8 @@ body.look-office .bk-meter-fill { background: linear-gradient(90deg, #2a9bd8, #8
 .bk-meter-fill.is-low { background: linear-gradient(90deg, #ff5a4a, #ff8a6a); }
 .bk-meter-val { font-size: 28px; font-weight: 800; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
 .bk-status-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.bk-chip-s { font-size: 28px; padding: 2px 12px; border-radius: 10px; background: #26231a; color: #e8dcbc; line-height: 1.15; }
+.bk-chip-s { font-size: 28px; padding: 2px 12px; border-radius: 10px; background: #26231a; color: #e8dcbc; line-height: 1.15;
+             max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.look-polis .bk-chip-s { background: #331d10; }
 .bk-chip-s.is-closed { color: #6e6750; }
 .bk-chip-threat { background: #3a1712; color: #ffb4a6; }
@@ -469,3 +470,8 @@ body.look-polis .bk-ann { background: linear-gradient(170deg, #c8693d, #a5502b);
 .bk-paused { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); z-index: 10; pointer-events: none; }
 .bk-paused.is-on { display: flex; }
 .bk-paused-title { font-size: 140px; font-weight: 900; color: var(--accent); letter-spacing: .1em; }
+
+/* Polis: a laurel wreath on the final verdict */
+.pl-wreath { position: absolute; right: 30px; top: 50%; width: 150px; height: 150px; transform: translateY(-50%); }
+.pl-wreath svg { width: 100%; height: 100%; fill: #b9c46a; }
+.bk-verdict-big { position: relative; }
