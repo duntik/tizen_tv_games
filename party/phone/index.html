@@ -330,7 +330,7 @@ input { -webkit-user-select: text; user-select: text; }
 .actions.col .btn { min-height: 68px; }
 
 /* hand (1.6.0): a hand of cards the player swipes through; buttons per card and under the hand */
-.hand { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.hand { flex: 1 0 auto; display: flex; flex-direction: column; }
 .hand-strip { flex: 1; min-height: 250px; display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
   padding: 6px 8% 10px; margin: 0 calc(-1 * var(--pad)); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .hand-strip::-webkit-scrollbar { display: none; }
