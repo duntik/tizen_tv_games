@@ -33,8 +33,8 @@ var OF_EVENTS = {
     ["openspace", "Переезд в опенспейс", "Кабинеты сносят. Все будут сидеть вместе.", "Moving to open plan", "The offices are being knocked through. Everyone will sit together.", [
       ["Согласиться", "Go along with it", 0.5, "mor+1 deadline+1", "Общаться стало проще.", "Talking got easier.", "mor-2 health-1", "Шумно, тесно, все в наушниках.", "Noisy, cramped, everyone wearing headphones."],
       ["Бороться за кабинеты", "Fight for the offices", 0.5, "mor+1", "Кабинеты отстояли!", "The offices are saved!", "rep-1 mor-1", "Директор запомнил, кто был против.", "The director remembers who objected."]]],
-    ["ai", "Нейросеть вместо отчётов", "Предлагают отдать все отчёты нейросети.", "AI for the reports", "Someone suggests handing all the reports to a neural network.", [
-      ["Отдать", "Hand them over", 0.6, "deadline+2", "Отчёты пишутся сами. Чудо.", "The reports write themselves. A miracle.", "rep-2", "Нейросеть выдумала цифры, клиент заметил.", "The network made up the numbers and the client noticed."],
+    ["robot", "Робот вместо отчётов", "Предлагают отдать все отчёты программе-генератору.", "A robot for the reports", "Someone suggests handing all the reports to a report generator.", [
+      ["Отдать", "Hand them over", 0.6, "deadline+2", "Отчёты пишутся сами. Чудо.", "The reports write themselves. A miracle.", "rep-2", "Программа выдумала цифры, клиент заметил.", "The program made up the numbers and the client noticed."],
       ["Писать по старинке", "Do it the old way", 1, "deadline-1", "Медленно, зато правда.", "Slow, but true."]]],
     ["poach", "Предложение от конкурента", "Конкурент зовёт ваших лучших сотрудников на собеседование.", "An offer from a competitor", "A competitor is inviting your best people to interviews.", [
       ["Повысить зарплаты", "Raise salaries", 1, "budget-3 mor+2", "Все остались — и довольны.", "Everyone stays — and they're happy."],
