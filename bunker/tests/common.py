@@ -63,7 +63,9 @@ def start_hub(tmp, *extra):
         cmd = [sys.executable, os.path.join(FAMILY, "party", "server.py"), "--host", "127.0.0.1", "--port", str(PORT),
                "--state", os.path.join(tmp, "state.json"), "--packs-dir", os.path.join(tmp, "packs"),
                "--data-dir", os.path.join(tmp, "data"), "--no-build"] + list(extra)
-    p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    log = os.environ.get("BUNKER_HUBLOG")          # a file for the hub's own output (debugging)
+    out = open(log, "a") if log else subprocess.DEVNULL
+    p = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT if log else subprocess.DEVNULL)
     for _ in range(100):
         try:
             urllib.request.urlopen(HUB + "/health", timeout=0.5).read()
@@ -72,6 +74,20 @@ def start_hub(tmp, *extra):
             time.sleep(0.05)
     p.kill()
     raise RuntimeError("hub did not start")
+
+
+def serve_static(folder):
+    """Serve `folder` over HTTP on a free local port, as the .tpk shell serves a game to its web view
+    (http://127.0.0.1:<port>/game/index.html). Headless Chromium keeps a file:// page's localStorage unreliably
+    (another page of the same origin, or a reload, may not see the latest writes), so the party test loads the TV
+    page this way. Returns the base URL."""
+    import functools, http.server, threading
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=folder))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return "http://127.0.0.1:%d" % srv.server_address[1]
 
 
 def stop_hub(p):

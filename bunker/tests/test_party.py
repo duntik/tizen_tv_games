@@ -6,7 +6,7 @@ touch). The test reads the dealt characters from the TV's JS state to know what 
   Game 1 · Bunker, 6 players + a spectator, every add-on on, 2 threats
     lobby: QR, a phone switches itself to spectator · deal: each phone has its hand (9 cards, 2 specials, a goal or
     the traitor) · the TV DOM never shows a hidden card · round 1: everyone reveals the profession from the phone ·
-    phone reload and TV reload mid-game · specials (peek privately, double vote, shield) · a tie -> defence -> revote
+    phone reload and TV restart mid-game · specials (peek privately, double vote, shield) · a tie -> defence -> revote
     · the after-results window · the dossier · bets of the exiled · the spectator's reactions and bets · the finale:
     reveal, perks, the court on phones, threats scored, the outside group, best speech, the epilogue · results on
     the phones · «Play again» from the phones
@@ -37,7 +37,22 @@ def main():
     for name, text in errors:
         print("  console error [%s]: %s" % (name, text))
     check(not errors, "no console errors on the TV or the phones")
+    check(0 < BIGGEST[0] < 16 * 1024, "every message from the TV to the hub fits the hubs' 16 KB view limit",
+          "%d bytes (%s)" % (BIGGEST[0], BIGGEST[1]))
+    print("    biggest message from the TV: %d bytes (%s)" % (BIGGEST[0], BIGGEST[1]))
     sys.exit(summary())
+
+
+BIGGEST = [0, ""]
+
+
+def measure(page):
+    """Remember the biggest request body the TV sends to the hub (phone views travel in them)."""
+    def on_request(r):
+        body = r.post_data_buffer
+        if body and "/api/rooms/" in r.url and len(body) > BIGGEST[0]:
+            BIGGEST[0], BIGGEST[1] = len(body), r.url.rsplit("/", 1)[-1]
+    page.on("request", on_request)
 
 
 class Phone:
@@ -144,7 +159,8 @@ def run(pw):
     tv_ctx.add_init_script("localStorage.setItem('tv.bunker.cfg', JSON.stringify(%s));" % json.dumps(CFG).replace("true", "true"))
     tv = tv_ctx.new_page()
     watch(tv, "tv")
-    URL = ("file://%s?" + LANGQ + "hub=%s") % (SRC, HUB)
+    measure(tv)
+    URL = ("%s/index.html?" + LANGQ + "hub=%s") % (serve_static(os.path.dirname(SRC)), HUB)
 
     def G():
         return tv.evaluate("Bk.party.state()")
@@ -288,13 +304,18 @@ def run(pw):
     second.tap_card(T("Профессия", "Profession"), T("Открыть", "Reveal"))
     wait(lambda: G()["step"]["stage"] == "speak")
     second.tap(T("Закончить речь", "End my speech"))
-    # TV reload mid-game (Chromium commits file:// localStorage asynchronously: give it a moment, as a real restart would)
-    tv.wait_for_timeout(1500)
-    tv.reload()
+    # TV restart mid-game: a new TV page opens, then the old one closes (as the TV app starts again)
+    tv.wait_for_timeout(1000)
+    old = tv
+    tv = tv_ctx.new_page()
+    watch(tv, "tv")
+    measure(tv)
+    tv.goto(URL)
+    old.close()
     wait(lambda: tv.evaluate("() => TV.current() && TV.current().name") == "home")
     tv.wait_for_timeout(600)
     sub = tv.evaluate("() => TV.current().root.querySelector('[data-id=bunker] .tv-tile-sub').textContent")
-    if not check(re.search(T("Продолжить", "Continue"), sub), "after a TV reload the home screen offers to continue", sub):
+    if not check(re.search(T("Продолжить", "Continue"), sub), "after a TV restart the home screen offers to continue", sub):
         print("    storage:", tv.evaluate("() => Object.keys(localStorage).map(k => k + ':' + localStorage.getItem(k).length).join(' ')"))
         print("    party:", tv.evaluate("() => (localStorage.getItem('tv.bunker.party') || '').slice(0, 200)"))
     tv_press_id("bunker")
@@ -479,7 +500,9 @@ def run(pw):
             if step() in ("freveal", "perks") or E()["round"] > r:
                 break
     check(wait(lambda: step() in ("freveal",), 20), "after round 5 -> the finale", step())
-    check(len(E()["inside"]) == 3, "exactly half are inside after round 5", len(E()["inside"]))
+    e = E()
+    check(len(e["inside"]) == e["places"], "as many inside after round 5 as there are places (half, unless a card or event moved it)",
+          "%d inside, %d places" % (len(e["inside"]), e["places"]))
     tvshot("17-finale-reveal")
     fast_forward()
     check(wait_step("perks"), "perks")
