@@ -7,6 +7,12 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.6.0** (30 December 2026) adds the **`hand` view** on the phone page — a hand of cards the player swipes
+through (category, title, details, an «open / hidden» badge, buttons per card and under the hand, an optional tip and
+skin), for games where each player holds several secret cards (Bunker). No hub change and no change to `party.js`
+beyond its version: the view is just sent with `room.send`. A phone page older than 1.6 shows the view's `title` and
+`text` instead (as for any unknown type), so a game should put a short summary there.
+
 **Version 1.5.0** (26 December 2026) adds the **host role**, backward compatible and again with **no hub change**: `room.hostRole(opts)` keeps one player as the game's host (who judges or reads out) and, while it is open (the lobby), puts a host box under every phone's view — «Host: Anna», «Become the host», a request the host agrees to (or a majority of the others passes), a hand-over the other player accepts; when the host leaves for good the role is offered to the next player. The TV gets a badge and a picker for the remote. See «The host role» in §3 and the `host` field in §4. A phone page older than 1.5 shows no box; the TV and the remote work as before.
 
 **Version 1.4.0** (25 December 2026) adds «Next» from the phones, backward compatible and with **no hub change** (the Python, C# and cloud hubs all work as they are): `room.nextVote(opts)` / `room.voteButtons(buttons, opts)` put a «Next» button — or the TV's own choices — under whatever each phone shows, and move the game on when a majority of the players (ceil(n/2) of those online) has pressed. See «Next from the phones» in §3 and the `next` field in §4. A phone page older than 1.4 simply shows no button; the remote works as before.
@@ -386,6 +392,27 @@ The canvas survives view updates (`room.update` mid-stroke keeps the stroke). A 
 ```json
 {"type": "text", "id": "s2", "title": "Что здесь нарисовано?", "max": 60, "drawing": {"strokes": [...], "paper": "#fffaf0"}}
 ```
+
+### `hand` — a hand of cards (since 1.6.0)
+```json
+{"type": "hand", "id": "h7", "header": "Раунд 2", "title": "Твой ход", "text": "Выбери карту и открой её",
+ "repeat": true, "skin": "dossier", "start": "health",
+ "cards": [{"id": "prof", "kicker": "Профессия", "title": "Хирург", "text": "стаж 12 лет", "badge": "открыта", "state": "open", "short": "Проф"},
+           {"id": "health", "kicker": "Здоровье", "title": "Астма", "text": "40%", "badge": "скрыта", "state": "hot",
+            "actions": [{"id": "reveal", "text": "Открыть эту карту", "color": "green"}]}],
+ "actions": [{"id": "done", "text": "Закончить речь", "color": "blue"}],
+ "tip": "Совет: фобию лучше не открывать в первом раунде"}
+```
+The cards sit in a row the player swipes (scroll snap), with a row of small tabs (`short`, else the number) to jump to
+a card. Each card: `kicker` (small caps line), `title` (big), `text`, `note` (small, grey), `badge` (a pill at the top
+right), `state` (`hidden` default, `open`, `hot` — highlighted, `used` — dimmed) and up to 3 `actions` (`off: true`
+shows a button disabled). `actions` under the hand: up to 4. Events: `{type: "action", value: "<card id>:<action id>"}`
+for a card button, `{type: "action", value: "<action id>"}` for a button under the hand. Send it with `repeat: true`
+when the player may press several buttons on the same screen (the buttons are disabled only while a press is being
+sent). The card the player looked at last is kept across updates of the same view; `start` (a card id) jumps to that
+card when it changes. `warn` replaces the «Не показывай экран!» strip (`false` hides it), `tip` is a hint under the
+hand («Совет: …» — the part before the colon is coloured). `skin`: `dossier` (stamped metal and paper) or `tablet`
+(terracotta with black bands); without it the page's own look. Limit: 20 cards.
 
 ### `next` — the «Next» button under any view (since 1.4.0)
 Set by `room.nextVote` (see §3), not by hand: `next: {v, votes, need, text?, options?: [{id, text, votes}]}` and

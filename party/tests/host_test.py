@@ -108,7 +108,7 @@ def main():
         tv.goto("file://" + os.path.join(HERE, "host-harness.html") + "?hub=" + HUB + "&game=hostrole")
         code = wait(lambda: tv.evaluate("H.ready.length && H.ready[0].code"))
         check(code, "room created", code)
-        check(tv.evaluate("Party.version") == "1.5.0", "party.js 1.5.0")
+        check(tv.evaluate("Party.version") >= "1.5.0", "party.js 1.5.0 or newer")
         tv.evaluate("""() => { H.changes = []; H.role = H.room.hostRole({ about: 'Ведущий читает вопросы и судит.', none: 'Без ведущего — судит пульт',
             onChange: function (id, how) { H.changes.push([id ? H.room.player(id).name : null, how]); } });
             H.role.open(); H.b = H.role.badge(); document.body.appendChild(H.b);

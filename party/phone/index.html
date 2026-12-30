@@ -329,6 +329,51 @@ input { -webkit-user-select: text; user-select: text; }
 .actions.col { flex-direction: column; }
 .actions.col .btn { min-height: 68px; }
 
+/* hand (1.6.0): a hand of cards the player swipes through; buttons per card and under the hand */
+.hand { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.hand-strip { flex: 1; min-height: 250px; display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  padding: 6px 8% 10px; margin: 0 calc(-1 * var(--pad)); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.hand-strip::-webkit-scrollbar { display: none; }
+.hand-card { flex: none; width: 84%; scroll-snap-align: center; border-radius: 24px; padding: 16px 16px 14px; position: relative;
+  display: flex; flex-direction: column; background: linear-gradient(160deg, #262c4c, #171b31); color: var(--text);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .09), 0 14px 30px rgba(0, 0, 0, .38); overflow: hidden; }
+.hand-card .hk { font-size: 13.5px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; color: var(--accent); padding-right: 92px; }
+.hand-card .hb { position: absolute; right: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+  letter-spacing: .4px; text-transform: uppercase; background: rgba(255, 255, 255, .1); color: var(--dim); }
+.hand-card.is-open .hb { background: rgba(43, 208, 123, .18); color: var(--good); }
+.hand-card.is-hot .hb { background: var(--accent); color: var(--accent-ink); }
+.hand-card.is-used { opacity: .55; }
+.hand-card .hm { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 10px 0; overflow-y: auto; }
+.hand-card .ht { font-size: 30px; font-weight: 900; line-height: 1.08; overflow-wrap: break-word; }
+.hand-card .ht.long { font-size: 24px; }
+.hand-card .hx { font-size: 18px; font-weight: 700; color: #c9cdea; margin-top: 8px; line-height: 1.25; white-space: pre-line; }
+.hand-card .hn { font-size: 15px; font-weight: 700; color: var(--dim); margin-top: 8px; white-space: pre-line; }
+.hand-card .ha { display: flex; flex-direction: column; gap: 8px; }
+.hand-card .ha .btn { min-height: 56px; font-size: 19px; }
+.hand-card .ha.two { flex-direction: row; }
+.hand-card .ha.two .btn { flex: 1; }
+.hand-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 2px 0 10px; }
+.hand-dots button { min-width: 34px; height: 30px; padding: 0 8px; border-radius: 999px; background: var(--surface-2); color: var(--dim);
+  font-size: 12.5px; font-weight: 800; letter-spacing: .3px; }
+.hand-dots button.is-open { color: var(--good); }
+.hand-dots button.is-hot { box-shadow: inset 0 0 0 2px var(--accent); }
+.hand-dots button.is-on { background: var(--text); color: var(--bg); }
+.hand-acts { display: flex; flex-direction: column; gap: 10px; }
+.hand-acts .btn { min-height: 64px; font-size: 21px; }
+.hand-tip { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface); color: var(--dim); font-size: 14.5px; font-weight: 700; }
+.hand-tip b { color: var(--accent); }
+/* skins: dossier (stamped metal and paper) and tablet (terracotta with a black band) */
+.sk-dossier .hand-card { background: linear-gradient(170deg, #3a3a2a, #23241b 70%); box-shadow: inset 0 0 0 2px #5b5636, 0 14px 30px rgba(0, 0, 0, .45); }
+.sk-dossier .hand-card .hk { color: #ffb000; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.sk-dossier .hand-card.is-open .ht { color: #fff3d0; }
+.sk-tablet .hand-card { background: linear-gradient(170deg, #c8693d, #a5502b 75%); color: #1d0f08;
+  box-shadow: inset 0 0 0 3px #1d0f08, inset 0 0 0 7px #c8693d, inset 0 0 0 9px #1d0f08, 0 14px 30px rgba(0, 0, 0, .45); }
+.sk-tablet .hand-card .hk { color: #1d0f08; }
+.sk-tablet .hand-card .hx { color: #3a1a0c; }
+.sk-tablet .hand-card .hn { color: #4a2512; }
+.sk-tablet .hand-card .hb { background: rgba(29, 15, 8, .16); color: #1d0f08; }
+.sk-tablet .hand-card.is-open .hb { background: #1d0f08; color: #f0c9a0; }
+
 /* order */
 .rows { display: flex; flex-direction: column; gap: 9px; position: relative; }
 .row {
@@ -1476,6 +1521,90 @@ input { -webkit-user-select: text; user-select: text; }
     fitWord(word, fit);
   };
 
+  /* hand (1.6.0): cards to swipe through. cards: [{id, kicker, title, text, note, badge, state: 'open'|'hidden'|'used'|'hot',
+     short, actions: [{id, text, color}]}], actions: buttons under the hand, start: the card shown first, tip, skin.
+     A card button sends {type: 'action', value: '<card id>:<action id>'}, a button under the hand '<action id>'. */
+  VIEWS.hand = function (v, root) {
+    var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), i;
+    var cards = v.cards instanceof Array ? v.cards.slice(0, 20) : [];
+    if (v.warn !== false) {
+      var warn = el('div', 'secret');
+      add(warn, el('span', 'eye'), el('span', null, v.warn || t('no_peek')));
+      add(root, warn);
+    }
+    add(root, promptBlock(v));
+    var wrap = el('div', 'hand' + (v.skin ? ' sk-' + String(v.skin).replace(/[^a-z]/g, '') : ''));
+    var strip = el('div', 'hand-strip'), dots = el('div', 'hand-dots'), nodes = [], dotNodes = [];
+    function button(a, value, cls) {
+      if (a === null || typeof a !== 'object') a = { id: a, text: str(a) };
+      var b = el('button', 'btn' + colorClass(a.color) + (cls || ''), a.text);
+      b.type = 'button'; b.disabled = !act || !!a.off;
+      if (!act || a.off) b.className += ' is-off';
+      b.onclick = function () { emit('action', value(a)); };
+      return b;
+    }
+    for (i = 0; i < cards.length; i++) (function (c, idx) {
+      var st = c.state === 'open' || c.state === 'used' || c.state === 'hot' ? c.state : 'hidden';
+      var n = el('div', 'hand-card is-' + st);
+      if (c.kicker) add(n, el('div', 'hk', c.kicker));
+      if (c.badge) add(n, el('div', 'hb', c.badge));
+      var mid = el('div', 'hm');
+      add(mid, el('div', 'ht' + (str(c.title).length > 28 ? ' long' : ''), c.title || ''));
+      if (c.text) add(mid, el('div', 'hx', c.text));
+      if (c.note) add(mid, el('div', 'hn', c.note));
+      add(n, mid);
+      var acts = c.actions instanceof Array ? c.actions.slice(0, 3) : [];
+      if (acts.length) {
+        var row = el('div', 'ha' + (acts.length === 2 && str(acts[0].text).length + str(acts[1].text).length < 22 ? ' two' : ''));
+        for (var k = 0; k < acts.length; k++) add(row, button(acts[k], function (a) { return str(c.id) + ':' + str(a.id); }));
+        add(n, row);
+      }
+      add(strip, n); nodes.push(n);
+      var d = el('button', 'is-' + st, c.short || String(idx + 1));
+      d.type = 'button';
+      d.onclick = function () { go(idx, true); };
+      add(dots, d); dotNodes.push(d);
+    })(cards[i], i);
+    function mark(idx) { for (var j = 0; j < dotNodes.length; j++) dotNodes[j].className = dotNodes[j].className.replace(/ ?is-on/g, '') + (j === idx ? ' is-on' : ''); }
+    function go(idx, smooth) {
+      var n = nodes[idx];
+      if (!n) return;
+      l.hidx = idx; mark(idx);
+      var x = n.offsetLeft - (strip.clientWidth - n.offsetWidth) / 2;
+      try { if (smooth && strip.scrollTo) strip.scrollTo({ left: x, behavior: 'smooth' }); else strip.scrollLeft = x; } catch (e) { strip.scrollLeft = x; }
+    }
+    strip.addEventListener('scroll', function () {
+      var mid = strip.scrollLeft + strip.clientWidth / 2, best = 0, bd = 1e9;
+      for (var j = 0; j < nodes.length; j++) {
+        var c = nodes[j].offsetLeft + nodes[j].offsetWidth / 2, dd = Math.abs(c - mid);
+        if (dd < bd) { bd = dd; best = j; }
+      }
+      if (best !== l.hidx) { l.hidx = best; mark(best); }
+    });
+    add(wrap, strip);
+    if (cards.length > 1) add(wrap, dots);
+    var glob = v.actions instanceof Array ? v.actions.slice(0, 4) : [];
+    if (glob.length) {
+      var ga = el('div', 'hand-acts');
+      for (i = 0; i < glob.length; i++) add(ga, button(glob[i], function (a) { return a.id !== undefined ? a.id : str(a.text); }));
+      add(wrap, ga);
+    }
+    add(root, wrap);
+    var stb = statusBlock(v, done && !v.repeat ? done : (done && done.pending ? done : null));
+    if (stb) add(root, stb);
+    if (v.tip) {
+      var tip = el('div', 'hand-tip'), m = /^([^:]{1,24}:)\s*(.*)$/.exec(str(v.tip));
+      if (m) { add(tip, el('b', null, m[1] + ' ')); add(tip, document.createTextNode(m[2])); } else tip.textContent = str(v.tip);
+      add(root, tip);
+    }
+    var start = 0;
+    if (v.start !== undefined && v.start !== null && l.hstart !== str(v.start)) {
+      l.hstart = str(v.start); l.hidx = undefined;
+      for (i = 0; i < cards.length; i++) if (str(cards[i].id) === str(v.start)) start = i;
+    } else if (typeof l.hidx === 'number' && l.hidx < cards.length) start = l.hidx;
+    go(start, false);
+  };
+
   VIEWS.order = function (v, root) {
     var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), i;
     var items = [], byId = {};
@@ -2043,7 +2172,7 @@ input { -webkit-user-select: text; user-select: text; }
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('dblclick', function (e) { e.preventDefault(); });
   window.addEventListener('resize', function () {
-    if (S.view && S.view.type === 'card' && !$('game').hidden) render();
+    if (S.view && (S.view.type === 'card' || S.view.type === 'hand') && !$('game').hidden) render();
     if (S.view && S.view.type === 'draw' && DR && DR.id === S.view.id && !$('game').hidden) dFit(DR);
   });
 

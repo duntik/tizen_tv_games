@@ -3481,7 +3481,7 @@ var qrcode = function() {
   }
 
   window.Party = {
-    version: '1.5.0',
+    version: '1.6.0',
     /* «Next» vote (1.4.0): how many of n players must press «Next» — ceil(n / 2): 1→1, 2→1, 3→2, 4→2, 5→3 */
     nextNeed: function (n) { n = Math.max(0, Math.floor(Number(n) || 0)); return n ? Math.ceil(n / 2) : 0; },
     /* Colours of choice buttons on the phone, so the TV can paint the same ones. */
