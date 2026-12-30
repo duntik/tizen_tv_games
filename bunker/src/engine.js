@@ -99,18 +99,20 @@ var Bunker = (function () {
     return out;
   }
   B.world = function (id) {
-    id = id === 'polis' ? 'polis' : 'bunker';
+    id = id === 'polis' || id === 'office' ? id : 'bunker';
     if (WORLDS[id]) { return WORLDS[id]; }
-    var polis = id === 'polis';
-    var D = polis ? data('PL_DECK', 'deck_polis.js') : data('BK_DECK', 'deck_bunker.js');
-    var Wd = polis ? data('PL_WORLD', 'world_polis.js') : data('BK_WORLD', 'world_bunker.js');
-    var E = polis ? data('PL_EVENTS', 'events_polis.js') : data('BK_EVENTS', 'events_bunker.js');
+    var polis = id === 'polis', office = id === 'office', letter = polis ? 'p' : (office ? 'o' : 'b');
+    var D = polis ? data('PL_DECK', 'deck_polis.js') : (office ? data('OF_DECK', 'deck_office.js') : data('BK_DECK', 'deck_bunker.js'));
+    var Wd = polis ? data('PL_WORLD', 'world_polis.js') : (office ? data('OF_WORLD', 'world_office.js') : data('BK_WORLD', 'world_bunker.js'));
+    var E = polis ? data('PL_EVENTS', 'events_polis.js') : (office ? data('OF_EVENTS', 'events_office.js') : data('BK_EVENTS', 'events_bunker.js'));
+    /* the office shares the Bunker's hobbies; a food perk becomes a morale perk there (snacks for the team) */
+    if (office && !D.hobby) { D.hobby = data('BK_DECK', 'deck_bunker.js').hobby.map(function (h) { return [h[0], h[1], h[2], h[3].replace(/p:food/g, 'p:mor')]; }); }
     var S = data('SPECIALS', 'specials.js');
     var SB = data('SABOTAGE', 'specials.js');
     if (S && S.SPECIALS) { SB = S.SABOTAGE; S = S.SPECIALS; }
-    var W = { id: id, polis: polis, meters: Wd.meters, base: Wd.base, supply: polis ? 'grain' : 'food',
-              cats: polis ? ['prof', 'bio', 'health', 'prop', 'soul', 'fact1', 'fact2'] : ['prof', 'bio', 'health', 'hobby', 'phobia', 'trait', 'bag', 'fact1', 'fact2'],
-              stuff: polis ? 'prop' : 'bag', deck: {}, byId: {} };
+    var W = { id: id, polis: polis, office: office, letter: letter, meters: Wd.meters, base: Wd.base, supply: polis ? 'grain' : (office ? 'budget' : 'food'),
+              cats: polis ? ['prof', 'bio', 'health', 'prop', 'soul', 'fact1', 'fact2'] : (office ? ['prof', 'health', 'hobby', 'skeleton', 'habit', 'drawer', 'fact1', 'fact2'] : ['prof', 'bio', 'health', 'hobby', 'phobia', 'trait', 'bag', 'fact1', 'fact2']),
+              stuff: polis ? 'prop' : (office ? 'drawer' : 'bag'), deck: {}, byId: {} };
     var k;
     for (k in D) {
       if (!D.hasOwnProperty(k)) { continue; }
@@ -124,8 +126,8 @@ var Bunker = (function () {
     W.dilemmas = rows(E.dilemmas, ['id', 'ru', 'dru', 'en', 'den', 'opts']);
     W.events = rows(E.events, ['id', 'ru', 'dru', 'en', 'den', 'eff']);
     W.regimes = polis ? rows(Wd.regimes, ['id', 'ru', 'en', 'dru', 'den', 'rru', 'ren', 'gru', 'gen']) : [];
-    W.specials = rows(S, ['id', 'w', 'when', 'tgt', 'eff', 'arg', 'n', 'ru', 'tru', 'en', 'ten']).filter(function (s) { return s.w === '*' || s.w === (polis ? 'p' : 'b'); });
-    W.sabotage = rows(SB, ['id', 'w', 'eff', 'ru', 'tru', 'en', 'ten']).filter(function (s) { return s.w === (polis ? 'p' : 'b'); });
+    W.specials = rows(S, ['id', 'w', 'when', 'tgt', 'eff', 'arg', 'n', 'ru', 'tru', 'en', 'ten']).filter(function (s) { return s.w === '*' || s.w === letter; });
+    W.sabotage = rows(SB, ['id', 'w', 'eff', 'ru', 'tru', 'en', 'ten']).filter(function (s) { return s.w === letter; });
     function index(list) { var o = {}; for (var j = 0; j < list.length; j++) { o[list[j].id] = list[j]; } return o; }
     W.cataBy = index(W.cata); W.roomBy = index(W.rooms); W.threatBy = index(W.threats); W.dilBy = index(W.dilemmas);
     W.eventBy = index(W.events); W.specBy = index(W.specials); W.sabBy = index(W.sabotage); W.regBy = index(W.regimes);
@@ -137,7 +139,9 @@ var Bunker = (function () {
   /* ------------------------------------------------------------- vocabulary */
   B.catName = function (W, cat) {
     var n = {
-      prof: W.polis ? [T('Занятие', 'Occupation'), T('Зан', 'Job')] : [T('Профессия', 'Profession'), T('Проф', 'Job')],
+      prof: W.polis ? [T('Занятие', 'Occupation'), T('Зан', 'Job')] : (W.office ? [T('Должность', 'Job title'), T('Долж', 'Job')] : [T('Профессия', 'Profession'), T('Проф', 'Job')]),
+      skeleton: [T('Скелет в шкафу', 'Skeleton in the closet'), T('Скел', 'Skel')], habit: [T('Офисная привычка', 'Office habit'), T('Прив', 'Habit')],
+      drawer: [T('Ящик стола', 'Desk drawer'), T('Ящик', 'Drawer')],
       bio: [T('Биология', 'Biology'), T('Био', 'Bio')], health: [T('Здоровье', 'Health'), T('Здор', 'Hlth')],
       hobby: [T('Хобби', 'Hobby'), T('Хоб', 'Hob')], phobia: [T('Фобия', 'Phobia'), T('Фоб', 'Fear')],
       trait: [T('Характер', 'Character'), T('Хар', 'Char')], bag: [T('Багаж', 'Luggage'), T('Баг', 'Lugg')],
@@ -150,9 +154,15 @@ var Bunker = (function () {
     return ({ food: T('Еда', 'Food'), water: T('Вода', 'Water'), power: T('Энергия', 'Power'), air: T('Воздух', 'Air'),
               med: T('Лекарства', 'Medicine'), mor: T('Настроение', 'Morale'), def: T('Оборона', 'Defence'),
               grain: T('Зерно', 'Grain'), walls: T('Стены', 'Walls'), gold: T('Казна', 'Treasury'), faith: T('Милость богов', 'Gods\' favour'),
-              harm: T('Лад', 'Harmony'), health: T('Здоровье', 'Health') })[m] || m;
+              harm: T('Лад', 'Harmony'), health: T('Здоровье', 'Health'), budget: T('Бюджет', 'Budget'), deadline: T('Сроки', 'Deadlines'),
+              coffee: T('Кофе', 'Coffee'), rep: T('Репутация', 'Reputation'), it: T('Серверы', 'Servers') })[m] || m;
   };
   B.abilName = function (W, a) {
+    if (W && W.office) {
+      return ({ med: T('забота о людях', 'looking after people'), eng: T('техника', 'tech'), food: T('кухня', 'the kitchen'), def: T('юристы и безопасность', 'legal and security'),
+                mor: T('настроение', 'morale'), sci: T('аналитика', 'analytics'), kid: T('наставничество', 'mentoring'), surv: T('продажи', 'sales'),
+                lead: T('управление', 'management'), faith: T('вера', 'faith'), gold: T('финансы', 'finance') })[a] || a;
+    }
     return ({ med: T('медицина', 'medicine'), eng: W && W.polis ? T('ремесло', 'craft') : T('техника', 'engineering'),
               food: T('еда', 'food'), def: W && W.polis ? T('война', 'war') : T('оборона', 'defence'), mor: T('дух', 'spirit'),
               sci: W && W.polis ? T('мудрость', 'wisdom') : T('наука', 'science'), kid: T('дети', 'children'),
@@ -172,7 +182,7 @@ var Bunker = (function () {
   /* {мужская|женская} forms in Russian card texts */
   B.g = function (s, female) { return String(s).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, function (m0, a, b) { return female ? b : a; }); };
   B.meterText = function (W, m, v) {
-    if (m === 'food' && !W.polis) { return B.months(Math.round(v)); }
+    if (m === 'food' && W.id === 'bunker') { return B.months(Math.round(v)); }
     return String(Math.round(v * 10) / 10);
   };
   B.deltaText = function (W, meters) {
@@ -180,7 +190,7 @@ var Bunker = (function () {
     for (k in meters) {
       if (!meters.hasOwnProperty(k) || !meters[k]) { continue; }
       var v = meters[k];
-      out.push(B.meterName(k) + ' ' + (v > 0 ? '+' : '−') + (k === 'food' && !W.polis ? B.months(Math.abs(v)) : Math.abs(v)));
+      out.push(B.meterName(k) + ' ' + (v > 0 ? '+' : '−') + (k === 'food' && W.id === 'bunker' ? B.months(Math.abs(v)) : Math.abs(v)));
     }
     return out.join(', ');
   };
@@ -217,6 +227,7 @@ var Bunker = (function () {
     if (deck === 'prof') {
       var age2 = ch && ch.cards.bio ? ch.cards.bio.age : 40, maxY = Math.max(0, Math.min(40, age2 - 19));
       card.yrs = Math.min(maxY, Math.floor(Math.pow(r(), 1.4) * (maxY + 1)));
+      if (age2 >= 30 && card.yrs < 3) { card.yrs = Math.min(maxY, 3 + Math.floor(r() * 6)); }
     }
     if (deck === 'health' && !B.tags(c.tags).flag.nosev) { card.sev = 10 * ri(r, 1, 9); }
     if (deck === 'hobby') { card.lvl = ri(r, 1, 3); }
@@ -253,7 +264,7 @@ var Bunker = (function () {
     G.threatsOpen = 0;
     G.status = {};
     for (i = 0; i < W.meters.length; i++) { G.status[W.meters[i]] = W.base[W.meters[i]]; }
-    if (!W.polis) { G.status.food = Math.max(4, Math.round(W.cataBy[G.cata].months * 0.6)); }
+    if (W.id === 'bunker') { G.status.food = Math.max(4, Math.round(W.cataBy[G.cata].months * 0.6)); }
     B.applyMeters(G, W, B.effects(W.cataBy[G.cata].start, W.meters).meters);
     /* special cards: two each */
     if (opts.specials !== false) {
@@ -305,7 +316,7 @@ var Bunker = (function () {
     var k;
     for (k in meters) {
       if (!meters.hasOwnProperty(k) || G.status[k] === undefined) { continue; }
-      G.status[k] = Math.max(0, Math.min(k === 'food' && !W.polis ? 99 : 10, G.status[k] + meters[k]));
+      G.status[k] = Math.max(0, Math.min(k === 'food' && W.id === 'bunker' ? 99 : 10, G.status[k] + meters[k]));
     }
   };
 
@@ -351,7 +362,7 @@ var Bunker = (function () {
     if (plus.length) { notes.push(T('Полезно: ', 'Helps with: ') + plus.join(', ')); }
     if (minus.length) { notes.push(T('Мешает: ', 'Hurts: ') + minus.join(', ')); }
     var pk = B.deltaText(W, tg.perk);
-    if (pk) { notes.push((W.polis ? T('В стенах: ', 'Inside the walls: ') : T('В бункере: ', 'In the bunker: ')) + pk); }
+    if (pk) { notes.push((W.polis ? T('В стенах: ', 'Inside the walls: ') : (W.office ? T('Если останется: ', 'If kept on: ') : T('В бункере: ', 'In the bunker: '))) + pk); }
     o.note = notes.join('\n');
     return o;
   };
@@ -797,10 +808,10 @@ var Bunker = (function () {
     ['in', '*', 'Попади внутрь.', 'Get inside yourself.'],
     ['doctor', '*', 'Пусть внутри окажется хотя бы один медик.', 'Make sure at least one medic gets inside.'],
     ['engineer', 'b', 'Пусть внутри окажется хотя бы один технарь.', 'Make sure at least one engineer gets inside.'],
-    ['pair', '*', 'Пусть внутри будет пара, способная завести детей.', 'Make sure a couple who can have children gets inside.'],
+    ['pair', 'bp', 'Пусть внутри будет пара, способная завести детей.', 'Make sure a couple who can have children gets inside.'],
     ['pet', 'b', 'Пусть внутрь попадёт хотя бы одно животное.', 'Make sure at least one animal gets inside.'],
-    ['oldestout', '*', 'Пусть самый старший персонаж окажется снаружи.', 'Make sure the oldest character ends up outside.'],
-    ['youngestin', '*', 'Пусть самый молодой персонаж окажется внутри.', 'Make sure the youngest character gets inside.'],
+    ['oldestout', 'bp', 'Пусть самый старший персонаж окажется снаружи.', 'Make sure the oldest character ends up outside.'],
+    ['youngestin', 'bp', 'Пусть самый молодой персонаж окажется внутри.', 'Make sure the youngest character gets inside.'],
     ['nosick', '*', 'Чтобы внутри не было никого с тяжёлой болезнью (от 60%).', 'Keep anyone seriously ill (60% or more) out.'],
     ['friend', '*', 'Помоги попасть внутрь игроку: {who}.', 'Help this player get inside: {who}.', 1],
     ['rival', '*', 'Добейся, чтобы снаружи оказался игрок: {who}.', 'Make sure this player ends up outside: {who}.', 1],
@@ -808,7 +819,7 @@ var Bunker = (function () {
     ['nevervoted', '*', 'Пусть за тебя ни разу не проголосуют.', 'Don\'t get a single vote against you all game.'],
     ['bothcards', '*', 'Сыграй обе свои особые карты.', 'Play both of your special cards.'],
     ['survive', '*', 'Пусть убежище выстоит до конца.', 'Make sure the shelter holds out to the end.'],
-    ['balance', '*', 'Пусть внутри мужчин и женщин будет поровну (±1).', 'Make sure the men and women inside are evenly matched (±1).'],
+    ['balance', 'bp', 'Пусть внутри мужчин и женщин будет поровну (±1).', 'Make sure the men and women inside are evenly matched (±1).'],
     ['weapon', 'b', 'Пусть внутрь попадёт хотя бы одно оружие.', 'Make sure at least one weapon gets inside.'],
     ['cook', '*', 'Пусть внутри будет тот, кто хорошо добывает еду.', 'Make sure someone good at getting food gets inside.'],
     ['fun', 'b', 'Пусть настроение бункера в финале будет не ниже 5.', 'Make sure the bunker\'s morale is 5 or more at the end.'],
@@ -816,15 +827,27 @@ var Bunker = (function () {
     ['rich', 'p', 'Пусть казна в финале будет не ниже 5.', 'Make sure the treasury is 5 or more at the end.'],
     ['gods', 'p', 'Пусть милость богов в финале будет не ниже 5.', 'Make sure the gods\' favour is 5 or more at the end.'],
     ['notyrant', 'p', 'Пусть в конце игры в городе не будет тирана.', 'Make sure there\'s no tyrant in the city at the end.'],
-    ['warrior', 'p', 'Пусть в стенах останется хотя бы один воин.', 'Make sure at least one warrior stays inside the walls.']
+    ['warrior', 'p', 'Пусть в стенах останется хотя бы один воин.', 'Make sure at least one warrior stays inside the walls.'],
+    ['techie', 'o', 'Пусть в штате останется хотя бы один айтишник.', 'Make sure at least one IT person keeps their job.'],
+    ['seller', 'o', 'Пусть в штате останется сильный продажник.', 'Make sure a strong salesperson keeps their job.'],
+    ['coffeegoal', 'o', 'Пусть кофе в финале будет не меньше 5.', 'Make sure coffee is 5 or more at the end.'],
+    ['repgoal', 'o', 'Пусть репутация компании в финале будет не меньше 5.', 'Make sure the company\'s reputation is 5 or more at the end.']
   ];
-  B.goalsFor = function (W) { return GOALS.filter(function (g) { return g[1] === '*' || g[1] === (W.polis ? 'p' : 'b'); }).map(function (g) { return { id: g[0], ru: g[2], en: g[3], who: !!g[4] }; }); };
+  B.goalsFor = function (W) { return GOALS.filter(function (g) { return g[1] === '*' || g[1].indexOf(W.letter) >= 0; }).map(function (g) { return { id: g[0], ru: g[2], en: g[3], who: !!g[4] }; }); };
   B.goalText = function (G, pid, names) {
     var g = G.chars[pid].goal;
     if (!g) { return ''; }
     var d = GOALS.filter(function (x) { return x[0] === g.id; })[0];
     var s = T(d[2], d[3]);
     if (G.world === 'polis') { s = s.replace('Пусть убежище', 'Пусть город').replace('the shelter', 'the city'); }
+    if (G.world === 'office') {
+      s = s.replace('Попади внутрь.', 'Сохрани своё место.').replace('Get inside yourself.', 'Keep your own job.').replace('Пусть убежище выстоит до конца.', 'Пусть компания выстоит до конца.')
+        .replace('Make sure the shelter holds out to the end.', 'Make sure the company survives to the end.').replace('внутри окажется', 'в штате останется').replace('gets inside', 'keeps their job')
+        .replace('Помоги попасть внутрь игроку', 'Помоги сохранить место коллеге').replace('Help this player get inside', 'Help this colleague keep their job')
+        .replace('Добейся, чтобы снаружи оказался игрок', 'Добейся, чтобы сократили коллегу').replace('Make sure this player ends up outside', 'Make sure this colleague is let go')
+        .replace('Чтобы внутри не было никого', 'Чтобы в штате не было никого').replace('Keep anyone seriously ill (60% or more) out.', 'Make sure nobody seriously ill (60% or more) keeps their job.')
+        .replace('Пусть внутри будет тот,', 'Пусть в штате будет тот,').replace('first player expelled', 'first one let go').replace('первым изгнанным', 'первым сокращённым');
+    }
     return s.replace('{who}', g.who && names ? names(g.who) : '').replace('голосовал(а)', B.female(G, pid) ? 'голосовала' : 'голосовал');
   };
   B.goalMet = function (G, pid, F) {
@@ -863,6 +886,10 @@ var Bunker = (function () {
       case 'gods': return F.status.faith >= 5;
       case 'notyrant': return !(G.regime === 'tyranny' && G.tyrant && ins.indexOf(G.tyrant) >= 0);
       case 'warrior': return any(function (p) { return B.charAbil(G, p).def >= 2; });
+      case 'techie': return any(function (p) { return B.flagOf(G, p, 'tech'); });
+      case 'seller': return any(function (p) { return B.charAbil(G, p).surv >= 2; });
+      case 'coffeegoal': return F.status.coffee >= 5;
+      case 'repgoal': return F.status.rep >= 5;
     }
     return null;
   };
@@ -878,7 +905,7 @@ var Bunker = (function () {
     F.status0 = JSON.parse(JSON.stringify(G.status));
     F.status = JSON.parse(JSON.stringify(G.status));
     var S = F.status;
-    function apply(m) { for (var key in m) { if (m.hasOwnProperty(key) && S[key] !== undefined) { S[key] = Math.max(0, Math.min(key === 'food' && !W.polis ? 99 : 10, S[key] + m[key])); } } }
+    function apply(m) { for (var key in m) { if (m.hasOwnProperty(key) && S[key] !== undefined) { S[key] = Math.max(0, Math.min(key === 'food' && W.id === 'bunker' ? 99 : 10, S[key] + m[key])); } } }
     /* 1. perks of everyone inside */
     F.perks = [];
     for (i = 0; i < ins.length; i++) {
@@ -886,12 +913,12 @@ var Bunker = (function () {
       for (k in c.cards) {
         if (!c.cards.hasOwnProperty(k)) { continue; }
         var tg = B.cardTags(W, c.cards[k]);
-        if (Object.keys(tg.perk).length) { apply(tg.perk); F.perks.push({ pid: ins[i], cat: k, meters: tg.perk }); }
+        if (Object.keys(tg.perk).some(function (m) { return tg.perk[m]; })) { apply(tg.perk); F.perks.push({ pid: ins[i], cat: k, meters: tg.perk }); }
       }
     }
     /* 2. crowding */
     F.crowd = Math.max(0, ins.length - G.places);
-    if (F.crowd) { apply(W.polis ? { harm: -F.crowd, grain: -F.crowd } : { mor: -F.crowd, air: -F.crowd }); }
+    if (F.crowd) { apply(W.polis ? { harm: -F.crowd, grain: -F.crowd } : (W.office ? { mor: -F.crowd, budget: -F.crowd } : { mor: -F.crowd, air: -F.crowd })); }
     /* 3. threats */
     var grp = B.groupAbil(G, ins);
     F.group = grp;
@@ -918,20 +945,21 @@ var Bunker = (function () {
       var ct = up + down ? up / (up + down) : null;
       var luck = Math.round((r() - 0.5) * 12) / 100;
       var fin = Math.max(0, Math.min(1, (ct === null ? rule : 0.65 * rule + 0.35 * ct) + luck));
-      var ok = fin >= 0.5, who = null, best = 0.5;
+      var ok = fin >= 0.5, who = null, best = 0.5, host;
+      if (X.override && X.override[t] !== undefined && X.override[t] !== null) { ok = !!X.override[t]; host = true; }
       for (k in per) { if (per.hasOwnProperty(k)) { var sc = per[k] + (cv && cv[k] ? ((cv[k].up || 0) - (cv[k].down || 0)) * 0.3 : 0); if (sc > best) { best = sc; who = k; } } }
       if (who) { contrib[who] += 2; }
       for (k in per) { if (per.hasOwnProperty(k)) { contrib[k] += Math.max(0, per[k]) / 4; } }
       if (!ok) { apply(B.effects(th.fail, W.meters).meters); }
       F.threats.push({ id: th.id, have: Math.round(have * 10) / 10, need: Math.round(need * 10) / 10, rule: rule, court: ct, up: up, down: down, luck: luck,
-                       final: fin, ok: ok, who: ok ? who : null, trig: ins.filter(function (p) { var pp = G.chars[p].cards.phobia; return pp && B.cardTags(W, pp).trig === th.trig; }) });
+                       final: fin, ok: ok, who: ok ? who : null, host: host, trig: ins.filter(function (p) { var pp = G.chars[p].cards.phobia; return pp && B.cardTags(W, pp).trig === th.trig; }) });
     }
     F.contrib = contrib;
     /* 4. supplies, meters, sickness, rebuilding */
     var hp = 100, notes = [];
     F.lost = F.threats.filter(function (x) { return !x.ok; }).length;
     hp -= 30 * F.lost;
-    var supply = S[W.supply], needSup = W.polis ? 5 : cata.months, crowdF = ins.length > G.places && G.places > 0 ? G.places / ins.length : 1;
+    var supply = S[W.supply], needSup = W.id === 'bunker' ? cata.months : 5, crowdF = ins.length > G.places && G.places > 0 ? G.places / ins.length : 1;
     F.supply = { have: supply, need: needSup, ratio: Math.min(1.5, (supply * crowdF) / needSup) };
     if (F.supply.ratio < 1) { hp -= Math.round(45 * (1 - F.supply.ratio)); notes.push('hunger'); }
     F.critical = [];
@@ -941,7 +969,7 @@ var Bunker = (function () {
     }
     var sick = 0;
     for (i = 0; i < ins.length; i++) { var hh = G.chars[ins[i]].cards.health; if (hh && hh.sev && !G.chars[ins[i]].cured) { sick += hh.sev / 100 * (B.cardTags(W, hh).flag.chronic ? 1.5 : 1) * (B.cardTags(W, hh).flag.cont ? 1.5 : 1); } }
-    var medv = W.polis ? S.health : S.med;
+    var medv = W.id === 'bunker' ? S.med : S.health;
     F.sick = Math.round(sick * 10) / 10;
     if (sick > medv / 2 + grp.med / 3) { hp -= 10; notes.push('sick'); }
     var needs = B.tags(cata.needs).ab, nk = 0, nsum = 0;
@@ -964,7 +992,7 @@ var Bunker = (function () {
       var og = B.groupAbil(G, []), oi;
       for (oi = 0; oi < outs.length; oi++) { var oa = B.charAbil(G, outs[oi]); for (k in oa) { if (oa.hasOwnProperty(k)) { og[k] = (og[k] || 0) + oa[k]; } } }
       var choice = X.outsideChoice || 'camp';
-      var force = og.def + og.surv * 0.5 + outs.length * 1.5, wall = (W.polis ? S.walls : S.def) * 1.2 + grp.def * 0.7;
+      var force = og.def + og.surv * 0.5 + outs.length * 1.5, wall = (W.polis ? S.walls : (W.office ? S.rep : S.def)) * 1.2 + grp.def * 0.7;
       var camp = 0, cn = 0;
       for (k in needs) { if (needs.hasOwnProperty(k)) { cn++; camp += Math.min(1, (og[k] || 0) / (needs[k] * 1.5)); } }
       camp = cn ? camp / cn : 0;
@@ -1022,6 +1050,21 @@ var Bunker = (function () {
     var tough = null, tn = 0;
     for (i = 0; i < ins.length; i++) { var h2 = G.chars[ins[i]].cards.health; if (h2 && h2.sev > tn && !G.chars[ins[i]].cured) { tn = h2.sev; tough = ins[i]; } }
     if (tough && tn >= 50) { badges.push({ id: 'tough', pid: tough }); }
+    /* spectators: the audience favourite (most «favourite of the round» picks) and the best forecast among them */
+    var fv = {}, rr, sp2;
+    for (rr in (X.sfav || {})) { if (X.sfav.hasOwnProperty(rr)) { for (sp2 in X.sfav[rr]) { if (X.sfav[rr].hasOwnProperty(sp2)) { fv[X.sfav[rr][sp2]] = (fv[X.sfav[rr][sp2]] || 0) + 1; } } } }
+    var fav = null, fn = 0;
+    for (k in fv) { if (fv.hasOwnProperty(k) && fv[k] > fn) { fn = fv[k]; fav = k; } }
+    if (fav) { badges.push({ id: 'fav', pid: fav, n: fn }); }
+    F.sbets = {};
+    var spr = null, sprn = 0;
+    for (k in (X.sbets || {})) {
+      if (!X.sbets.hasOwnProperty(k)) { continue; }
+      var sb3 = X.sbets[k], sc3 = (sb3.survive && ins.indexOf(sb3.survive) >= 0 ? 1 : 0) + (sb3.useful && sb3.useful === useful ? 1 : 0);
+      F.sbets[k] = sc3;
+      if (sc3 > sprn) { sprn = sc3; spr = k; }
+    }
+    if (spr) { badges.push({ id: 'sprophet', pid: spr, n: sprn }); }
     F.badges = badges;
     F.chapters = B.epilogue(G, F);
     return F;
@@ -1047,12 +1090,14 @@ var Bunker = (function () {
     var ins = F.inside, ch = [], i;
     function who(p) { return nm(p) + ' (' + B.cardText(G, p, 'prof').title.toLowerCase() + ')'; }
     function pick(list) { return list[Math.floor(r() * list.length)]; }
+    function X(b, p, o) { return W.polis ? p : (W.office ? o : b); }
     var steps = W.polis ? [[1, T('Через год', 'After one year')], [5, T('Через пять лет', 'After five years')], [10, T('Через десять лет', 'After ten years')], [30, T('Через поколение', 'A generation later')]]
                         : [[3, T('Через 3 месяца', 'After 3 months')], [6, T('Через 6 месяцев', 'After 6 months')], [9, T('Через 9 месяцев', 'After 9 months')], [12, T('Через год', 'After a year')]];
     var lines = [[], [], [], []];
     if (!ins.length) {
-      return [{ when: steps[0][1], lines: [W.polis ? T('В стенах не осталось никого. Город пустеет, ветер гоняет пыль по агоре.', 'Nobody is left inside the walls. The city empties, and the wind blows dust across the agora.')
-                                                   : T('В бункере не осталось никого. Гермодверь закрыта, свет горит для пустых комнат.', 'Nobody is left in the bunker. The blast door is shut, and the lights burn for empty rooms.')] }];
+      return [{ when: steps[0][1], lines: [X(T('В бункере не осталось никого. Гермодверь закрыта, свет горит для пустых комнат.', 'Nobody is left in the bunker. The blast door is shut, and the lights burn for empty rooms.'),
+                                             T('В стенах не осталось никого. Город пустеет, ветер гоняет пыль по агоре.', 'Nobody is left inside the walls. The city empties, and the wind blows dust across the agora.'),
+                                             T('В офисе не осталось никого. Кофемашина мигает в пустом опенспейсе.', 'Nobody is left in the office. The coffee machine blinks in an empty open-plan floor.'))] }];
     }
     /* chapter 1: settling in, the perks */
     var perkBy = {};
@@ -1064,12 +1109,16 @@ var Bunker = (function () {
       var gm = {}, bm = {};
       for (key in m) { if (m.hasOwnProperty(key) && m[key]) { (m[key] > 0 ? gm : bm)[key] = m[key]; } }
       var gt = B.deltaText(W, gm), bt = B.deltaText(W, bm);
+      if (!gt && !bt) { continue; }
       lines[0].push(who(pkIds[i]) + (gt ? T(' берётся за дело: ', ' gets to work: ') + gt + (bt ? T('; но ', '; but ') + bt : '') : T(' — минус для всех: ', ' — a cost to everyone: ') + bt) + '.');
     }
     if (F.crowd) {
-      lines[0].push(W.polis ? T('В городе на ' + F.crowd + ' ' + B.plural(F.crowd, 'человека', 'человека', 'человек') + ' больше, чем он может прокормить. Тесно и шумно.', 'The city holds ' + F.crowd + ' more than it can feed. Crowded and noisy.')
-                            : T('В бункере на ' + F.crowd + ' ' + B.plural(F.crowd, 'человека', 'человека', 'человек') + ' больше, чем мест. Спят по очереди.', 'The bunker holds ' + F.crowd + ' more people than it has places. They sleep in shifts.'));
+      var cw = F.crowd + ' ' + B.plural(F.crowd, 'человека', 'человека', 'человек');
+      lines[0].push(X(T('В бункере на ' + cw + ' больше, чем мест. Спят по очереди.', 'The bunker holds ' + F.crowd + ' more people than it has places. They sleep in shifts.'),
+                      T('В городе на ' + cw + ' больше, чем он может прокормить. Тесно и шумно.', 'The city holds ' + F.crowd + ' more than it can feed. Crowded and noisy.'),
+                      T('В штате на ' + cw + ' больше, чем ставок. Сидят по двое за столом.', 'The company has ' + F.crowd + ' more people than jobs. They share desks.')));
     }
+    if (!lines[0].length && W.office) { lines[0].push(T('Письма о сокращении отправлены. Оставшиеся делят столы, задачи и кофемашину.', 'The layoff letters have gone out. Those left share out the desks, the tasks and the coffee machine.')); }
     if (!lines[0].length) { lines[0].push(W.polis ? T('Ворота закрываются. Граждане делят дома, поля и обязанности.', 'The gates close. The citizens share out the houses, the fields and the duties.')
                                                  : T('Гермодверь закрывается. Первые недели уходят на то, чтобы распределить койки и дежурства.', 'The blast door closes. The first weeks go on sharing out bunks and watches.')); }
     /* threats spread over chapters 1..4 */
@@ -1080,7 +1129,10 @@ var Bunker = (function () {
       if (th.trig.length) { lines[at].push(nm(th.trig[0]) + T(' не может справиться со своим страхом — от этого только хуже.', ' can\'t cope with their fear, and that only makes things worse.')); }
     }
     /* supplies */
-    if (F.supply.ratio < 1) {
+    if (W.office) {
+      lines[2].push(F.supply.ratio < 1 ? T('Бюджет на исходе: премий не будет, кофе по талонам.', 'The budget is running dry: no bonuses, coffee on ration cards.')
+                                        : T('Бюджета хватает — даже на новогодний корпоратив.', 'There\'s enough budget — even for the New Year party.'));
+    } else if (F.supply.ratio < 1) {
       lines[2].push(W.polis ? T('Зерна не хватает: хлеб пекут пополам с желудями, на агоре ссорятся из-за каждой меры.', 'Grain runs short: bread is baked half with acorns, and the agora quarrels over every measure.')
                             : T('Еда на исходе: пайки урезаны вдвое, все думают только о следующем обеде.', 'Food is running out: rations are halved and everyone thinks only of the next meal.'));
     } else {
@@ -1099,6 +1151,10 @@ var Bunker = (function () {
       var tr = G.chars[ins[i]].cards.trait;
       if (tr && tr.id === 'funny') { traitLines.push(nm(ins[i]) + T(' смешит всех даже в самые тёмные дни.', ' makes everyone laugh even on the darkest days.')); }
       if (tr && tr.id === 'hothead') { traitLines.push(nm(ins[i]) + T(' срывается на всех — пришлось дежурить по двое.', ' snaps at everyone — watches now go in pairs.')); }
+      var hb = G.chars[ins[i]].cards.habit;
+      if (hb && hb.id === 'cookies') { traitLines.push(nm(ins[i]) + T(' приносит печенье по пятницам — только на этом отдел и держится.', ' brings biscuits on Fridays — it\'s the only thing holding the team together.')); }
+      if (hb && hb.id === 'fish') { traitLines.push(nm(ins[i]) + T(' греет рыбу в микроволновке. Отдел страдает молча.', ' heats fish in the microwave. The team suffers in silence.')); }
+      if (hb && hb.id === 'meetings') { traitLines.push(nm(ins[i]) + T(' назначает по пять встреч в день. Работать некогда.', ' books five meetings a day. Nobody has time to work.')); }
       if (tr && tr.id === 'leader') { traitLines.push(nm(ins[i]) + T(' незаметно становится тем, к кому идут с любым вопросом.', ' quietly becomes the one everyone turns to.')); }
       var so = G.chars[ins[i]].cards.soul;
       if (so && so.id === 'tyrant' && G.regime !== 'tyranny') { traitLines.push(nm(ins[i]) + T(' всё чаще говорит, что город нуждается в твёрдой руке.', ' says more and more often that the city needs a firm hand.')); }
@@ -1122,7 +1178,11 @@ var Bunker = (function () {
     /* the outside group */
     if (F.outside) {
       var oi = F.outside, onames = oi.ids.map(nm).join(', ');
-      var oline = oi.choice === 'storm'
+      var oline = W.office ? (oi.choice === 'storm'
+        ? (oi.win ? T('Уволенные (' + onames + ') устраивают громкий скандал в соцсетях — и компания зовёт их обратно.', 'The laid-off (' + onames + ') make a loud scene on social media — and the company asks them back.')
+                  : T('Уволенные (' + onames + ') пытаются устроить скандал, но его никто не замечает.', 'The laid-off (' + onames + ') try to make a scene, but nobody notices.'))
+        : (oi.win ? T('Уволенные (' + onames + ') открывают свой стартап — и он взлетает.', 'The laid-off (' + onames + ') start their own company — and it takes off.')
+                  : T('Уволенные (' + onames + ') открывают свой стартап, но через полгода он закрывается.', 'The laid-off (' + onames + ') start their own company, but it folds within six months.'))) : oi.choice === 'storm'
         ? (oi.win ? T('Изгнанные (' + onames + ') штурмуют ворота — и прорываются внутрь. Теперь всё по-другому.', 'The exiles (' + onames + ') storm the gates — and break through. Now everything is different.')
                   : T('Изгнанные (' + onames + ') идут на штурм, но ворота выдерживают. Больше их не видели.', 'The exiles (' + onames + ') attack, but the gates hold. Nobody sees them again.'))
         : (oi.win ? T('Изгнанные (' + onames + ') строят свой лагерь — и выживают сами.', 'The exiles (' + onames + ') build their own camp — and survive on their own.')
@@ -1135,7 +1195,8 @@ var Bunker = (function () {
     }
     var out = [];
     for (i = 0; i < 4; i++) { if (lines[i].length) { out.push({ when: steps[i][1], lines: lines[i] }); } }
-    var endLine = F.level === 'thrive'
+    var endLine = W.office ? (F.level === 'thrive' ? T('Через год компания растёт, и кое-кого из сокращённых зовут обратно.', 'A year later the company is growing, and some of those let go are invited back.')
+      : (F.level === 'barely' ? T('Компания держится на кофе и честном слове. Но держится.', 'The company runs on coffee and goodwill. But it runs.') : T('Через год на двери офиса табличка «Сдаётся в аренду».', 'A year later the office door says “To let”.'))) : F.level === 'thrive'
       ? (W.polis ? T('Полис процветает. О нём сложат песни.', 'The polis flourishes. Songs will be sung about it.') : T('Через ' + B.months(cata.months) + ' дверь открывается. Выжившие выходят — и начинают заново.', 'After ' + B.months(cata.months) + ' the door opens. The survivors step out — and begin again.'))
       : (F.level === 'barely'
         ? (W.polis ? T('Город выстоял — израненный, но живой.', 'The city stood — wounded, but alive.') : T('Через ' + B.months(cata.months) + ' дверь со скрипом открывается. Выжили — едва-едва.', 'After ' + B.months(cata.months) + ' the door creaks open. They survived — just barely.'))

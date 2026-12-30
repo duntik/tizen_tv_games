@@ -28,7 +28,7 @@ check(JSON.stringify(B.table(16)) === '[1,1,2,2,2]' && JSON.stringify(B.table(6)
 check(JSON.stringify(B.plan(5, 3, 4)) === '[1,1]' && JSON.stringify(B.plan(4, 4, 3)) === '[0,0,0]', 'plan is recomputed from the places left (a place added -> fewer votes)');
 
 // ------------------------------------------------------------------ dealing
-['bunker', 'polis'].forEach(function (w) {
+['bunker', 'polis', 'office'].forEach(function (w) {
   var W = B.world(w), allOk = true, adultSeen = false, femOk = true, uniq = true, braces = false;
   for (var s = 0; s < 60; s++) {
     var G = B.newGame(w, ids(4 + s % 13), OPTS, w + s);
@@ -39,7 +39,7 @@ check(JSON.stringify(B.plan(5, 3, 4)) === '[1,1]' && JSON.stringify(B.plan(4, 4,
         if (!card) { allOk = false; return; }
         var it = B.item(W, card);
         if (it && B.tags(it.tags).adult) { adultSeen = true; }
-        if (it && B.tags(it.tags).flag.fem && (G.chars[p].cards.bio.sex !== 'f' || G.chars[p].cards.bio.age > 45)) { femOk = false; }
+        if (it && B.tags(it.tags).flag.fem && (!G.chars[p].cards.bio || G.chars[p].cards.bio.sex !== 'f' || G.chars[p].cards.bio.age > 45)) { femOk = false; }
         if (c === 'prof') { if (seen[card.id]) { uniq = false; } seen[card.id] = 1; }
         var tx = B.cardText(G, p, c);
         if (/[{}|]|undefined|NaN/.test(tx.title + tx.text + tx.note)) { braces = true; }
@@ -205,7 +205,7 @@ var f0 = Ev2.status.food, w0 = Ev2.status.power;
 B.dilemmaOption(Ev2, 'floodstore', 0, B.rng(6));
 check(Ev2.status.power === w0 - 2 && Ev2.status.food === f0, 'a dilemma option changes the meters it says');
 var allParse = true;
-['bunker', 'polis'].forEach(function (w) {
+['bunker', 'polis', 'office'].forEach(function (w) {
   var W = B.world(w);
   W.dilemmas.forEach(function (dd) { dd.opts.forEach(function (o) { [o[3], o[6]].forEach(function (e) { if (e === undefined) { return; } var ef = B.effects(e, W.meters); e.split(/\s+/).filter(Boolean).forEach(function (tok) { if (!/^[a-z]+[+-]\d+$/.test(tok) && ['reveal', 'peek', 'cure', 'sick', 'bagloss', 'special', 'soulup', 'souldown', 'decline', 'restore', 'hemlock'].indexOf(tok) < 0) { allParse = false; console.log('    bad effect', w, dd.id, tok); } if (/^([a-z]+)[+-]\d+$/.test(tok) && W.meters.indexOf(tok.replace(/[+-]\d+$/, '')) < 0 && !/^place/.test(tok)) { allParse = false; console.log('    unknown meter', w, dd.id, tok); } }); }); }); });
   W.events.forEach(function (ee) { ee.eff.split(/\s+/).filter(Boolean).forEach(function (tok) { if (/^([a-z]+)[+-]\d+$/.test(tok) && W.meters.indexOf(tok.replace(/[+-]\d+$/, '')) < 0) { allParse = false; console.log('    unknown meter', w, ee.id, tok); } }); });
@@ -216,7 +216,7 @@ check(allParse, 'every effect in events, rooms and threats parses and names a re
 
 // ------------------------------------------------------------------ content
 var contentOk = true, counters = true, perks = true;
-['bunker', 'polis'].forEach(function (w) {
+['bunker', 'polis', 'office'].forEach(function (w) {
   var W = B.world(w), known = {};
   Object.keys(W.deck).forEach(function (dk) {
     var seen = {};
@@ -240,10 +240,14 @@ var Wb3 = B.world('bunker'), Wp3 = B.world('polis');
 var sizes = 'bunker: ' + Object.keys(Wb3.deck).map(function (k2) { return k2 + ' ' + Wb3.deck[k2].length; }).join(', ') + ', catastrophes ' + Wb3.cata.length + ', rooms ' + Wb3.rooms.length + ', threats ' + Wb3.threats.length + ', dilemmas ' + Wb3.dilemmas.length + ', events ' + Wb3.events.length + ', specials ' + Wb3.specials.length +
   ' | polis: ' + Object.keys(Wp3.deck).map(function (k2) { return k2 + ' ' + Wp3.deck[k2].length; }).join(', ') + ', troubles ' + Wp3.cata.length + ', city cards ' + Wp3.rooms.length + ', threats ' + Wp3.threats.length + ', dilemmas ' + Wp3.dilemmas.length + ', events ' + Wp3.events.length + ', specials ' + Wp3.specials.length;
 console.log('  sizes: ' + sizes);
+var Wo3 = B.world('office');
+console.log('  sizes: office: ' + Object.keys(Wo3.deck).map(function (k2) { return k2 + ' ' + Wo3.deck[k2].length; }).join(', ') + ', reasons ' + Wo3.cata.length + ', company cards ' + Wo3.rooms.length + ', problems ' + Wo3.threats.length + ', dilemmas ' + Wo3.dilemmas.length + ', events ' + Wo3.events.length + ', specials ' + Wo3.specials.length);
+check(B.goalsFor(Wo3).every(function (g) { return ['pair', 'balance', 'oldestout', 'youngestin', 'pet', 'weapon', 'philo'].indexOf(g.id) < 0; }), 'office goals never need biology, animals or philosophers');
+check(Wo3.cats.indexOf('bio') < 0 && Wo3.stuff === 'drawer' && Wo3.supply === 'budget', 'office: no biology card, the desk drawer, the budget');
 check(Wb3.deck.prof.length >= 70 && Wb3.deck.fact.length >= 80 && Wb3.deck.bag.length >= 60 && Wb3.specials.length >= 40 && Wb3.cata.length >= 25 && Wb3.threats.length >= 25, 'bunker decks are at their target sizes');
 
 // ------------------------------------------------------------------ finale
-['bunker', 'polis'].forEach(function (w) {
+['bunker', 'polis', 'office'].forEach(function (w) {
   var F1, F2, G1, G2b;
   function mk() {
     var Gx = B.newGame(w, ids(8), OPTS, 'fin-' + w);
@@ -270,6 +274,7 @@ check(Wb3.deck.prof.length >= 70 && Wb3.deck.fact.length >= 80 && Wb3.deck.bag.l
   var Gm = mk(); Gm.opts = JSON.parse(JSON.stringify(OPTS)); Gm.opts.mode = 'rescue';
   var Fm = B.finale(Gm, null, {});
   check(Gm.inside.every(function (p) { return p === Gm.traitor || Fm.win[p] === true; }), w + ': «Спасение»: everyone inside wins');
+  if (w === 'office') { return; }
   var Gr = mk(); Gr.opts = JSON.parse(JSON.stringify(OPTS)); Gr.opts.mode = 'rebirth';
   Gr.inside.forEach(function (p) { Gr.chars[p].cards.bio = { d: 'bio', sex: 'm', age: 30 }; });
   var Fr = B.finale(Gr, null, {});

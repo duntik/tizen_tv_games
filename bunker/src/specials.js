@@ -84,8 +84,40 @@ var SPECIALS = [
   ["olivebranch", "p", "any", "none", "novote", "", 1, "Оливковая ветвь", "В этом раунде остракизма не будет.", "Olive branch", "No ostracism this round."],
   ["orpheus", "p", "any", "cat", "chaos", "", 1, "Лира Орфея", "Все граждане передают карту выбранной категории соседу по кругу.", "Orpheus's lyre", "Every citizen passes their card of the chosen category to the next one round the circle."],
   ["colonist", "p", "any", "none", "place", "1", 1, "Новый квартал", "В стенах находится место ещё для одного гражданина.", "A new quarter", "Room is found inside the walls for one more citizen."]
-];
-/* the traitor's sabotage — played secretly; the TV only says that something happened.
+,
+  /* ---------------------------------------------------------------- Office */
+  ["party", "o", "any", "none", "meter", "mor+2", 2, "Корпоратив", "Устрой вечеринку: +2 к настроению команды.", "Office party", "Throw a party: +2 to team morale."],
+  ["hrcomplaint", "o", "any", "player", "expose", "skeleton", 2, "Жалоба в HR", "Выбранный коллега обязан открыть свой «скелет в шкафу».", "HR complaint", "The chosen colleague must reveal their skeleton in the closet."],
+  ["bossfriend", "o", "vote", "none", "immune", "", 2, "Дружба с директором", "В этом голосовании за тебя голосовать нельзя.", "Friends with the boss", "Nobody can vote against you this time."],
+  ["smokebreak", "o", "any", "pcat", "peek", "", 3, "Перекур с нужным человеком", "Тайно узнай одну скрытую карту коллеги.", "A smoke break with the right person", "Secretly learn one hidden card of a colleague."],
+  ["report", "o", "any", "player", "swap", "prof", 2, "Чужой отчёт", "Присвой чужие заслуги: поменяйся должностью с коллегой.", "Someone else's report", "Take the credit: swap job titles with a colleague."],
+  ["swapdrawer", "o", "any", "player", "swap", "drawer", 3, "Перепутанные ящики", "Поменяйся содержимым ящика стола с коллегой.", "Mixed-up drawers", "Swap desk-drawer contents with a colleague."],
+  ["swaphabit", "o", "any", "player", "swap", "habit", 2, "Дурной пример", "Поменяйся привычкой с коллегой.", "A bad example", "Swap habits with a colleague."],
+  ["swapskeleton", "o", "any", "player", "swap", "skeleton", 2, "Подбросить скелет", "Поменяйся «скелетом в шкафу» с коллегой.", "Plant a skeleton", "Swap skeletons in the closet with a colleague."],
+  ["overtime", "o", "any", "none", "meter", "deadline+2", 2, "Сверхурочные", "Все задерживаются: +2 к срокам.", "Overtime", "Everyone stays late: +2 to deadlines."],
+  ["beans", "o", "any", "none", "meter", "coffee+2", 2, "Пачка зерна", "+2 к кофе.", "A bag of beans", "+2 coffee."],
+  ["tender", "o", "any", "none", "meter", "budget+2", 2, "Выигранный тендер", "+2 к бюджету.", "A tender won", "+2 to the budget."],
+  ["interview", "o", "any", "none", "meter", "rep+2", 2, "Интервью в журнале", "+2 к репутации.", "A magazine interview", "+2 to reputation."],
+  ["patch", "o", "any", "none", "meter", "it+2", 2, "Ночной патч", "+2 к серверам.", "An overnight patch", "+2 to the servers."],
+  ["vacation", "o", "any", "anyplayer", "cure", "", 2, "Отпуск", "Выбранный коллега возвращается отдохнувшим: здоровье в порядке.", "A holiday", "The chosen colleague comes back rested: their health is fine."],
+  ["ccall", "o", "vote", "none", "double", "", 3, "Копия всем", "Твой голос в этот раз считается за два.", "CC everyone", "Your vote counts twice this time."],
+  ["lawyer", "o", "vote", "none", "shield", "", 3, "Звонок юристу", "Один голос против тебя не засчитают.", "Call the lawyer", "One vote against you won't count."],
+  ["mute", "o", "vote", "player", "gag", "", 2, "Выключенный микрофон", "Выбранный коллега не голосует в этот раз.", "Muted mic", "The chosen colleague doesn't vote this time."],
+  ["lunchdeal", "o", "vote", "player", "bribe", "", 2, "Обед за мой счёт", "Голос выбранного коллеги засчитают туда же, куда твой.", "Lunch is on me", "The chosen colleague's vote counts for whoever you vote for."],
+  ["appeal", "o", "after", "none", "veto", "", 2, "Апелляция", "Сразу после итогов отмени увольнение. Цена — твой ящик стола опустошают.", "An appeal", "Right after the result, cancel the layoff. The price: your desk drawer is emptied."],
+  ["recount", "o", "after", "none", "revote", "", 2, "Пересчитайте!", "Сразу после итогов голосование проводится заново.", "Recount!", "Right after the result, the vote is held again."],
+  ["changed", "o", "after", "none", "changemind", "", 2, "Я передумал", "Сразу после итогов перенеси свой голос на другого коллегу.", "Changed my mind", "Right after the result, move your vote to another colleague."],
+  ["resign", "o", "after", "none", "sacrifice", "", 1, "По собственному", "Сразу после итогов: уходишь ты, а сокращённый остаётся.", "I'll resign", "Right after the result: you go, and the one let go stays."],
+  ["rebrand", "o", "any", "owncat", "reroll", "", 3, "Новый имидж", "Замени одну свою карту новой из колоды.", "A new image", "Replace one of your own cards with a new one from the deck."],
+  ["gossip", "o", "any", "pcat", "expose", "", 3, "Сплетня у кулера", "Открой всем одну скрытую карту коллеги.", "Gossip at the water cooler", "Reveal one hidden card of a colleague to everyone."],
+  ["reshuffle", "o", "any", "cat", "chaos", "", 1, "Пересадка", "Все передают карту выбранной категории соседу по часовой.", "A seating reshuffle", "Everyone passes their card of the chosen category to the next person clockwise."],
+  ["townhall", "o", "any", "cat", "revealall", "", 1, "Общее собрание", "Все открывают карту выбранной категории.", "All-hands meeting", "Everyone reveals their card of the chosen category."],
+  ["headcount", "o", "any", "none", "place", "1", 1, "Новая ставка", "В штате находится ещё одно место.", "A new headcount", "One more position is found on the staff."],
+  ["freeze", "o", "any", "none", "novote", "", 1, "Мораторий", "В этом раунде сокращений не будет.", "A freeze", "No layoffs this round."],
+  ["speech", "o", "any", "none", "floor", "", 2, "Презентация", "Возьми слово прямо сейчас: 30 секунд, все слушают.", "A presentation", "Take the floor right now: 30 seconds, everyone listens."],
+  ["insider", "o", "any", "none", "threatpeek", "", 2, "Инсайд", "Тайно узнай, какая проблема придёт следующей.", "Inside information", "Secretly find out which problem comes next."],
+  ["roadmap", "o", "any", "none", "nextroom", "", 2, "Утечка планов", "Открой следующую карту компании раньше времени.", "Leaked plans", "Reveal the next company card early."]
+];/* the traitor's sabotage — played secretly; the TV only says that something happened.
    [id, world, effect, ru name, ru text, en name, en text] */
 var SABOTAGE = [
   ["wire", "b", "power-2", "Перерезанный провод", "Энергия бункера −2.", "A cut wire", "Bunker power −2."],
@@ -99,6 +131,12 @@ var SABOTAGE = [
   ["coffers", "p", "gold-2", "Дыра в казне", "Казна −2.", "A hole in the treasury", "Treasury −2."],
   ["altar", "p", "faith-2", "Разбитый алтарь", "Милость богов −2.", "A smashed altar", "The gods' favour −2."],
   ["slander", "p", "harm-2", "Клевета на агоре", "Лад в городе −2.", "Slander in the agora", "Harmony −2."],
-  ["well", "p", "water-2 health-1", "Отравленный колодец", "Вода −2, здоровье −1.", "A poisoned well", "Water −2, health −1."]
+  ["well", "p", "water-2 health-1", "Отравленный колодец", "Вода −2, здоровье −1.", "A poisoned well", "Water −2, health −1."],
+  ["deletedb", "o", "it-2", "Удалённая база", "Серверы −2.", "A deleted database", "Servers −2."],
+  ["spoiledcoffee", "o", "coffee-3", "Соль в кофемашине", "Кофе −3.", "Salt in the coffee machine", "Coffee −3."],
+  ["leakprice", "o", "budget-2", "Слитые цены", "Бюджет −2.", "Leaked prices", "Budget −2."],
+  ["badtweet", "o", "rep-2", "Неудачный пост", "Репутация −2.", "An unfortunate post", "Reputation −2."],
+  ["calendar", "o", "deadline-2", "Перепутанный календарь", "Сроки −2.", "A scrambled calendar", "Deadlines −2."],
+  ["rumour", "o", "mor-2", "Слух о сокращениях", "Настроение −2.", "A layoff rumour", "Morale −2."]
 ];
 if (typeof module !== 'undefined' && module.exports) { module.exports = { SPECIALS: SPECIALS, SABOTAGE: SABOTAGE }; }
