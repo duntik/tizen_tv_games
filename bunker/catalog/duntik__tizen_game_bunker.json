@@ -1,0 +1,12 @@
+{
+  "name": "Bunker",
+  "description": "The Bunker discussion game for 4 to 16 players: secret characters on your phones, the TV hosts. Plus Polis (ancient Greece) and Office. English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_bunker",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "Bunker.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_bunker/main/bunker/docs/preview.png"
+}
