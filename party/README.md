@@ -411,8 +411,8 @@ for a card button, `{type: "action", value: "<action id>"}` for a button under t
 when the player may press several buttons on the same screen (the buttons are disabled only while a press is being
 sent). The card the player looked at last is kept across updates of the same view; `start` (a card id) jumps to that
 card when it changes. `warn` replaces the «Не показывай экран!» strip (`false` hides it), `tip` is a hint under the
-hand («Совет: …» — the part before the colon is coloured). `skin`: `dossier` (stamped metal and paper) or `tablet`
-(terracotta with black bands); without it the page's own look. Limit: 20 cards.
+hand («Совет: …» — the part before the colon is coloured). `skin`: `dossier` (stamped metal and paper), `tablet`
+(terracotta with black bands) or `memo` (a sticky note); without it the page's own look. Limit: 20 cards.
 
 ### `next` — the «Next» button under any view (since 1.4.0)
 Set by `room.nextVote` (see §3), not by hand: `next: {v, votes, need, text?, options?: [{id, text, votes}]}` and
