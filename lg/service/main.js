@@ -61,9 +61,13 @@ for (var ai = 0; ai < ARGS.length; ai++) {
   else if (a.indexOf('--') === 0 && ai + 1 < ARGS.length) { OPT[a.substring(2)] = ARGS[++ai]; }
   else { POS.push(a); }
 }
-if (POS.length > 0 && !OPT.port) { OPT.port = POS[0]; }
-if (POS.length > 1 && !OPT.res) { OPT.res = POS[1]; }
-if (POS.length > 2 && !OPT.state) { OPT.state = POS[2]; }
+/* positional "PORT RESDIR [STATE]" only when the first one is a port number: webOS's run-js-service
+   passes its own arguments (the service folder etc.), which must not switch the service to standalone */
+if (POS.length > 0 && /^\d+$/.test(POS[0])) {
+  if (!OPT.port) { OPT.port = POS[0]; }
+  if (POS.length > 1 && !OPT.res) { OPT.res = POS[1]; }
+  if (POS.length > 2 && !OPT.state) { OPT.state = POS[2]; }
+}
 
 var WebOSService = null;
 try { WebOSService = require('webos-service'); } catch (e3) { WebOSService = null; }

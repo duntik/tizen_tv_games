@@ -18,6 +18,8 @@ def check(c, label, extra=""):
 with sync_playwright() as p:
     b = p.chromium.launch()
     for a in apps:
+        if not os.path.isdir(a):
+            continue
         app_id = os.path.basename(a)
         info = json.load(open(os.path.join(a, "app", "appinfo.json")))
         svc = None
