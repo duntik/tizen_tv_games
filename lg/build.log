@@ -5,6 +5,37 @@ Create com.duntik.lg.lab_1.0.0_all.ipk to /home/runner/work/tizen_tv_games/tizen
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
 IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.lab.ipk (404 KB)
+===== five-letters
+OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.fiveletters  (com.duntik.lg.fiveletters «5 букв» 1.1.0, remote only, no service, port -)
+Create com.duntik.lg.fiveletters_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.fiveletters/pkg
+Success
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.fiveletters.ipk (149 KB)
+===== quiz
+OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.quiz  (com.duntik.lg.quiz «Квиз» 1.1.0, phones: hub service, port 8804)
+Create com.duntik.lg.quiz_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.quiz/pkg
+[Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
+https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
+Success
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.quiz.ipk (687 KB)
+===== spy
+OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.spy  (com.duntik.lg.spy «Шпион» 1.1.0, phones: hub service, port 8807)
+Create com.duntik.lg.spy_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.spy/pkg
+[Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
+https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
+Success
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.spy.ipk (530 KB)
+< Package Information >
+Package: com.duntik.lg.fiveletters
+Version: 1.1.0
+Architecture: all
+Installed-Size: 428170
+app: com.duntik.lg.fiveletters
+
+< Application Information >
+id: com.duntik.lg.fiveletters
+version: 1.1.0
+type: web
+main: index.html
 < Package Information >
 Package: com.duntik.lg.lab
 Version: 1.0.0
@@ -23,4 +54,42 @@ main: index.html
 id: com.duntik.lg.lab.hub
 services: ["com.duntik.lg.lab.hub"]
 version: 1.0.0
+main: main.js
+< Package Information >
+Package: com.duntik.lg.quiz
+Version: 1.1.0
+Architecture: all
+Installed-Size: 2821529
+app: com.duntik.lg.quiz
+services: ["com.duntik.lg.quiz.hub"]
+
+< Application Information >
+id: com.duntik.lg.quiz
+version: 1.1.0
+type: web
+main: index.html
+
+< Service Information >
+id: com.duntik.lg.quiz.hub
+services: ["com.duntik.lg.quiz.hub"]
+version: 1.1.0
+main: main.js
+< Package Information >
+Package: com.duntik.lg.spy
+Version: 1.1.0
+Architecture: all
+Installed-Size: 2102386
+app: com.duntik.lg.spy
+services: ["com.duntik.lg.spy.hub"]
+
+< Application Information >
+id: com.duntik.lg.spy
+version: 1.1.0
+type: web
+main: index.html
+
+< Service Information >
+id: com.duntik.lg.spy.hub
+services: ["com.duntik.lg.spy.hub"]
+version: 1.1.0
 main: main.js
