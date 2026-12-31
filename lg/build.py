@@ -158,7 +158,8 @@ def package(out, dist, ares):
     if tmp.exists():
         shutil.rmtree(tmp)
     tmp.mkdir()
-    r = subprocess.run([ares, str(out / "app"), str(out / "service"), "-o", str(tmp)], capture_output=True, text=True)
+    dirs = [str(out / "app")] + ([str(out / "service")] if (out / "service").is_dir() else [])
+    r = subprocess.run([ares] + dirs + ["-o", str(tmp)], capture_output=True, text=True)
     sys.stdout.write(r.stdout[-2000:])
     if r.returncode != 0:
         sys.stderr.write(r.stderr[-4000:])
