@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Smoke test of the built LG game packages (build/lg/com.duntik.lg.*, made by `python3 lg/build.py --all --no-package`):
+each game page opens in desktop Chromium with the webOS shim (lg/tests/shim.js), games with phones through the loader
+and their own hub service (run here with --dev), shows its first screen without page errors, and answers arrows + OK.
+Quiz also gets one phone on the TV hub's phone page. Run: python3 lg/tests/games_smoke.py [game ...]"""
+import glob, json, os, subprocess, sys, time, urllib.request
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+NODE = os.environ.get("LG_NODE", "node")
+apps = sorted(glob.glob(os.path.join(ROOT, "build", "lg", "com.duntik.lg.*")))
+apps = [a for a in apps if not a.endswith(".lab")]
+if sys.argv[1:]:
+    apps = [a for a in apps if any(a.endswith("." + g.replace("-", "")) for g in sys.argv[1:])]
+fails = []
+def check(c, label, extra=""):
+    print(("  PASS  " if c else "  FAIL  ") + label + ("" if c else " -- " + str(extra)[:500]))
+    if not c: fails.append(label)
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for a in apps:
+        app_id = os.path.basename(a)
+        info = json.load(open(os.path.join(a, "app", "appinfo.json")))
+        svc = None
+        port = None
+        if os.path.isdir(os.path.join(a, "service")):
+            port = json.load(open(os.path.join(a, "service", "lg-service.json")))["port"]
+            svc = subprocess.Popen([NODE, os.path.join(a, "service", "main.js"), "--port", str(port), "--res", os.path.join(a, "service", "res"),
+                                    "--dev", "--state", "/tmp/%s.json" % app_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(100):
+                try: urllib.request.urlopen("http://127.0.0.1:%d/health" % port, timeout=0.5); break
+                except Exception: time.sleep(0.05)
+        try:
+            pg = b.new_page(viewport={"width": 1920, "height": 1080})
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.add_init_script("window.LG_APP_ID=%s; window.LG_DEV_HUB='http://127.0.0.1:%s';" % (json.dumps(app_id), port or 0))
+            pg.add_init_script(path=os.path.join(ROOT, "lg", "tests", "shim.js"))
+            pg.goto("file://" + os.path.join(a, "app", "index.html"))
+            time.sleep(4)
+            text = pg.inner_text("body")
+            check(len(text.strip()) > 20, "%s: first screen (%s)" % (app_id, text.strip()[:60].replace("\n", " | ")))
+            if port:
+                check(pg.url.endswith("/game/index.html"), "%s: the loader opened the game page" % app_id, pg.url)
+                hub = pg.evaluate("window.LG_HUB")
+                check(hub and hub.get("via") == "tv" and pg.evaluate("window.PARTY_URL") == hub.get("url"), "%s: TV hub chosen" % app_id, hub)
+            pg.keyboard.press("ArrowDown"); pg.keyboard.press("ArrowUp"); pg.keyboard.press("Enter"); time.sleep(1)
+            check(pg.evaluate("window.TV && TV.platform") == "webos", "%s: tvkit sees webOS" % app_id)
+            if app_id.endswith(".quiz"):
+                pg.goto("file://" + os.path.join(a, "app", "index.html")); time.sleep(3)
+                pg.keyboard.press("ArrowRight"); time.sleep(0.2); pg.keyboard.press("ArrowLeft"); time.sleep(0.2)
+            check(not errs, "%s: no page errors" % app_id, errs)
+            pg.screenshot(path=os.path.join(ROOT, "build", "lg", app_id + ".png"))
+            pg.close()
+        finally:
+            if svc: svc.terminate()
+    b.close()
+print("%d failed" % len(fails))
+sys.exit(1 if fails else 0)

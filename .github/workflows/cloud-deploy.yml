@@ -18,6 +18,7 @@ on:
       - "cloud/**"
       - "party/phone/**"
       - "party/party.js"
+      - "lg/lab/phone.html"
       - ".github/workflows/cloud-deploy.yml"
   workflow_dispatch:
   workflow_call:

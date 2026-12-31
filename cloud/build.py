@@ -8,6 +8,7 @@ What goes in (nothing here is edited by hand; run this before `wrangler deploy`/
                  inserted before its first script, so phones talk to the cloud over WebSocket
   party.js       party/party.js (the TV library, as the LAN hub serves it at /party.js)
   party-ws.js    cloud/client/party-ws.js (the WebSocket shim)
+  lab.html       lg/lab/phone.html, the phone page of LG Lab (the LG test app, approach B)
   <other files of party/phone/> copied as they are
   packs/*.json   prebuilt content packs from --packs DIR (see cloud/tools/build_packs.py)
   packs/index.json   the pack index (always present, maybe empty)
@@ -132,6 +133,9 @@ def main():
             shutil.copyfile(src, os.path.join(out, fn))
     shutil.copyfile(os.path.join(PARTY, "party.js"), os.path.join(out, "party.js"))
     shutil.copyfile(os.path.join(HERE, "client", "party-ws.js"), os.path.join(out, "party-ws.js"))
+    lab = os.path.join(FAMILY, "lg", "lab", "phone.html")
+    if os.path.isfile(lab):
+        shutil.copyfile(lab, os.path.join(out, "lab.html"))
     with open(os.path.join(out, "_headers"), "w", encoding="utf-8") as f:
         f.write(HEADERS)
     index = copy_packs(args.packs, os.path.join(out, "packs"))

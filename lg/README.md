@@ -1,27 +1,117 @@
 # LG webOS port
 
-Work in progress. LG TVs (webOS) cannot run the C# shell of the Samsung builds, so every LG package is a web app
-plus its own **JS service** (Node.js, started by the TV over the Luna bus) that runs the same Party Hub as the
-Samsung shell (`lg/service`, a port of `shell/src/Hub.cs` / `party/server.py`, same API, same phone page).
+LG TVs (webOS) cannot run the C# shell of the Samsung builds. Here every game is a webOS web app, and every game
+with phones also carries its own **JS service**. The TV runs that service with Node.js over the Luna bus. It is
+the same Party Hub as the Samsung shell (`lg/service`, a port of `shell/src/Hub.cs` / `party/server.py`), with the
+same API and the same phone page. Phones join by QR code at `http://<TV>:<port>/`, the same as on Samsung.
 
-| Folder | What |
+Target: webOS TV 22–26 (Chromium 87–132; Node 12, 16 and 20 in services). The code is plain ES5 for the page and
+ES5 with Node core modules only for the service, so webOS 5/6 (Node 8.12) and even 3/4 (Node 0.12) work too.
+
+| Path | What |
 |---|---|
-| `service/` | the hub service: `hub.js` (rooms, views, events, drawings), `server.js` (HTTP, SSE, phone page, packs), `main.js` (Luna methods, or standalone with `--port`) |
-| `common/lgbridge.js` | Luna calls without webOSTV.js, device info, launch params, screensaver (tvpower) |
-| `lab/` | **LG Lab**, the test app: which ways of connecting phones work on this TV |
-| `build.py` | builds `build/lg/<app id>/{app,service}` and packs them with `ares-package` into `lg/dist/` |
-| `dist/` | the packages (committed by `.github/workflows/lg-build.yml`) |
-| `tests/` | `lab_smoke.py` (Lab in desktop Chromium with a Luna shim); the party suites run against the service with `PARTY_SERVER_CMD` |
+| `service/hub.js` | rooms, players, views, events, drawings: the relay (same rules and limits as `Hub.cs`) |
+| `service/server.js` | HTTP: `/api/…`, SSE streams, `/health`, the phone page, `/party.js`, `/packs/…` (shipped, else from the cloud hub), `/lab/…` |
+| `service/main.js` | the service: Luna methods `start`, `info`, `heartbeat` (subscription), `keepAlive`, `screensaver`, `selftest`, `log`, `stop`; standalone with `--port` for tests |
+| `common/lgbridge.js` | Luna calls without webOSTV.js (`PalmServiceBridge`), device info, launch params, the screensaver client (tvpower) |
+| `wrapper/` | the game wrapper: `loader.js` (starts the service, chooses the hub), `lg.js` (first script of every game page), `build_game.py` |
+| `lab/` | **LG Lab**, the test app (below), and `phone.html`, its phone page |
+| `build.py` | `build/lg/<app id>/{app,service}` → `ares-package` → `lg/dist/<app id>.ipk` |
+| `BUILD_LIST`, `dist/` | what `.github/workflows/lg-build.yml` builds and commits |
+| `tests/` | `lab_smoke.py`, `games_smoke.py` (desktop Chromium with the Luna shim `shim.js`) |
 
-## Install (Developer Mode)
+App ids are `com.duntik.lg.<folder without ->`, for example `com.duntik.lg.fiveletters`. The service is
+`<app id>.hub`. Its port is the game's Samsung port (`tools/build_shell.py` PORTS, 8801–8816; LG Lab uses 8890). If
+that port is taken, the service tries the next ones.
 
-1. On the TV: LG Content Store → **Developer Mode** → sign in with an LG developer account → **Dev Mode Status** on
-   (the TV restarts) → **Key Server** on; note the IP and the passphrase.
-2. On the computer (same network), once: `npm install -g @webos-tools/cli`, then
-   `ares-setup-device --add tv --info "{'host':'TV_IP','port':'9922','username':'prisoner'}"` and
-   `ares-novacom --device tv --getkey` (enter the passphrase).
-3. `ares-install -d tv lg/dist/com.duntik.lg.lab.ipk`, `ares-launch -d tv com.duntik.lg.lab`.
-   With a cloud hub and a log receiver: `ares-launch -d tv com.duntik.lg.lab -p '{"cloud":"https://…","log":"http://MAC_IP:8765"}'`.
-   Debug: `ares-inspect -d tv --app com.duntik.lg.lab --open` (web page), `ares-inspect -d tv --service com.duntik.lg.lab.hub` (Node).
-   Logs: `curl http://TV_IP:8890/lab/log`, state `curl http://TV_IP:8890/lab/state`, keys `curl 'http://TV_IP:8890/lab/key?k=Red'`.
-   webOS Dev Manager (GUI) installs the same `.ipk`.
+## How a game starts
+
+- **No phones** (Five Letters): the package is the game page only, with no service.
+- **With phones**: `index.html` is a loader. It shows the game's colour and calls `luna://<app id>.hub/start`. If the
+  service answers with a LAN address, it opens `game/index.html` with `PARTY_URL = http://<TV IP>:<port>`.
+  Otherwise it uses the cloud hub (`--cloud URL` at build time, or the launch parameter `{"cloud": "…"}`), and
+  otherwise no hub (the remote-only modes still work). The launch parameter `{"hub": "auto|tv|cloud|off"}` forces
+  the choice and is stored.
+- `lg.js` holds a heartbeat subscription. Without one, `webos-service` exits about 5 s after its last call, so the
+  subscription keeps the hub alive while the game is open. `lg.js` restarts the hub if it dies.
+- **Screensaver**: `lg.js` registers with `luna://com.webos.service.tvpower/power/registerScreenSaverRequest`
+  (the calls Kodi's webOS port uses). Before the TV starts its screensaver, `lg.js` answers `ack: false` if the
+  remote or a phone was used in the last 10 minutes; otherwise the screensaver comes as usual. `appinfo.json` also
+  has `screenSaverProperties.preferredType: 2` (documented: 30-minute timeout on OLED).
+- Keys and the Magic Remote are handled by tvkit (`TV.platform === 'webos'`): Back 461, colour keys 403–406, the
+  pointer, `cursorStateChange`. Exit uses `window.close()`.
+- Titles: English in `appinfo.json`, Russian in `resources/ru/appinfo.json`.
+
+## LG Lab (`com.duntik.lg.lab`)
+
+LG Lab checks, on the real TV, which ways of connecting phones work. It shows a table on screen, writes a log, and
+serves both at `http://<TV>:8890/lab/log` and `/lab/state`.
+
+| Row | What it checks |
+|---|---|
+| Luna bridge, TV / webOS / Chromium | platform objects, model, webOS and firmware version, Chromium version |
+| Service start (Node) | first call to the service: time, Node version, pid, uid, writable data folder |
+| Hub listens on a LAN port, LAN IP | `0.0.0.0:8890`; the service's IP compared with the connection manager's |
+| App → hub (127.0.0.1 / LAN IP) | round trips from the app page to its own service |
+| Room + host stream on the TV hub | a room and the SSE stream; shows **QR A** |
+| **A: phone → TV hub** | a phone on the Wi-Fi scans QR A (`/lab?r=CODE`): can it reach a port opened by a Developer Mode service? Measures TV→phone→TV, phone→TV→phone and a bare HTTP echo |
+| Service stays alive | heartbeat messages, pid, restarts |
+| Keep-alive without the app (Yellow) | 15 s without the subscription, then 15 s with an ActivityManager `keepAlive`: does the pid change? |
+| Service self-test | binds on 0.0.0.0, 127.0.0.1, the LAN IP, ports 80 and 1023, an ephemeral port; outbound HTTP from Node |
+| B: cloud hub (3 rows) | `/health` from the TV, a room on the cloud (**QR B** → `https://<cloud>/lab.html`), phone round trips |
+| C: WebRTC | an RTCPeerConnection data channel inside the TV (loopback): open time, RTT, ICE candidate types |
+| Screensaver (app / service) | tvpower registration and the requests the TV sends; Green cycles *always block / block while people play / allow* |
+| localStorage, keys / pointer | storage survives restarts; every key code seen, pointer moves and clicks |
+
+Keys: ▲▼ choose, OK runs a row again, Red runs everything again, Green changes the screensaver mode, Yellow runs
+the keep-alive test, Blue shows the full log, Back twice exits. From a computer:
+`curl 'http://<TV>:8890/lab/key?k=Red'` (Up, Down, OK, Back, Red, Green, Yellow, Blue).
+
+The log can also be read without approach A:
+- `ares-launch … -p '{"log":"http://<computer>:8765"}'` with `python3 dance/tools/beacon_server.py --port 8765`;
+- through the cloud room, with `python3 lg/lab/tools/cloud_log.py`.
+
+## Install with ares-cli (Developer Mode)
+
+1. On the TV: LG Content Store → **Developer Mode** → sign in with an LG developer account → **Dev Mode Status**
+   on (the TV restarts) → **Key Server** on. Note the IP and the passphrase.
+2. On the computer, on the same network:
+   ```sh
+   npm install -g @webos-tools/cli
+   ares-setup-device --add tv --info "{'host':'TV_IP','port':'9922','username':'prisoner'}"
+   ares-novacom --device tv --getkey          # enter the passphrase from the Developer Mode app
+   ares-device -i -d tv                       # check: model, webOS version
+   ```
+3. Install and run:
+   ```sh
+   ares-install -d tv lg/dist/com.duntik.lg.lab.ipk
+   ares-launch  -d tv com.duntik.lg.lab
+   ares-launch  -d tv com.duntik.lg.lab -p '{"cloud":"https://party-hub.NAME.workers.dev","log":"http://MAC_IP:8765"}'
+   for f in lg/dist/com.duntik.lg.*.ipk; do ares-install -d tv "$f"; done      # all games
+   ares-inspect -d tv --app com.duntik.lg.lab --open                         # DevTools of the page
+   ares-inspect -d tv --service com.duntik.lg.lab.hub --open                 # the Node service
+   curl http://TV_IP:8890/lab/log
+   ares-install -d tv --remove com.duntik.lg.lab
+   ```
+   webOS Dev Manager (GUI) installs the same `.ipk` files. Developer Mode lasts 1000 hours; see `kit/LG.md`.
+
+## Build and test
+
+```sh
+python3 lg/build.py --all                 # needs ares-package (npm i -g @webos-tools/cli) and Pillow
+python3 lg/build.py quiz --cloud https://party-hub.NAME.workers.dev --packs packs
+python3 lg/build.py --all --no-package && python3 lg/tests/games_smoke.py && python3 lg/tests/lab_smoke.py
+# the Party Hub suites against the service, under any Node:
+cd party && PARTY_SERVER_CMD="node ../lg/service/main.js --port {port} --res . --state {state}" python3 tests/e2e.py
+```
+The service passes `party/tests/e2e.py` (169), `draw_test.py` (62), `next_test.py` (113) and `host_test.py` (64)
+under Node 22, Node 8.12 and Node 0.12. The CI workflow starts the service under Node 8, 12 and 16 before building.
+
+## Open questions (answered by LG Lab on the TV)
+
+- Can a phone reach a port opened by a Developer Mode service (row *A: phone*)? LG staff on the forum: "webOS TV
+  cannot be used as a server". If it cannot, build with `--cloud` and launch with `{"hub":"cloud"}`.
+- Does a web app get `tvpower` screensaver requests, and does `ack: false` hold the screensaver off?
+- How long does the service stay alive with the heartbeat, and is `keepAlive` honoured?
+- ACG: `requiredACG` lists `activity.operation`, `network.query`, `systemconfig.query` and `deviceinfo.query`.
+  It is enforced from webOS 27; on webOS 26 only when enforcement is switched on.
