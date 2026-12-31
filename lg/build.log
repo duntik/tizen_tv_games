@@ -16,7 +16,7 @@ Create com.duntik.lg.quiz_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tize
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.quiz.ipk (687 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.quiz.ipk (688 KB)
 ===== spy
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.spy  (com.duntik.lg.spy «Шпион» 1.1.0, phones: hub service, port 8807)
 Create com.duntik.lg.spy_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.spy/pkg
@@ -119,7 +119,7 @@ IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.whoami
 Package: com.duntik.lg.brekhnya
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2284879
+Installed-Size: 2284902
 app: com.duntik.lg.brekhnya
 services: ["com.duntik.lg.brekhnya.hub"]
 
@@ -138,7 +138,7 @@ main: main.js
 Package: com.duntik.lg.bunker
 Version: 1.0.0
 Architecture: all
-Installed-Size: 2450730
+Installed-Size: 2450753
 app: com.duntik.lg.bunker
 services: ["com.duntik.lg.bunker.hub"]
 
@@ -157,7 +157,7 @@ main: main.js
 Package: com.duntik.lg.codenames
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2029379
+Installed-Size: 2029402
 app: com.duntik.lg.codenames
 services: ["com.duntik.lg.codenames.hub"]
 
@@ -188,7 +188,7 @@ main: index.html
 Package: com.duntik.lg.geo
 Version: 1.1.0
 Architecture: all
-Installed-Size: 3960614
+Installed-Size: 3960637
 app: com.duntik.lg.geo
 services: ["com.duntik.lg.geo.hub"]
 
@@ -207,7 +207,7 @@ main: main.js
 Package: com.duntik.lg.hat
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2107543
+Installed-Size: 2107566
 app: com.duntik.lg.hat
 services: ["com.duntik.lg.hat.hub"]
 
@@ -226,7 +226,7 @@ main: main.js
 Package: com.duntik.lg.higherlower
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2064052
+Installed-Size: 2064075
 app: com.duntik.lg.higherlower
 services: ["com.duntik.lg.higherlower.hub"]
 
@@ -245,7 +245,7 @@ main: main.js
 Package: com.duntik.lg.kadr
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2248082
+Installed-Size: 2248105
 app: com.duntik.lg.kadr
 services: ["com.duntik.lg.kadr.hub"]
 
@@ -264,7 +264,7 @@ main: main.js
 Package: com.duntik.lg.lab
 Version: 1.0.0
 Architecture: all
-Installed-Size: 1846275
+Installed-Size: 1846298
 app: com.duntik.lg.lab
 services: ["com.duntik.lg.lab.hub"]
 
@@ -283,7 +283,7 @@ main: main.js
 Package: com.duntik.lg.mafia
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2093458
+Installed-Size: 2093481
 app: com.duntik.lg.mafia
 services: ["com.duntik.lg.mafia.hub"]
 
@@ -302,7 +302,7 @@ main: main.js
 Package: com.duntik.lg.quiz
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2821529
+Installed-Size: 2821552
 app: com.duntik.lg.quiz
 services: ["com.duntik.lg.quiz.hub"]
 
@@ -321,7 +321,7 @@ main: main.js
 Package: com.duntik.lg.risovalka
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2091942
+Installed-Size: 2091965
 app: com.duntik.lg.risovalka
 services: ["com.duntik.lg.risovalka.hub"]
 
@@ -340,7 +340,7 @@ main: main.js
 Package: com.duntik.lg.spy
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2102386
+Installed-Size: 2102409
 app: com.duntik.lg.spy
 services: ["com.duntik.lg.spy.hub"]
 
@@ -359,7 +359,7 @@ main: main.js
 Package: com.duntik.lg.svoya
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2193058
+Installed-Size: 2193081
 app: com.duntik.lg.svoya
 services: ["com.duntik.lg.svoya.hub"]
 
@@ -378,7 +378,7 @@ main: main.js
 Package: com.duntik.lg.timeline
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2127541
+Installed-Size: 2127564
 app: com.duntik.lg.timeline
 services: ["com.duntik.lg.timeline.hub"]
 
@@ -397,7 +397,7 @@ main: main.js
 Package: com.duntik.lg.wavelength
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2078522
+Installed-Size: 2078545
 app: com.duntik.lg.wavelength
 services: ["com.duntik.lg.wavelength.hub"]
 
@@ -416,7 +416,7 @@ main: main.js
 Package: com.duntik.lg.whoami
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2156627
+Installed-Size: 2156650
 app: com.duntik.lg.whoami
 services: ["com.duntik.lg.whoami.hub"]
 
