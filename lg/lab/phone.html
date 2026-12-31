@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LG Lab · phone</title>
+<style>
+  body { margin: 0; padding: 18px; font-family: -apple-system, system-ui, Roboto, Arial, sans-serif; background: #0b0d17; color: #e8ecf4; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #8b95a8; font-size: 14px; margin-bottom: 14px; word-break: break-all; }
+  button { display: block; width: 100%; font-size: 19px; padding: 14px; margin: 8px 0; border: 0; border-radius: 12px; background: #2f6fff; color: #fff; font-weight: 700; }
+  button.alt { background: #26304a; } button:disabled { opacity: .5; }
+  #st { font-size: 16px; margin: 10px 0; white-space: pre-wrap; } .ok { color: #49e07a; } .bad { color: #ff6b6b; }
+  pre { font-size: 12px; color: #8b95a8; white-space: pre-wrap; word-break: break-all; max-height: 40vh; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>LG Lab · phone test</h1>
+<div class="sub" id="sub"></div>
+<div id="st">Connecting…</div>
+<button id="auto">Run the test again</button>
+<button id="ping" class="alt">Ping ×1</button>
+<pre id="log"></pre>
+<script>
+/* The phone side of LG Lab (lg/lab/app). Served by the TV's own hub at http://<TV>:<port>/lab (approach A) and by the
+   cloud hub at https://<cloud>/lab.html (approach B). Joins the Lab's room as a player and measures round trips:
+   TV -> phone -> TV (the TV pings, this page answers), phone -> TV -> phone (this page pings), and a bare HTTP echo.
+   Plain ES5; speaks the Party Hub protocol directly (party/README.md §5). */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function q(k) { var m = new RegExp('[?&]' + k + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : null; }
+  var HUB = (q('hub') || location.protocol + '//' + location.host).replace(/\/+$/, '');
+  var CODE = (q('r') || '').toUpperCase();
+  var VIA = location.protocol === 'https:' ? 'B' : 'A';
+  var me = null, view = null, lastPing = 0, pend = {}, ph = [], echo = [], es = null, n = 0, busy = false, helloSent = false;
+  function log(s) { var l = $('log'); l.textContent = new Date().toTimeString().substring(0, 8) + ' ' + s + '\n' + l.textContent.substring(0, 4000); }
+  function med(a) { if (!a.length) { return '–'; } var b = a.slice(0).sort(function (x, y) { return x - y; }); return b[Math.floor((b.length - 1) / 2)]; }
+  function st(s, cls) { var e = $('st'); e.textContent = s; e.className = cls || ''; }
+  $('sub').textContent = (VIA === 'A' ? 'A · TV hub ' : 'B · cloud hub ') + HUB + ' · room ' + (CODE || '?');
+
+  function post(path, body, cb) {
+    var x = new XMLHttpRequest(), t0 = Date.now();
+    x.open('POST', HUB + path, true);
+    x.setRequestHeader('Content-Type', 'text/plain');
+    x.timeout = 8000;
+    x.onload = function () { var d = null; try { d = JSON.parse(x.responseText); } catch (e) { /* ignore */ } cb(x.status === 200 ? null : 'HTTP ' + x.status + ' ' + x.responseText.substring(0, 100), d, Date.now() - t0); };
+    x.onerror = function () { cb('network error', null, 0); };
+    x.ontimeout = function () { cb('timeout', null, 0); };
+    x.send(JSON.stringify(body));
+  }
+  function ev(value, cb) {
+    if (!me || !view) { if (cb) { cb('no view'); } return; }
+    post('/api/rooms/' + CODE + '/event', { id: me.id, key: me.key, view_id: view.id, type: 'action', value: value, cid: 'c' + Date.now() + Math.random() }, cb || function () {});
+  }
+  function join() {
+    if (!CODE) { st('No room code in the link (?r=CODE)', 'bad'); return; }
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('lglab:' + CODE) || 'null'); } catch (e) { saved = null; }
+    var name = 'Phone ' + (/(iPhone|iPad|Android [\d.]+|Windows|Mac OS X)/.exec(navigator.userAgent) || ['?'])[0].replace('Mac OS X', 'Mac').substring(0, 9);
+    var body = saved ? { id: saved.id, key: saved.key, name: name } : { name: name };
+    post('/api/rooms/' + CODE + '/join', body, function (err, d, ms) {
+      if (err || !d || !d.ok) { st('Join failed: ' + (err || JSON.stringify(d)), 'bad'); return; }
+      me = { id: d.id, key: d.key, name: d.name };
+      try { localStorage.setItem('lglab:' + CODE, JSON.stringify(me)); } catch (e) { /* ignore */ }
+      log('joined as ' + d.name + ' in ' + ms + ' ms');
+      stream();
+    });
+  }
+  function stream() {
+    if (es) { es.close(); }
+    es = new EventSource(HUB + '/api/rooms/' + CODE + '/stream?id=' + encodeURIComponent(me.id) + '&key=' + encodeURIComponent(me.key));
+    es.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.t === 'hello' || m.t === 'view') { onView(m.view); }
+      if (m.t === 'host') { log('TV ' + (m.online ? 'online' : 'offline')); }
+      if (m.t === 'kicked' || m.t === 'closed') { st('The room is closed — scan the QR code again', 'bad'); es.close(); }
+    };
+    es.onerror = function () { log('stream error (retrying)'); };
+  }
+  function onView(v) {
+    if (!v) { st('Connected · waiting for the TV…'); return; }
+    view = v;
+    if (v.ping && v.ping.n > lastPing) { lastPing = v.ping.n; ev({ lab: 'pong', n: v.ping.n }); }
+    if (v.pong && pend[v.pong.n]) { ph.push(Date.now() - pend[v.pong.n]); delete pend[v.pong.n]; show(); }
+    if (!helloSent) {
+      helloSent = true;
+      ev({ lab: 'hello', ua: navigator.userAgent, page: location.href });
+      st('Connected via ' + VIA + ' · the TV is measuring…', 'ok');
+      setTimeout(auto, 1500);
+    }
+  }
+  function show() {
+    st('Connected via ' + VIA + '\nphone → TV → phone: median ' + med(ph) + ' ms (' + ph.length + ')\nbare HTTP echo: median ' + med(echo) + ' ms (' + echo.length + ')' +
+       '\nTV pings answered: ' + lastPing, 'ok');
+  }
+  function pingOnce(cb) {
+    var k = ++n; pend[k] = Date.now();
+    ev({ lab: 'ping', n: k, t: pend[k] }, function () {});
+    setTimeout(function () { delete pend[k]; if (cb) { cb(); } }, 900);
+  }
+  function echoes(i, cb) {
+    if (i >= 20) { cb(); return; }
+    var x = new XMLHttpRequest(), t0 = Date.now();
+    x.open('GET', HUB + (VIA === 'A' ? '/lab/echo?t=' : '/health?t=') + t0, true);
+    x.onload = function () { if (x.status === 200) { echo.push(Date.now() - t0); } show(); echoes(i + 1, cb); };
+    x.onerror = function () { echoes(i + 1, cb); };
+    x.send();
+  }
+  function auto() {
+    if (busy || !view) { return; }
+    busy = true; $('auto').disabled = true;
+    var i = 0;
+    (function next() {
+      if (i++ < 20) { pingOnce(next); return; }
+      echoes(0, function () {
+        busy = false; $('auto').disabled = false;
+        show();
+        ev({ lab: 'report', via: VIA, ph: ph.slice(-40), echo: echo.slice(-40), ua: navigator.userAgent });
+        log('report sent: ping med ' + med(ph) + ' ms, echo med ' + med(echo) + ' ms');
+      });
+    })();
+  }
+  $('auto').onclick = function () { ph = []; echo = []; auto(); };
+  $('ping').onclick = function () { pingOnce(show); };
+  join();
+})();
+</script>
+</body>
+</html>

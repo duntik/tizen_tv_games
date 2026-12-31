@@ -1,0 +1,89 @@
+# Builds the LG webOS packages (app + JS service with the on-TV Party Hub, see lg/README.md) with
+# @webos-tools/cli (ares-package) and commits them to lg/dist/. Names: lg/BUILD_LIST, or the input.
+# Input cloud: a cloud hub URL baked into the games as the fallback hub (else the repository variable
+# CLOUD_HUB_URL, else none).
+name: lg-build
+
+on:
+  push:
+    branches: [main]
+    paths: ["lg/**", "!lg/dist/**", "!lg/build.log", "party/party.js", "party/phone/**", "kit/tvkit.js", "kit/tvkit.css",
+            "cloud/client/party-ws.js", "tools/build_shell.py", ".github/workflows/lg-build.yml"]
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "space-separated: lab and/or game folders (empty = lg/BUILD_LIST)"
+        required: false
+      cloud:
+        description: "cloud hub URL baked into the games as the fallback (optional)"
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  ipk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Tools
+        run: |
+          npm install -g --no-audit --no-fund @webos-tools/cli@3.2.6
+          pip install --quiet Pillow
+          ares-package --version || true
+      - name: Hub service under old Node (syntax + a quick API check)
+        run: |
+          for v in 8.12.0 12.22.2 16.20.2; do
+            mkdir -p /tmp/n$v && (cd /tmp/n$v && npm pack node-linux-x64@$v >/dev/null 2>&1 && tar xzf node-linux-x64-$v.tgz)
+            N=/tmp/n$v/package/bin/node
+            $N --version
+            $N lg/service/main.js --port 8877 --res party --state /tmp/st$v.json > /tmp/svc$v.log 2>&1 &
+            P=$!
+            for i in $(seq 1 50); do curl -fs localhost:8877/health > /dev/null && break; sleep 0.1; done
+            curl -fs -X POST localhost:8877/api/rooms -d '{"game":"ci","title":"CI"}' | grep -q '"ok":true'
+            kill $P; wait $P 2>/dev/null || true
+          done
+      - name: Content packs (latest cloud-packs run, optional)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p packs
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow cloud-packs.yml --status success \
+                   --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$run_id" ]; then gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n party-packs -D packs || true; fi
+          ls packs | head -40
+      - name: Build
+        env:
+          INPUT_NAMES: ${{ inputs.names }}
+          INPUT_CLOUD: ${{ inputs.cloud }}
+          VAR_CLOUD: ${{ vars.CLOUD_HUB_URL }}
+        run: |
+          NAMES="$INPUT_NAMES"
+          [ -n "$NAMES" ] || NAMES=$(grep -v '^#' lg/BUILD_LIST | xargs)
+          CLOUD="${INPUT_CLOUD:-$VAR_CLOUD}"
+          OPTS=""
+          [ -n "$(ls packs/*.json 2>/dev/null)" ] && OPTS="$OPTS --packs packs"
+          [ -n "$CLOUD" ] && OPTS="$OPTS --cloud $CLOUD"
+          mkdir -p lg/dist
+          : > lg/build.log
+          FAIL=0
+          for N in $NAMES; do
+            echo "===== $N" | tee -a lg/build.log
+            python3 lg/build.py "$N" $OPTS 2>&1 | tee -a lg/build.log || FAIL=1
+          done
+          for f in lg/dist/*.ipk; do ares-package -i "$f" >> lg/build.log 2>&1 || true; done
+          ls -la lg/dist
+          exit $FAIL
+      - name: Commit the packages
+        if: always()
+        run: |
+          git config user.name duntik
+          git config user.email duntiknews@yandex.ru
+          git add -f lg/dist/*.ipk lg/build.log 2>/dev/null || git add -f lg/build.log
+          git commit -m "lg: сборка .ipk [skip ci]" || exit 0
+          git pull --rebase -q origin main
+          git push origin HEAD:main
