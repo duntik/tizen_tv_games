@@ -22,7 +22,7 @@ run test_engine.js node tests/test_engine.js
 run test_es5.js node tests/test_es5.js
 for l in en ru; do
   echo "== $l"
-  for t in test_ui.py test_party.py; do
+  for t in test_ui.py test_party.py test_typing.py; do
     run "$t" env TEST_LANG=$l python3 tests/$t
   done
 done

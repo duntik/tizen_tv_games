@@ -225,21 +225,23 @@
   }
   function msg(title, text, state, icon) { return { view: { type: 'message', title: title, text: text, state: state || 'neutral', icon: icon || '' }, kind: 'msg' }; }
   function answeredCount() { var s = G.step, n = 0; if (!s || !s.ans) { return 0; } for (var k in s.ans) { if (s.ans.hasOwnProperty(k) && seated(k)) { n++; } } return n; }
-  function leftSec() { return Math.max(1, Math.ceil(A.party.left() / 1000)); }
+  /* the time left, to a tenth of a second and rounded down: the phone's field never outlives the TV's round */
+  function leftSec() { return Math.max(1, Math.floor(A.party.left() / 100) / 10); }
   function inputView(pid) {
     var Ex = E(), s = G.step, p = Ex.prompt;
     var kicker = modeLine() + (p.pair ? L(' · закончи пару', ' · complete the pair') : '') + (p.kind === 'hint' ? L(' · попытка ', ' · try ') + Ex.try : '');
     var v = { type: 'text', title: kicker, text: p.t, max: S.MAXLEN, placeholder: L('Одно слово', 'One word'), button: L('Отправить', 'Send') };
     if (G.paused) { v.locked = true; v.lock_text = L('Пауза — смотри на экран', 'Paused — look at the TV'); }
-    if (G.endsAt) { v.timer = { seconds: leftSec() }; }
+    else if (G.endsAt) { v.timer = { seconds: leftSec() }; }     /* no countdown on the phones while paused */
     return { view: v, kind: 'input', sid: 'in' + s.n + '-' + (G.tk || 0) + '-' + ((s.edit && s.edit[pid]) || 0) + '-' + pid };
   }
   function answeredView(pid) {
     var s = G.step, n = Ex0().seats.length;
     var title = L('Ответ принят · ответили ', 'Answer received · answered ') + answeredCount() + L(' из ', ' of ') + n, t = q(S.clean(s.ans[pid]));
     var opts = G.paused ? [] : [{ id: 'edit', text: L('Изменить ответ', 'Change my answer'), color: 'gray' }];
-    if (!opts.length) { return msg(title, t, 'neutral', '✓'); }
-    return choiceView('answered', title, t, opts, {}, false);
+    var sid = 'an' + s.n + '-' + (G.tk || 0) + '-' + ((s.edit && s.edit[pid]) || 0) + '-' + pid;
+    if (!opts.length) { var m = msg(title, t, 'neutral', '✓'); m.sid = sid + '-p'; return m; }
+    return choiceView('answered', title, t, opts, {}, false, sid);
   }
   function Ex0() { return G.E; }
   function myLine(pid, r) {
@@ -311,18 +313,19 @@
     var title = G.joinNext && G.joinNext[pid] ? L('Играешь со следующего раунда', 'You play from the next round') : (e && e.watch ? L('Ты зритель', 'You\'re a spectator') : L('Ты зритель', 'You\'re a spectator'));
     return choiceView('spect', title, t + L('Реакции летят на экран.', 'Reactions fly onto the screen.'), opts, {}, true);
   }
-  function hostLobbyView() {
+  function hostLobbyView(pid) {
     var opts = A.HOST_ROWS.map(function (k) { return { id: 'set:' + k, text: A.rowShort(k), color: 'gray' }; });
     opts.push({ id: 'start', text: L('Начать игру', 'Start game'), color: 'green' });
-    return choiceView('host', L('Ты ведущий', 'You are the host'), L('Ты настраиваешь партию и играешь вместе со всеми. Игроков: ', 'You set up the game and play like everyone else. Players: ') + lobbyCount() + ' / 2–8', opts, {});
+    return choiceView('host', L('Ты ведущий', 'You are the host'), L('Ты настраиваешь партию и играешь вместе со всеми. Игроков: ', 'You set up the game and play like everyone else. Players: ') + lobbyCount() + ' / 2–8', opts, {}, true, 'hl-' + (G.games || 0) + '-' + pid);
   }
   function viewFor(pid) {
     var e = G.players[pid];
     if (!G.started || G.phase === 'lobby') {
-      if (role && role.isOpen() && role.id() === pid && !e.watch) { return hostLobbyView(); }
+      if (role && role.isOpen() && role.id() === pid && !e.watch) { return hostLobbyView(pid); }
       return choiceView('lobby', e && e.watch ? L('Ты зритель', 'You\'re a spectator') : L('Ты в игре', 'You\'re playing'),
         L('Ждём остальных. ', 'Waiting for the others. ') + A.optsSummary(),
-        [e && e.watch ? { id: 'play', text: L('Хочу играть', 'I want to play'), color: 'green' } : { id: 'watch', text: L('Хочу только смотреть', 'I only want to watch'), color: 'gray' }], {});
+        [e && e.watch ? { id: 'play', text: L('Хочу играть', 'I want to play'), color: 'green' } : { id: 'watch', text: L('Хочу только смотреть', 'I only want to watch'), color: 'gray' }], {},
+        true, 'lb-' + (G.games || 0) + '-' + (e && e.watch ? 'w' : 'p') + '-' + pid);
     }
     var Ex = E();
     if (G.phase === 'end') { return finalView(pid); }
@@ -370,11 +373,20 @@
       var sc = (G.E.scores[id] || 0) + (G.step && G.step.k === 'reveal' && revealDone(G.step) ? (G.step.r.pts[id] || 0) : 0);
       v.view.score = G.opts.mode === 'pair' ? S.compat(G.E) + '%' : sc + ' ' + S.pts(sc);
     }
-    var key = JSON.stringify(v.view);
+    /* The countdown is not part of what the phone needs to be sent again: the hub counts view.timer.seconds from the
+       first send of a view id, so a view re-sent under the same id gets the seconds from its first send to the TV's
+       deadline (re-sending the seconds left now would count the time gone twice and close the phone's field early). A view whose only
+       change is the passing time is not sent again at all. */
+    var timer = G.paused ? null : v.view.timer;          /* no countdown on the phones while paused */
+    delete v.view.timer;
+    var key = JSON.stringify(v.view) + (timer ? '|t' + G.endsAt : '');   /* a new deadline (+time, a resume) is a change */
     if (!force && c && c.key === key) { return; }
     /* a view with a stable id (the text field, a vote) is updated in place: what is typed, the timer, the answer stay */
     v.view.id = v.sid ? 'p' + SESSION + '-' + v.sid : 'p' + SESSION + '-' + (++seq);
-    cur[id] = { id: v.view.id, key: key, kind: v.kind, meta: v.meta || {} };
+    var t0 = c && c.id === v.view.id ? c.t0 : now();        /* when this view id was first sent (≈ the hub's `sent`) */
+    /* the same id again: the seconds from its first send to the TV's deadline, so the phone ends with the TV */
+    if (timer) { v.view.timer = t0 < now() - 50 ? { seconds: Math.max(1, Math.floor((now() + A.party.left() - t0) / 100) / 10) } : timer; }
+    cur[id] = { id: v.view.id, key: key, kind: v.kind, meta: v.meta || {}, t0: t0 };
     room.send(id, v.view);
   }
   function pushAll() { var list = present(); for (var i = 0; i < list.length; i++) { push(list[i].id); } }

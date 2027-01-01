@@ -6,7 +6,7 @@ view), the TV reveals and groups the answers. 2–8 players (the remote can be o
 8997 (ru).
 
 ```
-game.json            id, names (ru/en), version 1.0.0, descriptions, repo
+game.json            id, names (ru/en), version 1.0.1, descriptions, repo
 src/index.html       kit skeleton + one <script> per prompt file
 src/engine.js        pure rules (global Sync, also a Node module): normalisation, typo distance, synonyms, grouping,
                      look-alikes, closeness, the prompt bank and deck, the four modes' scoring, merge votes, standings
@@ -16,7 +16,7 @@ src/ui.js            app state (global Sy), game rules, sounds, the scene, home 
 src/play.js          room, the step machine, phone views, merges and votes, «Next», host and spectators, the remote
                      keyboard, lobby / the game / kick / final screens
 src/main.js, lang.js (EN/RU shim), party.js (copy of ../party/party.js, 1.8.0), tvkit.*, game.css, icon.svg/png
-tests/               run_all.sh, test_engine.js, test_es5.js, test_ui.py, test_party.py, common.py, screenshots.py
+tests/               run_all.sh, test_engine.js, test_es5.js, test_ui.py, test_party.py, test_typing.py (phones typing together, skewed clocks), common.py, screenshots.py
 docs/, catalog/      README pictures + preview; Apps2Samsung manifest + PR text (not submitted)
 ```
 
