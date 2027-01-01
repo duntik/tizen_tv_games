@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14243a"/><stop offset=".5" stop-color="#5a3e3a"/><stop offset=".62" stop-color="#d4874a"/><stop offset=".63" stop-color="#1c5a78"/><stop offset="1" stop-color="#0c2a3c"/></linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".6" r=".5"><stop offset="0" stop-color="#ffc06a" stop-opacity=".8"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7888"/><stop offset="1" stop-color="#25303b"/></linearGradient>
+    <radialGradient id="boom" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffd04a"/><stop offset=".6" stop-color="#ff7a2a"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <ellipse cx="256" cy="320" rx="300" ry="90" fill="url(#sun)"/>
+  <g stroke="#ffffff" stroke-opacity=".12" stroke-width="3">
+    <path d="M0 360H512M0 400H512M0 440H512M0 480H512"/>
+  </g>
+  <g transform="translate(36 236) scale(1.38)">
+    <path d="M6 62 H300 L318 62 L290 96 H36 Z" fill="url(#hull)"/>
+    <path d="M6 62 H318" stroke="#d9a64a" stroke-width="5"/>
+    <rect x="112" y="34" width="86" height="28" rx="4" fill="url(#hull)"/>
+    <rect x="134" y="16" width="40" height="20" rx="3" fill="url(#hull)"/>
+    <rect x="206" y="22" width="20" height="40" rx="3" fill="#2b2320"/><rect x="206" y="22" width="20" height="8" fill="#d9a64a"/>
+    <rect x="60" y="46" width="34" height="16" rx="6" fill="url(#hull)"/><path d="M92 50 H132" stroke="#2a323c" stroke-width="6" stroke-linecap="round"/>
+    <rect x="244" y="46" width="34" height="16" rx="6" fill="url(#hull)"/><path d="M246 50 H206" stroke="#2a323c" stroke-width="6" stroke-linecap="round"/>
+    <path d="M154 16 V2" stroke="#d9a64a" stroke-width="3"/><path d="M154 4 l22 6 -22 6z" fill="#d8572a"/>
+  </g>
+  <circle cx="380" cy="120" r="70" fill="url(#boom)"/>
+  <g fill="none" stroke="#ffe8b8" stroke-width="10">
+    <circle cx="380" cy="120" r="84"/>
+    <path d="M380 20V70M380 170V220M280 120H330M430 120H480"/>
+  </g>
+  <circle cx="120" cy="120" r="14" fill="#cfeaff"/><circle cx="120" cy="120" r="30" fill="none" stroke="#cfeaff" stroke-opacity=".5" stroke-width="6"/>
+</svg>
