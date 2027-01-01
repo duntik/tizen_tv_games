@@ -4,152 +4,159 @@ Create com.duntik.lg.lab_1.0.0_all.ipk to /home/runner/work/tizen_tv_games/tizen
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.lab.ipk (444 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.lab.ipk (449 KB)
 ===== five-letters
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.fiveletters  (com.duntik.lg.fiveletters «5 букв» 1.2.0, phones: hub service, port 8801)
 Create com.duntik.lg.fiveletters_1.2.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.fiveletters/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.fiveletters.ipk (849 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.fiveletters.ipk (855 KB)
 ===== quiz
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.quiz  (com.duntik.lg.quiz «Квиз» 1.2.0, phones: hub service, port 8804)
 Create com.duntik.lg.quiz_1.2.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.quiz/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.quiz.ipk (795 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.quiz.ipk (800 KB)
 ===== spy
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.spy  (com.duntik.lg.spy «Шпион» 1.1.0, phones: hub service, port 8807)
 Create com.duntik.lg.spy_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.spy/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.spy.ipk (569 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.spy.ipk (575 KB)
 ===== brekhnya
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.brekhnya  (com.duntik.lg.brekhnya «Брехня» 1.1.0, phones: hub service, port 8813)
 Create com.duntik.lg.brekhnya_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.brekhnya/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.brekhnya.ipk (629 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.brekhnya.ipk (634 KB)
 ===== bunker
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.bunker  (com.duntik.lg.bunker «Бункер» 1.0.0, phones: hub service, port 8816)
 Create com.duntik.lg.bunker_1.0.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.bunker/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.bunker.ipk (690 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.bunker.ipk (695 KB)
 ===== codenames
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.codenames  (com.duntik.lg.codenames «Шифровки» 1.1.0, phones: hub service, port 8809)
 Create com.duntik.lg.codenames_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.codenames/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.codenames.ipk (524 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.codenames.ipk (529 KB)
 ===== geo
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.geo  (com.duntik.lg.geo «Гео» 1.1.0, phones: hub service, port 8806)
 Create com.duntik.lg.geo_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.geo/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.geo.ipk (1209 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.geo.ipk (1214 KB)
 ===== hat
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.hat  (com.duntik.lg.hat «Шляпа» 1.1.0, phones: hub service, port 8802)
 Create com.duntik.lg.hat_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.hat/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.hat.ipk (570 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.hat.ipk (575 KB)
 ===== higher-lower
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.higherlower  (com.duntik.lg.higherlower «Больше-меньше» 1.1.0, phones: hub service, port 8803)
 Create com.duntik.lg.higherlower_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.higherlower/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.higherlower.ipk (526 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.higherlower.ipk (532 KB)
 ===== kadr
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.kadr  (com.duntik.lg.kadr «Кадр» 1.1.0, phones: hub service, port 8815)
 Create com.duntik.lg.kadr_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.kadr/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.kadr.ipk (725 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.kadr.ipk (731 KB)
 ===== mafia
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.mafia  (com.duntik.lg.mafia «Мафия» 1.1.0, phones: hub service, port 8811)
 Create com.duntik.lg.mafia_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.mafia/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.mafia.ipk (555 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.mafia.ipk (561 KB)
 ===== risovalka
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.risovalka  (com.duntik.lg.risovalka «Рисовалка» 1.1.0, phones: hub service, port 8814)
 Create com.duntik.lg.risovalka_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.risovalka/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.risovalka.ipk (577 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.risovalka.ipk (582 KB)
 ===== svoya
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.svoya  (com.duntik.lg.svoya «Своя игра» 1.1.0, phones: hub service, port 8810)
 Create com.duntik.lg.svoya_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.svoya/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.svoya.ipk (616 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.svoya.ipk (621 KB)
 ===== timeline
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.timeline  (com.duntik.lg.timeline «Хронология» 1.1.0, phones: hub service, port 8805)
 Create com.duntik.lg.timeline_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.timeline/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.timeline.ipk (563 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.timeline.ipk (569 KB)
 ===== wavelength
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.wavelength  (com.duntik.lg.wavelength «Одной волной» 1.1.0, phones: hub service, port 8812)
 Create com.duntik.lg.wavelength_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.wavelength/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.wavelength.ipk (572 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.wavelength.ipk (577 KB)
 ===== whoami
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.whoami  (com.duntik.lg.whoami «Кто я?» 1.1.0, phones: hub service, port 8808)
 Create com.duntik.lg.whoami_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.whoami/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.whoami.ipk (567 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.whoami.ipk (573 KB)
 ===== perudo
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.perudo  (com.duntik.lg.perudo «Перудо» 1.1.0, phones: hub service, port 8817)
 Create com.duntik.lg.perudo_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.perudo/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.perudo.ipk (633 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.perudo.ipk (639 KB)
 ===== battleship
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.battleship  (com.duntik.lg.battleship «Морской бой» 1.2.0, phones: hub service, port 8818)
 Create com.duntik.lg.battleship_1.2.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.battleship/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.battleship.ipk (646 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.battleship.ipk (652 KB)
 ===== tir
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.tir  (com.duntik.lg.tir «Тир» 1.1.0, phones: hub service, port 8819)
 Create com.duntik.lg.tir_1.1.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.tir/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.tir.ipk (762 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.tir.ipk (768 KB)
 ===== sync
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.sync  (com.duntik.lg.sync «Ассоциации-синхрон» 1.0.0, phones: hub service, port 8820)
 Create com.duntik.lg.sync_1.0.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.sync/pkg
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.sync.ipk (848 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.sync.ipk (854 KB)
+===== oneword
+OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.oneword  (com.duntik.lg.oneword «Одно слово» 1.0.0, phones: hub service, port 8821)
+Create com.duntik.lg.oneword_1.0.0_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.oneword/pkg
+[Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
+https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
+Success
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.oneword.ipk (832 KB)
 < Package Information >
 Package: com.duntik.lg.battleship
 Version: 1.2.0
 Architecture: all
-Installed-Size: 2332990
+Installed-Size: 2349579
 app: com.duntik.lg.battleship
 services: ["com.duntik.lg.battleship.hub"]
 
@@ -168,7 +175,7 @@ main: main.js
 Package: com.duntik.lg.brekhnya
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2429983
+Installed-Size: 2446572
 app: com.duntik.lg.brekhnya
 services: ["com.duntik.lg.brekhnya.hub"]
 
@@ -187,7 +194,7 @@ main: main.js
 Package: com.duntik.lg.bunker
 Version: 1.0.0
 Architecture: all
-Installed-Size: 2595834
+Installed-Size: 2612423
 app: com.duntik.lg.bunker
 services: ["com.duntik.lg.bunker.hub"]
 
@@ -206,7 +213,7 @@ main: main.js
 Package: com.duntik.lg.codenames
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2174483
+Installed-Size: 2191072
 app: com.duntik.lg.codenames
 services: ["com.duntik.lg.codenames.hub"]
 
@@ -225,7 +232,7 @@ main: main.js
 Package: com.duntik.lg.fiveletters
 Version: 1.2.0
 Architecture: all
-Installed-Size: 3136968
+Installed-Size: 3153557
 app: com.duntik.lg.fiveletters
 services: ["com.duntik.lg.fiveletters.hub"]
 
@@ -244,7 +251,7 @@ main: main.js
 Package: com.duntik.lg.geo
 Version: 1.1.0
 Architecture: all
-Installed-Size: 4105718
+Installed-Size: 4122307
 app: com.duntik.lg.geo
 services: ["com.duntik.lg.geo.hub"]
 
@@ -263,7 +270,7 @@ main: main.js
 Package: com.duntik.lg.hat
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2252647
+Installed-Size: 2269236
 app: com.duntik.lg.hat
 services: ["com.duntik.lg.hat.hub"]
 
@@ -282,7 +289,7 @@ main: main.js
 Package: com.duntik.lg.higherlower
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2209156
+Installed-Size: 2225745
 app: com.duntik.lg.higherlower
 services: ["com.duntik.lg.higherlower.hub"]
 
@@ -301,7 +308,7 @@ main: main.js
 Package: com.duntik.lg.kadr
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2465053
+Installed-Size: 2481642
 app: com.duntik.lg.kadr
 services: ["com.duntik.lg.kadr.hub"]
 
@@ -320,7 +327,7 @@ main: main.js
 Package: com.duntik.lg.lab
 Version: 1.0.0
 Architecture: all
-Installed-Size: 1991472
+Installed-Size: 2008460
 app: com.duntik.lg.lab
 services: ["com.duntik.lg.lab.hub"]
 
@@ -339,7 +346,7 @@ main: main.js
 Package: com.duntik.lg.mafia
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2238562
+Installed-Size: 2255151
 app: com.duntik.lg.mafia
 services: ["com.duntik.lg.mafia.hub"]
 
@@ -355,10 +362,29 @@ services: ["com.duntik.lg.mafia.hub"]
 version: 1.1.0
 main: main.js
 < Package Information >
+Package: com.duntik.lg.oneword
+Version: 1.0.0
+Architecture: all
+Installed-Size: 2568252
+app: com.duntik.lg.oneword
+services: ["com.duntik.lg.oneword.hub"]
+
+< Application Information >
+id: com.duntik.lg.oneword
+version: 1.0.0
+type: web
+main: index.html
+
+< Service Information >
+id: com.duntik.lg.oneword.hub
+services: ["com.duntik.lg.oneword.hub"]
+version: 1.0.0
+main: main.js
+< Package Information >
 Package: com.duntik.lg.perudo
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2296728
+Installed-Size: 2313317
 app: com.duntik.lg.perudo
 services: ["com.duntik.lg.perudo.hub"]
 
@@ -377,7 +403,7 @@ main: main.js
 Package: com.duntik.lg.quiz
 Version: 1.2.0
 Architecture: all
-Installed-Size: 3247900
+Installed-Size: 3264489
 app: com.duntik.lg.quiz
 services: ["com.duntik.lg.quiz.hub"]
 
@@ -396,7 +422,7 @@ main: main.js
 Package: com.duntik.lg.risovalka
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2237046
+Installed-Size: 2253635
 app: com.duntik.lg.risovalka
 services: ["com.duntik.lg.risovalka.hub"]
 
@@ -415,7 +441,7 @@ main: main.js
 Package: com.duntik.lg.spy
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2247490
+Installed-Size: 2264079
 app: com.duntik.lg.spy
 services: ["com.duntik.lg.spy.hub"]
 
@@ -434,7 +460,7 @@ main: main.js
 Package: com.duntik.lg.svoya
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2338162
+Installed-Size: 2354751
 app: com.duntik.lg.svoya
 services: ["com.duntik.lg.svoya.hub"]
 
@@ -453,7 +479,7 @@ main: main.js
 Package: com.duntik.lg.sync
 Version: 1.0.0
 Architecture: all
-Installed-Size: 2551349
+Installed-Size: 2567938
 app: com.duntik.lg.sync
 services: ["com.duntik.lg.sync.hub"]
 
@@ -472,7 +498,7 @@ main: main.js
 Package: com.duntik.lg.timeline
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2272645
+Installed-Size: 2289234
 app: com.duntik.lg.timeline
 services: ["com.duntik.lg.timeline.hub"]
 
@@ -491,7 +517,7 @@ main: main.js
 Package: com.duntik.lg.tir
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2443356
+Installed-Size: 2459945
 app: com.duntik.lg.tir
 services: ["com.duntik.lg.tir.hub"]
 
@@ -510,7 +536,7 @@ main: main.js
 Package: com.duntik.lg.wavelength
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2223626
+Installed-Size: 2240215
 app: com.duntik.lg.wavelength
 services: ["com.duntik.lg.wavelength.hub"]
 
@@ -529,7 +555,7 @@ main: main.js
 Package: com.duntik.lg.whoami
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2301731
+Installed-Size: 2318320
 app: com.duntik.lg.whoami
 services: ["com.duntik.lg.whoami.hub"]
 
