@@ -299,3 +299,146 @@ html.fl-ingame .fl-snow { opacity: .4; }
 .fl-home-lang { margin-top: 40px; }
 /* English: 10 QWERTY keys fill the same 1066 px as 12 Russian ones */
 .fl-kb--en .fl-key { width: 94px; }
+
+/* ================================================================ 1.2.0: lengths and modes */
+/* board tiles follow the word length and the number of tries (game.js sizes()) */
+.fl-board { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fl-board .fl-tile {
+  width: var(--fl-tile, 104px); height: var(--fl-tile, 104px);
+  font-size: var(--fl-font, 64px); border-radius: var(--fl-radius, 18px);
+}
+.fl-board .fl-tile.s-p { border-radius: 50%; }
+.fl-board .fl-rowline > * + * { margin-left: var(--fl-gap, 12px); }
+.fl-board .fl-rowline + .fl-rowline { margin-top: var(--fl-gap, 12px); }
+.fl-board .fl-tile.is-cur::after { left: 25%; right: 25%; bottom: 15%; }
+
+/* several words: the boards in a row on top, status and a compact keyboard below */
+.fl-game--multi { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.fl-boards { flex: none; display: flex; justify-content: center; align-items: flex-start; }
+.fl-game--multi .fl-board { flex: none; width: auto; margin: 0 14px; padding: 10px; border-radius: 18px; border: 3px solid transparent; }
+.fl-game--multi .fl-board.is-solved { border-color: var(--fl-c); background: rgba(138, 230, 92, .07); }
+.fl-game--multi .fl-board .fl-tile { border-width: 3px; }
+.fl-game--multi .fl-side { flex: none; width: auto; height: auto; flex-direction: row; align-items: flex-end; margin-top: 18px; }
+.fl-game--multi .fl-status { flex: 1 1 0; min-width: 0; margin-right: 40px; justify-content: flex-end; padding-bottom: 8px; }
+.fl-game--multi .fl-msg { font-size: 44px; height: 56px; line-height: 56px; white-space: normal; }
+.fl-game--multi .fl-kb { flex: none; }
+.fl-game--multi .fl-kbrow + .fl-kbrow { margin-top: 10px; }
+.fl-game--multi .fl-kbrow > * + * { margin-left: 10px; }
+.fl-game--multi .fl-key { width: 64px; height: 64px; font-size: 34px; }
+.fl-lang-en .fl-game--multi .fl-key { width: 80px; }
+.fl-game--multi .fl-act { width: 425px; height: 64px; font-size: 30px; }
+.fl-lang-en .fl-game--multi .fl-act { width: 431px; }
+.fl-game--multi .fl-kbrow > .fl-act + .fl-act { margin-left: 28px; }
+.fl-game--multi .fl-cdot { width: 22px; height: 22px; margin-right: 14px; }
+/* one colour mark per board on each key */
+.fl-kseg { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 9px; display: flex; pointer-events: none; }
+.fl-kseg i { flex: 1 1 0; margin: 0 1px; border-radius: 3px; background: transparent; }
+.fl-kseg i.s-c { background: var(--fl-c); }
+.fl-kseg i.s-p { background: var(--fl-p); }
+.fl-kseg i.s-a { background: #3a3e4a; }
+.fl-key.is-focus .fl-kseg i.s-a { background: #6b707d; }
+
+/* the classic board with other lengths: the legend may wrap under a narrower board */
+.fl-len-7 .fl-legend-item, .fl-len-8 .fl-legend-item { margin-right: 32px; }
+
+/* against the clock */
+.fl-clock b { font-variant-numeric: tabular-nums; min-width: 86px; text-align: right; }
+.fl-clock.is-low { border-color: var(--bad); color: var(--bad); }
+.fl-clock.is-low b { color: var(--bad); }
+
+/* duel: the players' scores under the message */
+.fl-duel-scores { display: flex; flex-wrap: wrap; margin-top: 20px; }
+.fl-duel-chip {
+  display: flex; align-items: center; padding: 8px 18px; margin: 0 14px 14px 0; border-radius: 14px;
+  background: var(--surface); border: 3px solid transparent; font-size: 30px; white-space: nowrap;
+}
+.fl-duel-chip b { margin-left: 14px; font-size: 34px; font-variant-numeric: tabular-nums; }
+.fl-duel-chip.is-turn { border-color: var(--accent); }
+.fl-duel-chip.is-win { background: var(--accent); color: var(--accent-ink); }
+
+/* ------------------------------------------------------------------ home: six columns */
+.fl-home-menu { grid-template-columns: repeat(6, 1fr); grid-gap: 28px; gap: 28px; }
+.fl-home-menu .fl-daily { grid-column: 1 / span 6; }
+.fl-home-menu.is-festive .fl-daily { grid-column: auto / span 3; }
+.fl-home-menu .tv-tile.fl-tile-half { grid-column: auto / span 3; min-height: 196px; }
+.fl-home-menu .tv-tile.fl-tile-third { grid-column: auto / span 2; min-height: 150px; padding: 22px 22px; }
+.fl-home-menu .fl-tile-third .tv-tile-title { font-size: 34px; }
+.fl-home-menu .fl-tile-third .tv-tile-sub { display: none; }
+.fl-home-menu .fl-tile-third .tv-tile-mark { width: 56px; height: 56px; font-size: 30px; }
+
+/* ------------------------------------------------------------------ modes screen */
+.fl-modes { flex: 1 1 auto; display: flex; align-items: center; }
+.fl-modes-left { flex: none; width: 700px; margin-right: 64px; }
+.fl-lens { display: flex; margin-top: 18px; }
+.fl-lens > * + * { margin-left: 20px; }
+.fl-len { flex: none; width: 116px; min-width: 0; height: 100px; padding: 0; justify-content: center; font-size: 50px; font-weight: 800; }
+.fl-len.is-on:not(.is-focus) { border-color: var(--accent); color: var(--accent); }
+.fl-len.is-on.is-focus { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.fl-hardbtn { margin-top: 28px; }
+.fl-rules { margin-top: 34px; min-height: 300px; }
+.fl-rules-title { font-size: 40px; font-weight: 800; }
+.fl-rules ul { margin: 12px 0 0; padding-left: 36px; }
+.fl-rules li { margin-top: 10px; font-size: 30px; line-height: 1.3; color: var(--text-dim); }
+.fl-modes-grid { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; grid-gap: 26px; gap: 26px; }
+.fl-modes-grid .fl-mode-tile { min-height: 178px; padding: 22px 28px; }
+.fl-modes-grid .fl-mode-tile .tv-tile-mark { width: 56px; height: 56px; font-size: 30px; }
+.fl-modes-grid .fl-mode-tile .tv-tile-title { font-size: 36px; white-space: nowrap; }
+.fl-modes-grid .fl-mode-tile .tv-tile-sub { font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ------------------------------------------------------------------ statistics: tall charts and the table */
+.fl-dist--tall { margin-top: 24px; }
+.fl-dist--tall .fl-bar { height: 34px; }
+.fl-dist--tall .fl-bar + .fl-bar { margin-top: 7px; }
+.fl-dist--tall .fl-bar-track, .fl-dist--tall .fl-bar-fill { height: 34px; }
+.fl-dist--tall .fl-bar-fill { font-size: 28px; }
+.fl-dist--tall .fl-bar-n { font-size: 30px; }
+.fl-otable { display: table; width: 100%; border-collapse: collapse; }
+.fl-orow { display: table-row; }
+.fl-ocell { display: table-cell; padding: 12px 14px; font-size: 30px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+.fl-ocell + .fl-ocell { text-align: right; font-variant-numeric: tabular-nums; }
+.fl-orow--head .fl-ocell { font-size: 28px; color: var(--text-dim); }
+.fl-tabs .tv-btn { margin-top: 22px; }
+
+/* ------------------------------------------------------------------ results of the new modes */
+.fl-mwords .fl-mword { display: flex; align-items: center; }
+.fl-mwords .fl-mword + .fl-mword { margin-top: 14px; }
+.fl-mword-note { margin-left: 24px; font-size: 30px; color: var(--text-dim); white-space: nowrap; }
+.fl-result-note--solo { margin-left: 0; }
+.fl-path--tall .fl-rowline + .fl-rowline { margin-top: 5px; }
+.fl-path--tall .fl-tile--dot { width: 28px; height: 28px; }
+.fl-badge--hard { color: #ff8a65; }
+.fl-swords .fl-sword { font-size: 30px; line-height: 1.55; color: var(--text-dim); white-space: nowrap; }
+.fl-sword b { display: inline-block; width: 44px; color: var(--bad); }
+.fl-sword.is-ok { color: var(--text); }
+.fl-sword.is-ok b { color: var(--accent); }
+
+/* ------------------------------------------------------------------ duel: setup and final */
+.fl-duel { flex: 1 1 auto; display: flex; align-items: center; }
+.fl-duel-join { flex: none; width: 520px; margin-right: 72px; padding: 30px; border-radius: var(--r-l); background: var(--surface); text-align: center; }
+.fl-qr { width: 300px; height: 300px; margin: 18px auto 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: #fff; }
+.fl-qr svg { display: block; width: 300px; height: 300px; }
+.fl-qr.is-none { background: transparent; border: 3px dashed var(--line); }
+.fl-qr-none { padding: 24px; font-size: 30px; line-height: 1.3; color: var(--text-dim); }
+.fl-code { margin-top: 18px; font-size: 64px; font-weight: 800; letter-spacing: .12em; min-height: 76px; }
+.fl-url { font-size: 28px; color: var(--text-dim); min-height: 36px; }
+.fl-duel-right { flex: 1 1 0; min-width: 0; }
+.fl-duel-list { display: flex; flex-wrap: wrap; margin-top: 18px; min-height: 66px; }
+.fl-duel-more { font-size: 28px; color: var(--text-dim); align-self: center; }
+.fl-duel-btns { display: flex; flex-direction: column; margin-top: 10px; width: 780px; }
+.fl-duel-btns .tv-btn { height: 80px; }
+.fl-duel-btns .tv-btn + .tv-btn { margin-top: 14px; }
+.fl-duel-rules { margin: 24px 0 0; padding-left: 36px; }
+.fl-duel-rules li { margin-top: 6px; font-size: 28px; line-height: 1.3; color: var(--text-dim); }
+.fl-hubchip.is-ok { border-color: var(--accent); }
+.fl-hubchip.is-down { color: var(--text-faint); }
+.fl-duel-end { flex: 1 1 auto; display: flex; align-items: center; }
+.fl-duel-board .fl-duel-row { display: flex; align-items: center; width: 720px; padding: 12px 20px; border-radius: 16px; font-size: 40px; }
+.fl-duel-board .fl-duel-row + .fl-duel-row { margin-top: 8px; }
+.fl-duel-row.is-win { background: var(--surface); color: var(--accent); }
+.fl-duel-place { flex: none; width: 60px; color: var(--text-dim); }
+.fl-duel-row .fl-duel-name { flex: 1 1 auto; }
+.fl-duel-row b { flex: none; font-variant-numeric: tabular-nums; }
+
+/* nine settings rows (1.2.0 added hard mode) */
+.fl-set-list .tv-btn { height: 72px; }
+.fl-set-list .tv-btn + .tv-btn { margin-top: 10px; }

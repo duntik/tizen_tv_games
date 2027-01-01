@@ -1,6 +1,6 @@
 # Five Letters
 
-A word-guessing game for Samsung Smart TVs (Tizen), played with the TV remote: find the hidden five-letter word in six tries.
+A word-guessing game for Samsung Smart TVs (Tizen), played with the TV remote: find the hidden five-letter word in six tries — or a word of 4 to 8 letters, several words at once, a word that dodges you, against the clock, or a duel with your family's phones.
 
 ![Home screen](docs/screenshots/01-home-en.png)
 
@@ -16,6 +16,15 @@ A word-guessing game for Samsung Smart TVs (Tizen), played with the TV remote: f
 - Stuck? Up to three hints per word: its category, an association, one of its letters. Each hint costs points.
 - Statistics keep games played, wins, streaks, the try you usually solve on, and your best score.
 - From 1 December to 15 January there is a **Christmas** tile with festive words (Settings: festive mode auto / always / off, snow on or off).
+- **More modes** (home screen): choose the word length, 4 to 8 letters, and play
+  - **Classic** — the usual game with that length;
+  - **Hard mode** — letters you have found must be used again (a switch, also in Settings);
+  - **Two words / Four words** — every guess goes to two or four boards at once (7 or 9 tries);
+  - **Evil word** — no word is chosen until you corner it: it keeps dodging your guesses (8 tries);
+  - **Against the clock** — as many words as you can in three minutes;
+  - **Duel** — 2 to 6 players take turns on one board, the first letter is shown, whoever finds the word scores.
+    Type on your phone or pass the remote.
+  The rules of each mode are shown next to it on the TV.
 - The game is saved after every try, so you can leave and come back.
 - **The TV stays awake while you think** (the `.tpk` app): every key on the remote keeps the TV's screensaver away for
   the next 10 minutes. After 10 minutes without a key press the TV's own screensaver comes as usual about 2 minutes
@@ -27,6 +36,9 @@ A word-guessing game for Samsung Smart TVs (Tizen), played with the TV remote: f
 |---|---|
 | ![A game in progress](docs/screenshots/02-play-en.png) | ![Result](docs/screenshots/03-result-en.png) |
 | ![Home screen in Russian](docs/screenshots/04-home-ru.png) | ![Christmas season](docs/screenshots/05-festive-en.png) |
+| ![More modes](docs/screenshots/06-modes-en.png) | ![Four words at once](docs/screenshots/07-four-words-en.png) |
+| ![Eight letters](docs/screenshots/08-eight-letters-en.png) | ![A duel on the TV](docs/screenshots/09-duel-en.png) |
+| ![The duel on a phone](docs/screenshots/10-phone-en.png) | ![The evil word](docs/screenshots/11-evil-ru.png) |
 
 ## Install
 
@@ -41,6 +53,12 @@ computer you install from, restart the TV).
 3. Open **Five Letters** from the TV's app list.
 
 The release also has `FiveLetters.wgt`, the same game as a plain Tizen web app, for Tizen Studio or any other `.wgt` installer.
+
+## Phones (the duel)
+
+Phones are only used in the duel, and only if you want: scan the QR code on the TV with the phone's camera and type
+your name. The phones must be on the same Wi-Fi as the TV; no app is needed and it works without internet (the `.tpk`
+runs its own small hub on the TV). Without phones, the duel is played by passing the remote.
 
 ## Languages
 
@@ -59,7 +77,7 @@ dotnet build build/shell/five-letters/TvShell.csproj -c Release          # the .
 ```
 
 GitHub Actions runs the same steps on every push and attaches both files to a release.
-Tests: `sh five-letters/tests/run_all.sh` (Python + Playwright with Chromium; both languages).
+Tests: `sh five-letters/tests/run_all.sh` (Python + Playwright with Chromium, node; both languages; the duel against a real hub).
 `python3 five-letters/tests/screenshots.py` remakes the pictures in `docs/`.
 
 ## Content and credits
@@ -68,6 +86,8 @@ Tests: `sh five-letters/tests/run_all.sh` (Python + Playwright with Chromium; bo
   and [Harrix/Russian-Nouns](https://github.com/Harrix/Russian-Nouns) (MIT, © Anton Sergienko); answer candidates were
   ranked with [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0, OpenSubtitles 2018)
   and then picked by hand.
+- Words of 4, 6, 7 and 8 letters (1.2.0) come from the same sources: the dictionaries give the allowed guesses,
+  the frequency lists ranked the candidates, and the answers were picked by hand.
 - English valid guesses: [SCOWL](http://wordlist.aspell.net/) © 2000–2016 Kevin Atkinson (permissive licence, text in
   `tools/words/en/SCOWL-Copyright.txt`). English answers, all hints and the festive words were written by hand for this game.
 - Because of the share-alike sources, the bundled word lists (`src/words-*.js`, `tools/words/`) are distributed under
@@ -87,7 +107,7 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_5letters/i
 
 # 5 букв
 
-Игра в слова для телевизоров Samsung (Tizen), играется с пульта: угадай загаданное слово из пяти букв за шесть попыток.
+Игра в слова для телевизоров Samsung (Tizen), играется с пульта: угадай загаданное слово из пяти букв за шесть попыток — или слово от 4 до 8 букв, несколько слов сразу, слово, которое ускользает, на время или дуэль с телефонами всей семьи.
 
 ### Как играть
 
@@ -100,6 +120,15 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_5letters/i
 - В статистике — сыгранные партии, победы, серии, с какой попытки обычно угадываешь и лучший счёт.
 - С 1 декабря по 15 января появляется **новогодняя** плитка с праздничными словами (в настройках: новогодний режим
   авто / всегда / выключен, снег).
+- **Режимы** (главный экран): выбери длину слова от 4 до 8 букв и играй
+  - **Классика** — обычная игра с этой длиной;
+  - **Сложный режим** — найденные буквы обязательно использовать снова (переключатель, есть и в настройках);
+  - **Два слова / Четыре слова** — каждая попытка идёт сразу на два или четыре поля (7 или 9 попыток);
+  - **Хитрое слово** — слово не загадано, пока ты не загонишь его в угол: оно уворачивается от попыток (8 попыток);
+  - **На время** — сколько слов успеешь за три минуты;
+  - **Дуэль** — от 2 до 6 игроков по очереди на одном поле, первая буква открыта, очки получает угадавший.
+    Слово набирают на телефоне или передают пульт.
+  Правила каждого режима видны рядом с ним на экране.
 - Игра сохраняется после каждой попытки — можно выйти и вернуться.
 - **Телевизор не засыпает, пока вы думаете** (приложение `.tpk`): любая кнопка пульта отодвигает заставку телевизора
   на 10 минут. Если 10 минут ничего не нажимать, заставка включается как обычно, примерно через 2 минуты, — так
@@ -119,6 +148,12 @@ IP компьютера, с которого ставите, перезагру�
 
 В релизе есть и `FiveLetters.wgt` — та же игра как обычное веб-приложение Tizen, для Tizen Studio или другого установщика `.wgt`.
 
+### Телефоны (дуэль)
+
+Телефоны нужны только в дуэли, и только по желанию: наведите камеру на QR-код на экране и введите имя. Телефоны
+должны быть в той же сети Wi-Fi, что и телевизор; приложение ставить не нужно, интернет тоже (`.tpk` запускает свой
+маленький хаб прямо на телевизоре). Без телефонов в дуэль играют, передавая пульт.
+
 ### Языки
 
 Английский и русский, у каждого свой словарь, своя клавиатура (QWERTY / ЙЦУКЕН), своё слово дня и статистика.
@@ -137,6 +172,8 @@ Chromium, оба языка). Картинки в `docs/` пересоздаёт
   [Harrix/Russian-Nouns](https://github.com/Harrix/Russian-Nouns) (MIT, © Антон Сергиенко); кандидатов в ответы
   упорядочили по [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0, OpenSubtitles 2018)
   и отобрали вручную.
+- Слова из 4, 6, 7 и 8 букв (1.2.0) — из тех же источников: словари дают допустимые слова, частотные списки
+  упорядочили кандидатов, ответы отобраны вручную.
 - Английские допустимые слова — [SCOWL](http://wordlist.aspell.net/) © 2000–2016 Kevin Atkinson (свободная лицензия,
   текст в `tools/words/en/SCOWL-Copyright.txt`). Английские ответы, все подсказки и праздничные слова написаны вручную для этой игры.
 - Из-за источников с условием share-alike словари игры (`src/words-*.js`, `tools/words/`) распространяются по CC BY-SA.

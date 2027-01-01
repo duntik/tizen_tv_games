@@ -20,3 +20,17 @@ Attribution: © OpenCorpora contributors (CC BY-SA 3.0); © Anton Sergienko (MIT
 | hermitdave/FrequencyWords `content/2018/en/en_50k.txt` | used only to rank candidates while writing the answer list (not bundled) | `master`, 2026-12-25 | CC BY-SA 4.0 |
 
 English answers (1561), their hints and the 55 festive words with notes are written by hand (`words/en/hints-*.txt`, `words/en/xmas.txt`).
+
+## Other word lengths (1.2.0)
+
+`words/len/<lang>-N-{answers,guesses,cands}.txt` for N = 4, 6, 7, 8 and the generated `src/words-len-ru.js`,
+`src/words-len-en.js` come from the same sources and stay **CC BY-SA**:
+
+| Source | What was used | Version | Licence |
+|---|---|---|---|
+| OpenCorpora via `pymorphy3-dicts-ru` + Harrix/Russian-Nouns | Russian guesses (noun lemmas, nominative) and answer candidates (in both, singular, no Name/Surn/Geox/Slng/Arch… tags) | as above (package 2.4.417150.4580142; Harrix `main` downloaded 2027-01-01) | CC BY-SA 3.0 / MIT |
+| SCOWL via npm `wordlist-english` 1.2.1 | English guesses (levels 10–60, English/American/British); answer candidates: levels ≤ 35 | SCOWL 2016 | permissive, `words/en/SCOWL-Copyright.txt` |
+| hermitdave/FrequencyWords `content/2018/{ru,en}/{ru,en}_full.txt` | only to rank the answer candidates (not bundled) | `master`, downloaded 2027-01-01 | CC BY-SA 4.0 |
+
+Pipeline: `tools/derive_lengths.py` (candidates) -> `tools/curation_len.py` + `tools/build_lengths.py` (answers) ->
+`tools/make_data_len.py` (the `.js` files). See NOTES.md, «Word lengths».

@@ -1,6 +1,6 @@
 # «5 букв» — notes
 
-Wordle for the TV remote, Russian and English. Slug `five-letters`, id `Bukvy5Game`, version 1.0.0 (first standalone release, repo `duntik/tizen_game_5letters`). No hub, no network.
+Wordle for the TV remote, Russian and English. Slug `five-letters`, id `Bukvy5Game`, version 1.2.0 (repo `duntik/tizen_game_5letters`). No network for the single-player modes; the duel (1.2.0) uses the party hub of the shell / LG service when phones join (optional).
 User-facing docs: `README.md` (EN + RU), `CHANGELOG.md`; screenshots in `docs/` (made by `tests/screenshots.py`); Apps2Samsung
 manifest and PR text in `catalog/`. All tests: `sh tests/run_all.sh`.
 
@@ -190,3 +190,98 @@ contrast palette, ё handling, no console errors, no network requests. Screensho
 части слов ассоциация почти выдаёт ответ (КАТОК → «коньки»), у части — очень косвенная. Отнесение к категориям
 местами спорное (НОЖКА — «Тело и здоровье», ТАКСА — «Животное», хотя ассоциация «тариф»). Проверка «общего
 корня» механическая (3 первые буквы / 4 подряд), чередования корней она не видит. На телевизоре не запускалось.
+
+
+## Word lengths and modes (1.2.0)
+
+Owner's request: any word length, and the five best Wordle modifications found on the web, as modes, in RU and EN.
+
+### Research: candidates considered (January 2027)
+
+Sources read: the variant lists of crosswordle.com/blog/wordle-variants, github.com/rapka/wordle-list, the A.V. Club
+ranking of 20 variants, Wikipedia on Squabble and on the British Lingo game show.
+
+| Variant | Twist | Verdict for a TV + remote / phones party game |
+|---|---|---|
+| **Hard mode** (NYT) | found letters must be reused | **taken** — the best-known modification, costs nothing on the remote, combines with other modes |
+| **Dordle / Quordle** (Octordle, Sedecordle…) | 2 / 4 / 8+ boards share each guess (7 / 9 / 13+ tries) | **taken: 2 and 4 boards** — very popular, fun to watch together; 8+ boards get too small to read from the sofa and need 13+ remote-typed words |
+| **Absurdle / Evil Wordle** | adversarial: the word changes to dodge you | **taken** — a different puzzle (strategy, not luck), no data needed, the "words possible" count is good TV |
+| Speed / timed (Speedle-like, Squabble's health bar) | a clock | **taken: 3 minutes, as many words as possible** — makes the familiar game tense and short; Squabble's HP/damage needs private screens per player |
+| **Duel / versus** (Squabble Blitz, Wordle duels, the **Lingo** TV show) | players compete | **taken: Lingo-style duel** — turns on ONE shared board (nothing secret, so the TV can show everything), first letter given, points by try; phones optional (party `text` view), the remote works for hot-seat |
+| Fibble / Weredle | one tile per row lies | left out — confusing on a shared screen, frustrating for families |
+| Antiwordle, Survivle, Don't Wordle | avoid the word | left out — inverse goal, little to watch |
+| Crosswordle, Waffle | swap letters in a grid | left out — a different interaction (dragging/swapping) that is awkward with arrows |
+| Semantle, Letterle, Wordle Peaks, Warmle | other feedback (meaning, alphabet) | left out — needs word vectors or reads as a different game |
+| Xordle | two words with no common letters | close to Dordle, which is better known |
+| Eldrow, My Wordle | the computer guesses / a player sets the word | interesting later idea (a phone sets the word for the room); not chosen |
+| hello wordl, Lingle | word length 3–11 | covered by the length picker |
+
+### Modes as implemented (`src/game.js`, rules in `src/engine.js`, duel in `src/duel.js`)
+
+- Mode ids (also the store keys, per language via `K()`): `daily` `free` `xmas` (unchanged, five letters), `free4`
+  `free6` `free7` `free8`, `multi2-N` `multi4-N`, `evilN`, `speedN`, and `duel` (key `duel`, config `duel-cfg`).
+  `settings.len` (default 5) is the length of every mode on the Modes screen and of Free play; `settings.hard`.
+- **Hard mode**: `FLE.hardProblem` — green letters in place, every letter proven yellow/green used at least as many
+  times as a single earlier row proved. Saved per game (`g.hard`): the setting counts from the next word (games with
+  no guess yet take it at once). Not in the multi-board modes and the duel.
+- **Several words**: 2 boards × 7 tries or 4 × 9; distinct words avoiding the recent list of that length. Layout:
+  boards in a row on top, status + a compact keyboard (64 px keys) below; tile size from `sizes()`.
+  Keys: one colour bar per board (`.fl-kseg`), the key goes dark when no unsolved board can use it.
+- **Evil word**: pool = the answers of that length; `FLE.evilStep` keeps the biggest pattern group (ties: fewer
+  greens, then fewer yellows, then the first pattern alphabetically) — deterministic, so a saved game is replayed
+  from its guesses. 8 tries; a loss stores a word of the last pool as «It could have been».
+- **Against the clock**: 3:00, words of the chosen length, 6 tries each; `tick()` counts interval steps (200 ms),
+  not wall time, and only while the game screen is on top without a dialog (a frozen or jumping clock — TV sleep,
+  tests with a pinned Date — does not eat the time). Saved every 2 s and on leave; `speed-stats` {runs, words, best[len]}.
+- **Duel**: 2–6 players = the phones of the room (join order, at most 6) + remote players («Auto» = enough for two).
+  Turns go round; the starter moves each round; points = 7 − try. Invalid words: the same player tries again (the phone
+  gets a new text view with the reason). The room is opened on the setup screen (`Party.host`, game `five-letters`)
+  and resumed after a TV reload; closed by Back from the setup or «Menu» on the final. Phones: `text` view for the
+  player whose turn it is, `message` with the board in emoji squares for the others, results and places at the end.
+  Without a hub (or in a browser without one) the setup says «no hub» and the duel runs on the remote alone.
+- Stats buckets: `free4…free8` (6 bars), `multi2` (7), `multi4` (9), `evil` (8); shown in the «Other modes» tab.
+- Hints: only in the classic kinds; words of other lengths have no written hints, so their ladder is letter, letter,
+  letter (`letterHint` skips letters already given; the same costs).
+
+### Word lengths: how the lists were made, and how far to trust them
+
+`tools/derive_lengths.py SRC` (sources listed in `tools/words/LICENSES.md`) -> `tools/words/len/<lang>-N-cands.txt`
+(frequency-ranked candidates) + `<lang>-N-guesses.txt`; `tools/curation_len.py` (CUT per list, hand REMOVE/ADD) +
+`tools/build_lengths.py` -> `<lang>-N-answers.txt`; `tools/make_data_len.py` -> `src/words-len-{ru,en}.js`.
+After that the `.txt` files are the source of truth; edit them and rerun `make_data_len.py`.
+
+| | 4 | 6 | 7 | 8 |
+|---|---|---|---|---|
+| ru answers / allowed | 666 / 2074 | 1138 / 6491 | 985 / 8660 | 886 / 9613 |
+| en answers / allowed | 830 / 2562 | 1011 / 8249 | 949 / 11542 | 916 / 12614 |
+
+- Russian: guesses = every noun lemma in the nominative (OpenCorpora, no names/places/abbreviations) ∪ Harrix; answers
+  = candidates in both dictionaries, singular, without slang/archaic tags, ranked by the subtitle frequency (the
+  `ru_full` list this time, so that long words get counts). I read every candidate above the cut and removed names,
+  ethnonyms, religion, alcohol/drugs, vulgar and grim words, insults and diminutives («мамочка»). «нёбо» is shown as
+  «небо» (the ranking had merged them). The obscene-root blocklist of the 5-letter list also applies, with a short
+  allow-list for innocent words that contain a root (команда, ожидание, жидкость, мандарин…).
+- English: guesses = SCOWL 10–60 of that length (plurals and verb forms included, rude words blocked); answers = SCOWL
+  ≤ 35 ∩ the frequency list, without inflected forms (plural, -ed, -ing, comparatives, adverbs in -ly), grammatical
+  words, names and the same topic filters; read by hand.
+- Not verified: no second reader and no native-speaker playtest; expect some bookish or missing words, and a few
+  American/British doubles (theater/theatre). The 5-letter lists are unchanged (a test pins their order).
+- Why 4–8 and not more: longer words mean 9+ letters typed with arrows per try and tiles under 55 px next to the
+  keyboard; the sources do have 9+ letter lists if wanted later.
+
+### Verified (Chromium via Playwright, 1920x1080, keyboard only; phones emulated as iPhone 13)
+
+`node tests/test_engine.js` 33 (marking vs an independent implementation for 4–8 letters, hard mode, the evil word,
+ES5 of every script); `tests/test_words.py` 86 (lengths, duplicates, answers ⊂ allowed, blocklists, files in sync,
+5-letter lists untouched); `tests/test_modes.py` 212 en / 188 ru (every length played to a win with the remote,
+hard mode, two and four boards, evil won and lost, the clock incl. pause and time-up, the duel on the remote,
+layout checks); `tests/test_duel_party.py` 46 per language, against the Python, C# and LG hubs (FL_HUB=cs|lg).
+The older suites still pass (218 / 190 / 49 / 129).
+
+### Not verified / known issues (1.2.0)
+
+- Not run on a TV yet: the compact multi-board keyboard (64 px keys) and 44 px tiles of Four words need a look from
+  the sofa.
+- Duel: no turn timer; a player can pass the turn only by playing a word. Phones type with their own keyboard, so
+  «ё» and capitals are folded; a phone of another alphabet gets «Use … letters».
+- The speed clock counts 200 ms steps; a very slow TV that drops interval ticks would give a little more time.

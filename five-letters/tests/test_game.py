@@ -165,8 +165,8 @@ def wrong_words(page, target, n):
 
 def home_open(page, tile):
     """From the home screen: move to a tile by its data-id and press OK."""
-    routes = {"daily": [], "free": ["ArrowDown"], "stats": ["ArrowDown", "ArrowRight"],
-              "how": ["ArrowDown", "ArrowDown"], "settings": ["ArrowDown", "ArrowDown", "ArrowRight"]}
+    routes = {"daily": [], "free": ["ArrowDown"], "modes": ["ArrowDown", "ArrowRight"], "stats": ["ArrowDown", "ArrowDown"],
+              "how": ["ArrowDown", "ArrowDown", "ArrowRight"], "settings": ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight"]}
     check(screen(page) == "home", "at home before opening " + tile)
     for _ in range(6):                         # go to the daily tile first (up from anywhere wraps to it)
         if focus_id(page) == "daily":
@@ -627,7 +627,8 @@ def main():
     net = [u for u in requests if not u.startswith("file://")]
     check(not net, "no network requests %s" % net[:3])
     local = sorted(set(u.split("?")[0].rsplit("/", 1)[1] for u in requests))
-    check(local == ["game.css", "game.js", "index.html", "tvkit.css", "tvkit.js", "words-answers.js", "words-en.js", "words-guesses.js", "words-hints.js", "words-xmas.js"], "only the game's own files are loaded %s" % local)
+    check(local == ["duel.js", "engine.js", "game.css", "game.js", "index.html", "party.js", "tvkit.css", "tvkit.js", "words-answers.js", "words-en.js",
+                    "words-guesses.js", "words-hints.js", "words-len-en.js", "words-len-ru.js", "words-xmas.js"], "only the game's own files are loaded %s" % local)
     print("\nALL %d CHECKS PASSED" % len(passed))
 
 

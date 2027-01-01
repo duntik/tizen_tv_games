@@ -83,8 +83,8 @@ def check_layout(page, label):
 
 
 def home_open(page, tile):
-    routes = {"daily": [], "free": ["ArrowDown"], "stats": ["ArrowDown", "ArrowRight"],
-              "how": ["ArrowDown", "ArrowDown"], "settings": ["ArrowDown", "ArrowDown", "ArrowRight"]}
+    routes = {"daily": [], "free": ["ArrowDown"], "modes": ["ArrowDown", "ArrowRight"], "stats": ["ArrowDown", "ArrowDown"],
+              "how": ["ArrowDown", "ArrowDown", "ArrowRight"], "settings": ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight"]}
     check(screen(page) == "home", "at home before opening " + tile)
     page.evaluate("() => TV.focus(TV.current().root.querySelector('[data-id=\"daily\"]'))")
     for k in routes[tile]:
@@ -147,7 +147,7 @@ def main():
         page.keyboard.press("Escape")
         home_open(page, "settings")
         rows = page.evaluate("() => Array.prototype.map.call(TV.current().root.querySelectorAll('.fl-set-list .tv-btn'), b => b.getAttribute('data-id') + '=' + b.innerText.replace(/\\n/g, ' '))")
-        check(len(rows) == 8 and rows[-1].startswith("lang=Language") and "English" in rows[-1], "settings: 8 rows, the last is Language: English %s" % rows[-1])
+        check(len(rows) == 9 and rows[-1].startswith("lang=Language") and "English" in rows[-1], "settings: 9 rows, the last is Language: English %s" % rows[-1])
         shot(page, "en-03-settings")
         check_layout(page, "settings")
         T.explore(page, "settings (en)")
@@ -264,7 +264,7 @@ def main():
         page.evaluate("() => TV.focus(TV.current().root.querySelector('[data-id=\"tv-lang\"]'))")
         check(focus_id(page) == "tv-lang", "language button is focusable")
         page.keyboard.press("ArrowRight")
-        check(focus_id(page) in ("daily", "free", "how"), "Right from the language button goes to the tiles (%s)" % focus_id(page))
+        check(focus_id(page) in ("daily", "free", "modes", "stats", "how"), "Right from the language button goes to the tiles (%s)" % focus_id(page))
         page.keyboard.press("ArrowLeft")
         check(focus_id(page) == "tv-lang", "Left from the tiles returns to it")
         with page.expect_navigation():

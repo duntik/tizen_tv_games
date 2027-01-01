@@ -1,6 +1,6 @@
 {
   "name": "Five Letters",
-  "description": "Guess the five-letter word in six tries with the TV remote: a daily word, free play and hints. English/Russian UI.",
+  "description": "Wordle for the TV remote: words of 4 to 8 letters, a daily word, hints, hard mode, several words at once, an evil word, against the clock and a duel (phones optional). English/Russian UI.",
   "category": "games",
   "repo": "duntik/tizen_game_5letters",
   "source": "release",

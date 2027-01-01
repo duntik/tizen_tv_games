@@ -464,7 +464,7 @@ def main():
         geo = page.evaluate("""() => { const l = TV.current().root.querySelectorAll('.fl-set-list .tv-btn');
             const f = TV.current().root.querySelector('.tv-hints').getBoundingClientRect();
             return [l.length, l[l.length - 1].getBoundingClientRect().bottom, f.top]; }""")
-        check(geo[0] == 8 and geo[1] < geo[2] - 8, "8 settings rows (with «Язык») end above the key hints (%s)" % geo)
+        check(geo[0] == 9 and geo[1] < geo[2] - 8, "9 settings rows (with «Язык») end above the key hints (%s)" % geo)
         page.keyboard.press("Escape")
         set_game(page, "free", {"answer": "кошка", "guesses": [], "status": "playing", "hints": [{"t": "cat", "v": "Животное"}]})
         home_open(page, "free")

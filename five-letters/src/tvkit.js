@@ -357,7 +357,7 @@
      The page is "ready" once its first screen is on the stage and has settled: no DOM changes in the
      stage for READY_QUIET ms (a home screen redrawn when the hub answers, a loading screen replaced by
      the real one…), at most READY_MAX ms after the first screen. Short entrance animations still running
-     then are finished, and after two frames the kit fires `tvkit:ready` on document, adds the class
+     then are finished (under the TV shell only), and after two frames the kit fires `tvkit:ready` on document, adds the class
      `tv-ready` to <html> and calls the TV.onReady callbacks. The TV shell keeps its launch screen up
      until then, so the first thing the player sees is the finished screen, not the page being built.
      window.TV_BOOT_BUSY (a function, set by the shell) can hold the ready while the page's first
@@ -379,7 +379,7 @@
     var called = false;
     function once() { if (!called) { called = true; fn(); } }
     try { if (window.requestAnimationFrame) { window.requestAnimationFrame(once); } } catch (e) { /* ignore */ }
-    window.setTimeout(once, 100);
+    window.setTimeout(once, 250);
   }
 
   function finishEntranceAnimations() {
@@ -423,7 +423,8 @@
         return;
       }
       if (obs) { try { obs.disconnect(); } catch (e) { /* ignore */ } }
-      finishEntranceAnimations();
+      /* only under the TV shell, which covers the page until now; in a browser they play out */
+      if (window.TV_SHELL) { finishEntranceAnimations(); }
       nextFrame(function () { nextFrame(bootReady); });
     }
     if (window.MutationObserver && stage) {
