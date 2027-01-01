@@ -1,0 +1,12 @@
+{
+  "name": "Perudo",
+  "description": "Perudo (Liar's Dice) for 2 to 6 players: your dice are secret on your phone, the TV shows the table, the bids and the reveal. English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_perudo",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "Perudo.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_perudo/main/perudo/docs/preview.png"
+}
