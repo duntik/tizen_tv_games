@@ -1,0 +1,9 @@
+{
+  "id": "PerudoTVgm",
+  "name": "Перудо",
+  "name_en": "Perudo",
+  "version": "1.0.0",
+  "description_en": "Perudo (Liar's Dice) for 2 to 6 players: your dice are secret on your phone, the TV shows the table and the reveal.",
+  "description": "«Перудо» (кости лжеца) на 2–6 игроков: кости тайно на телефонах, стол и вскрытие — на телевизоре.",
+  "repo": "duntik/tizen_game_perudo"
+}
