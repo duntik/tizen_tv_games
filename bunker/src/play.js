@@ -747,7 +747,12 @@
     if (!room || !G || !G.players[id] || G.players[id].gone) { return; }
     var v = viewFor(id), c = cur[id];
     v.view.header = header();
-    var key = JSON.stringify(v.view);
+    /* the time left is not a change: a view that differs only in its countdown is not sent again (a new id would
+       rebuild the phone's screen under the player's finger) */
+    var timer = v.view.timer;
+    delete v.view.timer;
+    var key = JSON.stringify(v.view) + (timer ? '|t' + G.endsAt + (G.paused ? 'p' : '') : '');   /* a new deadline (extend, resume) is a change */
+    if (timer) { v.view.timer = timer; }
     if (!force && c && c.key === key) { return; }
     v.view.id = 'b' + SESSION + '-' + (++seq);
     cur[id] = { id: v.view.id, key: key, kind: v.kind, meta: v.meta || {} };

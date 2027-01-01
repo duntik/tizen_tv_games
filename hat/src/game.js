@@ -401,7 +401,9 @@
       var sig = JSON.stringify(v);
       if (sig === p._hatSig) { continue; }
       p._hatSig = sig;
-      if (timer) { v.timer = timer; }
+      /* the hub counts timer.seconds from the first send of a view id: the same id again keeps its first seconds
+         (the seconds left now would count the time gone twice and end the phone's countdown early) */
+      if (timer) { v.timer = p._hatTimer && p._hatTimer.id === v.id ? p._hatTimer.timer : timer; p._hatTimer = { id: v.id, timer: v.timer }; }
       hub.room.send(p.id, v);
     }
   }

@@ -3,6 +3,13 @@
 All notable changes to this game are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] — 2027-01-01
+
+### Fixed
+- The guessing team's phones no longer show a countdown that is shorter than the TV's: when the score changed in the
+  middle of a turn, the phone's screen was sent again with the seconds left then, which the hub counted from the
+  start of the turn a second time. The same screen now keeps the seconds of its first send.
+
 ## [1.1.0] — 2026-12-26
 
 ### Added

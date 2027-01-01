@@ -2,7 +2,7 @@
   "id": "BunkerTVgm",
   "name": "Бункер",
   "name_en": "Bunker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description_en": "Bunker for 4 to 16 players: secret characters on your phones, the TV hosts. Plus Polis (ancient Greece) and Office.",
   "description": "«Бункер» на 4–16 игроков: тайные персонажи на телефонах, ведёт телевизор. Плюс «Полис» (Древняя Греция) и «Офис».",
   "repo": "duntik/tizen_game_bunker"

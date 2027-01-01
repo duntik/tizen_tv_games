@@ -3,6 +3,13 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2027-01-01
+
+### Fixed
+- The phones' screens are no longer rebuilt every time anything changes in the game just because the countdown moved
+  on: a screen that differs only in its time left is not sent again, so a card being read keeps its place and a tap
+  on a button is not lost when somebody else votes. A new deadline (more time, the end of a pause) is still sent.
+
 ## [1.0.0] — 2026-12-30
 
 First release.
