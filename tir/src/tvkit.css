@@ -1,0 +1,688 @@
+/* ==========================================================================
+   tvkit.css — design system for remote-controlled TV games (1920x1080 stage)
+   Dark OLED theme, viewed from ~3 m. Everything is in px for a 1920x1080 stage.
+   No web fonts, no hover states, transform/opacity motion only.
+   ========================================================================== */
+
+:root {
+  /* --- identity: every game overrides these two ------------------------- */
+  --accent: #ffc83d;        /* warm yellow */
+  --accent-ink: #1b1400;    /* text on accent */
+
+  /* --- surfaces ---------------------------------------------------------- */
+  --bg: #07080b;            /* stage background (near-black) */
+  --black: #000000;         /* pure black: use sparingly (wells, dialog veil) */
+  --surface: #14161c;       /* cards, tiles, buttons */
+  --surface-2: #1e212a;     /* raised / focused surface */
+  --line: #2b2f3a;          /* borders, tracks */
+
+  /* --- text -------------------------------------------------------------- */
+  --text: #f5f3ee;
+  --text-dim: #a4a8b4;
+  --text-faint: #6b7080;
+
+  /* --- semantic ---------------------------------------------------------- */
+  --good: #3ddc84;
+  --good-ink: #00210f;
+  --bad: #ff5a5f;
+  --bad-ink: #2a0003;
+
+  /* --- geometry ---------------------------------------------------------- */
+  --safe-x: 96px;           /* 5% of 1920 */
+  --safe-y: 54px;           /* 5% of 1080 */
+  --r-s: 14px;
+  --r-m: 22px;
+  --r-l: 32px;
+  --r-pill: 999px;
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
+  --sp-5: 48px;
+  --sp-6: 64px;
+  --sp-7: 96px;
+
+  /* --- type scale -------------------------------------------------------- */
+  --fs-small: 28px;         /* the minimum. Never go below. */
+  --fs-body: 32px;
+  --fs-label: 40px;         /* primary labels: buttons, answers */
+  --fs-h2: 52px;
+  --fs-h1: 72px;
+  --fs-hero: 124px;
+  --fs-num: 200px;
+  --font: "SamsungOneUI", "SamsungOne", "Samsung One", "SamsungSharpSans",
+          "Roboto", "Segoe UI", "Helvetica Neue", Arial, Helvetica, sans-serif;
+
+  /* --- focus ------------------------------------------------------------- */
+  --focus-ring: 8px;        /* thickness of the accent ring */
+  --focus-gap: 5px;         /* dark gap between element and ring */
+  --focus-scale: 1.05;
+  --focus-lift: -6px;
+
+  /* --- motion: set --motion: 0 to switch all animation off --------------- */
+  --motion: 1;
+  --t-fast: calc(var(--motion) * 130ms);
+  --t-med: calc(var(--motion) * 220ms);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* --- decorative glow in the stage corner (0 = off) --------------------- */
+  --glow: .13;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion: 0; }
+}
+
+/* --- reset ----------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--black);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: 1.25;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+/* ==========================================================================
+   Stage and screens
+   ========================================================================== */
+
+.tv-stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg);
+  transform-origin: 0 0;     /* tvkit.js scales the stage to fit the window */
+}
+
+/* static accent glow, top-right. Cheap: one gradient, never animated. */
+.tv-stage::before {
+  content: "";
+  position: absolute;
+  right: -380px;
+  top: -520px;
+  width: 1300px;
+  height: 1300px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--accent), transparent);
+  opacity: var(--glow);
+  pointer-events: none;
+}
+
+.tv-screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  padding: var(--safe-y) var(--safe-x);
+  display: flex;
+  flex-direction: column;
+  animation: tv-screen-in var(--t-med) var(--ease) backwards;
+}
+.tv-screen[hidden] { display: none; }
+/* the first screen of the app: no entrance animation (the TV shell fades the finished page in) */
+.tv-screen.tv-screen--first { animation: none; }
+/* the HTML `hidden` attribute always wins over component display rules (.tv-btn, .tv-chip, .tv-row …) */
+.tv-stage [hidden] { display: none !important; }
+/* LG Magic Remote: hand cursor over focusables while the pointer is in use */
+.tv-stage.tv-pointer [data-focus] { cursor: pointer; }
+
+@keyframes tv-screen-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* header: game title left, hint / score right */
+.tv-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  margin-bottom: var(--sp-4);
+}
+.tv-title {
+  display: flex;
+  align-items: center;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tv-title::before {           /* brand mark: an accent block */
+  content: "";
+  width: 14px;
+  height: 44px;
+  margin-right: 22px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.tv-title-sub {
+  margin-left: 24px;
+  padding-left: 24px;
+  border-left: 3px solid var(--line);
+  color: var(--text-dim);
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+.tv-header-right {
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-body);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.tv-header-right > * + * { margin-left: var(--sp-3); }
+
+/* body: fills the space between header and hints */
+.tv-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.tv-body--center { justify-content: center; }
+.tv-body--middle { justify-content: center; align-items: center; text-align: center; }
+
+/* ==========================================================================
+   Layout helpers
+   ========================================================================== */
+
+.tv-row { display: flex; align-items: center; }
+.tv-row > * + * { margin-left: 36px; }   /* room for the focus ring between neighbours */
+.tv-row--wide > * + * { margin-left: var(--sp-5); }
+.tv-row--center { justify-content: center; }
+.tv-row--between { justify-content: space-between; }
+.tv-row--top { align-items: flex-start; }
+.tv-row--stretch { align-items: stretch; }
+
+.tv-col { display: flex; flex-direction: column; }
+.tv-col > * + * { margin-top: var(--sp-3); }
+.tv-col--tight > * + * { margin-top: var(--sp-2); }
+
+.tv-grow { flex: 1 1 0; min-width: 0; min-height: 0; }
+.tv-spacer { flex: 1 1 auto; }
+
+.tv-grid {
+  display: grid;
+  grid-gap: var(--sp-4);
+  gap: var(--sp-4);
+  grid-template-columns: repeat(2, 1fr);
+}
+.tv-grid--3 { grid-template-columns: repeat(3, 1fr); }
+.tv-grid--4 { grid-template-columns: repeat(4, 1fr); }
+.tv-grid--5 { grid-template-columns: repeat(5, 1fr); }
+
+/* a clipped area that tvkit.js scrolls so the focused element stays visible */
+.tv-scroll {
+  overflow: hidden;
+  /* room for the focus ring + lift so it is not clipped */
+  padding: 28px;
+  margin: -28px;
+}
+
+.tv-mt-1 { margin-top: var(--sp-2); }
+.tv-mt-2 { margin-top: var(--sp-4); }
+.tv-mt-3 { margin-top: var(--sp-5); }
+.tv-mt-4 { margin-top: var(--sp-6); }
+
+/* ==========================================================================
+   Typography
+   ========================================================================== */
+
+.tv-hero {
+  margin: 0;
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  line-height: .98;
+  letter-spacing: -.025em;
+}
+.tv-h1 {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -.015em;
+}
+.tv-h2 {
+  margin: 0;
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.005em;
+}
+.tv-label { font-size: var(--fs-label); font-weight: 700; line-height: 1.15; }
+.tv-text { margin: 0; font-size: var(--fs-body); line-height: 1.35; }
+.tv-lead { margin: 0; max-width: 1300px; font-size: var(--fs-label); line-height: 1.3; color: var(--text-dim); }
+.tv-small { font-size: var(--fs-small); }
+.tv-dim { color: var(--text-dim); }
+.tv-accent { color: var(--accent); }
+.tv-good { color: var(--good); }
+.tv-bad { color: var(--bad); }
+
+/* small all-caps label above a title */
+.tv-eyebrow {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* big number / timer */
+.tv-num {
+  font-size: var(--fs-num);
+  font-weight: 800;
+  line-height: .9;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+.tv-num--m { font-size: 120px; }
+.tv-num--s { font-size: 72px; letter-spacing: -.02em; }
+.tv-num.is-urgent { color: var(--bad); }
+.tv-num.is-accent { color: var(--accent); }
+
+/* ==========================================================================
+   FOCUS — the single most important visual in the kit.
+   Accent ring with a dark gap + scale + lift. Works on any [data-focus].
+   tvkit.js toggles .is-focus; never rely on :focus or :hover.
+   ========================================================================== */
+
+[data-focus] {
+  position: relative;
+  transition: transform var(--t-fast) var(--ease),
+              background-color var(--t-fast) linear,
+              color var(--t-fast) linear,
+              opacity var(--t-fast) linear;
+  will-change: transform;
+}
+[data-focus].is-focus {
+  z-index: 5;
+  transform: translateY(var(--focus-lift)) scale(var(--focus-scale));
+  /* solid spreads only (no blur): cheap for the TV GPU, never transitioned */
+  box-shadow: 0 0 0 var(--focus-gap) var(--bg),
+              0 0 0 calc(var(--focus-gap) + var(--focus-ring)) var(--accent);
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+
+.tv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 300px;
+  height: 104px;
+  padding: 0 52px;
+  border: 3px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tv-btn--primary { border-color: var(--accent); color: var(--accent); }
+.tv-btn--big { height: 132px; min-width: 420px; padding: 0 72px; font-size: 48px; border-radius: var(--r-l); }
+.tv-btn--small { height: 84px; min-width: 0; padding: 0 36px; font-size: var(--fs-body); }
+.tv-btn--wide { display: flex; width: 100%; --focus-scale: 1.025; --focus-lift: -3px; }
+.tv-btn--left { justify-content: flex-start; }
+.tv-btn-note {                 /* secondary text inside a button, right side */
+  margin-left: auto;
+  padding-left: var(--sp-4);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+/* focused button: fully filled with the accent */
+.tv-btn.is-focus {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.tv-btn.is-focus .tv-btn-note { color: var(--accent-ink); }
+
+/* ==========================================================================
+   Cards and tiles
+   ========================================================================== */
+
+/* static panel */
+.tv-card {
+  padding: var(--sp-5);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  border: 3px solid transparent;
+}
+.tv-card--line { background: none; border-color: var(--line); }
+.tv-card--well { background: var(--black); border-color: var(--line); }
+
+/* focusable card: menu entry, answer option, picture */
+.tv-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 220px;
+  padding: 36px 40px;
+  border-radius: var(--r-l);
+  border: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  overflow: hidden;
+  --focus-scale: 1.035;       /* big elements grow less: the ring must stay inside the safe area */
+}
+.tv-tile--center { justify-content: center; align-items: center; text-align: center; }
+.tv-tile--row { flex-direction: row; justify-content: flex-start; align-items: center; min-height: 148px; --focus-scale: 1.02; --focus-lift: -4px; }
+.tv-tile-mark {                /* number / letter / symbol badge */
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: auto;
+  border-radius: var(--r-s);
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+.tv-tile--row .tv-tile-mark { margin: 0 32px 0 0; }
+.tv-tile-title { font-size: 46px; font-weight: 800; line-height: 1.08; letter-spacing: -.01em; }
+.tv-tile-sub { margin-top: 10px; font-size: var(--fs-small); color: var(--text-dim); line-height: 1.25; }
+
+.tv-tile.is-focus { background: var(--surface-2); border-color: var(--accent); }
+.tv-tile.is-focus .tv-tile-mark { background: var(--accent); color: var(--accent-ink); }
+.tv-tile.is-focus .tv-tile-sub { color: var(--text); }
+
+/* ==========================================================================
+   Chips
+   ========================================================================== */
+
+.tv-chips { display: flex; flex-wrap: wrap; align-items: center; margin: -8px; }
+.tv-chips > * { margin: 8px; }
+
+.tv-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 30px;
+  border-radius: var(--r-pill);
+  border: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tv-chip--accent { border-color: var(--accent); color: var(--accent); background: none; }
+.tv-chip b, .tv-chip strong { margin-left: 12px; color: var(--text); font-weight: 800; }
+.tv-chip.is-focus { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tv-chip.is-focus b { color: var(--accent-ink); }
+
+/* on-screen keyboard key / small square cell */
+.tv-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border-radius: var(--r-s);
+  border: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.tv-key--wide { width: auto; min-width: 200px; padding: 0 28px; font-size: var(--fs-body); }
+.tv-key.is-focus { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); --focus-scale: 1.14; }
+
+/* ==========================================================================
+   States — apply to buttons, tiles, chips, keys.
+   Declared after the components so that they win; focus ring stays visible.
+   ========================================================================== */
+
+.is-selected { background: var(--text); border-color: var(--text); color: var(--bg); }
+.is-selected .tv-tile-sub, .is-selected .tv-btn-note, .is-selected b { color: var(--bg); }
+
+.is-good, .is-good.is-focus { background: var(--good); border-color: var(--good); color: var(--good-ink); }
+.is-bad, .is-bad.is-focus { background: var(--bad); border-color: var(--bad); color: var(--bad-ink); }
+.is-good .tv-tile-sub, .is-bad .tv-tile-sub,
+.is-good.is-focus .tv-tile-sub, .is-bad.is-focus .tv-tile-sub { color: inherit; }
+.is-good .tv-tile-mark, .is-good.is-focus .tv-tile-mark { background: var(--good-ink); color: var(--good); }
+.is-bad .tv-tile-mark, .is-bad.is-focus .tv-tile-mark { background: var(--bad-ink); color: var(--bad); }
+
+.is-dim { opacity: .38; }
+.is-disabled, [data-disabled] { opacity: .32; }
+.is-hidden { visibility: hidden; }
+
+/* ==========================================================================
+   Progress bar — set the value with style="--p: 0.4" (0..1)
+   ========================================================================== */
+
+.tv-progress {
+  --p: 0;
+  position: relative;
+  height: 14px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  overflow: hidden;
+}
+.tv-progress-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(var(--p));
+  transform-origin: 0 50%;
+  transition: transform var(--t-med) linear;
+}
+.tv-progress--thick { height: 24px; }
+.tv-progress.is-urgent .tv-progress-bar { background: var(--bad); }
+
+/* step dots: ● ● ○ ○ ○ for "question 2 of 5" / attempts left */
+.tv-steps { display: flex; align-items: center; }
+.tv-step {
+  width: 22px;
+  height: 22px;
+  margin-right: 14px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.tv-step.is-done { background: var(--text-dim); }
+.tv-step.is-now { background: var(--accent); }
+.tv-step.is-good { background: var(--good); }
+.tv-step.is-bad { background: var(--bad); }
+
+/* ==========================================================================
+   Key hints footer
+   ========================================================================== */
+
+.tv-hints {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  margin-top: var(--sp-4);
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.tv-hint { display: flex; align-items: center; margin-right: 52px; }
+.tv-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  height: 52px;
+  margin-right: 16px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .02em;
+}
+.tv-kbd--red { background: #e5383b; border-color: #e5383b; color: #fff; }
+.tv-kbd--green { background: #2fbf71; border-color: #2fbf71; color: #00210f; }
+.tv-kbd--yellow { background: #ffd23f; border-color: #ffd23f; color: #1b1400; }
+.tv-kbd--blue { background: #3a86ff; border-color: #3a86ff; color: #fff; }
+
+/* ==========================================================================
+   Results / score block
+   ========================================================================== */
+
+.tv-result { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tv-result-title { margin: 14px 0 0; font-size: var(--fs-h1); font-weight: 800; letter-spacing: -.015em; line-height: 1.05; }
+.tv-result-score {
+  margin-top: 28px;
+  font-size: 260px;
+  font-weight: 800;
+  line-height: .86;
+  letter-spacing: -.05em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.tv-result-score small { font-size: .36em; font-weight: 700; letter-spacing: 0; color: var(--text-dim); margin-left: .12em; }
+.tv-result-note { margin-top: 26px; font-size: var(--fs-label); color: var(--text-dim); }
+
+.tv-stats { display: flex; justify-content: center; }
+.tv-stat {
+  min-width: 250px;
+  padding: 26px 36px;
+  margin: 0 12px;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  text-align: center;
+}
+.tv-stat-value { font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.tv-stat-label { margin-top: 10px; font-size: var(--fs-small); color: var(--text-dim); }
+
+/* ==========================================================================
+   Dialog
+   ========================================================================== */
+
+.tv-dialog-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .82);    /* flat veil: no backdrop-filter */
+  animation: tv-fade-in var(--t-fast) linear backwards;
+}
+.tv-dialog {
+  min-width: 980px;           /* grows with its buttons, up to max-width */
+  max-width: 1560px;
+  padding: 64px 80px 64px;
+  border-radius: 40px;
+  background: var(--surface);
+  border: 3px solid var(--line);
+  text-align: center;
+  animation: tv-pop-in var(--t-med) var(--ease) backwards;
+}
+.tv-dialog--wide { min-width: 1320px; }
+.tv-dialog-title { margin: 0; font-size: 60px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; }
+.tv-dialog-text { max-width: 1100px; margin: 22px auto 0; font-size: 34px; line-height: 1.35; color: var(--text-dim); }
+.tv-dialog-buttons { display: flex; justify-content: center; margin-top: 52px; }
+.tv-dialog-buttons > * + * { margin-left: 44px; }
+.tv-dialog-buttons .tv-btn { min-width: 280px; }
+.tv-dialog-buttons--col { flex-direction: column; align-items: stretch; }
+.tv-dialog-buttons--col > * + * { margin-left: 0; margin-top: var(--sp-3); }
+/* the ring's dark gap must match the dialog surface */
+.tv-dialog [data-focus].is-focus {
+  box-shadow: 0 0 0 var(--focus-gap) var(--surface),
+              0 0 0 calc(var(--focus-gap) + var(--focus-ring)) var(--accent);
+}
+
+/* ==========================================================================
+   Toast
+   ========================================================================== */
+
+.tv-toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 54px;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: tv-toast-in var(--t-med) var(--ease) backwards;
+}
+.tv-toast-box {
+  max-width: 1400px;
+  padding: 24px 48px;
+  border-radius: var(--r-pill);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.tv-toast.is-out { animation: tv-toast-out var(--t-med) linear both; }
+
+/* ==========================================================================
+   Motion helpers (transform / opacity only)
+   ========================================================================== */
+
+@keyframes tv-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tv-pop-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes tv-toast-in { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+@keyframes tv-toast-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes tv-rise-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes tv-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-14px); }
+  40% { transform: translateX(12px); }
+  60% { transform: translateX(-8px); }
+  80% { transform: translateX(5px); }
+}
+@keyframes tv-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+.tv-anim-fade { animation: tv-fade-in var(--t-med) linear backwards; }
+.tv-anim-pop { animation: tv-pop-in var(--t-med) var(--ease) backwards; }
+.tv-anim-rise { animation: tv-rise-in calc(var(--motion) * 250ms) var(--ease) backwards; }
+.tv-anim-shake { animation: tv-shake calc(var(--motion) * 250ms) linear backwards; }
+.tv-anim-pulse { animation: tv-pulse calc(var(--motion) * 250ms) var(--ease) backwards; }
+/* stagger children: add .tv-stagger to a container of .tv-anim-rise items */
+.tv-stagger > :nth-child(2) { animation-delay: calc(var(--motion) * 40ms); }
+.tv-stagger > :nth-child(3) { animation-delay: calc(var(--motion) * 80ms); }
+.tv-stagger > :nth-child(4) { animation-delay: calc(var(--motion) * 120ms); }
+.tv-stagger > :nth-child(5) { animation-delay: calc(var(--motion) * 160ms); }
+.tv-stagger > :nth-child(6) { animation-delay: calc(var(--motion) * 200ms); }

@@ -1,0 +1,12 @@
+{
+  "name": "Shooting Gallery",
+  "description": "A fairground shooting gallery for 1-4 players: aim at ducks, clays, bottles and tin from your phone (touchpad or gyro). English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_tir",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "ShootingGallery.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_tir/main/tir/docs/preview.png"
+}
