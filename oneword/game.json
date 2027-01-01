@@ -1,0 +1,9 @@
+{
+  "id": "WordByWord",
+  "name": "Одно слово",
+  "name_en": "One Word",
+  "version": "1.0.0",
+  "description_en": "A story party game for 2 to 8 players: take turns adding one word from your phone, watch the story grow on the TV, then hear it read aloud and take it home by a QR code.",
+  "description": "«Одно слово» на 2–8 игроков: по очереди добавляйте по слову с телефона, история растёт на телевизоре, в конце он читает её вслух, а QR-код уносит её домой.",
+  "repo": "duntik/tizen_game_oneword"
+}
