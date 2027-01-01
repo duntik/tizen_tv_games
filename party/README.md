@@ -18,6 +18,20 @@ prompt as a page of a book); `text`, `choice` and `message` views get `pocket` (
 `message` / `choice` a `link` button. Used by «Одно слово» / One Word. Backward compatible: nothing else changed; an
 older phone page shows the views without the new parts, an older hub answers `room.story()` with `not_found`.
 
+**Addendum to 1.9.0** (1 January 2027, `Party.version` stays `1.9.0`) makes the phone page steady when several people play at once — **no hub change**,
+and nothing a game sends needs to change. An update of the view on screen (the same `id` sent again, with a new
+text, score, vote count…) no longer rebuilds a `text` view: the field the player is typing in stays the same element,
+with its text, caret, focus, IME composition and on-screen keyboard; only what is around it is redrawn. A view sent
+again unchanged (or after a reconnect) does not redraw anything. While a finger is on a button, a new render waits
+for the tap (at most 2.5 s), so an update that lands between the touch and the click no longer swallows the tap; a
+tap that began on a screen that has since been replaced by a new one (a new `id`) is dropped instead of answering
+the new screen with the old button's value. A `text` view that asks the same question again under a new `id`
+(same `title` and `text`, or the same new optional `draft` key) keeps what the player had typed and not sent.
+For games: the hub counts `timer.seconds` from the **first** send of a view `id` (`sent`), so a view sent again
+under the same `id` must carry the same seconds as its first send (or more, to extend it); sending the seconds left
+*now* counts the time gone twice — the phone closes early and the hub rejects answers as `late`. Send a new `id`
+for a new countdown. `tests/typing_test.py` checks all this with four phones whose clocks are off by ±30 s and ±2 s.
+
 **Version 1.8.0** (1 January 2027) adds the **`aim` view** and, for it, the hub's first new event type since 1.2:
 **`aim`** (hub 1.4.0 — the Python hub, the C# hub of the Samsung shell, the LG service hub and the cloud hub all have
 it). The phone moves a crosshair on the TV with a touch pad (relative, with acceleration) or with its gyroscope
@@ -59,7 +73,7 @@ example-host.html    complete minimal game: room, QR, players, choice, reveal, s
 packs/               content packs, one .py per pack (example_countries.py)
 vendor/qrcode.js     qrcode-generator 2.0.4 (MIT), the copy embedded in party.js
 phone/story.html     the page of a kept story (/story/<id>, 1.9.0)
-tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view, next_test.py: «Next», host_test.py: the host role, aim_test.py: the aim view and aim events, story_test.py: stories and the 1.9.0 phone page pieces)
+tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view, next_test.py: «Next», host_test.py: the host role, aim_test.py: the aim view and aim events, story_test.py: stories and the 1.9.0 phone page pieces, typing_test.py: several phones typing and tapping while views update, timers with skewed phone clocks)
 shots/               screenshots of every phone view and the example host
 ```
 
@@ -332,7 +346,7 @@ Fields common to every view:
 | `id` | optional string. Omitted → the hub generates one. Sending a view with the **same** `id` again updates it in place (answer and timer are kept); a different `id` is a new screen. |
 | `header` | small text under the player name: game name, round |
 | `score` | string or number shown as a pill at the top right |
-| `timer` | `{seconds: N}` — countdown bar. When it runs out the phone locks («Время вышло») and the hub rejects events arriving more than 1 s late (`late`). Counted from the moment the hub received the view. |
+| `timer` | `{seconds: N}` — countdown bar. When it runs out the phone locks («Время вышло») and the hub rejects events arriving more than 1 s late (`late`). Counted from the moment the hub **first** received a view with this `id` (`sent`, in the hub's clock; the phone converts with the `now` of each message, so a phone whose clock is off still counts right). Sending the same `id` again keeps `sent`: repeat the first `seconds` (not the seconds left now), or send a new `id` for a new countdown. N may be fractional. |
 | `locked` | `true` — inputs disabled, the hub rejects events (`locked`). Unlock with `room.update(t, {locked: null})`. `lock_text` replaces «Подожди…». |
 | `repeat` | `true` — the player may send any number of events from this view (default: one) |
 | `reveal` | result shown after answering — see each view. Common: `reveal.result` (`'good'|'bad'|'neutral'`, overrides what the phone works out), `reveal.title`, `reveal.text`. |
@@ -382,6 +396,8 @@ Event: `{type: "submit", value: "<string>"}` (trimmed, at most `max` characters;
 (`["." , ",", "!", "?", "—", {"text": "New paragraph", "insert": " ¶ "}]`); the field keeps the focus, so the phone's
 keyboard stays open. `autocap: false` (1.9.0) switches the phone's automatic capital off (a word in the middle of a
 sentence). `book: true` (1.9.0) shows `text` as a page of a book (a story so far). An older page shows neither.
+
+Updates of the same `id` keep the field as it is (text, caret, focus, keyboard; since 1.9.0). `draft` (optional string, since 1.9.0): `text` views with the same `draft` share what was typed but not sent, across view ids; without it, a new `id` with the same `title` and `text` keeps it.
 
 `repeat: true` + `clear: true` (since 1.2.0) — for guessing games: every answer is sent at once, the field empties and keeps the keyboard, answers already sent are listed under it as chips (newest first). Without `clear` a `repeat` text view behaves as before.
 

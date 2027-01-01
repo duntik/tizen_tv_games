@@ -1209,6 +1209,7 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     l.pending = { type: type, value: value, cid: rid(), tries: 0, since: Date.now() };
     l.rejected = null;
     buzzPhone(18);
+    TOUCH = null;                                      // the tap did its job: nothing to hold back any more
     render();                                          // optimistic: show it as accepted now
     push(v.id);
   }
@@ -1467,13 +1468,38 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
 
   /* ---------------------------------------------------------------- render */
 
+  /* What a view from the hub looks like, without the hub's own stamp: two equal signatures draw the same screen. */
+  function viewSig(v, done) {
+    if (!v) return '';
+    var c = {}, k;
+    for (k in v) if (v.hasOwnProperty(k) && k !== 'sent') c[k] = v[k];
+    try { return JSON.stringify([c, done || null]); } catch (e) { return ''; }
+  }
+  /* Two text views asking the same thing: the game re-asked under a new id (a new `sent`, a fresh timer). */
+  function sameQuestion(a, b) {
+    if (!a || !b || a.type !== 'text' || b.type !== 'text') return false;
+    if (a.draft !== undefined || b.draft !== undefined) return str(a.draft) === str(b.draft);
+    return str(a.title) === str(b.title) && str(a.text) === str(b.text) && !!a.clear === !!b.clear;
+  }
+
   function setView(view, done) {
     var prev = S.view;
     S.view = view || { type: 'lobby', id: '_lobby' };
     S.done = done || null;
+    var sig = viewSig(S.view, S.done);
+    if (prev && prev.id === S.view.id && sig && sig === S.sig && S.shown === S.view.id) {
+      tick();                                          // the same screen again (a re-send, a reconnect): keep it as it is
+      return;
+    }
+    S.sig = sig;
     if (!prev || prev.id !== S.view.id) {
-      // a new screen: drop what the player typed on older screens
-      var keep = {}; keep[S.view.id] = S.local[S.view.id] || {};
+      // a new screen: drop what the player typed on older screens (unless it asks the same question again)
+      var keep = {}, old = prev && S.local[prev.id];
+      keep[S.view.id] = S.local[S.view.id] || {};
+      if (old && old.draft && !old.pending && !old.done && !(S.done && S.done.view_id === prev.id) &&
+          sameQuestion(prev, S.view) && keep[S.view.id].draft === undefined) {
+        keep[S.view.id].draft = old.draft; keep[S.view.id].focus = old.focus;
+      }
       S.local = keep;
       if (S.inGame && prev && S.view.type !== 'lobby') buzzPhone(12);
       $('view').scrollTop = 0;
@@ -1712,27 +1738,57 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     for (var i = list.length - 1; i >= from; i--) add(box, el('span', i === list.length - 1 ? 'new' : null, list[i]));
   }
 
-  VIEWS.text = function (v, root) {
+  /* The field of the text view on screen. An update of the same view (same id) keeps this form — the <input> the
+     player is typing in, with its value, caret, focus, IME composition and the on-screen keyboard — and rebuilds
+     only what is around it. */
+  var TX = null;
+  VIEWS.text = function (v, root, keepForm) {
     var many = !!(v.repeat && v.clear);
     var done = many ? null : effectiveDone(v), act = canAct(v, done), l = loc(v.id);
     var max = Math.max(1, Math.min(500, parseInt(v.max, 10) || 60));
-    add(root, resultBlock(v, done, null), promptBlock(v), pocketBlock(v), drawingBlock(v));
+    var reuse = keepForm && TX && TX.form === keepForm && TX.id === v.id && TX.many === many && !done;
+    if (keepForm && !reuse && keepForm.parentNode === root) root.removeChild(keepForm);
+    var form, inp, cnt, btn, before = reuse ? keepForm : null;
+    var place = function () {                          // blocks above the field go before the kept form
+      for (var i = 0; i < arguments.length; i++) if (arguments[i]) {
+        if (before) root.insertBefore(arguments[i], before); else root.appendChild(arguments[i]);
+      }
+    };
+    place(resultBlock(v, done, null), promptBlock(v), pocketBlock(v), drawingBlock(v));
     if (done) {
+      TX = null;
       add(root, el('div', 'quote', str(done.value)), statusBlock(v, done), el('div', 'grow'));
       return;
     }
-    var form = el('form', 'stack'), box = el('div', 'textbox');
-    var inp = el('input', 'input'), cnt = el('span', 'count');
-    inp.type = 'text'; inp.maxLength = max; inp.placeholder = v.placeholder || t('your_answer');
-    inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off');
-    inp.setAttribute('autocapitalize', v.autocap === false ? 'off' : 'sentences'); inp.setAttribute('enterkeyhint', 'send');
-    inp.value = l.draft || ''; inp.disabled = !act;
-    var btn = el('button', 'btn primary', v.button || t('send'));
-    btn.type = 'submit';
+    var ph = v.placeholder || t('your_answer'), label = v.button || t('send'), cap = v.autocap === false ? 'off' : 'sentences';
+    if (reuse) {
+      form = TX.form; inp = TX.inp; cnt = TX.cnt; btn = TX.btn;
+      if (inp.maxLength !== max) inp.maxLength = max;
+      if (inp.placeholder !== ph) inp.placeholder = ph;
+      if (inp.getAttribute('autocapitalize') !== cap) inp.setAttribute('autocapitalize', cap);
+      if (inp.disabled !== !act) inp.disabled = !act;
+      if (btn.textContent !== label) btn.textContent = label;
+      if (TX.keys && TX.keys.parentNode === form) form.removeChild(TX.keys);
+      l.draft = inp.value;
+    } else {
+      form = el('form', 'stack');
+      var box = el('div', 'textbox');
+      inp = el('input', 'input'); cnt = el('span', 'count');
+      inp.type = 'text'; inp.maxLength = max; inp.placeholder = ph;
+      inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off');
+      inp.setAttribute('autocapitalize', cap); inp.setAttribute('enterkeyhint', 'send');
+      inp.value = l.draft || ''; inp.disabled = !act;
+      btn = el('button', 'btn primary', label);
+      btn.type = 'submit';
+      add(box, inp, cnt); add(form, box, btn);
+    }
+    TX = { id: v.id, form: form, inp: inp, cnt: cnt, btn: btn, many: many, keys: null };
     var upd = function () {
       l.draft = inp.value; cnt.textContent = String(inp.value.length);
-      btn.disabled = !act || !inp.value.replace(/\s/g, '');
-      btn.className = 'btn primary' + (btn.disabled ? ' is-off' : '');
+      var off = !act || !inp.value.replace(/\s/g, '');
+      if (btn.disabled !== off) btn.disabled = off;
+      var cls = 'btn primary' + (off ? ' is-off' : '');
+      if (btn.className !== cls) btn.className = cls;
     };
     inp.oninput = upd; upd();
     inp.onfocus = function () { l.focus = true; };
@@ -1750,9 +1806,9 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
       inp.blur(); l.focus = false;
       emit('submit', val.slice(0, max));
     };
-    add(box, inp, cnt); add(form, box);
     /* 1.9.0: `keys: ['.', ',', {text: 'New paragraph', insert: ' ¶ '}]` — buttons that type into the field (punctuation
-       for a story); the field keeps the focus and the phone's keyboard stays open */
+       for a story); the field keeps the focus and the phone's keyboard stays open. Rebuilt on every render (their
+       state follows the view), inside the kept form, just above the send button. */
     if (v.keys instanceof Array && v.keys.length) {
       var row = el('div', 'keys');
       for (var ki = 0; ki < v.keys.length && ki < 10; ki++) (function (k) {
@@ -1774,12 +1830,18 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
         kb.addEventListener('mousedown', press, false);
         add(row, kb);
       })(v.keys[ki]);
-      add(form, row);
+      form.insertBefore(row, btn);
+      TX.keys = row;
     }
-    add(form, btn); add(root, form, statusBlock(v, done));
-    if (many) { l.chips = el('div', 'sent'); paintSent(l, l.chips); add(root, l.chips); }
+    if (!reuse) add(root, form);
+    before = null;
+    add(root, statusBlock(v, done));
+    if (many) { if (!l.chips) l.chips = el('div', 'sent'); paintSent(l, l.chips); add(root, l.chips); }
     add(root, el('div', 'grow'));
-    if (l.focus && act) { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+    // a rebuilt field (a new screen asking the same question): give the focus back only if the player had it
+    if (!reuse && l.focus && act && document.activeElement !== inp) {
+      try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+    }
   };
 
   function fitWord(node, box) {
@@ -3483,6 +3545,50 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     }
   }
 
+  /* A finger on a button of the screen (1.9.0): an update that lands between the touch and the click would replace
+     the button under it and the tap would be lost — or, worse, land on the next screen. So while a finger is down on
+     a button, a new render waits (at most TOUCH_MAX ms) until the click; a tap that started on a screen that has
+     since been replaced by another one (a new view id) is dropped instead of answering the new screen. */
+  var TOUCH = null, TOUCH_MAX = 2500;
+  function touchable(e) {
+    var tg = e.target, root = $('view');
+    if (!tg || !tg.closest || !root.contains(tg) || !S.inGame) return false;
+    var v = S.view || {};
+    if (v.type === 'aim' || v.type === 'draw' || v.type === 'grid') return false;   // they keep their own DOM
+    if (tg.closest('.keys')) return false;            // the text view's typing keys act on touch-down
+    return !!tg.closest('button, input, label, select, textarea, a');
+  }
+  function flushTouch() {
+    TOUCH = null;
+    clearTimeout(S.deferTimer);
+    if (S.deferred) { S.deferred = false; render(); }
+  }
+  function touchDown(e) {
+    if (e.isPrimary === false || !touchable(e)) return;
+    TOUCH = { at: Date.now(), id: S.shown };
+  }
+  function touchUp() { if (TOUCH) { var t0 = TOUCH; setTimeout(function () { if (TOUCH === t0) flushTouch(); }, 450); } }
+  if (window.PointerEvent) {
+    document.addEventListener('pointerdown', touchDown, true);
+    document.addEventListener('pointerup', touchUp, true);
+    document.addEventListener('pointercancel', function () { if (TOUCH) flushTouch(); }, true);
+  } else {
+    document.addEventListener('touchstart', touchDown, true);
+    document.addEventListener('touchend', touchUp, true);
+    document.addEventListener('touchcancel', function () { if (TOUCH) flushTouch(); }, true);
+  }
+  document.addEventListener('click', function (e) {
+    if (!TOUCH) return;
+    var t0 = TOUCH;
+    TOUCH = null;
+    if (S.deferred && S.view && t0.id !== S.view.id && $('view').contains(e.target)) {
+      e.preventDefault(); e.stopPropagation();        // the button belongs to a screen that is gone
+      flushTouch();
+      return;
+    }
+    setTimeout(function () { if (!TOUCH && S.deferred) flushTouch(); }, 0);   // after the button's own handler
+  }, true);
+
   function render() {
     var root = $('view');
     if ($('game').hidden) return;
@@ -3498,9 +3604,23 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
       AM.update(v); tick();                          // keep the pad (and a drag in progress)
       return;
     }
+    if (TOUCH && S.inGame) {
+      if (Date.now() - TOUCH.at < TOUCH_MAX) {       // a finger is on a button: swap the screen when it lifts
+        S.deferred = true; tick();
+        clearTimeout(S.deferTimer);
+        S.deferTimer = setTimeout(flushTouch, TOUCH_MAX + 50);
+        return;
+      }
+      TOUCH = null;
+    }
+    S.deferred = false;
     if (AM && (v.type !== 'aim' || AM.id !== v.id)) { aStop(AM); AM = null; }
-    while (root.firstChild) root.removeChild(root.firstChild);
+    var keepForm = v.type === 'text' && TX && TX.id === v.id && TX.form.parentNode === root && S.shown === v.id ? TX.form : null;
+    var scroll = root.scrollTop;
+    for (var c = root.firstChild; c;) { var nx = c.nextSibling; if (c !== keepForm) root.removeChild(c); c = nx; }
+    if (!keepForm) TX = null;
     root.className = '';
+    S.shown = v.id;
     var fn = VIEWS[v.type];
     if (!fn) {
       // a view type this page does not know yet: show its text instead of a blank screen
@@ -3508,10 +3628,12 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
       v = { type: 'message', id: v.id, title: v.title || t('look_tv'), text: v.text || '', header: v.header, score: v.score };
     }
     try {
-      fn(v, root);
+      fn(v, root, keepForm);
       if (v.host && typeof v.host === 'object' && S.inGame) add(root, hostBlock(v));
       if (v.next && S.inGame) add(root, nextBlock(v));
+      if (keepForm && root.scrollTop !== scroll) root.scrollTop = scroll;
     } catch (e) {
+      TX = null;
       while (root.firstChild) root.removeChild(root.firstChild);
       add(root, add(el('div', 'center'), el('h1', 'title', t('look_tv')), el('p', 'text', t('cannot_show'))));
       if (window.console) console.error(e);
