@@ -1,0 +1,9 @@
+{
+  "id": "ThinkAlike",
+  "name": "Ассоциации-синхрон",
+  "name_en": "Think Alike",
+  "version": "1.0.0",
+  "description_en": "A think-alike word game for 2 to 8 players: everyone secretly types one word on their phone, the TV flips the answers and the matching ones fly together.",
+  "description": "«Ассоциации-синхрон» на 2–8 игроков: каждый тайно пишет одно слово на телефоне, телевизор открывает ответы, и одинаковые слетаются вместе.",
+  "repo": "duntik/tizen_game_sync"
+}

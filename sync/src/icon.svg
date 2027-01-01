@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="20%" r="90%"><stop offset="0" stop-color="#22307a"/><stop offset=".6" stop-color="#121a48"/><stop offset="1" stop-color="#0b1030"/></radialGradient>
+    <radialGradient id="a" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#ffb3c3"/><stop offset=".6" stop-color="#ff6b8b"/><stop offset="1" stop-color="#c23a5c"/></radialGradient>
+    <radialGradient id="b" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#b9ebff"/><stop offset=".6" stop-color="#4fc3ff"/><stop offset="1" stop-color="#1d7fb8"/></radialGradient>
+    <radialGradient id="s" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff6d0"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="196" cy="216" r="132" fill="url(#a)" opacity=".95"/>
+  <circle cx="316" cy="216" r="132" fill="url(#b)" opacity=".85"/>
+  <path d="M256 106a132 132 0 0 1 0 220a132 132 0 0 1 0-220z" fill="#fff" opacity=".28"/>
+  <circle cx="256" cy="216" r="62" fill="url(#s)"/>
+  <g transform="translate(150 330) rotate(-9)"><rect width="120" height="150" rx="16" fill="#fbf7ee"/><rect width="120" height="22" rx="8" fill="#ff6b8b"/><rect x="22" y="72" width="76" height="16" rx="8" fill="#1b2040"/></g>
+  <g transform="translate(246 322) rotate(8)"><rect width="120" height="150" rx="16" fill="#fbf7ee" stroke="#5ee6c8" stroke-width="8"/><rect width="120" height="22" rx="8" fill="#4fc3ff"/><rect x="22" y="72" width="76" height="16" rx="8" fill="#1b2040"/></g>
+</svg>
