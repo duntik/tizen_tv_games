@@ -536,6 +536,7 @@ def run(pw):
     check(len(rows) == 2 and re.search(r"%d / %d" % (st["hits"], st["shots"]), rows[0]) and ("%d%%" % round(100 * st["hits"] / st["shots"])) in rows[0], "the score table: hits / shots and accuracy", rows)
     check(tv.evaluate("() => TV.current().root.querySelectorAll('.bs-final-fleet .bs-cell.is-s').length") > 0, "the winner's surviving ships are shown after the battle")
     tvshot("12-final")
+    perf_post_check(tv, "battleship", "1.2.0", NAMES)
     explore(tv, "final")
     check(wait(lambda: phone_of(w).kind() == "msg" and re.search(T("Победа", "You won"), phone_of(w).kicker())), "the winner's phone: victory")
     check(re.search(T("точность", "accuracy"), phone_of(w).text()), "... with the accuracy", phone_of(w).text())

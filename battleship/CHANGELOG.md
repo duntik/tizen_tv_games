@@ -3,6 +3,27 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2027-01-01
+
+Smooth on weaker TVs (the battle lagged badly on an LG webOS TV).
+
+- The battle screen is built once and updated in place: a shot changes the cells it touched, the plates, the fleets
+  and the middle column, instead of rebuilding both seas (240 cells) at every step of a shot — no long task at the
+  moment of the impact.
+- Graphics levels. Below «high» nothing moves endlessly: the harbour, the light on the water, the mist of the
+  placement, the fires, the ring of the last shot and the arrow are still pictures (1.1 ran ~20 endless CSS
+  animations at rest, two more per burning cell — 90+ compositor layers late in a battle; now 4); at «low» one timer
+  makes the fires flicker and the ring, the arrow and the placement's dots pulse four times a second (a repaint of a
+  few small boxes, no animation frames). Shots keep their flight, splash, explosion and sinking, with fewer pieces at
+  low and minimum; no shaking sea at minimum.
+- Settings: «Graphics» — auto (default), high, low, minimum, remembered. Auto starts at low on an LG / Samsung TV and
+  at high in a browser, and steps down by itself when frames come slowly.
+- A frame counter for testing: press 0 three times (or Blue) on the remote.
+- The TV posts a small frame-time record (fps per scene, the quality level, the browser; nothing personal) to its own
+  hub: `http://<TV>:8818/perf` on LG.
+- tests/perf.py: a frame-time harness (headless Chromium, CPU throttled, no GPU or an emulated one, two phones
+  placing and firing); the figures are in NOTES.md.
+
 ## [1.1.0] — 2027-01-01
 
 Real-looking ships and a livelier sea.

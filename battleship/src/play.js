@@ -538,7 +538,7 @@
       if (G && G.started && G.phase !== 'lobby') { TV.after(60, function () { if (TV.current().name === 'lobby') { TV.go(G.phase === 'end' ? 'final' : 'game'); } }); }
       this.paint();
     },
-    onShow: function () { A.look(); this.paint(); },
+    onShow: function () { A.look(); Gfx.scene('lobby'); this.paint(); },
     start: function () {
       if (!room || !G || !G.code) { TV.toast(L('Комната ещё не готова', 'The room isn\'t ready yet')); return; }
       if (startGame()) { TV.go('game'); }
@@ -601,6 +601,8 @@
     }
   };
   TV.screen('lobby', LOBBY);
+  /* a new quality level (auto stepping down, or the setting): the battle screen is built again for it */
+  Gfx.onChange(function () { var c = TV.current(); if (c && c.name === 'game' && G && G.started) { GAME.paint(); } });
 
   /* ------------------------------------------------------------------- battle */
   /* an animation that started `at` ms after the step began, whatever the time now (so a repaint never restarts it) */
@@ -649,6 +651,27 @@
   }
   /* a sea as an old chart: moving light on the water, a compass rose, coordinates on the margins; wrecks (and, after the
      battle, the owner's ships) under the cells; misses, fire and smoke in the cells */
+  function hullKey(list) { return list.map(function (h) { return S.encode([h.s]) + (h.sunk ? 's' : 'a'); }).join(','); }
+  /* the class of cell i of a board with these marks: its mark, the outline of a sunk ship, the ring of the last shot */
+  function cellCls(marks, i, last) {
+    var ch = marks.charAt(i), r = Math.floor(i / 10), c = i % 10, cls = 'bs-cell ' + A.cellClass(ch);
+    function sunk(j) { return marks.charAt(j) === '#'; }
+    if (ch === '#') {
+      if (r === 0 || !sunk(i - 10)) { cls += ' e-t'; }
+      if (r === 9 || !sunk(i + 10)) { cls += ' e-b'; }
+      if (c === 0 || !sunk(i - 1)) { cls += ' e-l'; }
+      if (c === 9 || !sunk(i + 1)) { cls += ' e-r'; }
+    }
+    if (last === i) { cls += ' is-last'; }
+    return cls;
+  }
+  /* what a cell holds: a miss's splash ring, or a hit's flame and wisp (endless animations timed by the clock) */
+  function cellFill(cell, ch, i) {
+    var ic = el('i', ch === 'o' ? 'bs-a-splash' : '', null, cell);
+    if (ch === 'x') { loopDelay(ic, 900, i * 137); loopDelay(el('b', '', null, cell), 2400, i * 331); }
+  }
+  /* a sea as an old chart: moving light on the water, a compass rose, coordinates on the margins; wrecks (and, after the
+     battle, the owner's ships) under the cells; misses, fire and smoke in the cells */
   function boardEl(parent, p, marks, opts) {
     A.art();
     var mini = (opts.cls || '').indexOf('is-mini') >= 0, off = mini ? 1 : 2;
@@ -657,7 +680,8 @@
     var sea = el('div', 'bs-water', null, b);
     sea.style.gridRow = off + ' / span 10'; sea.style.gridColumn = off + ' / span 10';
     if (!mini) { el('div', 'bs-rose bs-a-rose', null, sea); }
-    hullsOf(p, marks, opts.own).forEach(function (h, k) {
+    var hulls = hullsOf(p, marks, opts.own);
+    hulls.forEach(function (h, k) {
       var box = shipBox(b, h.s, 'bs-hull' + (h.sunk ? ' is-wreck' : ' is-afloat'), off, 'bs-a-' + (h.sunk ? 'w' : 's') + h.s.n);
       if (!h.sunk) { loopDelay(box, 3400, k * 900); }
       else if (!mini) { loopDelay(el('b', 'bs-hull-smoke', null, box), 4200, k * 1300); }
@@ -665,22 +689,12 @@
     el('div', 'bs-lab bs-lab--corner', '', b);
     for (c = 0; c < 10; c++) { el('div', 'bs-lab bs-lab--top', letters[c], b); }
     var cells = [];
-    /* outlined groups: sunk ships */
-    function sunk(j) { return marks.charAt(j) === '#'; }
     for (r = 0; r < 10; r++) {
       el('div', 'bs-lab bs-lab--left', String(r + 1), b);
       for (c = 0; c < 10; c++) {
         i = r * 10 + c;
-        var ch = marks.charAt(i), cell = el('div', 'bs-cell ' + A.cellClass(ch), null, b);
-        if (sunk(i)) {
-          if (r === 0 || !sunk(i - 10)) { cell.className += ' e-t'; }
-          if (r === 9 || !sunk(i + 10)) { cell.className += ' e-b'; }
-          if (c === 0 || !sunk(i - 1)) { cell.className += ' e-l'; }
-          if (c === 9 || !sunk(i + 1)) { cell.className += ' e-r'; }
-        }
-        if (opts.last === i) { cell.className += ' is-last'; }
-        var ic = el('i', ch === 'o' ? 'bs-a-splash' : '', null, cell);
-        if (ch === 'x') { loopDelay(ic, 900, i * 137); loopDelay(el('b', '', null, cell), 2400, i * 331); }
+        var cell = el('div', cellCls(marks, i, opts.last), null, b);
+        cellFill(cell, marks.charAt(i), i);
         cells.push(cell);
       }
     }
@@ -690,7 +704,22 @@
     glow.style.gridRow = off + ' / span 10'; glow.style.gridColumn = off + ' / span 10';
     loopDelay(el('div', 'bs-water-l', null, glow), 36000);
     b.cells = cells;
+    b.marks = marks; b.hk = hullKey(hulls); b.own = !!opts.own;
     return b;
+  }
+  /* bring a board up to date in place (battleship 1.2: the battle screen is no longer rebuilt on every change — only
+     the cells that changed are touched); false when its wrecks changed and it must be built again */
+  function syncBoard(b, p, marks, opts) {
+    if (hullKey(hullsOf(p, marks, opts.own)) !== b.hk) { return false; }
+    var cls = 'bs-board' + (opts.cls ? ' ' + opts.cls : '');
+    if (b.className !== cls) { b.className = cls; }
+    for (var i = 0; i < 100; i++) {
+      var cell = b.cells[i], want = cellCls(marks, i, opts.last), ch = marks.charAt(i);
+      if (cell.className !== want) { cell.className = want; }
+      if (ch !== b.marks.charAt(i)) { TV.clear(cell); cellFill(cell, ch, i); }
+    }
+    b.marks = marks;
+    return true;
   }
 
   var GAME = {
@@ -728,15 +757,15 @@
       if (G.phase === 'end') { var c0 = TV.current(); if (c0 && c0.name === 'game') { TV.replace('final'); } return; }
       if (G.phase !== 'game') { return; }
       var self = this, s = G.step || {}, Ex = E();
-      A.look();
+      A.look({ play: true });
+      Gfx.scene(Ex.phase === 'place' ? 'placement' : (s.k === 'shot' ? 'shot' : 'battle'));
       this.chip.textContent = L('Код ', 'Code ') + (G.code || '') + (hostId() ? L(' · ведущий ', ' · host ') + nm(hostId()) : '');
       this.chip.classList.toggle('is-down', hubStatus !== 'connected');
       this.pauseEl.classList.toggle('is-on', !!G.paused);
       var sub = this.ui.header.querySelector('.tv-title-sub');
       if (sub) { sub.textContent = Ex.phase === 'place' ? L('Расстановка', 'Placing the fleets') : L('Бой · выстрел ', 'Battle · shot ') + Math.max(1, Ex.moves + (s.k === 'turn' ? 1 : 0)); }
-      TV.clear(this.arena);
       this.tNum = null; this.caption = null;
-      if (Ex.phase === 'place') { this.paintPlace(Ex); } else { this.paintBattle(s, Ex); }
+      if (Ex.phase === 'place') { TV.clear(this.arena); this.bwrap = null; this.paintPlace(Ex); } else { this.paintBattle(s, Ex); }
       var l = [];
       if (Ex.phase === 'place' && !S.allReady(Ex)) { l.push(['auto', L('Расставить за всех', 'Place for everyone'), function () { A.party.autoPlace(); }]); }
       if (s.k === 'shot' || s.k === 'start') { l.push(['next', L('Дальше', 'Next'), function () { A.party.next(); }]); }
@@ -778,33 +807,60 @@
         }
       });
     },
+    /* the battle: two seas with their plates and fleets, the middle column. Built once per game (and quality level);
+       a repaint updates it in place — the plates, the cells that changed, the fleets, the middle — so the TV has no
+       screen to rebuild at the moment of an impact */
     paintBattle: function (s, Ex) {
       var self = this, shot = s.k === 'shot' ? s : null, stg = shot ? shotStage(shot) : -1, shooter = shot ? shot.r.by : Ex.turn;
-      var wrap = el('div', 'bs-battle', null, this.arena);
+      var key = G.games + ':' + Ex.seats.join(',') + ':' + Gfx.level();
+      if (this.bkey !== key || !this.bwrap || this.bwrap.parentNode !== this.arena) {
+        TV.clear(this.arena);
+        this.bkey = key;
+        this.bwrap = el('div', 'bs-battle', null, this.arena);
+        this.sides = {};
+        Ex.seats.forEach(function (p, k) {
+          var side = el('div', 'bs-side', null, self.bwrap);
+          side.setAttribute('data-seat', p);
+          var plate = el('div', 'bs-plate', null, side);
+          var S1 = self.sides[p] = { side: side, plate: plate, name: el('span', 'bs-plate-name', '', plate), sub: el('span', 'bs-plate-sub', '', plate), board: null };
+          S1.fleet = el('div', 'bs-fleet', null, side);
+          if (k === 0) { self.midEl = el('div', 'bs-mid', null, self.bwrap); }
+        });
+      }
+      if (this.fxEl && this.fxEl.parentNode) { this.fxEl.parentNode.removeChild(this.fxEl); }
+      this.fxEl = null;
       var boards = {};
       Ex.seats.forEach(function (p, k) {
-        var side = el('div', 'bs-side' + (k ? ' is-right' : ' is-left') + (s.k !== 'start' && shooter && shooter !== p ? ' is-target' : ''), null, wrap);
-        side.setAttribute('data-seat', p);
-        var plate = el('div', 'bs-plate' + (shooter === p ? ' is-turn' : '') + (G.players[p] && !online(p) && !G.players[p].gone ? ' is-offline' : ''), null, side);
-        el('span', 'bs-plate-name', (p === hostId() ? '★ ' : '') + nm(p), plate);
-        el('span', 'bs-plate-sub', S.afloat(Ex, p) + ' ' + S.shipsWord(S.afloat(Ex, p)) + L(' на плаву', ' afloat'), plate);
-        var lastShot = lastBy(S.other(Ex, p));
-        var b = boardEl(side, p, shownMarks(p, s, Ex), { last: !shot && lastShot ? lastShot.i : null,
-          cls: (shot && shot.r.to === p && shot.r.res !== 'miss' ? 'is-shake' : '') });
-        if (shot && shot.r.to === p && shot.r.res !== 'miss') { anim(b, FLIGHT_MS, shot); }
+        var S1 = self.sides[p];
+        S1.side.className = 'bs-side' + (k ? ' is-right' : ' is-left') + (s.k !== 'start' && shooter && shooter !== p ? ' is-target' : '');
+        S1.plate.className = 'bs-plate' + (shooter === p ? ' is-turn' : '') + (G.players[p] && !online(p) && !G.players[p].gone ? ' is-offline' : '');
+        S1.name.textContent = (p === hostId() ? '★ ' : '') + nm(p);
+        S1.sub.textContent = S.afloat(Ex, p) + ' ' + S.shipsWord(S.afloat(Ex, p)) + L(' на плаву', ' afloat');
+        var lastShot = lastBy(S.other(Ex, p)), marks = shownMarks(p, s, Ex);
+        var opts = { last: !shot && lastShot ? lastShot.i : null, cls: (shot && shot.r.to === p && shot.r.res !== 'miss' ? 'is-shake' : '') };
+        if (!S1.board || !syncBoard(S1.board, p, marks, opts)) {
+          if (S1.board && S1.board.parentNode) { S1.board.parentNode.removeChild(S1.board); }
+          S1.board = boardEl(S1.side, p, marks, opts);
+          S1.side.insertBefore(S1.board, S1.fleet);
+        }
+        var b = S1.board;
+        /* the shake of the target sea: timed once per shot (the board lives on, a new delay would make it jump) */
+        if (shot && shot.r.to === p && shot.r.res !== 'miss') { if (b.shakeN !== shot.n) { b.shakeN = shot.n; anim(b, FLIGHT_MS, shot); } }
+        else if (b.shakeN) { b.shakeN = null; b.style.animationDelay = ''; }
         boards[p] = b;
-        var fl = el('div', 'bs-fleet', null, side);
+        TV.clear(S1.fleet);
         S.fleetLeft(Ex, p).forEach(function (x) {
           var sunkNow = shot && shot.r.to === p && shot.r.res === 'sunk' && stg < 2 && x.sunk && x.n === shot.r.size;
-          A.bar(x.n, x.sunk && !sunkNow ? 'is-sunk' : '', fl);
+          A.bar(x.n, x.sunk && !sunkNow ? 'is-sunk' : '', S1.fleet);
         });
-        if (k === 0) { self.paintMid(wrap, s, Ex, shooter); }
       });
+      TV.clear(this.midEl);
+      this.paintMid(this.midEl, s, Ex, shooter);
       this.boards = boards;
       if (shot) { this.paintShot(shot, Ex, boards, stg); }
     },
-    paintMid: function (wrap, s, Ex, shooter) {
-      var mid = el('div', 'bs-mid', null, wrap), right = Ex.seats.indexOf(shooter) === 0;
+    paintMid: function (mid, s, Ex, shooter) {
+      var right = Ex.seats.indexOf(shooter) === 0;
       if (s.k === 'start') {
         el('div', 'bs-mid-kicker', L('Все готовы', 'Everyone is ready'), mid);
         el('div', 'bs-mid-big bs-tobattle tv-anim-pop', L('В бой!', 'To battle!'), mid);
@@ -842,7 +898,9 @@
        (a water column, ripples, foam, drops) or the explosion (a flash, a fireball, a shock wave, sparks, debris, smoke),
        a sunk ship burning and going down (leaving a wreck in an oil slick), the caption */
     paintShot: function (s, Ex, boards, stg) {
-      var r = s.r, tb = boards[r.to], cell = tb.cells[r.i], fx = el('div', 'bs-fx', null, this.arena), k;
+      var r = s.r, tb = boards[r.to], cell = tb.cells[r.i], fx = this.fxEl = el('div', 'bs-fx', null, this.arena), k, q = Gfx.q();
+      /* fewer pieces below «high» (Gfx): the trail's puffs, drops and sparks, debris, smoke, bubbles */
+      var nTrail = [4, 7, 14][q], nBits = [3, 5, 8][q], nDebris = [0, 3, 6][q], nBubble = [0, 3, 5][q];
       var c = offsetIn(cell, this.arena), cx = c.x + cell.offsetWidth / 2, cy = c.y + cell.offsetHeight / 2;
       var sb = boards[r.by], o = offsetIn(sb, this.arena), sx = o.x + sb.offsetWidth / 2, sy = o.y + sb.offsetHeight * 0.55;
       if (stg === 0) {
@@ -851,8 +909,8 @@
         mz.style.left = sx + 'px'; mz.style.top = sy + 'px';
         anim(mz, 0, s); anim(el('b', '', null, mz), 0, s);
         /* the trail: puffs along the arc, each appearing as the shell passes */
-        for (k = 1; k <= 14; k++) {
-          var t = k / 15 * 0.94, pf = el('div', 'bs-trail', null, fx);
+        for (k = 1; k <= nTrail; k++) {
+          var t = k / (nTrail + 1) * 0.94, pf = el('div', 'bs-trail', null, fx);
           pf.style.left = (sx + dx * t) + 'px'; pf.style.top = (sy + dy * t - 4 * H * t * (1 - t)) + 'px';
           anim(pf, t * FLIGHT_MS, s);
         }
@@ -871,11 +929,12 @@
       var kind = r.res === 'miss' ? 'splash' : 'boom';
       var hit = el('div', 'bs-' + kind + (r.res === 'sunk' ? ' is-big' : ''), null, fx);
       hit.style.left = cx + 'px'; hit.style.top = cy + 'px';
-      var parts = kind === 'splash' ? ['bs-ripple', 'bs-ripple bs-ripple--2', 'bs-ripple bs-ripple--3', 'bs-foam', 'bs-col bs-col--l', 'bs-col bs-col--r'] :
-        ['bs-flash', 'bs-shock', 'bs-smk', 'bs-smk bs-smk--2', 'bs-smk bs-smk--3'];
+      var parts = kind === 'splash' ? (q ? ['bs-ripple', 'bs-ripple bs-ripple--2', 'bs-ripple bs-ripple--3', 'bs-foam', 'bs-col bs-col--l', 'bs-col bs-col--r'] : ['bs-ripple', 'bs-foam']) :
+        (q ? ['bs-flash', 'bs-shock', 'bs-smk', 'bs-smk bs-smk--2', 'bs-smk bs-smk--3'] : ['bs-flash', 'bs-smk']);
+      if (q === 1) { parts.splice(kind === 'splash' ? 2 : 4, 1); }
       parts.forEach(function (cls) { anim(el('b', cls, null, hit), FLIGHT_MS, s); });
-      for (k = 0; k < 8; k++) { anim(el('i', 'bs-bit bs-bit--' + k, null, hit), FLIGHT_MS, s); }
-      if (kind === 'boom') { for (k = 0; k < 6; k++) { anim(el('i', 'bs-debris bs-debris--' + k, null, hit), FLIGHT_MS, s); } }
+      for (k = 0; k < nBits; k++) { anim(el('i', 'bs-bit bs-bit--' + Math.round(k * 8 / nBits), null, hit), FLIGHT_MS, s); }
+      if (kind === 'boom') { for (k = 0; k < nDebris; k++) { anim(el('i', 'bs-debris bs-debris--' + Math.round(k * 6 / nDebris), null, hit), FLIGHT_MS, s); } }
       anim(el('b', 'bs-core', null, hit), FLIGHT_MS, s);
       anim(hit, FLIGHT_MS, s);
       if (r.res === 'sunk' && stg === 1) {
@@ -897,7 +956,7 @@
           fl.style.left = (vert ? 50 : (k + 0.5) / n * 100) + '%'; fl.style.top = (vert ? (k + 0.5) / n * 100 : 50) + '%';
           anim(fl, FLIGHT_MS + 80 * k, s);
         }
-        for (var q = 0; q < 5; q++) { anim(el('i', 'bs-bubble bs-bubble--' + q, null, wreck), FLIGHT_MS + 600, s); }
+        for (var b5 = 0; b5 < nBubble; b5++) { anim(el('i', 'bs-bubble bs-bubble--' + Math.round(b5 * 5 / nBubble), null, wreck), FLIGHT_MS + 600, s); }
       }
       var cap = el('div', 'bs-caption is-' + r.res + (r.winner ? ' is-win' : ''), null, fx);
       var tbo = offsetIn(tb, this.arena);
@@ -933,6 +992,9 @@
     },
     tickPaint: function () {
       var f = TV.focused();
+      /* «low»: the fires, the ring and the arrow step four times a second through data-t (game.css), no animations */
+      var ph = Gfx.level() === 'low' ? String(Math.floor(now() / 250) % 4) : null;
+      if (this.arena && this.arena.getAttribute('data-t') !== ph) { if (ph === null) { this.arena.removeAttribute('data-t'); } else { this.arena.setAttribute('data-t', ph); } }
       if (!TV.dialogOpen() && this.ctrl && this.ctrl.firstChild && (!f || !document.body.contains(f)) && TV.current().name === 'game') { TV.focus(this.ctrl.firstChild, true); }
       if (G && G.ann && (G.ann.until > now()) !== this.annEl.classList.contains('is-on')) { this.paintAnn(); }
       this.paintReacts();

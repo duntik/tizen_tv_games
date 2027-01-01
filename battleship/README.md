@@ -26,6 +26,8 @@ destroyers and patrol boats, the same on the TV and on the phones.
 - Game rules (in the lobby or Settings): ships may not touch on/off, hit — fire again on/off, marks around sunk
   ships on/off, a shot timer (off, 20–60 s; when time runs out the TV fires for the player, next to a wounded ship
   if there is one).
+- Graphics (Settings): auto, high, low or minimum. Auto starts at low on a TV and gets simpler by itself if frames
+  come slowly; press 0 three times on the remote for a frame counter.
 
 ## Screenshots
 

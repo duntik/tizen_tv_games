@@ -190,7 +190,8 @@ var Bs = (function () {
   };
 
   /* ---------------------------------------------------------------- scene
-     One layer behind every screen: a harbour at dusk — a warm glow over the horizon, a navy sky, slow waves. */
+     One layer behind every screen: a harbour at dusk — a warm glow over the horizon, a navy sky, slow waves. Below
+     «high» (gfx.js) nothing in it moves: it is painted once and never again. */
   var scene = null;
   A.look = function (opts) {
     var stage = document.querySelector('.tv-stage');
@@ -214,6 +215,13 @@ var Bs = (function () {
     var b = document.body.classList;
     b.add('look-battleship');
     b.toggle('bs-hero', !!(opts && opts.hero));
+    if (!(opts && opts.play)) { Gfx.scene('menus'); }
+  };
+
+  /* the Graphics row (kit gfx.js): the mode, and in auto the level it is at now */
+  A.gfxLabel = function () {
+    var n = { high: L('высокая', 'high'), low: L('низкая', 'low'), min: L('минимум', 'minimum') };
+    return Gfx.mode() === 'auto' ? L('авто · ', 'auto · ') + n[Gfx.level()] : n[Gfx.mode()];
   };
 
   /* ---------------------------------------------------------------- widgets */
@@ -413,6 +421,7 @@ var Bs = (function () {
       this.rows = {
         lang: A.optionRow('Language / Язык', function () { setLang(LANG === 'en' ? 'ru' : 'en'); }, 'lang-row'),
         sound: A.optionRow(L('Звук', 'Sound'), function () { TV.sound(!TV.sound()); self.paint(); }, 'sound'),
+        gfx: A.optionRow(L('Графика', 'Graphics'), function () { Gfx.setMode(A.cycle(Gfx.MODES, Gfx.mode())); self.paint(); }, 'gfx'),
         game: A.optionRow(L('Правила партии', 'Game rules'), function () { TV.go('options'); }, 'game'),
         hub: A.optionRow(L('Хаб', 'Hub'), function () { self.rows.hub.note.textContent = L('проверяем…', 'checking…'); A.checkHub(function () { if (TV.current().name === 'settings') { self.paint(); } }); }, 'hub'),
         addr: A.optionRow(L('Адрес хаба', 'Hub address'), function () { TV.go('hubaddr'); }, 'addr'),
@@ -425,6 +434,8 @@ var Bs = (function () {
       for (var k in this.rows) { if (this.rows.hasOwnProperty(k)) { list.appendChild(this.rows[k]); } }
       el('div', 'tv-eyebrow', L('Счёт', 'Statistics'), side);
       this.statEl = el('p', 'bs-side-text', '', side);
+      el('p', 'bs-side-note', L('Графика «авто» сама становится проще, если кадры идут медленно. Счётчик кадров — 0 0 0 на пульте.',
+                                'Auto graphics gets simpler by itself when frames come slowly. Frame counter: 0 0 0 on the remote.'), side);
       el('div', 'tv-eyebrow tv-mt-2', L('Телефоны', 'Phones'), side);
       el('p', 'bs-side-text', L('Игроки сканируют QR-код в комнате ожидания или открывают адрес хаба и вводят код.', 'Players scan the QR code in the lobby, or open the hub address and type the code.'), side);
       this.paint();
@@ -434,6 +445,7 @@ var Bs = (function () {
       var r = this.rows, st = TV.store.get('stats', {}) || {};
       r.lang.note.textContent = LANG === 'en' ? 'English' : 'Русский';
       r.sound.note.textContent = TV.sound() ? L('включён', 'on') : L('выключен', 'off');
+      r.gfx.note.textContent = A.gfxLabel();
       r.game.note.textContent = A.cfg.timer ? A.cfg.timer + L(' с', ' s') : (A.cfg.gap ? L('классика', 'classic') : L('свои', 'custom'));
       r.hub.note.textContent = A.hub.ok ? L('на связи', 'online') : (A.hub.ok === false ? L('не отвечает', 'not responding') : L('не проверен', 'not checked'));
       r.addr.note.textContent = A.hubHost();

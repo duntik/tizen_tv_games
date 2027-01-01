@@ -479,3 +479,32 @@ body.look-battleship:not(.bs-hero) .bs-sun { opacity: .55; animation: none; }
 .bs-cell--demo .bs-demo-wreck { left: -30%; top: 0; width: 160%; height: 100%; margin: 0; background-size: 100% 100%; opacity: .85; }
 .bs-cell--demo.is-x, .bs-cell--demo.is-k, .bs-cell--demo.is-a { background-color: #185472; }
 @keyframes bs-flag { from { transform: skewY(-4deg) scaleX(.94); } to { transform: skewY(3deg) scaleX(1.04); } }
+
+/* ------------------------------------------------------------------ graphics quality (kit gfx.js)
+   Below «high» no endless CSS animation runs: on a TV each one costs a style update every frame and a compositor
+   layer (battleship 1.1 had ~20 at rest, one per burning cell more). At «low» one timer of the battle screen steps
+   data-t on the arena four times a second (play.js) and these rules use it: the fires flicker, the ring of the last
+   shot and the arrow pulse, the placement's dots run — a repaint of a few small boxes, no animation frames. */
+body.gfx-low .bs-sun, body.gfx-low .bs-wave, body.gfx-low .bs-far, body.gfx-low .bs-light-beam,
+body.gfx-low .bs-ship-wake, body.gfx-low .bs-puff, body.gfx-low .bs-wm-ship, body.gfx-low .bs-mist,
+body.gfx-low .bs-dots i, body.gfx-low .bs-water-l, body.gfx-low .bs-hull.is-afloat, body.gfx-low .bs-hull-smoke,
+body.gfx-low .bs-cell.is-x i, body.gfx-low .bs-cell.is-x b, body.gfx-low .bs-cell.is-last:after, body.gfx-low .bs-arrow span,
+body.gfx-low .bs-winner-ship, body.gfx-low .bs-winner-flag,
+body.gfx-min .bs-sun, body.gfx-min .bs-wave, body.gfx-min .bs-far, body.gfx-min .bs-light-beam,
+body.gfx-min .bs-ship-wake, body.gfx-min .bs-puff, body.gfx-min .bs-wm-ship, body.gfx-min .bs-mist,
+body.gfx-min .bs-dots i, body.gfx-min .bs-water-l, body.gfx-min .bs-hull.is-afloat, body.gfx-min .bs-hull-smoke,
+body.gfx-min .bs-cell.is-x i, body.gfx-min .bs-cell.is-x b, body.gfx-min .bs-cell.is-last:after, body.gfx-min .bs-arrow span,
+body.gfx-min .bs-winner-ship, body.gfx-min .bs-winner-flag { animation: none; }
+body.gfx-low .bs-light-beam, body.gfx-min .bs-light-beam { opacity: 0; }
+body.gfx-low .bs-sun, body.gfx-min .bs-sun { opacity: .85; }
+body.gfx-low .bs-dots i, body.gfx-min .bs-dots i { opacity: .35; }
+body.gfx-low .bs-arena[data-t="0"] .bs-dots i:nth-child(1), body.gfx-low .bs-arena[data-t="1"] .bs-dots i:nth-child(2),
+body.gfx-low .bs-arena[data-t="2"] .bs-dots i:nth-child(3) { opacity: 1; transform: scale(1.15); }
+body.gfx-low .bs-cell.is-x i { transform: scale(.9, .96); opacity: .9; }
+body.gfx-low .bs-arena[data-t="1"] .bs-cell.is-x i, body.gfx-low .bs-arena[data-t="3"] .bs-cell.is-x i { transform: scale(1.04, 1.1); opacity: 1; }
+body.gfx-low .bs-arena[data-t="2"] .bs-cell.is-x:nth-child(odd) i { transform: scale(1, 1.06) translate(1px, -1px); }
+body.gfx-low .bs-cell.is-x b, body.gfx-min .bs-cell.is-x b { opacity: .55; transform: translate(-5px, -16px) scale(1.2); }
+body.gfx-low .bs-arena[data-t="2"] .bs-cell.is-last:after, body.gfx-low .bs-arena[data-t="3"] .bs-cell.is-last:after { opacity: .55; transform: scale(.9); }
+body.gfx-low .bs-arena[data-t="1"] .bs-arrow span, body.gfx-low .bs-arena[data-t="3"] .bs-arrow span { transform: translate(10px, 0); }
+body.gfx-low .bs-arena[data-t="1"] .bs-arrow.is-left span, body.gfx-low .bs-arena[data-t="3"] .bs-arrow.is-left span { transform: scaleX(-1) translate(10px, 0); }
+body.gfx-min .bs-board.is-shake { animation: none; }
