@@ -3,6 +3,20 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2027-01-01
+
+### Fixed
+- The phones' countdown ends with the TV's. Every change in the game (a title or a vote from another phone, a player
+  dropping in or out) sent the screen again with the seconds left at that moment, which the hub counts from the
+  screen's first send: the time gone was counted twice and each change cut the countdown, so the field closed early
+  and the hub could turn a last-second word down as late. A screen sent again now counts its seconds from its first
+  send to the TV's deadline (so +15 s and a resume still add up), it is not sent again when only the time changes,
+  and its time is rounded down to a tenth of a second; a pause shows no countdown.
+- With the phone page of party 1.9.0 (addendum) the field keeps what is typed, the caret and the keyboard while
+  the TV updates the screen, and a tap held on a button during an update still counts.
+- The lobby and the host's rules keep the same screen when their text changes (a new player), so a tap in the
+  middle of it is not lost.
+
 ## [1.0.0] — 2027-01-01
 
 First release.
