@@ -1,0 +1,12 @@
+{
+  "name": "Battleship",
+  "description": "Battleship for 2 players: place your fleet in secret on your phone and fire from it; the TV shows both seas, the shells, the splashes and the sinking ships. English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_battleship",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "Battleship.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_battleship/main/battleship/docs/preview.png"
+}
