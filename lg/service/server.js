@@ -1,7 +1,9 @@
 /* HTTP side of the LG Party Hub (the JS service on the TV). Serves:
  *   /api/...            the Party Hub API (hub.js)            /health
  *   /                   the phone page (res/phone)             /party.js
- *   /packs/<name>.json  a pack shipped in res/packs, else from the upstream hub (the cloud, if set), else 404 not_built
+ *   /packs/<name>.json  a pack built on the TV (packs.js, e.g. kadr_films), else shipped in res/packs, else from the
+ *                       upstream hub (the cloud, if set), else 404 not_built;  GET /packs  the index (status of the
+ *                       packs built here, as on the home hub);  POST /packs/<name>/rebuild  queue a build
  *   /lab, /lab/echo     the LG Lab phone page and a bare echo for round-trip timing
  *   /lab/log            GET: the service's log + what the app posted; POST: the app adds lines
  *   /lab/state          GET: the app's last reported state (JSON)      /lab/key?k=Down  press a key in the app
@@ -38,13 +40,15 @@ function extend(a, b) { if (b) { for (var k in b) { if (Object.prototype.hasOwnP
 function cleanIp(ip) { ip = String(ip || ''); return ip.indexOf('::ffff:') === 0 ? ip.substring(7) : ip; }
 function isLocal(ip) { return ip === '127.0.0.1' || ip === '::1' || ip === 'localhost'; }
 
-/* opts: {hub, resDir, log(s), logText() -> string, upstream (base URL for packs), hooks: {seen(ip, path), state(), key(k), appLog(text)}} */
+/* opts: {hub, resDir, log(s), logText() -> string, upstream (base URL for packs), packs (packs.js runner or null),
+ *        hooks: {seen(ip, path), state(), key(k), appLog(text)}} */
 function Server(opts) {
   this.hub = opts.hub;
   this.resDir = opts.resDir;
   this.logf = opts.log || function () {};
   this.logText = opts.logText || function () { return ''; };
   this.upstream = opts.upstream || null;
+  this.packs = opts.packs || null;
   this.hooks = opts.hooks || {};
   this.version = opts.version || '';
   this.streams = [];
@@ -187,10 +191,7 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
     }
     if (p === '/health') { reply(res, 200, hub.health({ packs: this.packNames(), service: this.version })); return; }
     if (parts.length === 2 && parts[0] === 'packs') { this.pack(req, res, parts[1]); return; }
-    if (parts.length === 1 && parts[0] === 'packs') {
-      reply(res, 200, { ok: true, packs: this.packNames().map(function (n) { return { name: n, available: true }; }) });
-      return;
-    }
+    if (parts.length === 1 && parts[0] === 'packs') { reply(res, 200, this.packIndex()); return; }
     if (p === '/lab' || p === '/lab/') { this.file(res, path.join(this.resDir, 'lab', 'phone.html')); return; }
     if (p === '/lab/echo') { reply(res, 200, { ok: true, t: query.t || null, now: Date.now(), ip: ip }); return; }
     if (p === '/lab/log' || p === '/shell/log') {
@@ -234,7 +235,13 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
       if (r) { reply(res, 200, r); return; }
     }
     if (parts.length === 3 && parts[0] === 'packs' && parts[2] === 'rebuild') {
-      reply(res, 200, { ok: true, queued: false, message: 'На телевизоре наборы не собираются' });
+      if (this.packs && this.packs.has(parts[1])) {
+        var rb = this.packs.requestRebuild(parts[1]);
+        if (rb[0] === 429) { write(res, 429, 'application/json; charset=utf-8', JSON.stringify(rb[1]), { 'Cache-Control': 'no-store', 'Retry-After': String(rb[1].retry_after) }); }
+        else { reply(res, rb[0], rb[1]); }
+        return;
+      }
+      reply(res, 200, { ok: true, queued: false, message: 'На телевизоре этот набор не собирается' });
       return;
     }
   }
@@ -258,22 +265,64 @@ Server.prototype.file = function (res, full) {
   });
 };
 
-Server.prototype.packNames = function () {
+Server.prototype.shippedNames = function () {
   try {
     return fs.readdirSync(path.join(this.resDir, 'packs')).filter(function (f) { return /\.json$/.test(f) && f !== 'index.json'; })
       .map(function (f) { return f.substring(0, f.length - 5); }).sort();
   } catch (e) { return []; }
+};
+/* packs this hub can hand out now: shipped ones + the ones built here */
+Server.prototype.packNames = function () {
+  var out = this.shippedNames(), pk = this.packs;
+  if (pk) { pk.names().forEach(function (n) { if (pk.cache[n] && out.indexOf(n) < 0) { out.push(n); } }); out.sort(); }
+  return out;
+};
+/* GET /packs: the home hub's index shape ({ok, now, building, queued, packs: [{name, status, last_error, count, ...}]}) */
+Server.prototype.packIndex = function () {
+  var out = { ok: true, now: Math.floor(Date.now() / 1000), building: null, queued: [], packs: [], load_errors: {} };
+  var built = {};
+  if (this.packs) {
+    this.packs.kick();
+    var ix = this.packs.index();
+    out.building = ix.building; out.queued = ix.queued; out.load_errors = ix.load_errors;
+    ix.packs.forEach(function (e) { built[e.name] = true; out.packs.push(e); });
+  }
+  this.shippedNames().forEach(function (n) {
+    if (!built[n]) { out.packs.push({ name: n, status: 'ok', available: true, url: '/packs/' + n + '.json', shipped: true, last_error: null }); }
+  });
+  out.packs.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+  return out;
 };
 
 Server.prototype.pack = function (req, res, file) {
   var self = this;
   if (!/^[A-Za-z0-9_\-]+\.json$/.test(file)) { fail(res, 404, 'not_found', 'Нет такого адреса'); return; }
   var name = file.substring(0, file.length - 5), full = path.join(this.resDir, 'packs', file);
+  var pk = this.packs;
+  if (pk && pk.has(name)) {
+    pk.kick();
+    var entry = pk.cache[name];
+    if (entry) {
+      var meta = pk.meta[name] || {}, hdr = { ETag: entry.etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding',
+                                              'X-Pack-Built-At': String(Math.floor(meta.built_at || 0)) };
+      var inm = String(req.headers['if-none-match'] || '').split(',').map(function (t) { return t.trim().replace('W/', ''); });
+      if (inm.indexOf(entry.etag) >= 0) { write(res, 304, null, '', hdr); return; }
+      var body = entry.raw;
+      if (entry.gz && /gzip/i.test(String(req.headers['accept-encoding'] || ''))) { body = entry.gz; hdr['Content-Encoding'] = 'gzip'; }
+      write(res, 200, MIME['.json'], body, hdr);
+      return;
+    }
+  }
   fs.readFile(full, function (err, data) {
     if (!err) {
       var etag = '"' + Hub.VERSION + '-' + data.length + '"';
       if (String(req.headers['if-none-match'] || '').indexOf(etag) >= 0) { write(res, 304, null, '', { ETag: etag }); return; }
       write(res, 200, MIME['.json'], data, { ETag: etag, 'Cache-Control': 'no-cache' });
+      return;
+    }
+    if (pk && pk.has(name)) {
+      var m2 = pk.meta[name] || {}, msg = 'Набор «' + name + '» ещё не собран' + (m2.last_error ? ': ' + m2.last_error : '');
+      reply(res, 404, { ok: false, error: 'not_built', message: msg, last_error: m2.last_error || null });
       return;
     }
     self.fromUpstream(name, function (up) {

@@ -8,3 +8,6 @@ shots/
 node_modules
 /dist/
 build/
+# the owner's TMDB key (Кадр / Frame) and private LG builds that carry it: never in git
+kadr_config.json
+lg-private/

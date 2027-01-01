@@ -11,8 +11,11 @@
  *   log                            the recent log lines            applog {lines} / state {state}  from the app
  *   stop                           close the HTTP hub
  *
- * Without webos-service (a computer, tests):  node main.js --port 8890 --res DIR [--state FILE] [--dev]
- * (positional "PORT RESDIR [STATE]" works too). --dev adds POST /luna/<method> and GET /luna/heartbeat (SSE)
+ * Without webos-service (a computer, tests):  node main.js --port 8890 --res DIR [--state FILE] [--data DIR] [--dev]
+ * [--builders kadr_films] [--fetch-interval S] [--fetch-retries N] [--rebuild-interval S]
+ * (positional "PORT RESDIR [STATE]" works too).
+ * Packs built on the TV: lg-service.json "builders" (e.g. ["kadr_films"], set by lg/build.py per game) names the
+ * builders in packs/ that packs.js runs; their cache is in <data dir>/packs. --dev adds POST /luna/<method> and GET /luna/heartbeat (SSE)
  * on the same port, so the app can be tested in a desktop browser with a PalmServiceBridge shim.
  * Plain ES5, Node core modules only: webOS TV 3/4 run Node 0.12, 5/6 Node 8.12, 22/23 Node 12, 24/25 Node 16. */
 'use strict';
@@ -24,6 +27,8 @@ var https = require('https');
 var net = require('net');
 var Hub = require('./hub');
 var Server = require('./server');
+var PacksLib = null;
+try { PacksLib = require('./packs'); } catch (e0) { PacksLib = null; }
 
 var HERE = __dirname;
 var CFG = {};
@@ -132,6 +137,22 @@ var phones = {};          /* ip -> {ip, first, last, n, path} of requests from o
 var appState = { ok: false, note: 'the app has not reported yet' };
 var upstream = CFG.upstream || OPT.upstream || null;
 
+/* packs built here (kadr_films): the runner lives as long as the service; a build holds a keepAlive activity */
+var packs = null, packsHold = false;
+function makePacks() {
+  var names = CFG.builders instanceof Array ? CFG.builders : OPT.builders ? String(OPT.builders).split(',') : [];
+  if (!PacksLib || !names.length) { return null; }
+  return new PacksLib.Packs({
+    dir: path.join(HERE, 'packs'), names: names, dataDir: DATA.dir, serviceDir: HERE, serviceConfig: CFG, log: log,
+    fetcher: { interval: OPT['fetch-interval'], retries: OPT['fetch-retries'] }, rebuildInterval: OPT['rebuild-interval'],
+    busy: function (on) {
+      if (!theService) { return; }
+      if (on && !keepActivity) { packsHold = true; keepAlive(true, function (r) { log('pack build keepAlive: ' + JSON.stringify(r).substring(0, 200)); }); }
+      else if (!on && packsHold) { packsHold = false; keepAlive(false, function () { /* released */ }); }
+    }
+  });
+}
+
 function own(ip) {
   if (ip === '127.0.0.1' || ip === '::1') { return true; }
   var l = lanIps();
@@ -171,7 +192,8 @@ function status() {
     humans: humans, lastGameAgo: lastGame ? Date.now() - lastGame : null,
     phones: Object.keys(phones).map(function (k) { return phones[k]; }),
     dataDir: DATA.dir, statePath: statePath, keepAlive: !!keepActivity, subscribers: subs.length,
-    screensaver: ss.status(), upstream: upstream, onTv: ON_TV, mem: process.memoryUsage ? process.memoryUsage().rss : null
+    screensaver: ss.status(), upstream: upstream, onTv: ON_TV, mem: process.memoryUsage ? process.memoryUsage().rss : null,
+    packs: packs ? packs.index().packs.map(function (e) { return { name: e.name, status: e.status, count: e.count, progress: e.progress, last_error: e.last_error }; }) : []
   };
 }
 
@@ -183,7 +205,8 @@ function startHub(params, cb) {
   var port = parseInt(params.port || OPT.port || CFG.port || 8800, 10), tries = parseInt(params.tries || CFG.tries || 10, 10);
   var host = params.host || CFG.host || '0.0.0.0';
   if (params.upstream) { upstream = params.upstream; }
-  var srv = new Server({ hub: hub, resDir: RES_DIR, log: log, logText: logText, upstream: upstream, hooks: hooks,
+  if (!packs) { try { packs = makePacks(); } catch (e) { log('packs: ' + (e && e.stack || e)); packs = null; } }
+  var srv = new Server({ hub: hub, resDir: RES_DIR, log: log, logText: logText, upstream: upstream, hooks: hooks, packs: packs,
                          version: CFG.version || PKG.version || '' });
   srv.listen(port, tries, host, function (err, p) {
     starting = false;
@@ -192,6 +215,7 @@ function startHub(params, cb) {
       server = srv; serverPort = p; startError = null;
       log('hub ' + Hub.VERSION + ' on ' + host + ':' + p + ', phones: http://' + (bestIp() || '?') + ':' + p + '/  (node ' + process.version + ', pid ' + process.pid + ')');
       if (OPT.dev) { installDev(srv); }
+      if (packs) { packs.start(); }
     }
     var w = startWaiters; startWaiters = [];
     w.forEach(function (f) { f(err || null, false); });

@@ -50,6 +50,8 @@ The game carries no film frames. They come from [TMDB](https://www.themoviedb.or
 The key stays on that server: it is never in the game, on the TV or in this repository. The TV then loads the
 pictures from `image.tmdb.org`, so frames need internet. Without the pack, From the plot, Release year and the
 daily game work from the built-in film list.
+On an LG TV (webOS) no server is needed: the game's own service on the TV builds the same pack, with the key in
+a private package of your own (`lg/tools/build_kadr_private.sh kadr_config.json`; see `packs/README.md`).
 
 ## Phones
 
@@ -154,6 +156,8 @@ Party Hub (`party/server.py`) на каком-нибудь компьютере 
 сервере: его нет ни в игре, ни на телевизоре, ни в репозитории. Картинки телевизор загружает с
 `image.tmdb.org`, так что для кадров нужен интернет. Без набора работают «По описанию», «Год выпуска» и
 игра дня — по встроенному списку фильмов.
+На телевизоре LG (webOS) сервер не нужен: служба игры на самом телевизоре собирает тот же набор, а ключ
+вшивается в вашу личную сборку (`lg/tools/build_kadr_private.sh kadr_config.json`; см. `packs/README.md`).
 
 ## Телефоны
 

@@ -4,6 +4,18 @@ All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- LG TVs (webOS) build the frames themselves, with no home server: the game's service on the TV runs the same pack builder as the hub (`lg/service/packs/kadr_films.js`, a port of `packs/kadr_films.py` with the same films, categories, titles and frames). Your TMDB key goes into a private package of your own: `lg/tools/build_kadr_private.sh kadr_config.json` (see `packs/README.md`). The first build takes about 15 minutes while the game is open; frames found so far are kept if the TV is switched off in between.
+- «How to connect frames» shows what is being collected («frames 120 of 640») and, on LG, how to build the game with your key.
+
+### По-русски
+
+**Новое**
+- Телевизоры LG (webOS) сами собирают кадры, без домашнего сервера: служба игры на телевизоре запускает тот же сборщик, что и хаб (`lg/service/packs/kadr_films.js` — перенос `packs/kadr_films.py`: те же фильмы, категории, названия и кадры). Ключ TMDB вшивается только в вашу личную сборку: `lg/tools/build_kadr_private.sh kadr_config.json` (см. `packs/README.md`). Первая сборка — около 15 минут, пока игра открыта; найденные кадры не теряются, если телевизор выключили посередине.
+- «Как подключить кадры» показывает, что сейчас собирается («кадры 120 из 640»), а на LG — как собрать игру со своим ключом.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

@@ -105,9 +105,9 @@ def main():
         print("== incremental rebuild (frames reused from the previous build)")
         with open(os.path.join(data_dir, "kadr_films.json"), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
-        before = tmdb_stats()["requests"].get("/3/movie/N/images", 0)
+        before = tmdb_stats()["requests"].get("/N/movie/N/images", 0)
         code, log, data2 = cli(cfg, data_dir)
-        after = tmdb_stats()["requests"].get("/3/movie/N/images", 0)
+        after = tmdb_stats()["requests"].get("/N/movie/N/images", 0)
         check(code == 0 and len(data2["items"]) == len(items), "second build OK")
         check(after == before and data2["stats"]["frames_reused"] == len(items), "no frame requests on a rebuild (%d reused)" % data2["stats"]["frames_reused"])
         os.remove(os.path.join(data_dir, "kadr_films.json"))

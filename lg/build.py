@@ -6,11 +6,17 @@
     python3 lg/build.py --all               -> LG Lab + every game of tools/build_shell.py
 Options: --cloud URL (fallback hub baked into games), --packs DIR (content packs for the service),
          --ares DIR_OR_BIN (ares-package; default: on PATH), --out DIR (default lg/dist), --no-package.
+         --kadr-config FILE  a PRIVATE build of «Кадр» with the owner's TMDB key (kadr_config.json, see
+                             kadr/packs/README.md): only `kadr`, only with --out outside the repository, built in a
+                             temporary folder that is removed afterwards (lg/tools/build_kadr_private.sh does this).
+                             Default builds (CI, lg/dist) never contain a key.
 
 Layout made under build/lg/<app id>/:  app/ (appinfo.json, index.html = loader, game/ = the game page)
 and service/ (services.json, package.json, main.js, hub.js, server.js, res/ = phone page, party.js, packs).
 Then `ares-package app service -o lg/dist`. App id com.duntik.lg.<slug>, service id <app id>.hub
 (webOS: the service name must begin with the app id; no '-' in it).
+Games in BUILDERS also get pack builders (lg/service/packs/<name>.js, run by lg/service/packs.js on the TV), with
+their data taken from the home hub's pack (kadr_films.data.json from kadr/packs/kadr_films.py).
 """
 import importlib.util
 import io
@@ -20,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +35,11 @@ BUILD = ROOT / "build" / "lg"
 VERSION_LAB = "1.0.0"
 LAB_PORT = 8890
 PREFIX = "com.duntik.lg."
+# game folder -> content packs its service builds on the TV (lg/service/packs/<name>.js)
+BUILDERS = {"kadr": ["kadr_films"]}
+# fields of kadr_config.json a private build carries (kadr/packs/README.md)
+KADR_FIELDS = ("api_key", "read_token", "max_items", "exclude_ids", "time_budget_s", "refresh_days", "api_base")
+PRIVATE = {"kadr_config": None}
 
 
 def load(name, path):
@@ -72,20 +84,63 @@ def write(path, data):
     path.write_bytes(data)
 
 
-def service_dir(out, app_id, port, version, title, cloud, packs):
+def kadr_films_data():
+    """The lists, filters, thresholds and curated films of the home hub's pack, for the TV's JS builder."""
+    m = load("kadr_films_pack", ROOT / "kadr" / "packs" / "kadr_films.py")
+    return {"name": m.NAME, "ttl_hours": m.TTL_HOURS, "description": m.DESCRIPTION, "max_problems": m.MAX_PROBLEMS,
+            "cats": list(m.CATS), "attribution": m.ATTRIBUTION, "default_api": m.DEFAULT_API, "default_img": m.DEFAULT_IMG,
+            "lists": [[c, k, p, n] for c, k, p, n in m.LISTS], "newyear_keywords": list(m.NEWYEAR_KEYWORDS),
+            "min_votes": m.MIN_VOTES, "seeds": m.SEEDS, "seeds_en": m.SEEDS_EN}
+
+
+BUILDER_DATA = {"kadr_films": kadr_films_data}
+
+
+def write_builders(d, names):
+    """service/packs/<name>.js + <name>.data.json"""
+    if not names:
+        return
+    (d / "packs").mkdir(parents=True, exist_ok=True)
+    for n in names:
+        shutil.copy(LG / "service" / "packs" / (n + ".js"), d / "packs" / (n + ".js"))
+        if n in BUILDER_DATA:
+            write(d / "packs" / (n + ".data.json"), json.dumps(BUILDER_DATA[n](), ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
+def read_kadr_config(path):
+    try:
+        cfg = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        kit.fail("--kadr-config %s: cannot read it as JSON (%s)" % (path, type(e).__name__))
+    if not isinstance(cfg, dict) or not str(cfg.get("api_key") or cfg.get("read_token") or "").strip():
+        kit.fail("--kadr-config %s: needs {\"api_key\": \"...\"} (or \"read_token\")" % path)
+    key = str(cfg.get("api_key") or cfg.get("read_token") or "")
+    if "ВСТАВЬТЕ" in key:
+        kit.fail("--kadr-config %s: this is the example file, put your own TMDB key in it" % path)
+    return {k: cfg[k] for k in KADR_FIELDS if k in cfg}
+
+
+def service_dir(out, app_id, port, version, title, cloud, packs, slug=None):
     svc = app_id + ".hub"
     if "-" in svc or re.search(r"\.\d", svc):
         kit.fail("service id %r: no '-' and no '.<digit>' (Luna rules)" % svc)
     d = out / "service"
     d.mkdir(parents=True, exist_ok=True)
-    for f in ("main.js", "hub.js", "server.js"):
+    for f in ("main.js", "hub.js", "server.js", "packs.js"):
         shutil.copy(LG / "service" / f, d / f)
+    builders = BUILDERS.get(slug, [])
+    write_builders(d, builders)
+    if slug == "kadr" and PRIVATE["kadr_config"]:
+        # a private build only (main() checks that): the owner's key next to the service, read by packs/kadr_films.js
+        write(d / "kadr_config.json", json.dumps(PRIVATE["kadr_config"], ensure_ascii=False, indent=1) + "\n")
+        print("    kadr: the TMDB key from --kadr-config is in this private package")
     write(d / "services.json", json.dumps({"id": svc, "description": title + " hub",
                                            "services": [{"name": svc, "description": "Party Hub on the TV"}]}, indent=2) + "\n")
     write(d / "package.json", json.dumps({"name": svc, "version": version, "description": title + " hub",
                                           "main": "main.js", "license": "MIT"}, indent=2) + "\n")
     write(d / "lg-service.json", json.dumps({"app": app_id, "service": svc, "port": port, "tries": 10,
-                                             "version": version, "upstream": cloud or None}, indent=2) + "\n")
+                                             "version": version, "upstream": cloud or None, "builders": builders},
+                                            indent=2) + "\n")
     res = d / "res"
     shutil.copytree(ROOT / "party" / "phone", res / "phone")
     shutil.copy(ROOT / "party" / "party.js", res / "party.js")
@@ -187,9 +242,23 @@ def main(argv):
     packs = take("--packs")
     ares_hint = take("--ares")
     dist = Path(take("--out") or (LG / "dist"))
+    kadr_cfg = take("--kadr-config")
     nopkg = "--no-package" in argv
     argv = [a for a in argv if a != "--no-package"]
     names = argv
+    tmp_build = None
+    if kadr_cfg:
+        global BUILD
+        out_abs = dist.resolve()
+        if names != ["kadr"]:
+            kit.fail("--kadr-config: a private build is for `kadr` alone")
+        if nopkg:
+            kit.fail("--kadr-config: --no-package is not allowed (the key would stay in the build folder)")
+        if out_abs == ROOT or ROOT in out_abs.parents:
+            kit.fail("--kadr-config: --out must be outside the repository (a package with the key must never be committed)")
+        PRIVATE["kadr_config"] = read_kadr_config(kadr_cfg)
+        tmp_build = Path(tempfile.mkdtemp(prefix="lg-private-"))
+        BUILD = tmp_build
     if names == ["--all"]:
         names = ["lab"] + shellb.GAMES
     if not names:
@@ -199,15 +268,19 @@ def main(argv):
     if not nopkg and not ares:
         kit.fail("ares-package not found: npm install -g @webos-tools/cli, or --ares DIR, or --no-package")
     gamebuild = None
-    for n in names:
-        if n == "lab":
-            out = build_lab(cloud, packs)
-        else:
-            if gamebuild is None:
-                gamebuild = load("lggame", LG / "wrapper" / "build_game.py")
-            out = gamebuild.build_game(n, cloud, packs, sys.modules[__name__])
-        if not nopkg:
-            package(out, dist, ares)
+    try:
+        for n in names:
+            if n == "lab":
+                out = build_lab(cloud, packs)
+            else:
+                if gamebuild is None:
+                    gamebuild = load("lggame", LG / "wrapper" / "build_game.py")
+                out = gamebuild.build_game(n, cloud, packs, sys.modules[__name__])
+            if not nopkg:
+                package(out, dist, ares)
+    finally:
+        if tmp_build:
+            shutil.rmtree(str(tmp_build), ignore_errors=True)   # the private build folder holds the key
     return 0
 
 

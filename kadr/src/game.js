@@ -45,7 +45,9 @@
   var PLOT = BUNDLED.slice(); /* items with a plot line: bundled + pack copies of the curated films */
   var BY_ID = {};
   var pack = { source: 'none', count: 0, frames: 0, base: '', built: '' };
-  var packHub = { state: 'unknown', status: '', error: '', count: 0, at: 0 };   /* what GET /packs says */
+  var packHub = { state: 'unknown', status: '', error: '', count: 0, at: 0, progress: null, onTv: false };   /* what GET /packs says */
+  /* an LG TV builds the pack itself (its own hub service, lg/service/packs.js); the key is baked into a private build */
+  var ON_LG = !!window.LG_INFO;
 
   function indexItems() {
     BY_ID = {};
@@ -119,6 +121,8 @@
         packHub.status = entry.status || '';
         packHub.count = entry.count || 0;
         packHub.error = err;
+        packHub.progress = entry.progress && typeof entry.progress === 'object' ? entry.progress : null;
+        packHub.onTv = entry.built_on === 'tv';
         if (entry.status === 'ok' || entry.status === 'expired' || entry.status === 'stale') { packHub.state = 'ok'; }
         else if (entry.status === 'building' || r.data.building === PACK_NAME || (r.data.queued instanceof Array && r.data.queued.indexOf(PACK_NAME) >= 0)) { packHub.state = 'building'; }
         else if (/NO_TMDB_KEY/.test(err)) { packHub.state = 'nokey'; }
@@ -130,6 +134,12 @@
       changedData();
       if (done) { done(); }
     });
+  }
+  /* build progress the TV's own hub reports ({step, done, total}) */
+  function progressText(p) {
+    if (!p || !(p.total > 0)) { return ''; }
+    var what = p.step === 'frames' ? L('кадры', 'frames') : p.step === 'search' ? L('любимые фильмы', 'favourite films') : L('списки фильмов', 'film lists');
+    return what + ' ' + of(Math.min(p.done, p.total), p.total);
   }
   function rebuildPack(cb) {
     if (!window.Party) { cb(false); return; }
@@ -1098,19 +1108,20 @@
       var S = EN ? [
         ['Sign up at themoviedb.org', 'It is free. Only an e-mail address is needed.'],
         ['Get an API key', 'Profile → Settings → API → Create, type Developer, for personal non-commercial use. Copy the API Key.'],
-        ['Put the key on the home server', null],
-        ['Press Check', 'The hub collects films and frames. The first time takes about 15 minutes, then it refreshes daily by itself.']
+        [ON_LG ? 'Build the game for LG with your key' : 'Put the key on the home server', null],
+        ['Press Check', ON_LG ? 'The TV collects films and frames while the game is open. The first time takes about 15 minutes.' : 'The hub collects films and frames. The first time takes about 15 minutes, then it refreshes daily by itself.']
       ] : [
         ['Зарегистрируйтесь на themoviedb.org', 'Это бесплатно. Нужна только почта.'],
         ['Получите ключ API', 'Профиль → Настройки → API → «Создать», тип «Developer», для личного некоммерческого использования. Скопируйте «Ключ API».'],
-        ['Положите ключ на домашний сервер', null],
-        ['Нажмите «Проверить»', 'Хаб соберёт фильмы и кадры. В первый раз — около 15 минут, потом раз в сутки сам.']
+        [ON_LG ? 'Соберите игру для LG со своим ключом' : 'Положите ключ на домашний сервер', null],
+        ['Нажмите «Проверить»', ON_LG ? 'Телевизор соберёт фильмы и кадры, пока игра открыта. В первый раз — около 15 минут.' : 'Хаб соберёт фильмы и кадры. В первый раз — около 15 минут, потом раз в сутки сам.']
       ];
       for (var i = 0; i < S.length; i++) {
         var s = el('div', 'setup-step', [el('div', 'setup-num', String(i + 1)), el('div', 'setup-title', S[i][0])], steps);
         if (S[i][1]) { el('p', 'setup-text', S[i][1], s); }
         else {
-          el('p', 'setup-text', L('В папку packs хаба, рядом с kadr_films.py, — файл kadr_config.json:', 'Into the hub\u2019s packs folder, next to kadr_films.py, as kadr_config.json:'), s);
+          el('p', 'setup-text', ON_LG ? L('Файл kadr_config.json, затем на компьютере lg/tools/build_kadr_private.sh kadr_config.json и установите этот .ipk:', 'A kadr_config.json file, then on the computer lg/tools/build_kadr_private.sh kadr_config.json and install that .ipk:')
+            : L('В папку packs хаба, рядом с kadr_films.py, — файл kadr_config.json:', 'Into the hub\u2019s packs folder, next to kadr_films.py, as kadr_config.json:'), s);
           el('div', 'setup-code', L('{"api_key": "ваш ключ"}', '{"api_key": "your key"}'), s);
         }
       }
@@ -1168,9 +1179,9 @@
       if (framesReady() && (st === 'ok' || st === 'unknown' || st === 'nohub')) { txt = films(pack.count) + (pack.source === 'cache' ? L(' (из памяти)', ' (from memory)') : ''); good = true; }
       else if (st === 'nohub') { txt = L('нужен хаб', 'the hub is needed'); }
       else if (st === 'absent') { txt = L('на хабе нет kadr_films.py — скопируйте его в packs/', 'kadr_films.py is not on the hub — copy it into packs/'); }
-      else if (st === 'nokey') { txt = L('нет ключа TMDB на сервере', 'no TMDB key on the server'); }
+      else if (st === 'nokey') { txt = packHub.onTv ? L('нет ключа TMDB в этой сборке для LG', 'no TMDB key in this LG build') : L('нет ключа TMDB на сервере', 'no TMDB key on the server'); }
       else if (st === 'badkey') { txt = L('TMDB не принял ключ — проверьте его', 'TMDB refused the key — check it'); }
-      else if (st === 'building') { txt = L('собираются… загляните через несколько минут', 'being collected… look again in a few minutes'); }
+      else if (st === 'building') { txt = L('собираются… ', 'being collected… ') + (progressText(packHub.progress) || L('загляните через несколько минут', 'look again in a few minutes')); }
       else if (st === 'error') { txt = L('сборка не удалась: ', 'the build failed: ') + packHub.error.slice(0, 70); }
       else if (st === 'ok') { txt = films(packHub.count) + L(' на хабе', ' on the hub'); good = true; }
       else { txt = L('проверяем…', 'checking…'); }

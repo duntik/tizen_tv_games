@@ -12,13 +12,15 @@ ES5 with Node core modules only for the service, so webOS 5/6 (Node 8.12) and ev
 |---|---|
 | `service/hub.js` | rooms, players, views, events, drawings: the relay (same rules and limits as `Hub.cs`) |
 | `service/server.js` | HTTP: `/api/…`, SSE streams, `/health`, the phone page, `/party.js`, `/packs/…` (shipped, else from the cloud hub), `/lab/…` |
+| `service/packs.js`, `service/packs/` | content packs built on the TV (port of the hub's pack runner): «Кадр» builds `kadr_films` from TMDB with the owner's key (`lg-service.json` `builders`, set per game in `build.py` BUILDERS) |
 | `service/main.js` | the service: Luna methods `start`, `info`, `heartbeat` (subscription), `keepAlive`, `screensaver`, `selftest`, `log`, `stop`; standalone with `--port` for tests |
 | `common/lgbridge.js` | Luna calls without webOSTV.js (`PalmServiceBridge`), device info, launch params, the screensaver client (tvpower) |
 | `wrapper/` | the game wrapper: `loader.js` (starts the service, chooses the hub), `lg.js` (first script of every game page), `build_game.py` |
 | `lab/` | **LG Lab**, the test app (below), and `phone.html`, its phone page |
 | `build.py` | `build/lg/<app id>/{app,service}` → `ares-package` → `lg/dist/<app id>.ipk` |
 | `BUILD_LIST`, `dist/` | what `.github/workflows/lg-build.yml` builds and commits |
-| `tests/` | `lab_smoke.py`, `games_smoke.py` (desktop Chromium with the Luna shim `shim.js`) |
+| `tests/` | `lab_smoke.py`, `games_smoke.py` (desktop Chromium with the Luna shim `shim.js`), `kadr_pack.py` (the TV's `kadr_films` builder against a fake TMDB) |
+| `tools/build_kadr_private.sh` | «Кадр» with your own TMDB key: a private `.ipk` outside the repository (`kadr/packs/README.md`) |
 
 App ids are `com.duntik.lg.<folder without ->`, for example `com.duntik.lg.fiveletters`. The service is
 `<app id>.hub`. Its port is the game's Samsung port (`tools/build_shell.py` PORTS, 8801–8817; LG Lab uses 8890). If
@@ -95,12 +97,25 @@ The log can also be read without approach A:
    ```
    webOS Dev Manager (GUI) installs the same `.ipk` files. Developer Mode lasts 1000 hours; see `kit/LG.md`.
 
+## «Кадр» with frames (TMDB key)
+
+The public `lg/dist/com.duntik.lg.kadr.ipk` has no key: the game works without frames and its setup screen says how
+to add them. With your key (`{"api_key": "…"}` in a `kadr_config.json`):
+```sh
+lg/tools/build_kadr_private.sh ~/kadr_config.json     # -> ../lg-private/com.duntik.lg.kadr.ipk (outside the repository)
+ares-install -d tv ../lg-private/com.duntik.lg.kadr.ipk
+```
+The service then builds the pack on the TV (about 15 minutes the first time, while the game is open; progress on the
+setup screen), keeps it in its data folder and refreshes it daily. `lg/build.py --kadr-config` refuses other games,
+`--no-package` and an `--out` inside the repository, and builds in a temporary folder that it removes.
+
 ## Build and test
 
 ```sh
 python3 lg/build.py --all                 # needs ares-package (npm i -g @webos-tools/cli) and Pillow
 python3 lg/build.py quiz --cloud https://party-hub.NAME.workers.dev --packs packs
 python3 lg/build.py --all --no-package && python3 lg/tests/games_smoke.py && python3 lg/tests/lab_smoke.py
+python3 lg/tests/kadr_pack.py              # «Кадр»: the TV's pack builder = kadr/packs/kadr_films.py (fake TMDB)
 # the Party Hub suites against the service, under any Node:
 cd party && PARTY_SERVER_CMD="node ../lg/service/main.js --port {port} --res . --state {state}" python3 tests/e2e.py
 ```

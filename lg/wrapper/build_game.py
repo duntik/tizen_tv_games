@@ -60,7 +60,7 @@ def build_game(name, cloud, packs, B):
         B.write(app / "lgbridge.js", files["lgbridge.js"])
         B.write(app / "loader.js", (HERE / "loader.js").read_bytes())
         B.write(app / "index.html", LOADER_HTML.replace("{{BG}}", bg).replace("{{TITLE}}", title_en))
-        B.service_dir(out, app_id, port, version, title_en, cloud, packs)
+        B.service_dir(out, app_id, port, version, title_en, cloud, packs, slug=slug)
     B.write(app / "icon.png", B.resized(icon, 80))
     B.write(app / "largeIcon.png", B.resized(icon, 130))
     B.write(app / "splash.png", shellb.make_splash(icon, bg))
