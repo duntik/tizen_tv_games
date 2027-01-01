@@ -15,15 +15,24 @@ move after every round.
   of your points, or all of them.
 - **One remote.** No phones: up to four players or teams take turns with the TV remote.
 - **Daily ten.** Ten questions, the same for everyone that day. The TV keeps your result and your best score.
+- **28 categories** to switch on and off before a game, from History, Capitals and Space to Superheroes, Cartoons,
+  Anime, Video games, Football, Logic & riddles and For kids; with none switched on, all of them play. The TV
+  remembers the choice. Difficulty: any, easier or harder.
+- **Pause.** Back during a game stops the clock on the TV and on the phones; «Continue» gives everyone the time
+  they had left. The game also pauses by itself when the TV leaves it (Home, another app).
 - From 1 December to 15 January the home screen also offers a **Christmas quiz** with easier festive questions.
   It can be switched on or off in Settings.
 - Arrows, OK and Back work everywhere; Back during a game asks before leaving it.
 
 ## Screenshots
 
-| Playing | On the phone | Russian | Christmas |
+| Playing | The answer | Categories | Scoreboard |
 |---|---|---|---|
-| ![Question](docs/screenshots/02-play-en.png) | ![Phone](docs/screenshots/03-phone-en.png) | ![Russian](docs/screenshots/04-home-ru.png) | ![Christmas](docs/screenshots/05-festive-en.png) |
+| ![Question](docs/screenshots/02-play-en.png) | ![Answer](docs/screenshots/06-reveal-en.png) | ![Categories](docs/screenshots/07-categories-en.png) | ![Scoreboard](docs/screenshots/08-scores-en.png) |
+
+| Winners | On the phone | Russian | Christmas |
+|---|---|---|---|
+| ![Podium](docs/screenshots/09-final-en.png) | ![Phone](docs/screenshots/03-phone-en.png) | ![Russian](docs/screenshots/10-reveal-ru.png) | ![Christmas](docs/screenshots/05-festive-en.png) |
 
 ## Install
 
@@ -70,8 +79,10 @@ GitHub Actions runs the same steps on every push and attaches both files to a re
 
 ## Content and credits
 
-- Questions: about 900 in Russian and 300 in English, plus the content of the special rounds, written for this
-  game. The edited sources are in `tools/`; `tools/build_questions.py` checks them and writes `src/`.
+- Questions: about 1,400 in Russian and 800 in English in 28 categories, plus the content of the special rounds,
+  written for this game. The categories added in 1.2 are plain text files, one per category with both languages
+  (`questions/*.txt`, format in [questions/README.md](questions/README.md)): **a new file is a new category**,
+  no code to change. The older sets are in `tools/`; `tools/build_questions.py` checks everything and writes `src/`.
 - Optional hub packs (`packs/`): extra questions and pictures built from [Wikidata](https://www.wikidata.org)
   (CC0). Photos come from [Wikimedia Commons](https://commons.wikimedia.org) at run time and are never
   bundled; only public domain, CC0, CC BY and CC BY-SA files are used, and the author and licence are shown
@@ -111,15 +122,25 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_quiz/issue
   «Ставка»: ставьте сколько угодно из своих очков, хоть ва-банк.
 - **С одним пультом.** Без телефонов: до четырёх игроков или команд отвечают по очереди с пульта.
 - **Вопросы дня.** Десять вопросов, в этот день одни на всех. Телевизор помнит результат и рекорд.
+- **28 категорий**, которые можно включать и убирать перед игрой: от истории, столиц и космоса до супергероев,
+  мультфильмов, аниме, видеоигр, футбола, логики и загадок и детской категории; если ничего не включено —
+  играют все. Телевизор запоминает выбор. Сложность: любая, полегче или посложнее.
+- **Пауза.** «Назад» во время игры останавливает таймер и на телевизоре, и на телефонах; «Продолжить»
+  возвращает каждому оставшееся время. Игра встаёт на паузу и сама, если телевизор её свернул (Home, другое
+  приложение).
 - С 1 декабря по 15 января на главном экране появляется **Новогодний квиз** с вопросами попроще. Его можно
   включить или выключить в настройках.
 - Везде работают стрелки, OK и «Назад»; «Назад» во время игры сначала спрашивает, выйти ли.
 
 ## Скриншоты
 
-| Игра | На телефоне | English | Новый год |
+| Игра | Ответ | По-русски | Категории |
 |---|---|---|---|
-| ![Вопрос](docs/screenshots/02-play-en.png) | ![Телефон](docs/screenshots/03-phone-en.png) | ![English](docs/screenshots/01-home-en.png) | ![Новый год](docs/screenshots/05-festive-en.png) |
+| ![Вопрос](docs/screenshots/02-play-en.png) | ![Ответ](docs/screenshots/06-reveal-en.png) | ![По-русски](docs/screenshots/10-reveal-ru.png) | ![Категории](docs/screenshots/07-categories-en.png) |
+
+| Табло | Победители | На телефоне | Новый год |
+|---|---|---|---|
+| ![Табло](docs/screenshots/08-scores-en.png) | ![Пьедестал](docs/screenshots/09-final-en.png) | ![Телефон](docs/screenshots/03-phone-en.png) | ![Новый год](docs/screenshots/05-festive-en.png) |
 
 ## Установка
 
@@ -166,8 +187,10 @@ GitHub Actions делает то же самое при каждом push и п�
 
 ## Контент и благодарности
 
-- Вопросы: около 900 на русском и 300 на английском плюс содержимое особых раундов — написаны для этой игры.
-  Исходники — в `tools/`; `tools/build_questions.py` проверяет их и пишет файлы в `src/`.
+- Вопросы: около 1400 на русском и 800 на английском в 28 категориях плюс содержимое особых раундов — написаны
+  для этой игры. Категории версии 1.2 — обычные текстовые файлы, по одному на категорию, оба языка в одном файле
+  (`questions/*.txt`, формат — в [questions/README.md](questions/README.md)): **новый файл — новая категория**,
+  код менять не нужно. Прежние наборы — в `tools/`; `tools/build_questions.py` проверяет всё и пишет файлы в `src/`.
 - Необязательные наборы хаба (`packs/`): дополнительные вопросы и картинки из [Wikidata](https://www.wikidata.org)
   (CC0). Фотографии загружаются с [Wikimedia Commons](https://commons.wikimedia.org) во время игры и в пакет
   не входят; берутся только файлы в общественном достоянии, CC0, CC BY и CC BY-SA, автор и лицензия видны

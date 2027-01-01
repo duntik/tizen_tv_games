@@ -1,6 +1,6 @@
 {
   "name": "Quiz",
-  "description": "Party quiz for the TV: phones are the answer buttons, ten kinds of rounds, a one-remote mode and a daily ten. English/Russian UI.",
+  "description": "Party quiz for the TV: phones are the answer buttons, 28 categories to pick from, ten kinds of rounds, a one-remote mode and a daily ten. English/Russian UI.",
   "category": "games",
   "repo": "duntik/tizen_game_quiz",
   "source": "release",

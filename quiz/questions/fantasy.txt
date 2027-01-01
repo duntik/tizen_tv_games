@@ -1,0 +1,77 @@
+# Фэнтези и Гарри Поттер / Fantasy & Harry Potter — books and films
+id: fantasy
+prefix: fy
+ru: Фэнтези и Гарри Поттер
+en: Fantasy & Harry Potter
+mark_ru: Фэ
+mark_en: Fa
+color: purple
+order: 35
+
+== ru
+1 | Какой шрам у Гарри Поттера на лбу? | В форме молнии | В форме звезды | В форме креста | Круглый
+1 | Как зовут сову Гарри Поттера? | Букля | Короста | Живоглот | Клювокрыл
+1 | На каком факультете Хогвартса учится Гарри Поттер? | Гриффиндор | Слизерин | Когтевран | Пуффендуй
+1 | С какой платформы вокзала Кингс-Кросс уходит поезд в Хогвартс? | 9¾ | 7½ | 10 | 13
+1 | Как зовут лучших друзей Гарри Поттера? | Рон и Гермиона | Драко и Полумна | Невилл и Джинни | Фред и Джордж
+1 | В какой игре волшебники летают на мётлах и ловят снитч? | Квиддич | Крикет | Поло | Хёрлинг
+1 | Кто написал «Хроники Нарнии»? | Клайв Льюис | Джон Толкин | Джоан Роулинг | Терри Пратчетт
+1 | Кто такой Фродо Бэггинс? | Хоббит | Эльф | Гном | Волшебник
+2 | Как зовут домового эльфа, который получил свободу благодаря носку? | Добби | Кикимер | Винки | Кричер
+2 | Кого нельзя называть в мире Гарри Поттера? | Волан-де-Морта | Дамблдора | Снейпа | Грин-де-Вальда
+2 | Что подарили Гарри на первое Рождество в Хогвартсе — вещь его отца? | Мантию-невидимку | Метлу «Нимбус» | Волшебную палочку | Карту мародёров
+2 | Как называются стражи тюрьмы Азкабан, высасывающие радость? | Дементоры | Инферналы | Пожиратели смерти | Боггарты
+2 | Кто из преподавателей Хогвартса — декан Слизерина и мастер зелий? | Северус Снегг | Минерва Макгонагалл | Филиус Флитвик | Помона Стебль | В другом переводе — Снейп.
+2 | Как называется родной край хоббитов? | Шир | Мордор | Рохан | Гондор
+2 | В каком вулкане можно уничтожить Кольцо Всевластья? | Ородруин (Роковая гора) | Эребор | Мория | Изенгард
+2 | Как Голлум называет Кольцо? | «Моя прелесть» | «Моё сокровище» | «Мой свет» | «Мой господин»
+2 | Через какой предмет мебели дети попадают в Нарнию в первой книге? | Через платяной шкаф | Через зеркало | Через камин | Через сундук
+2 | Кто правит Нарнией — огромный лев? | Аслан | Симба | Муфаса | Леон
+2 | Кого Бильбо Бэггинс встречает в пещере и у кого находит кольцо? | Голлума | Смауга | Саурона | Торина
+2 | Как зовут дракона, охраняющего сокровища гномов в «Хоббите»? | Смауг | Дрогон | Беззубик | Фалькор
+2 | Кто написал цикл «Песнь льда и огня», по которому снята «Игра престолов»? | Джордж Мартин | Джон Толкин | Роберт Джордан | Анджей Сапковский
+2 | Как зовут ведьмака из книг Анджея Сапковского? | Геральт | Лютик | Цири | Весемир
+3 | Какое животное символ факультета Когтевран? | Орёл | Барсук | Змея | Лев | У Гриффиндора — лев, у Слизерина — змея, у Пуффендуя — барсук.
+3 | Какое заклинание в мире Гарри Поттера вызывает Патронуса? | Экспекто патронум | Экспеллиармус | Вингардиум левиоса | Люмос
+3 | Как зовут гиппогрифа, которого спасли Гарри и Гермиона? | Клювокрыл | Фоукс | Норберт | Арагог
+3 | Какой предмет в «Гарри Поттере» нужно было найти и уничтожить, чтобы победить Волан-де-Морта? | Крестражи | Дары смерти | Философские камни | Омуты памяти
+3 | Как называется эльфийский город в долине, где живёт Элронд? | Ривенделл | Лотлориэн | Минас Тирит | Шир
+3 | Какой волшебный меч принадлежал Арагорну, перекованный из обломков Нарсила? | Андурил | Жало | Гламдринг | Оркрист | Жало — меч Бильбо и Фродо, Гламдринг — Гэндальфа.
+3 | Кто в Нарнии — Белая колдунья, у которой всегда зима? | Джадис | Урсула | Малефисента | Бастинда
+n2 | Сколько книг в основной серии о Гарри Поттере? | 7 | 1 | 15 | книг
+n3 | Сколько колец было отдано гномам во «Властелине колец»? | 7 | 1 | 20 | колец | «Три кольца — премудрым эльфам, семь — властителям гномов, девять — людям Средиземья».
+2 | Как зовут рыжих близнецов из семьи Уизли? | Фред и Джордж | Рон и Перси | Чарли и Билл | Дин и Симус
+
+== en
+1 | What shape is the scar on Harry Potter's forehead? | A lightning bolt | A star | A cross | A circle
+1 | What is the name of Harry Potter's owl? | Hedwig | Scabbers | Crookshanks | Buckbeak
+1 | Which Hogwarts house is Harry Potter in? | Gryffindor | Slytherin | Ravenclaw | Hufflepuff
+1 | From which platform at King's Cross does the Hogwarts Express leave? | Nine and three-quarters | Seven and a half | Ten | Thirteen
+1 | Who are Harry Potter's two best friends? | Ron and Hermione | Draco and Luna | Neville and Ginny | Fred and George
+1 | In which sport do witches and wizards fly on broomsticks to catch the Snitch? | Quidditch | Cricket | Polo | Hurling
+1 | Who wrote The Lord of the Rings? | J.R.R. Tolkien | C.S. Lewis | George R.R. Martin | Terry Pratchett
+1 | What is Frodo Baggins? | A hobbit | An elf | A dwarf | A wizard
+2 | Which house-elf is set free by a sock? | Dobby | Kreacher | Winky | Hokey
+2 | Who is He-Who-Must-Not-Be-Named? | Lord Voldemort | Albus Dumbledore | Severus Snape | Gellert Grindelwald
+2 | Which gift that belonged to his father does Harry get at his first Hogwarts Christmas? | An invisibility cloak | A Nimbus broomstick | A wand | The Marauder's Map
+2 | What are the guards of Azkaban, who suck the happiness out of people? | Dementors | Inferi | Death Eaters | Boggarts
+2 | Which Hogwarts teacher is Head of Slytherin and the Potions master? | Severus Snape | Minerva McGonagall | Filius Flitwick | Pomona Sprout
+2 | In which volcano must the One Ring be destroyed? | Mount Doom | Erebor | Moria | Isengard
+2 | What does Gollum call the Ring? | My precious | My treasure | My light | My master
+2 | In The Lion, the Witch and the Wardrobe, which sweet does the White Witch give Edmund? | Turkish delight | Toffee | Fudge | Marzipan
+2 | What is the name of the great lion of Narnia? | Aslan | Simba | Mufasa | Leo
+2 | Whom does Bilbo Baggins meet in a cave, where he finds the Ring? | Gollum | Smaug | Sauron | Thorin
+2 | What is the name of the dragon guarding the dwarves' treasure in The Hobbit? | Smaug | Drogon | Toothless | Falkor
+2 | Who wrote A Song of Ice and Fire, the books behind Game of Thrones? | George R.R. Martin | J.R.R. Tolkien | Robert Jordan | Andrzej Sapkowski
+2 | On which flat world, carried by four elephants on a turtle, are Terry Pratchett's books set? | Discworld | Middle-earth | Earthsea | Narnia
+3 | Which animal is the emblem of Ravenclaw? | An eagle | A badger | A snake | A lion | Gryffindor has a lion, Slytherin a snake and Hufflepuff a badger.
+3 | Which spell produces a Patronus? | Expecto Patronum | Expelliarmus | Wingardium Leviosa | Lumos
+3 | What is the name of the hippogriff rescued by Harry and Hermione? | Buckbeak | Fawkes | Norbert | Aragog
+3 | What must be found and destroyed to defeat Voldemort? | His Horcruxes | The Deathly Hallows | Philosopher's Stones | Pensieves
+3 | What is the name of the elven valley where Elrond lives? | Rivendell | Lothlorien | Minas Tirith | The Shire
+3 | What is the name of Aragorn's sword, forged again from the shards of Narsil? | Anduril | Sting | Glamdring | Orcrist | Sting belongs to Bilbo and Frodo, Glamdring to Gandalf.
+3 | What is the name of the White Witch of Narnia, who makes it always winter? | Jadis | Ursula | Maleficent | Elphaba
+3 | Which Harry Potter character's Patronus is a doe, like Lily Potter's? | Severus Snape | Albus Dumbledore | Remus Lupin | Sirius Black
+n2 | How many books are in the main Harry Potter series? | 7 | 1 | 15 | books
+n3 | How many rings were given to the dwarf lords in The Lord of the Rings? | 7 | 1 | 20 | rings | Three for the elves, seven for the dwarves, nine for mortal men.
+2 | What are the names of the Weasley twins? | Fred and George | Ron and Percy | Charlie and Bill | Dean and Seamus

@@ -1,0 +1,79 @@
+# Человек и тело / The human body
+id: body
+prefix: bd
+ru: Человек и тело
+en: The human body
+mark_ru: Те
+mark_en: Bo
+color: pink
+order: 18
+
+== ru
+1 | Какой орган качает кровь по телу? | Сердце | Печень | Лёгкие | Почки
+2 | Сколько молочных зубов у ребёнка? | 20 | 32 | 24 | 16
+1 | Каким органом человек дышит? | Лёгкими | Желудком | Сердцем | Печенью
+1 | Где находится самая длинная кость человека? | В бедре | В плече | В позвоночнике | В голени
+1 | Сколько пальцев на руках и ногах у человека вместе? | 20 | 10 | 24 | 18
+1 | Какой орган отвечает за зрение? | Глаза | Уши | Нос | Язык
+1 | Как называется жидкость, которую выделяет кожа, когда жарко? | Пот | Слюна | Слёзы | Лимфа
+1 | Что защищает мозг человека? | Череп | Рёбра | Позвоночник | Лопатки
+2 | Какой орган вырабатывает желчь? | Печень | Желудок | Почки | Сердце
+2 | Где находится самая маленькая кость человека? | В ухе | В пальце ноги | В носу | В запястье | Это стремечко — косточка среднего уха размером около 3 мм.
+2 | Какого цвета кровь из-за гемоглобина? | Красного | Синего | Зелёного | Жёлтого | Венозная кровь темнее, но тоже красная: синей она только кажется сквозь кожу.
+2 | Какие клетки крови переносят кислород? | Эритроциты | Лейкоциты | Тромбоциты | Нейроны
+2 | Какие клетки крови борются с инфекцией? | Лейкоциты | Эритроциты | Тромбоциты | Остеоциты
+2 | Какой витамин вырабатывается в коже под солнцем? | D | C | A | B12
+2 | Что измеряют тонометром? | Давление крови | Температуру | Пульс в покое | Уровень сахара
+2 | Как называется мышца, которая помогает дышать и отделяет грудь от живота? | Диафрагма | Бицепс | Трапеция | Пресс
+2 | Как называются сосуды, по которым кровь идёт от сердца? | Артерии | Вены | Капилляры | Нервы | По венам кровь возвращается к сердцу.
+2 | Что из этого — не орган чувств? | Печень | Язык | Кожа | Нос
+2 | Где в организме вырабатывается инсулин? | В поджелудочной железе | В печени | В почках | В щитовидной железе
+2 | Какой орган очищает кровь и образует мочу? | Почки | Печень | Селезёнка | Желудок
+2 | Сколько примерно литров крови у взрослого человека? | 5 | 1 | 10 | 15
+2 | Как называется самая крупная мышца тела человека? | Большая ягодичная | Бицепс | Икроножная | Дельтовидная
+3 | Как называются клетки, из которых состоит нервная система? | Нейроны | Эритроциты | Миоциты | Остеобласты
+3 | Какая часть глаза окрашена и даёт ему цвет? | Радужка | Зрачок | Роговица | Хрусталик
+3 | Какая кость соединяет лопатку с грудиной? | Ключица | Плечевая | Локтевая | Ребро | А у птиц две ключицы срослись в «вилочку».
+3 | Какая железа в шее регулирует обмен веществ и зависит от йода? | Щитовидная | Поджелудочная | Слюнная | Надпочечник
+3 | Как называется часть мозга, которая отвечает за равновесие и координацию? | Мозжечок | Гипоталамус | Кора | Гиппокамп
+3 | Как называется жидкая часть крови? | Плазма | Лимфа | Сыворотка | Гемоглобин
+n2 | Сколько позвонков в шее человека? | 7 | 2 | 20 | позвонков | Столько же, сколько у жирафа.
+n3 | Сколько примерно раз в минуту бьётся сердце взрослого в покое? | 70 | 20 | 200 | ударов | Норма — от 60 до 90 ударов в минуту.
+1 | Чем человек слышит? | Ушами | Глазами | Носом | Кожей
+2 | Что соединяет мышцы с костями? | Сухожилия | Связки | Хрящи | Вены
+3 | Какой пигмент придаёт цвет коже и волосам? | Меланин | Гемоглобин | Каротин | Хлорофилл
+
+== en
+1 | Which organ do you think with? | The brain | The heart | The liver | The lungs
+1 | How many teeth does an adult have, including wisdom teeth? | 32 | 28 | 36 | 24
+1 | Which organs do we breathe with? | Lungs | Stomach | Heart | Liver
+1 | Where is the longest bone in the body? | In the thigh | In the arm | In the spine | In the shin
+1 | What protects the brain? | The skull | The ribs | The spine | The shoulder blades
+1 | What does your skin make to cool you down when you are hot? | Sweat | Saliva | Tears | Mucus
+1 | How many fingers and toes does a person usually have altogether? | 20 | 10 | 24 | 18
+1 | Which sense do you use your nose for? | Smell | Taste | Hearing | Touch
+2 | Which blood vessels carry blood away from the heart? | Arteries | Veins | Capillaries | Nerves | Veins bring the blood back.
+2 | Where is the smallest bone in the body? | In the ear | In a toe | In the nose | In the wrist | The stirrup bone of the middle ear is about 3 mm long.
+2 | Which blood cells carry oxygen? | Red blood cells | White blood cells | Platelets | Neurons
+2 | Which blood cells fight infection? | White blood cells | Red blood cells | Platelets | Bone cells
+2 | Which vitamin does your skin make in sunlight? | Vitamin D | Vitamin C | Vitamin A | Vitamin B12
+2 | Which blood type is known as the universal donor of red cells? | O negative | AB positive | A positive | B negative
+2 | Which muscle under the lungs helps you breathe? | The diaphragm | The biceps | The trapezius | The abdominals
+2 | What does a blood pressure cuff measure? | Blood pressure | Temperature | Heart rate at rest | Blood sugar
+2 | Which organ makes insulin? | The pancreas | The liver | The kidneys | The thyroid
+2 | Which organs clean the blood and make urine? | The kidneys | The liver | The spleen | The stomach
+2 | About how many litres of blood does an adult have? | 5 | 1 | 10 | 15
+2 | Which is the largest muscle in the human body? | Gluteus maximus | Biceps | Calf muscle | Deltoid
+2 | Which bone is commonly called the collarbone? | The clavicle | The scapula | The sternum | The femur
+3 | What are the cells of the nervous system called? | Neurons | Red cells | Muscle fibres | Osteoblasts
+3 | Which coloured part of the eye gives it its colour? | The iris | The pupil | The cornea | The lens
+3 | Which gland in the neck controls metabolism and needs iodine? | The thyroid | The pancreas | A salivary gland | The adrenal gland
+3 | Which part of the brain controls balance and coordination? | The cerebellum | The hypothalamus | The cortex | The hippocampus
+3 | What is the liquid part of the blood called? | Plasma | Lymph | Serum | Haemoglobin
+3 | Which bone is the thigh bone? | The femur | The tibia | The humerus | The radius
+3 | Who first described how blood circulates around the body, in 1628? | William Harvey | Edward Jenner | Joseph Lister | Alexander Fleming
+n2 | How many bones are in a human neck (the neck vertebrae)? | 7 | 2 | 20 | bones | The same number as a giraffe has.
+n3 | About how many times a minute does an adult's heart beat at rest? | 70 | 20 | 200 | beats | Usually between 60 and 100.
+1 | Which part of the body do you hear with? | The ears | The eyes | The nose | The skin
+2 | What connects muscles to bones? | Tendons | Ligaments | Cartilage | Veins
+3 | Which pigment gives colour to skin and hair? | Melanin | Haemoglobin | Carotene | Chlorophyll

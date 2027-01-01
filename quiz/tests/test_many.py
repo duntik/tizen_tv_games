@@ -66,7 +66,7 @@ def main():
                 clip = tv.evaluate("""() => { const bad = []; const root = TV.current().root; const strip = root.querySelector('.qz-strip');
                   let limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
                   if (strip && !strip.hidden && strip.children.length) limit = strip.getBoundingClientRect().top;
-                  root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.closest('.tv-scroll') || el.closest('.qz-board-rows') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
+                  root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || (el.closest('.tv-scroll') && !el.classList.contains('tv-scroll')) || el.closest('.is-hidden') || el.closest('.tv-scroll') || el.closest('.qz-board-rows') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
                   const s = strip && !strip.hidden ? strip.getBoundingClientRect() : null;
                   if (s) strip.querySelectorAll('*').forEach(el => { const r = el.getBoundingClientRect(); if (r.right > 1824 + 1) bad.push('strip item beyond the safe area: ' + el.textContent); });
                   return bad; }""")

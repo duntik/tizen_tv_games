@@ -1,0 +1,77 @@
+# Сериалы / TV series
+id: series
+prefix: sr
+ru: Сериалы
+en: TV series
+mark_ru: Се
+mark_en: TV
+color: red
+order: 33
+
+== ru
+1 | В каком сериале друзья собираются в кофейне «Central Perk»? | «Друзья» | «Теория большого взрыва» | «Как я встретил вашу маму» | «Офис»
+1 | Как зовут сыщика, которого в британском сериале «Шерлок» сыграл Бенедикт Камбербэтч? | Шерлок Холмс | Эркюль Пуаро | Лютер | Доктор Кто
+2 | Кого в «Игре престолов» называют Матерью драконов? | Дейенерис Таргариен | Серсею Ланнистер | Сансу Старк | Арью Старк
+1 | Как называется сериал про семью Букиных — российскую версию «Женаты… с детьми»? | «Счастливы вместе» | «Папины дочки» | «Воронины» | «Кухня»
+1 | В каком сериале действие происходит на кухне ресторана «Claude Monet»? | «Кухня» | «Отель Элеон» | «Интерны» | «Универ»
+1 | В каком сериале дети из городка Хокинс сражаются с монстрами из Изнанки? | «Очень странные дела» | «Тёмные» | «Уэнсдэй» | «Секретные материалы»
+1 | Как зовут главную героиню сериала «Уэнсдэй»? | Уэнсдэй Аддамс | Сабрина Спеллман | Эниола Ола | Гермиона Грейнджер
+2 | В каком сериале школьный учитель химии Уолтер Уайт начинает варить наркотики? | «Во все тяжкие» | «Декстер» | «Острые козырьки» | «Клан Сопрано»
+2 | Как называется банда братьев Шелби из Бирмингема? | «Острые козырьки» | «Сыны анархии» | «Банда Гудини» | «Чёрная рука»
+2 | В каком сериале люди играют в детские игры на выживание ради огромного приза? | «Игра в кальмара» | «Алиса в Пограничье» | «Бумажный дом» | «Чёрное зеркало»
+2 | В каком сериале грабители в масках Дали захватывают Королевский монетный двор Испании? | «Бумажный дом» | «Элита» | «Люпен» | «Игра в кальмара»
+2 | Кто из героев «Теории большого взрыва» постоянно стучит в дверь и трижды зовёт соседку по имени? | Шелдон | Леонард | Радж | Говард
+2 | Как зовут машину времени и космический корабль героя британского сериала «Доктор Кто»? | ТАРДИС | «Энтерпрайз» | «Сокол тысячелетия» | «Серенити»
+2 | В каком сериале бригада врачей-интернов работает под началом Андрея Быкова? | «Интерны» | «Склифосовский» | «Доктор Хаус» | «Кухня»
+2 | Как зовут врача-диагноста с тростью, героя сериала Хью Лори? | Доктор Хаус | Доктор Стрэндж | Доктор Ватсон | Доктор Росс
+2 | Какой сериал — об английской королеве Елизавете II? | «Корона» | «Тюдоры» | «Аббатство Даунтон» | «Викторина»
+2 | Какой сериал 2023 года — об уличных группировках Казани 1980-х? | «Слово пацана» | «Бригада» | «Глухарь» | «Физрук»
+2 | В каком сериале Ведьмак Геральт из Ривии охотится на чудовищ? | «Ведьмак» | «Колесо времени» | «Игра престолов» | «Мерлин»
+2 | В каком сериале Саша Белый и его друзья в 1990-х? | «Бригада» | «Бандитский Петербург» | «Слово пацана» | «Улицы разбитых фонарей»
+2 | Как называется вымышленная фирма по продаже бумаги из американского «Офиса»? | «Дандер Миффлин» | «Вейн Энтерпрайзис» | «Стерлинг Купер» | «Пирсон Хардман»
+3 | Какой дом Вестероса носит герб с лютоволком? | Старки | Ланнистеры | Таргариены | Баратеоны
+3 | В какой стране снят сериал «Тёмные» о путешествиях во времени в городке Винден? | Германия | Дания | Норвегия | Швеция
+3 | Кто сыграл доктора Ватсона в сериале Би-би-си «Шерлок»? | Мартин Фримен | Бенедикт Камбербэтч | Джуд Лоу | Эндрю Скотт
+3 | Какую песню Кейт Буш 1985 года вернул в чарты сериал «Очень странные дела» в 2022 году? | «Running Up That Hill» | «Wuthering Heights» | «Babooshka» | «This Woman's Work»
+3 | Какой город — место действия сериала «Во все тяжкие»? | Альбукерке | Лас-Вегас | Финикс | Эль-Пасо
+3 | Чем торгует семья Сопрано в одноимённом сериале «для вида»? | Вывозом мусора | Пиццей | Машинами | Недвижимостью | Тони Сопрано числится консультантом фирмы по утилизации отходов.
+n2 | Сколько сезонов у сериала «Друзья»? | 10 | 1 | 20 | сезонов
+n3 | В каком году вышла первая серия «Симпсонов» как отдельного сериала? | 1989 | 1970 | 2005 | г.
+2 | В каком сериале Шерлок Холмс живёт в современном Лондоне? | «Шерлок» | «Элементарно» | «Пуаро Агаты Кристи» | «Мисс Марпл» | В «Элементарно» Холмс живёт в Нью-Йорке.
+2 | Какой сериал ТНТ 2008 года — о студентах, которые живут в общежитии? | «Универ» | «Интерны» | «Физрук» | «Реальные пацаны»
+3 | В каком сериале Дмитрий Нагиев играет школьного физрука? | «Физрук» | «Универ» | «Кухня» | «Полицейский с Рублёвки»
+2 | Какая компания выпустила «Очень странные дела» и «Уэнсдэй»? | Netflix | HBO | Disney+ | Amazon
+
+== en
+1 | In which sitcom do the friends meet at the Central Perk coffee shop? | Friends | The Big Bang Theory | How I Met Your Mother | Seinfeld
+1 | In which series do noble families fight for the Iron Throne? | Game of Thrones | Vikings | The Witcher | The Crown
+1 | In which series do children from Hawkins fight monsters from the Upside Down? | Stranger Things | Dark | Wednesday | The X-Files
+1 | What is the surname of Wednesday, the heroine of the Netflix series? | Addams | Munster | Spellman | Grey
+2 | Which long-running Scottish detective series, set in Glasgow, is named after its first detective? | Taggart | Rebus | Shetland | Vera
+1 | Which series is about Queen Elizabeth II? | The Crown | The Tudors | Downton Abbey | Victoria
+2 | In which series does chemistry teacher Walter White start making drugs? | Breaking Bad | Dexter | Peaky Blinders | The Sopranos
+2 | What is the name of the Shelby family's gang in Birmingham? | The Peaky Blinders | The Sons of Anarchy | The Black Hand | The Krays
+2 | In which series do players risk their lives in children's games for a huge prize? | Squid Game | Alice in Borderland | Money Heist | Black Mirror
+2 | Which The Big Bang Theory character knocks three times and says his neighbour's name? | Sheldon | Leonard | Raj | Howard
+2 | Which doctor with a cane is played by Hugh Laurie? | Dr Gregory House | Dr Stephen Strange | Dr John Watson | Dr Doug Ross
+2 | What is the name of the paper company in the American version of The Office? | Dunder Mifflin | Wayne Enterprises | Sterling Cooper | Wernham Hogg | Wernham Hogg is the company in the original British series.
+2 | In which series does Geralt of Rivia hunt monsters? | The Witcher | The Wheel of Time | Merlin | Game of Thrones
+2 | Which family owns Downton Abbey in the series? | The Crawleys | The Bellamys | The Bridgertons | The Flytes
+2 | In which series does the Bridgerton family look for husbands and wives in Regency London? | Bridgerton | The Gilded Age | Poldark | Sanditon
+2 | Which series follows the young vet James Herriot in the Yorkshire Dales? | All Creatures Great and Small | Heartbeat | Emmerdale | Peak Practice
+2 | In Only Fools and Horses, what is Del Boy's surname? | Trotter | Boycie | Mitchell | Beale
+2 | What is the name of the pub in EastEnders? | The Queen Vic | The Rovers Return | The Woolpack | The Bull | The Rovers Return is in Coronation Street, the Woolpack in Emmerdale.
+2 | In which city is Coronation Street set? | Manchester (Weatherfield) | Liverpool | Leeds | Birmingham
+3 | Which house of Westeros has a direwolf on its banner? | Stark | Lannister | Targaryen | Baratheon
+3 | In which country was the time-travel series Dark made? | Germany | Denmark | Norway | Sweden
+3 | Which actor played Sherlock in the BBC series Sherlock? | Benedict Cumberbatch | Martin Freeman | Jude Law | Robert Downey Jr | Martin Freeman played Dr Watson.
+3 | Which 1985 Kate Bush song returned to the charts in 2022 thanks to Stranger Things? | Running Up That Hill | Wuthering Heights | Babooshka | This Woman's Work
+3 | In which city is Breaking Bad set? | Albuquerque | Las Vegas | Phoenix | El Paso
+3 | What is Tony Soprano's official job in The Sopranos? | Waste management | Pizza restaurants | Car dealer | Property
+3 | Which actor played the tenth Doctor in Doctor Who from 2005 to 2010? | David Tennant | Matt Smith | Christopher Eccleston | Peter Capaldi
+3 | Which series follows Carrie Bradshaw and her friends in New York? | Sex and the City | Girls | Gossip Girl | Friends
+n2 | How many seasons of Friends were made? | 10 | 1 | 20 | seasons
+n3 | In which year did The Simpsons first air as its own series? | 1989 | 1970 | 2005 | year
+2 | Which streaming service released Stranger Things and Wednesday? | Netflix | HBO | Disney+ | Amazon Prime Video
+2 | In which series does Sherlock Holmes live in modern New York? | Elementary | Sherlock | Poirot | Miss Marple
+2 | In which BBC comedy does David Brent manage a paper company in Slough? | The Office | Yes Minister | Gavin & Stacey | Extras

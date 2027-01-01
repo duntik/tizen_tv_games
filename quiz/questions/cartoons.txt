@@ -1,0 +1,83 @@
+# Мультфильмы / Cartoons — films and series for every age
+id: cartoons
+prefix: ct
+ru: Мультфильмы
+en: Cartoons
+mark_ru: Мф
+mark_en: Ca
+color: yellow
+order: 32
+
+== ru
+1 | Кто из героев «Ну, погоди!» всё время пытается поймать Зайца? | Волк | Лиса | Медведь | Кот
+1 | Как зовут медведя, с которым дружит Маша в мультсериале «Маша и Медведь»? | Просто Медведь | Топтыгин | Умка | Балу | У Медведя в сериале нет имени — его так и зовут, Медведь.
+1 | Кто такие Фиксики? | Человечки, которые чинят технику | Гномы из леса | Инопланетяне | Говорящие машинки
+1 | Какого цвета Смешарик Крош? | Голубого | Розового | Жёлтого | Фиолетового | Крош — голубой кролик.
+1 | Как зовут девочку, которая живёт с гномами и съела отравленное яблоко? | Белоснежка | Золушка | Рапунцель | Аврора
+1 | Что потеряла Золушка на балу? | Туфельку | Перчатку | Сумочку | Корону
+1 | Как зовут мышонка — главного героя мультфильмов Disney? | Микки Маус | Джерри | Спиди Гонзалес | Рокфор
+1 | Кто постоянно гоняется за мышонком Джерри? | Кот Том | Пёс Спайк | Кот Леопольд | Кот Феликс
+1 | Какую фразу повторяет кот Леопольд? | «Ребята, давайте жить дружно!» | «Ну, погоди!» | «Спокойствие, только спокойствие!» | «Я вернусь!»
+1 | Кто жил в ананасе на дне океана? | Губка Боб | Патрик | Немо | Себастьян
+1 | В кого превращается принц в сказке «Красавица и Чудовище», пока на нём заклятие? | В чудовище | В лягушку | В медведя | В дракона
+2 | Кто говорит «Спокойствие, только спокойствие!»? | Карлсон | Винни-Пух | Кот Матроскин | Домовёнок Кузя
+2 | В каком мультфильме звучит песня «Расскажи, Снегурочка, где была»? | «Ну, погоди!» | «Простоквашино» | «Бременские музыканты» | «Винни-Пух» | Её поют Волк и Заяц в новогоднем выпуске.
+2 | Как зовут пса в Простоквашино? | Шарик | Бобик | Тузик | Дружок
+2 | Кто в «Бременских музыкантах» не входил в четвёрку музыкантов? | Корова | Осёл | Кот | Петух | Музыканты — Осёл, Пёс, Кот и Петух, а с ними Трубадур.
+2 | Как зовут ежа из мультфильма Юрия Норштейна, который заблудился в тумане? | Ёжик | Колючка | Топа | Ёжкин | Мультфильм «Ёжик в тумане», 1975 год.
+2 | Кого искал Ёжик в тумане, чтобы вместе считать звёзды? | Медвежонка | Зайчика | Белочку | Лошадь
+2 | Кем работает крольчиха Джуди Хопс в «Зверополисе»? | Полицейским | Врачом | Учительницей | Пожарной
+2 | Кто в «Корпорации монстров» — огромный синий монстр в фиолетовых пятнах? | Салли | Майк | Рэндалл | Бу
+2 | Как зовут мальчика, которому принадлежат игрушки в «Истории игрушек»? | Энди | Сид | Бонни | Макс
+2 | Как зовут робота-уборщика, который остался один на Земле в мультфильме Pixar? | ВАЛЛ-И | Бэймакс | R2-D2 | Железный гигант
+2 | Кто помогает Алладину исполнять желания? | Джинн | Фея | Ковёр-самолёт | Попугай Яго
+2 | Как зовут русалочку из мультфильма Disney? | Ариэль | Жасмин | Моана | Белль
+2 | Какой зверёк подружился с мамонтом Мэнни и ленивцем Сидом в «Ледниковом периоде»? | Саблезубый тигр Диего | Белка Скрат | Мамонтёнок Персик | Ёж Соник
+2 | Что всё время пытается спрятать белка Скрат в «Ледниковом периоде»? | Жёлудь | Орех | Шишку | Ягоду
+2 | Как зовут панду — мастера кунг-фу из мультфильмов DreamWorks? | По | Шифу | Тигрица | Угвэй
+3 | В каком году вышел первый выпуск «Ну, погоди!»? | 1969 | 1959 | 1979 | 1985
+3 | Кто в советском мультфильме «Малыш и Карлсон» говорит голосом Василия Ливанова? | Карлсон | Малыш | Фрекен Бок | Папа
+3 | Какая студия сняла «Ёжика в тумане», «Ну, погоди!» и «Винни-Пуха»? | «Союзмультфильм» | «Мельница» | «Пилот» | «Мосфильм»
+1 | Кто из Смешариков — розовая свинка? | Нюша | Совунья | Бараш | Кар-Карыч
+3 | Как зовут мальчика, который мечтает стать музыкантом, в мультфильме «Тайна Коко»? | Мигель | Эрнесто | Эктор | Хуан | Мигель хочет стать музыкантом и попадает в Страну мёртвых.
+3 | Кто режиссёр «Моего соседа Тоторо»? | Хаяо Миядзаки | Исао Такахата | Макото Синкай | Мамору Хосода
+3 | Какое имя у богатыря, которого в мультфильмах «Мельницы» сопровождает конь Юлий? | Алёша Попович | Добрыня Никитич | Илья Муромец | Садко
+n2 | В каком году вышел первый мультфильм «Простоквашино» — «Трое из Простоквашино»? | 1978 | 1950 | 1995 | г.
+n3 | В каком году вышла «Белоснежка» Disney — первый полнометражный мультфильм студии? | 1937 | 1900 | 1970 | г.
+
+== en
+1 | Who lives in a pineapple under the sea? | SpongeBob SquarePants | Patrick Star | Squidward | Sandy Cheeks
+1 | What does Cinderella leave behind at the ball? | A glass slipper | A glove | A crown | A handbag
+1 | Who is the famous mouse of Disney cartoons? | Mickey Mouse | Jerry | Speedy Gonzales | Stuart Little
+1 | Which cat is always chasing Jerry? | Tom | Sylvester | Garfield | Felix
+1 | In Peppa Pig, what is the name of Peppa's little brother? | George | Richard | Pedro | Danny
+1 | Which princess lives with seven dwarfs? | Snow White | Cinderella | Rapunzel | Aurora
+1 | What kind of animal is Scooby-Doo? | A dog | A cat | A horse | A lion | He is a Great Dane.
+1 | In The Lion King, who is Simba's evil uncle? | Scar | Mufasa | Rafiki | Zazu
+2 | In Toy Story, what is the name of the boy who owns the toys? | Andy | Sid | Bonnie | Max
+1 | What kind of animal is Winnie-the-Pooh? | A bear | A pig | A donkey | A rabbit
+1 | What does Popeye eat to get strong? | Spinach | Carrots | Broccoli | Beans
+2 | Which toy in Toy Story says "To infinity and beyond!"? | Buzz Lightyear | Woody | Mr Potato Head | Slinky Dog
+2 | What is the name of Mickey Mouse's dog? | Pluto | Goofy | Scooby | Odie
+2 | In Monsters, Inc., which big blue monster with purple spots is the top scarer? | Sulley | Mike | Randall | Boo
+2 | What is the name of the little robot left alone to clean up Earth in a Pixar film? | WALL-E | Baymax | EVE | Johnny 5
+2 | Which Disney mermaid wants to live on land? | Ariel | Jasmine | Moana | Belle
+2 | What is the squirrel Scrat always chasing in Ice Age? | An acorn | A nut | A pine cone | A berry
+2 | What is the name of the kung fu panda in the DreamWorks films? | Po | Shifu | Tigress | Oogway
+2 | In The Simpsons, what is the name of Bart's baby sister? | Maggie | Lisa | Marge | Patty
+2 | What is Homer Simpson's favourite thing to say when something goes wrong? | "D'oh!" | "Cowabunga!" | "Yabba dabba doo!" | "Eat my shorts!"
+2 | Which family lives in the Stone Age town of Bedrock? | The Flintstones | The Jetsons | The Simpsons | The Griffins
+2 | What kind of creatures are the heroes of Paw Patrol? | Puppies | Kittens | Bears | Penguins
+2 | In Aladdin, who grants Aladdin three wishes? | The Genie | The Sultan | Abu the monkey | Iago the parrot
+2 | In Zootropolis (Zootopia), what is Judy Hopps's job? | Police officer | Doctor | Teacher | Firefighter
+2 | What colour is Sonic the Hedgehog? | Blue | Red | Green | Yellow
+2 | In Tangled, how long is Rapunzel's hair said to be? | Seventy feet | Seven feet | Seven hundred feet | Seventeen feet | Rapunzel's magic golden hair is seventy feet long.
+3 | In which year did Disney release Snow White, its first full-length animated film? | 1937 | 1928 | 1950 | 1965
+3 | Who directed My Neighbour Totoro? | Hayao Miyazaki | Isao Takahata | Makoto Shinkai | Mamoru Hosoda
+3 | What is the name of the boy who dreams of being a musician in Pixar's Coco? | Miguel | Hector | Ernesto | Juan
+3 | In The Incredibles, what is the name of the fashion designer who makes the heroes' suits? | Edna Mode | Mirage | Evelyn Deavor | Helen Parr
+3 | In Wallace & Gromit, which food does Wallace love most? | Cheese | Jam | Pies | Fish and chips | Especially Wensleydale.
+3 | In the Pixar film Up, what lifts Carl's house into the sky? | Balloons | A rocket | A tornado | An airship
+n2 | How many dwarfs live with Snow White in the Disney film? | 7 | 1 | 15 | dwarfs
+n3 | In which year did Disney's animated The Lion King come out? | 1994 | 1970 | 2015 | year
+2 | In Shrek, what kind of creature does Donkey fall in love with? | A dragon | A princess | A horse | An ogre

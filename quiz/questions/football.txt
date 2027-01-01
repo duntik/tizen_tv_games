@@ -1,0 +1,77 @@
+# Футбол / Football — clubs, tournaments, rules and history (no «current» records that change)
+id: football
+prefix: fb
+ru: Футбол
+en: Football
+mark_ru: Фу
+mark_en: Fb
+color: green
+order: 51
+
+== ru
+1 | Кому в футболе можно играть руками в своей штрафной? | Вратарю | Капитану | Защитнику | Никому
+1 | Какого цвета карточку показывают за грубое нарушение, после которого игрок уходит с поля? | Красную | Жёлтую | Синюю | Зелёную
+1 | Что означают две жёлтые карточки одному игроку в одном матче? | Удаление | Штрафной удар | Пенальти | Ничего
+1 | С какой отметки бьют пенальти? | С 11 метров | С 7 метров | С 16 метров | С 20 метров
+1 | Как называется положение, когда нападающий при передаче ближе к воротам, чем предпоследний защитник? | Офсайд | Аут | Корнер | Фол
+1 | Как называется удар с угла поля? | Угловой | Штрафной | Свободный | Пенальти
+1 | В какой стране придумали современный футбол с едиными правилами? | Англия | Бразилия | Италия | Испания | Футбольная ассоциация Англии приняла правила в 1863 году.
+2 | Какой клуб из Мадрида носит белую форму? | «Реал» | «Атлетико» | «Райо Вальекано» | «Хетафе»
+2 | Из какого города клуб «Барселона»? | Барселона | Мадрид | Валенсия | Севилья
+2 | Какой английский клуб называют «канонирами»? | «Арсенал» | «Челси» | «Ливерпуль» | «Тоттенхэм»
+2 | Какой клуб играет на стадионе «Энфилд»? | «Ливерпуль» | «Эвертон» | «Манчестер Юнайтед» | «Арсенал»
+2 | Какая страна выиграла чемпионат мира 1966 года — единственный у себя дома? | Англия | Германия | Франция | Италия | В финале на «Уэмбли» англичане обыграли ФРГ 4:2.
+2 | Кто забил гол рукой — «рукой Бога» — на чемпионате мира 1986 года? | Диего Марадона | Пеле | Зико | Лионель Месси
+2 | Какой бразилец — единственный футболист, выигравший три чемпионата мира? | Пеле | Роналдо | Роналдиньо | Зико | 1958, 1962 и 1970 годы.
+2 | Как называется главный турнир европейских клубов? | Лига чемпионов | Лига Европы | Кубок УЕФА | Суперкубок
+2 | Как называется футбол в зале, где в команде пять человек на площадке? | Футзал (мини-футбол) | Регби | Гандбол | Пляжный футбол
+2 | Какая награда вручается лучшему футболисту года по версии журнала France Football? | «Золотой мяч» | «Золотая бутса» | «Золотой кубок» | «Золотой свисток»
+2 | Из какой страны Криштиану Роналду? | Португалия | Бразилия | Испания | Аргентина
+2 | Из какой страны Лионель Месси? | Аргентина | Испания | Уругвай | Бразилия
+2 | Как называется стадион «Барселоны»? | «Камп Ноу» | «Сантьяго Бернабеу» | «Сан-Сиро» | «Уэмбли»
+2 | Как часто проходит чемпионат мира по футболу? | Раз в 4 года | Каждый год | Раз в 2 года | Раз в 5 лет
+2 | Какая страна принимала чемпионат мира 2018 года? | Россия | Катар | Бразилия | Германия
+3 | Какой российский клуб выиграл Кубок УЕФА в 2005 году? | ЦСКА | «Зенит» | «Спартак» | «Локомотив» | «Зенит» выиграл этот турнир в 2008 году.
+3 | Какая страна выиграла первый чемпионат Европы в 1960 году? | СССР | Испания | Югославия | Франция
+3 | В каком году сборная Греции неожиданно выиграла чемпионат Европы? | 2004 | 2000 | 2008 | 1996
+3 | Какая страна впервые принимала чемпионат мира зимой — в ноябре–декабре 2022 года? | Катар | ОАЭ | Саудовская Аравия | Кувейт
+3 | Какой клуб называют «красными дьяволами»? | «Манчестер Юнайтед» | «Манчестер Сити» | «Ливерпуль» | «Арсенал» | «Горожане» — это «Манчестер Сити».
+3 | Сколько запасных игроков можно выпустить за матч по правилам с 2020 года (в основное время)? | Пять | Три | Четыре | Шесть
+3 | Как называется итальянский защитный стиль игры «на замке»? | Катеначчо | Тики-така | Тотальный футбол | Гегенпрессинг
+3 | Какая сборная прославилась «тотальным футболом» в 1970-х? | Нидерланды | Бразилия | ФРГ | Венгрия
+n3 | Какова ширина футбольных ворот в сантиметрах? | 732 | 300 | 1200 | см | 7 м 32 см — это 8 ярдов, а высота ворот 2 м 44 см.
+n3 | В каком году прошёл первый чемпионат мира по футболу? | 1930 | 1900 | 1960 | г.
+
+== en
+1 | Which player may handle the ball inside their own penalty area? | The goalkeeper | The captain | A defender | Nobody
+1 | What colour card sends a player off the pitch? | Red | Yellow | Blue | Green
+1 | What happens when a player gets two yellow cards in one match? | They are sent off | A free kick | A penalty | Nothing
+1 | From how far is a penalty taken? | 12 yards (11 metres) | 6 yards | 18 yards | 20 yards
+1 | What is it called when an attacker is nearer the goal than the second-last defender as the ball is played to them? | Offside | A throw-in | A corner | A foul
+1 | Which kick is taken from the corner of the pitch? | A corner kick | A free kick | A goal kick | A penalty
+1 | In which country was the modern game of football first given common rules? | England | Brazil | Italy | Scotland | The Football Association agreed the rules in 1863.
+2 | Which Madrid club plays in all white? | Real Madrid | Atletico Madrid | Rayo Vallecano | Getafe
+2 | Which London club is nicknamed the Gunners? | Arsenal | Chelsea | West Ham | Tottenham
+2 | Which club plays at Anfield? | Liverpool | Everton | Manchester United | Arsenal
+2 | Which country won the 1966 World Cup at Wembley? | England | West Germany | France | Italy | England beat West Germany 4-2 after extra time.
+2 | Who scored the "Hand of God" goal at the 1986 World Cup? | Diego Maradona | Pele | Zico | Lionel Messi
+2 | Which Brazilian is the only player to have won three World Cups? | Pele | Ronaldo | Ronaldinho | Zico | In 1958, 1962 and 1970.
+2 | What is the top club competition in Europe called? | The Champions League | The Europa League | The FA Cup | The Super Cup
+2 | Which award is given by France Football magazine to the best player of the year? | The Ballon d'Or | The Golden Boot | The Golden Cup | The Golden Whistle
+2 | Which country is Cristiano Ronaldo from? | Portugal | Brazil | Spain | Argentina
+2 | Which country is Lionel Messi from? | Argentina | Spain | Uruguay | Brazil
+2 | What is Barcelona's stadium called? | Camp Nou | Santiago Bernabeu | San Siro | Wembley
+2 | How often is the men's World Cup held? | Every four years | Every year | Every two years | Every five years
+2 | Which Glasgow clubs play the Old Firm derby? | Celtic and Rangers | Celtic and Hearts | Rangers and Aberdeen | Partick Thistle and Queen's Park
+2 | Which is the oldest football cup competition in the world, first played in 1871-72? | The FA Cup | The Scottish Cup | The League Cup | The Copa America
+3 | Which Soviet goalkeeper won the Ballon d'Or? | Lev Yashin | Rinat Dasaev | Oliver Kahn | Gordon Banks | Yashin (1963) is the only goalkeeper to have won it.
+3 | Which country surprisingly won Euro 2004? | Greece | Denmark | Portugal | Czech Republic
+3 | Which country hosted the first World Cup played in November and December, in 2022? | Qatar | UAE | Saudi Arabia | Kuwait
+3 | Which club is nicknamed the Red Devils? | Manchester United | Manchester City | Liverpool | Arsenal
+3 | How many substitutes may a team use in normal time under the rules since 2020? | Five | Three | Four | Six
+3 | What is the Italian defensive style of play called? | Catenaccio | Tiki-taka | Total Football | Gegenpressing
+3 | Which national team was famous for "Total Football" in the 1970s? | The Netherlands | Brazil | West Germany | Hungary
+3 | Which Scottish club won the European Cup in 1967 with a team born within 30 miles of Glasgow? | Celtic | Rangers | Aberdeen | Dundee United | They were called the Lisbon Lions.
+n3 | How wide is a football goal, in feet? | 24 | 8 | 60 | feet | 8 yards wide and 8 feet high.
+n3 | In which year was the first World Cup played? | 1930 | 1900 | 1960 | year
+2 | Which Glasgow club plays at Ibrox? | Rangers | Celtic | Partick Thistle | Queen's Park

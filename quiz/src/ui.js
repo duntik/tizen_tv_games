@@ -91,13 +91,86 @@
   }
   Q.bulbs = bulbs;
 
+  /* ------------------------------------------------------- 1.2.0: the studio look
+     Q.studio(root): the set behind a screen — a violet glow, a dotted LED wall, a lit floor and two spotlights that
+     sway slowly (one transform animation each; no blur, no filters, nothing repainted per frame).
+     Q.catChip(id, prefix): the category of a question, with its colour and mark, where the eyebrow used to be.
+     Q.ring(timerEl) / Q.ringSet(timerEl, left, total): the countdown ring around the number of a timer. */
+  Q.studio = function (root, kind) {
+    var s = el('div', 'qz-studio' + (kind ? ' qz-studio--' + kind : ''));
+    s.setAttribute('aria-hidden', 'true');
+    el('i', 'qz-studio-wall', null, s);
+    el('i', 'qz-studio-floor', null, s);
+    el('i', 'qz-beam qz-beam--l', null, s);
+    el('i', 'qz-beam qz-beam--r', null, s);
+    root.insertBefore(s, root.firstChild);
+    return s;
+  };
+  Q.catChip = function (id, prefix, parent) {
+    var c = Q.cat(id) || { name: Q.catName(id), mark: '?', color: 'purple' };
+    var chip = el('div', 'tv-eyebrow qz-catchip', null, parent);
+    var m = el('i', 'qz-catchip-mark', c.mark, chip);
+    m.style.background = Q.color(c.color || 'purple');
+    el('span', 'qz-catchip-text', (prefix || '') + (c.long || c.name), chip);
+    return chip;
+  };
+  var RING_C = 2 * Math.PI * 52;
+  Q.ring = function (timer) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'qz-ring');
+    svg.setAttribute('viewBox', '0 0 120 120');
+    var bg = document.createElementNS(ns, 'circle'), fg = document.createElementNS(ns, 'circle');
+    bg.setAttribute('class', 'qz-ring-bg'); fg.setAttribute('class', 'qz-ring-fg');
+    var list = [bg, fg];
+    for (var i = 0; i < 2; i++) { list[i].setAttribute('cx', '60'); list[i].setAttribute('cy', '60'); list[i].setAttribute('r', '52'); }
+    fg.setAttribute('stroke-dasharray', RING_C.toFixed(1));
+    svg.appendChild(bg); svg.appendChild(fg);
+    timer.insertBefore(svg, timer.firstChild);
+    timer.classList.add('qz-timer--ring');
+    timer.ringFg = fg;
+    timer.ringAt = null;
+    return svg;
+  };
+  /* the ring shows the time left; one step per second with a 1 s linear transition, so it moves smoothly */
+  Q.ringSet = function (timer, left, total) {
+    var fg = timer && timer.ringFg;
+    if (!fg) { return; }
+    var frac = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+    var off = (RING_C * (1 - frac)).toFixed(1);
+    if (timer.ringAt === null || left >= total) {
+      fg.style.transition = 'none';
+      fg.style.strokeDashoffset = off;
+      fg.getBoundingClientRect();
+      fg.style.transition = '';
+    } else {
+      fg.style.strokeDashoffset = off;
+    }
+    timer.ringAt = left;
+    timer.classList.toggle('is-urgent', left <= 5 && left > 0);
+    timer.classList.toggle('is-out', left <= 0);
+  };
+  var PCOLORS = ['#e5484d', '#3b82f6', '#f5a524', '#1fa85c', '#a67cff', '#ff6fa8', '#12a5a5', '#f97316'];
+  Q.playerColor = function (id) {
+    var h = 0, t = String(id || '');
+    for (var i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) % 9973; }
+    return PCOLORS[h % PCOLORS.length];
+  };
+  Q.initial = function (name) { var t = String(name || '?').replace(/^[^0-9A-Za-zА-Яа-яЁё]+/, ''); return (t.charAt(0) || '?').toUpperCase(); };
+  /* a light sweep over the right answer at the reveal (one transform animation, then the element is gone) */
+  Q.shine = function (tile) {
+    if (!tile || tile.querySelector('.qz-shine')) { return; }
+    var sh = el('i', 'qz-shine', null, tile);
+    TV.after(1400, function () { if (sh.parentNode) { sh.parentNode.removeChild(sh); } });
+  };
+  Q.ringReset = function (timer) { if (timer) { timer.ringAt = null; timer.classList.remove('is-urgent', 'is-out'); } };
+
   /* ------------------------------------------------------------------ home */
   TV.screen('home', {
     render: function (root) {
       var self = this;
       root.classList.add('qz-home-screen');
-      el('div', 'qz-beam qz-beam--l', null, root);
-      el('div', 'qz-beam qz-beam--r', null, root);
+      Q.studio(root, 'home');
       var ui = TV.layout(root, { hints: [['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), L('выход', 'exit')]] });
       this.chipHub = el('div', 'tv-chip', L('Хаб: проверяем…', 'Hub: checking…'), ui.right);
       var lang = TV.langButton('tv-btn--small qz-lang');
@@ -278,6 +351,7 @@
   }
   TV.screen('howto', {
     render: function (root) {
+      Q.studio(root, 'menu');
       var ui = TV.layout(root, { sub: L('Как играть', 'How to play'), hints: [['OK', L('понятно', 'got it')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var grid = el('div', 'qz-howto tv-stagger', null, ui.body);
       for (var i = 0; i < HOWTO.length; i++) {
@@ -300,6 +374,7 @@
   /* --------------------------------------------------------------- settings */
   TV.screen('settings', {
     render: function (root) {
+      Q.studio(root, 'menu');
       var self = this;
       var ui = TV.layout(root, { sub: L('Настройки', 'Settings'), hints: [['▲ ▼', L('выбор', 'move')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('меню', 'menu')]] });
       var wrap = el('div', 'qz-settings', null, ui.body);
@@ -387,6 +462,7 @@
   var DEFAULT_HUB = '192.168.55.78:8787';
   TV.screen('hubaddr', {
     render: function (root) {
+      Q.studio(root, 'menu');
       var self = this;
       this.value = Q.hubHost();
       var ui = TV.layout(root, { sub: L('Адрес хаба', 'Hub address'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('нажать', 'press')], ['0–9', L('цифры с пульта', 'digits on the remote')], [L('Назад', 'Back'), L('отмена', 'cancel')]] });
@@ -451,30 +527,53 @@
 
   /* ------------------------------------------------------------- categories */
   TV.screen('cats', {
+    /* 1.2.0: every category of the game (the built-in ones and those of questions/*.txt) in a scrolling grid of
+       coloured tiles with their question counts; «Все темы» first. The choice is stored (Q.cfg.cats). */
     render: function (root) {
       var self = this;
-      var ui = TV.layout(root, { sub: L('Категории', 'Categories'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('отметить', 'tick')], [L('Назад', 'Back'), L('готово', 'done')]] });
-      el('p', 'tv-lead', L('Отметь темы для игры. Если ничего не отмечено — играют все.', 'Tick the topics for the game. If nothing is ticked, all of them play.'), ui.body);
-      var grid = el('div', 'tv-grid tv-grid--4 qz-cats tv-mt-2', null, ui.body);
+      Q.studio(root, 'menu');
+      var ui = TV.layout(root, { sub: L('Категории', 'Categories'), hints: [['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('включить или убрать', 'on or off')], [L('Назад', 'Back'), L('готово', 'done')]] });
+      var head = el('div', 'qz-cats-head', null, ui.body);
+      el('p', 'tv-lead qz-cats-lead', L('Включи темы для игры. Если ничего не включено — играют все.', 'Switch on the topics for the game. If none is on, all of them play.'), head);
+      this.count = el('div', 'qz-cats-count', '', head);
+      var box = el('div', 'qz-cats-box tv-scroll', null, ui.body);
+      var grid = el('div', 'qz-cats', null, box);
       grid.setAttribute('data-wrap', '');
       this.tiles = {};
-      function add(id, mark, name) {
-        var t = el('div', 'tv-tile tv-tile--row qz-cat', [el('div', 'tv-tile-mark', mark), el('div', 'tv-tile-title', name)]);
+      var n = this.counts();
+      function add(id, mark, name, color, extra) {
+        var t = el('div', 'qz-cat' + (extra ? ' ' + extra : ''));
+        var m = el('div', 'qz-cat-mark', mark, t);
+        if (color) { m.style.background = Q.color(color); }
+        var txt = el('div', 'qz-cat-text', null, t);
+        el('div', 'qz-cat-name', name, txt);
+        t.countEl = el('div', 'qz-cat-n', '', txt);
+        el('div', 'qz-cat-tick', '\u2713', t);
         t.setAttribute('data-focus', '');
         t.setAttribute('data-id', 'c-' + id);
         t.addEventListener('click', function () { self.toggle(id); });
-        t.mark = t.firstChild; t.markText = mark;
         grid.appendChild(t);
         self.tiles[id] = t;
+        return t;
       }
-      add('all', '★', L('Все темы', 'All topics'));
-      for (var i = 0; i < Q.CATS.length; i++) { add(Q.CATS[i].id, Q.CATS[i].mark, Q.CATS[i].long || Q.CATS[i].name); }
-      if (this.tiles[Q.FEST.id]) { this.tiles[Q.FEST.id].classList.add('qz-cat--fest'); grid.classList.add('qz-cats--more'); }
+      add('all', '\u2605', L('Все темы', 'All topics'), null, 'qz-cat--all');
+      for (var i = 0; i < Q.CATS.length; i++) {
+        var c = Q.CATS[i];
+        var t = add(c.id, c.mark, c.long || c.name, c.color, c.id === Q.FEST.id ? 'qz-cat--fest' : '');
+        t.countEl.textContent = Q.fmt(n[c.id] || 0) + ' ' + Q.plural(n[c.id] || 0, L('вопрос', 'question'), L('вопроса', 'questions'), L('вопросов', 'questions'));
+      }
+      this.tiles.all.countEl.textContent = L('перемешать всё', 'a mix of everything');
       this.tiles.all.setAttribute('data-autofocus', '');
-      this.count = el('p', 'tv-text tv-dim tv-mt-2', '', ui.body);
       this.paint();
     },
     onShow: function () { Q.decor('game'); },
+    counts: function () {
+      var out = {}, types = ['choice', 'number'], t, i, q;
+      for (t = 0; t < types.length; t++) {
+        for (i = 0; i < Q.pool[types[t]].length; i++) { q = Q.pool[types[t]][i]; if (Q.usable(q)) { out[q.category] = (out[q.category] || 0) + 1; } }
+      }
+      return out;
+    },
     toggle: function (id) {
       var cats = Q.cfg.cats, i;
       if (id === 'all') { cats.length = 0; }
@@ -484,6 +583,7 @@
         if (cats.length === Q.CATS.length) { cats.length = 0; }
       }
       Q.saveCfg();
+      TV.sfx(id === 'all' || cats.indexOf(id) >= 0 ? 'ok' : 'move');
       this.paint();
     },
     paint: function () {
@@ -492,13 +592,14 @@
         if (!this.tiles.hasOwnProperty(id)) { continue; }
         on = id === 'all' ? cats.length === 0 : cats.indexOf(id) >= 0;
         this.tiles[id].classList.toggle('is-on', on);
-        this.tiles[id].mark.textContent = on ? '✓' : this.tiles[id].markText;
       }
       for (i = 0; i < Q.pool.choice.length; i++) {
         if (!Q.usable(Q.pool.choice[i])) { continue; }
         if (!cats.length || cats.indexOf(Q.pool.choice[i].category) >= 0) { n++; }
       }
-      this.count.textContent = L('Вопросов по выбранным темам: ', 'Questions on the chosen topics: ') + Q.fmt(n) + (n < 30 ? L('. Маловато — игра добавит вопросы из других тем, если этих не хватит.', '. A bit few — the game will add questions from other topics if needed.') : '');
+      this.count.textContent = (cats.length ? L('Включено тем: ', 'Topics on: ') + cats.length + ' · ' : L('Все темы · ', 'All topics · ')) +
+        Q.fmt(n) + ' ' + Q.plural(n, L('вопрос', 'question'), L('вопроса', 'questions'), L('вопросов', 'questions')) +
+        (n < 30 ? L(' · маловато: если не хватит, игра добавит вопросы других тем', ' · a bit few: the game adds other topics if needed') : '');
     }
   });
 
@@ -509,8 +610,7 @@
     render: function (root, params) {
       var self = this;
       root.classList.add('qz-final-screen');
-      el('div', 'qz-beam qz-beam--l', null, root);
-      el('div', 'qz-beam qz-beam--r', null, root);
+      Q.studio(root, 'final');
       var ui = TV.layout(root, { sub: params.sub || L('Итоги', 'Results'), hints: [['◀ ▶', L('выбор', 'move')], ['OK', L('открыть', 'open')], [L('Назад', 'Back'), params.backHint || L('меню', 'menu')]] });
       var rows = params.rows || [];
       var wrap = el('div', 'qz-final', null, ui.body);

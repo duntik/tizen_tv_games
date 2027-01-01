@@ -7,19 +7,21 @@
   var Q = Quiz, D = Q.showDef, P = Q.P, el = TV.el, L = Quiz.L;
   function G() { return P.G(); }
   function room() { return P.room(); }
-  function send(id, v) { room().send(id, v); }
-  function upd(id, v) { room().update(id, v); }
+  function send(id, v) { P.send(id, v); }        /* 1.2.0: through phones.js, which keeps track of timed views */
+  function upd(id, v) { P.update(id, v); }
 
   /* the question head shared by the new layouts: eyebrow, text, timer on the right, progress bar */
-  D.qTop = function (panel, eyebrow, text, size) {
+  D.qTop = function (panel, eyebrow, text, size, cat) {
     var top = el('div', 'qz-q-top', null, panel);
     var tw = el('div', 'qz-q-textwrap', null, top);
-    el('div', 'tv-eyebrow', eyebrow, tw);
+    /* 1.2.0: the category chip (colour + mark) with the round name in front */
+    Q.catChip(cat || this.s.q.cat, eyebrow, tw);
     var h = el('h1', 'qz-q-text tv-anim-rise', text, tw);
     h.style.fontSize = (size || Q.qSize(text)) + 'px';
     this.timer = el('div', 'qz-timer is-hidden', null, top);
     this.num = el('div', 'tv-num tv-num--m', '', this.timer);
     this.numLabel = el('div', 'tv-small tv-dim', L('секунд', 'seconds'), this.timer);
+    Q.ring(this.timer);
     this.bar = el('div', 'tv-progress tv-progress--thick qz-bar is-hidden', [el('div', 'tv-progress-bar')], panel);
     return h;
   };
@@ -27,7 +29,7 @@
     this.timer.classList[on ? 'remove' : 'add']('is-hidden');
     this.bar.classList[on ? 'remove' : 'add']('is-hidden');
   };
-  D.eyebrow = function () { return Q.ROUND[this.s.kind].name + ' · ' + Q.catName(this.s.q.cat); };
+  D.eyebrow = function () { return Q.ROUND[this.s.kind].name + ' · '; };
   D.doneAll = function (map) {
     /* everybody online has answered (or is out) */
     var list = this.active(), n = 0, i;
@@ -141,14 +143,33 @@
       z.offsetWidth;          /* commit the start state before the transition */
       z.style.transition = 'transform ' + run.toFixed(1) + 's linear';
       z.style.transform = 'scale(1)';
+      this.zoomAt = Date.now(); this.zoomRun = run * 1000;
     } else if (q.fx === 'pixel' && this.px) {
-      this.pxTimer = TV.every(Math.round(run * 1000 / PX_COLS.length), function () {
+      this.pxTimer = this.every(Math.round(run * 1000 / PX_COLS.length), function () {
         k++;
         if (k >= PX_COLS.length) { self.fxEnd(); } else { self.pixelStep(k); }
       });
     }
   };
+  /* 1.2.0: the pause freezes the slow zoom-out where it is and lets it run on for the time it had left */
+  D.fxPause = function () {
+    var z = this.zoomEl;
+    if (!z || !this.zoomRun || !this.s || this.s.kind !== 'image' || this.s.phase !== 'answer') { return; }
+    this.zoomLeft = Math.max(0, this.zoomRun - (Date.now() - this.zoomAt));
+    var now = window.getComputedStyle(z).transform;
+    z.style.transition = 'none';
+    z.style.transform = now && now !== 'none' ? now : 'scale(1)';
+  };
+  D.fxResume = function () {
+    var z = this.zoomEl;
+    if (!z || this.zoomLeft === undefined || this.zoomLeft === null) { return; }
+    z.offsetWidth;
+    z.style.transition = 'transform ' + (this.zoomLeft / 1000).toFixed(1) + 's linear';
+    z.style.transform = 'scale(1)';
+    this.zoomAt = Date.now(); this.zoomRun = this.zoomLeft; this.zoomLeft = null;
+  };
   D.fxEnd = function () {
+    this.zoomRun = 0; this.zoomLeft = null;
     if (this.pxTimer) { this.pxTimer.stop(); this.pxTimer = null; }
     if (this.px) { this.px.parentNode.removeChild(this.px); this.px = null; }
     if (this.pic) { this.pic.style.visibility = ''; }
@@ -189,7 +210,7 @@
     s.phase = 'answer';
     s.view = s.id;
     s.betView = s.id + '-bet';
-    for (i = 0; i < 4; i++) { opts.push({ id: 'o' + i, text: q.opts[i], color: Q.ANSWER_COLORS[i] }); }
+    for (i = 0; i < 4; i++) { opts.push({ id: 'o' + i, text: Q.LETTERS[i] + ' \u00b7 ' + q.opts[i], color: Q.ANSWER_COLORS[i] }); }
     var A = G().players[s.duel[0]], B = G().players[s.duel[1]];
     this.toEach(function (e) {
       if (s.duel.indexOf(e.id) >= 0) {
@@ -223,7 +244,7 @@
     if (duelDone && (betsDone || s.answers[s.duel[0]] && s.answers[s.duel[1]])) {
       /* both duelists in: the spectators get a moment more only if they are still betting */
       s.cd.stop();
-      TV.after(betsDone ? 600 : 2500, function () { if (s.phase === 'answer') { self.revealDuel(); } });
+      this.after(betsDone ? 600 : 2500, function () { if (s.phase === 'answer') { self.revealDuel(); } });
     }
     return true;
   };
@@ -258,7 +279,7 @@
       t.classList.remove('tv-anim-rise');
       t.style.animationDelay = '';
       t.classList.add(i === q.right ? 'is-good' : 'is-dim');
-      if (i === q.right) { t.classList.add('tv-anim-pop'); }
+      if (i === q.right) { t.classList.add('tv-anim-pop'); Q.shine(t); }
       this.paintVotes(t, votes[i]);
     }
     var W = win >= 0 ? G().players[s.duel[win]] : null;
@@ -317,7 +338,7 @@
     Q.decor('question');
     TV.clear(this.body);
     var panel = el('div', 'qz-q qz-tf', null, this.body);
-    this.qTop(panel, L('Правда или ложь · ', 'True or false · ') + (s.t + 1) + L(' из ', ' of ') + s.q.items.length + ' · ' + Q.catName(item.cat), item.text, Math.min(72, Q.qSize(item.text) + 4));
+    this.qTop(panel, L('Правда или ложь · ', 'True or false · ') + (s.t + 1) + L(' из ', ' of ') + s.q.items.length + ' · ', item.text, Math.min(72, Q.qSize(item.text) + 4), item.cat);
     var row = el('div', 'qz-tf-row', null, panel);
     this.tfCards = [];
     var names = [[L('Правда', 'True'), 'is-true'], [L('Ложь', 'False'), 'is-false']];
@@ -345,7 +366,7 @@
     s.answers[e.id] = { value: ev.value, ms: ev.ms || 0, at: ev.at };
     TV.sfx('move');
     this.paintStrip();
-    if (this.doneAll(s.answers)) { s.cd.stop(); TV.after(400, function () { self.tfReveal(); }); }
+    if (this.doneAll(s.answers)) { s.cd.stop(); this.after(400, function () { self.tfReveal(); }); }
     return true;
   };
   D.tfReveal = function () {
@@ -435,7 +456,7 @@
     s.answers[e.id] = { value: ev.value, ms: ev.ms || 0, at: ev.at };
     TV.sfx('move');
     this.paintStrip();
-    if (this.doneAll(s.answers)) { s.cd.stop(); TV.after(500, function () { self.orderReveal(); }); }
+    if (this.doneAll(s.answers)) { s.cd.stop(); this.after(500, function () { self.orderReveal(); }); }
     return true;
   };
   D.orderReveal = function () {
@@ -510,7 +531,7 @@
     for (i = 0; i < 4; i++) {
       this.tiles.push(this.tile(i, q.opts[i], grid));
       this.tiles[i].classList.remove('is-hidden');
-      opts.push({ id: 'o' + i, text: q.opts[i], color: Q.ANSWER_COLORS[i] });
+      opts.push({ id: 'o' + i, text: Q.LETTERS[i] + ' \u00b7 ' + q.opts[i], color: Q.ANSWER_COLORS[i] });
     }
     this.expl = el('div', 'qz-expl is-hidden', '', panel);
     this.setHints([]);
@@ -520,7 +541,7 @@
                title: q.text + ' · ' + Q.CLUE_PRIZES[0] + L(' очков', ' points'), text: L('Подсказка 1: ', 'Clue 1: ') + q.clues[0], options: opts, timer: { seconds: secs } };
     });
     this.paintStrip();
-    for (i = 1; i < 3; i++) { (function (k) { TV.after(k * Q.CLUE_SECS * 1000, function () { self.clueShow(k); }); })(i); }
+    for (i = 1; i < 3; i++) { (function (k) { self.after(k * Q.CLUE_SECS * 1000, function () { self.clueShow(k); }); })(i); }
     this.countdown(secs, function () { self.cluesReveal(); });
   };
   D.clueShow = function (k) {
@@ -543,7 +564,7 @@
     s.answers[e.id] = { value: ev.value, ms: ev.ms || 0, at: ev.at, stage: Math.min(s.shownClues - 1, Q.clueStage(ev.ms)) };
     TV.sfx('move');
     this.paintStrip();
-    if (this.doneAll(s.answers)) { s.cd.stop(); TV.after(500, function () { self.cluesReveal(); }); }
+    if (this.doneAll(s.answers)) { s.cd.stop(); this.after(500, function () { self.cluesReveal(); }); }
     return true;
   };
   D.cluesReveal = function () {
@@ -565,7 +586,7 @@
     this.finishRound(false);
     for (i = 0; i < 4; i++) {
       this.tiles[i].classList.add(i === q.right ? 'is-good' : 'is-dim');
-      if (i === q.right) { this.tiles[i].classList.add('tv-anim-pop'); }
+      if (i === q.right) { this.tiles[i].classList.add('tv-anim-pop'); Q.shine(this.tiles[i]); }
       this.paintVotes(this.tiles[i], votes[i]);
     }
     this.showExpl(q.expl);
@@ -588,7 +609,8 @@
     Q.decor('question');
     TV.clear(this.body);
     var panel = el('div', 'qz-q qz-multi', null, this.body);
-    this.qTop(panel, this.eyebrow() + L(' · верных от 2 до 4', ' · 2 to 4 are right'), q.text, 64);
+    this.qTop(panel, this.eyebrow(), q.text, 64);
+    el('span', 'qz-catchip-note', L('верных от 2 до 4', '2 to 4 are right'), panel.querySelector('.qz-catchip'));
     var zone = el('div', 'qz-zone', null, panel);
     var grid = el('div', 'qz-answers qz-answers--six', null, zone);
     this.tiles = [];
@@ -596,6 +618,7 @@
       var t = this.tile(i, q.opts[i], grid);
       t.firstChild.textContent = String(i + 1);
       t.firstChild.style.background = Party.colors.purple;
+      t.classList.add('qz-ans--plain');
       this.tiles.push(t);
     }
     this.expl = el('div', 'qz-expl is-hidden', '', panel);
@@ -639,7 +662,7 @@
                    title: L('Ответ принят', 'Answer received'), text: L('Выбрано: ', 'Chosen: ') + sel.length + L('. Смотри на экран.', '. Watch the TV.') });
       TV.sfx('move');
       this.paintStrip();
-      if (this.doneAll(s.answers)) { s.cd.stop(); TV.after(500, function () { self.multiReveal(); }); }
+      if (this.doneAll(s.answers)) { s.cd.stop(); this.after(500, function () { self.multiReveal(); }); }
       return true;
     }
     var k = /^o[0-5]$/.test(String(ev.value)) ? +String(ev.value).charAt(1) : -1;
@@ -701,7 +724,8 @@
     Q.decor('question');
     TV.clear(this.body);
     var panel = el('div', 'qz-q qz-letters', null, this.body);
-    this.qTop(panel, this.eyebrow() + ' · ' + q.answer.length + ' ' + Q.plural(q.answer.length, L('буква', 'letter'), L('буквы', 'letters'), L('букв', 'letters')), q.text, Math.min(72, Q.qSize(q.text)));
+    this.qTop(panel, this.eyebrow(), q.text, Math.min(72, Q.qSize(q.text)));
+    el('span', 'qz-catchip-note', q.answer.length + ' ' + Q.plural(q.answer.length, L('буква', 'letter'), L('буквы', 'letters'), L('букв', 'letters')), panel.querySelector('.qz-catchip'));
     var row = el('div', 'qz-letter-row' + (q.answer.length > 10 ? ' is-long' : ''), null, panel);
     this.letterEls = [];
     for (i = 0; i < q.answer.length; i++) { this.letterEls.push(el('div', 'qz-letter tv-anim-rise', '', row)); this.letterEls[i].style.animationDelay = (i * 40) + 'ms'; }
@@ -723,7 +747,7 @@
                text: q.text, placeholder: L('Ответ', 'Answer'), max: 30, button: L('Проверить', 'Check'), repeat: true, clear: true, timer: { seconds: secs } };
     });
     this.paintStrip();
-    s.letterTimer = TV.every(Math.round(every * 1000), function () {
+    s.letterTimer = this.every(Math.round(every * 1000), function () {
       if (s.phase !== 'answer' || s.shown >= s.steps) { s.letterTimer.stop(); return; }
       var at = s.openAt[s.shown];
       s.shown++;
@@ -753,7 +777,7 @@
       return true;
     }
     this.paintStrip();
-    if (this.doneAll(s.answers)) { s.cd.stop(); TV.after(500, function () { self.lettersReveal(); }); }
+    if (this.doneAll(s.answers)) { s.cd.stop(); this.after(500, function () { self.lettersReveal(); }); }
     return true;
   };
   D.lettersReveal = function () {

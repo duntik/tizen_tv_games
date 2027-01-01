@@ -1,0 +1,75 @@
+# Слова и языки / Words & languages — the Russian section is about Russian, the English one about English
+id: words
+prefix: wd
+ru: Слова и языки
+en: Words & languages
+mark_ru: Аб
+mark_en: Ab
+color: yellow
+order: 39
+
+== ru
+1 | Какая часть речи отвечает на вопрос «какой?»? | Прилагательное | Глагол | Наречие | Существительное
+1 | Какая буква — последняя в русском алфавите? | Я | Ю | Э | Ь
+1 | Как называется слово, противоположное по смыслу другому слову? | Антоним | Синоним | Омоним | Пароним
+1 | Как называются слова, близкие по смыслу, как «большой» и «огромный»? | Синонимы | Антонимы | Омонимы | Архаизмы
+1 | Какая часть речи обозначает действие? | Глагол | Существительное | Прилагательное | Наречие
+2 | Какой язык — второй в мире по числу тех, для кого он родной, после китайского? | Испанский | Английский | Русский | Французский
+1 | Как закончить пословицу «Без труда не выловишь и…»? | рыбку из пруда | рака из реки | щуку из озера | кита из моря
+1 | Что значит «бить баклуши»? | Бездельничать | Драться | Шуметь | Ловить рыбу
+2 | Какие буквы в русском языке не обозначают звуков? | Ъ и Ь | Й и Ы | Ё и Э | Щ и Ц
+2 | Какой язык самый распространённый как родной в мире? | Китайский | Английский | Испанский | Хинди
+2 | Что означает выражение «водить за нос»? | Обманывать | Вести к врачу | Гулять | Учить
+2 | Как называется слово, которое одинаково читается слева направо и справа налево, как «шалаш»? | Палиндром | Анаграмма | Акроним | Оксюморон
+2 | Из какого языка пришло слово «бутерброд»? | Из немецкого | Из французского | Из английского | Из голландского | Butter — масло, Brot — хлеб.
+2 | Из какого языка пришло слово «кенгуру»? | Из языка австралийских аборигенов | Из английского | Из латыни | Из испанского
+2 | Из какого языка через испанский пришло слово «шоколад»? | Из языка ацтеков | Из испанского | Из французского | Из итальянского | Ацтекское «шоколатль» через испанский.
+2 | Что значит «семь пятниц на неделе»? | Часто меняет решения | Много отдыхает | Всё время опаздывает | Всех обманывает
+1 | Что значит «кот наплакал»? | Очень мало | Очень грустно | Много слёз | Ничего не видно
+2 | Что означает латинское выражение «карпе дием»? | Лови момент | Всё течёт | Знание — сила | Пришёл, увидел, победил
+2 | Какое слово — антоним к слову «храбрый»? | Трусливый | Смелый | Отважный | Сильный
+2 | Чьи слова «Пришёл, увидел, победил»? | Юлия Цезаря | Александра Македонского | Наполеона | Суворова
+2 | Как правильно поставить ударение в слове «звонит»? | На «и»: звонИт | На «о»: звОнит | Можно на любой слог | Зависит от города
+2 | Что значит «закадычный друг»? | Самый близкий | Бывший | Школьный | Случайный
+3 | Какая буква была в азбуке, но исчезла после реформы 1918 года? | Ять | Ё | Й | Э
+3 | Как называется наука о происхождении слов? | Этимология | Энтомология | Орфоэпия | Морфология | Энтомология — наука о насекомых.
+2 | На каком языке говорят в Аргентине? | Испанский | Португальский | Итальянский | Аргентинский
+3 | Что означает слово «ойкумена»? | Обитаемая часть мира | Домашнее хозяйство | Морское путешествие | Родство
+3 | Что означает выражение «ахиллесова пята»? | Уязвимое место | Быстрый бег | Больная нога | Смелость
+3 | Из какого языка пришло слово «тайга»? | Из тюркских языков | Из финского | Из китайского | Из немецкого
+3 | Кто составил знаменитый «Толковый словарь живого великорусского языка»? | Владимир Даль | Сергей Ожегов | Михаил Ломоносов | Дмитрий Ушаков
+3 | Что означает выражение «филькина грамота»? | Бумага, которая ничего не стоит | Красивый почерк | Секретное письмо | Школьная тетрадь
+n2 | Сколько гласных букв в русском алфавите? | 10 | 3 | 20 | букв | А, Е, Ё, И, О, У, Ы, Э, Ю, Я.
+
+== en
+1 | How many letters are there in the English alphabet? | 26 | 24 | 28 | 33
+1 | What is a word that means the opposite of another word called? | An antonym | A synonym | A homonym | An acronym
+1 | What do we call words with similar meanings, like "big" and "huge"? | Synonyms | Antonyms | Homophones | Idioms
+1 | Which kind of word describes an action, like "run" or "sing"? | A verb | A noun | An adjective | An adverb
+1 | Which vowel comes first in the alphabet? | A | E | I | O
+1 | If someone is "over the moon", how do they feel? | Very happy | Very tired | Lost | Worried
+1 | What does it mean to "break the ice"? | To start a friendly conversation | To go skating | To be rude | To feel cold
+1 | Complete the saying: "An apple a day keeps the…" | doctor away | teacher away | worry away | cold away
+2 | What is a word that reads the same backwards, like "level", called? | A palindrome | An anagram | An acronym | An oxymoron
+2 | Which language is spoken as a first language by the most people in the world? | Mandarin Chinese | English | Spanish | Hindi
+2 | From which language does the word "kindergarten" come? | German | Dutch | French | Danish | It means "children's garden".
+2 | From which language does the word "kangaroo" come? | An Aboriginal Australian language | Latin | Spanish | Dutch
+2 | From which language did "chocolate" come, via Spanish? | Nahuatl, the Aztec language | Arabic | Portuguese | Italian
+2 | What does the Latin phrase "carpe diem" mean? | Seize the day | Everything flows | Knowledge is power | I came, I saw, I conquered
+2 | Who said "Veni, vidi, vici" - "I came, I saw, I conquered"? | Julius Caesar | Alexander the Great | Napoleon | Augustus
+2 | What does it mean if something "costs an arm and a leg"? | It is very expensive | It is dangerous | It is cheap | It hurts
+2 | What is the plural of "child"? | Children | Childs | Childer | Childrens
+2 | What does the "@" sign stand for in English? | At | And | About | Address
+2 | Which word is spelled correctly? | Necessary | Neccessary | Necesary | Neccesary
+2 | What is an "Achilles' heel"? | A weak spot | A fast runner | A sore foot | A brave act
+2 | Which of these is a Scots word for a small child? | Bairn | Bothy | Dreich | Glen
+3 | What is the study of the origins of words called? | Etymology | Entomology | Orthography | Morphology | Entomology is the study of insects.
+3 | What is a word made from the first letters of other words, like NASA, called? | An acronym | An anagram | A palindrome | A homophone
+3 | In Scots, what does "dreich" describe? | Dull, wet, gloomy weather | A happy mood | A deep valley | A strong drink
+3 | Who compiled the famous Dictionary of the English Language in 1755? | Samuel Johnson | Noah Webster | William Shakespeare | James Murray
+3 | Which language gave English the words "shampoo" and "pyjamas"? | Hindi and Urdu | Arabic | Malay | Turkish
+3 | What is "the quick brown fox jumps over the lazy dog" famous for? | It uses every letter of the alphabet | It is the longest sentence | It is a palindrome | It has no vowels
+3 | Which is the most common letter in written English? | E | A | T | S
+3 | What do the words "their", "there" and "they're" have in common? | They sound the same | They mean the same | They are all verbs | They come from French
+n2 | How many vowel letters are there in the English alphabet, not counting Y? | 5 | 2 | 10 | letters | A, E, I, O and U.
+2 | What is a word that sounds like another but is spelled differently, like "pair" and "pear"? | A homophone | An antonym | A synonym | An acronym

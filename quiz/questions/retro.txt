@@ -1,0 +1,75 @@
+# СССР и 90-е / Retro: 80s & 90s — everyday life, toys, TV and pop culture (no politics); different in each language
+id: retro
+prefix: rt
+ru: СССР и 90-е
+en: Retro: 80s & 90s
+mark_ru: 90
+mark_en: 90
+color: orange
+order: 88
+
+== ru
+1 | Как звали хрюшу и зайчика из «Спокойной ночи, малыши!»? | Хрюша и Степашка | Пятачок и Крош | Нюша и Крош | Фунтик и Кузя
+1 | Какую игровую приставку 90-х все звали «Денди»? | Dendy | PlayStation | Sega Saturn | Game Boy
+1 | Как называется электронный питомец из яйца, которого нужно кормить и убирать за ним? | Тамагочи | Покемон | Фёрби | Тетрис
+1 | Кто придумал кубик Рубика? | Венгр Эрнё Рубик | Японец Рубико | Немец Рубих | Француз Рубье
+1 | Какой талисман Олимпиады-80 улетел на воздушных шарах в небо на закрытии? | Мишка | Чебурашка | Волк | Зайка
+1 | Чем перематывали аудиокассету, чтобы не сажать батарейки в плеере? | Карандашом | Ложкой | Пальцем ноги | Вилкой
+1 | Как называется игрушка, которая всегда встаёт, как её ни клади? | Неваляшка | Матрёшка | Юла | Погремушка
+1 | Кто много лет вёл «Поле чудес» начиная с 1991 года? | Леонид Якубович | Владислав Листьев | Александр Масляков | Валдис Пельш
+1 | Что ловил Волк в корзину в электронной игре «Ну, погоди!»? | Яйца | Мячики | Яблоки | Рыбу
+2 | Какая группа пела «Группу крови»? | «Кино» | «Алиса» | «ДДТ» | «Аквариум»
+2 | Кто пел в группе «Ласковый май» «Белые розы»? | Юрий Шатунов | Андрей Разин | Дмитрий Маликов | Влад Сташевский
+2 | Что продавали летом на улицах из жёлтых бочек? | Квас | Молоко | Лимонад | Газировку
+2 | Как назывался лимонад с грушей на этикетке? | «Дюшес» | «Буратино» | «Тархун» | «Колокольчик» | «Дюшес» — сорт груши.
+2 | Что было на вкладышах жвачки «Love is…»? | Смешная влюблённая парочка | Машины | Футболисты | Динозавры | Машинки были во вкладышах жвачки «Turbo».
+2 | Как назывался растворимый напиток 90-х с рекламой «Просто добавь воды»? | «Юпи» | «Зуко» | «Тан» | «Фанта»
+2 | Как назывался прибор 90-х, на который присылали короткие сообщения через оператора? | Пейджер | Факс | Телетайп | Рация
+2 | Какой богатый селезень — дядюшка героев «Утиных историй»? | Скрудж Макдак | Дональд Дак | Чёрный Плащ | Зигзаг Маккряк
+2 | Какой американский сериал шёл на российском ТВ в 90-х, и в нём было больше 2000 серий? | «Санта-Барбара» | «Даллас» | «Беверли-Хиллз, 90210» | «Просто Мария» | В «Санта-Барбаре» 2137 серий.
+2 | Из какой страны телесериал «Рабыня Изаура»? | Бразилия | Мексика | Аргентина | Колумбия
+2 | Как зовут девочку из будущего в фильме «Гостья из будущего»? | Алиса Селезнёва | Элли Смит | Маша Иванова | Полина Гагарина
+2 | Кто придумал телеигру «Что? Где? Когда?»? | Владимир Ворошилов | Леонид Якубович | Александр Масляков | Юрий Николаев
+2 | Какая группа пела в 90-е «Комбат»? | «Любэ» | «Кино» | «Алиса» | «Чайф»
+2 | Какой фотоаппарат был самым популярным зеркальным фотоаппаратом СССР? | «Зенит» | «Смена» | «Полароид» | «Киев-88»
+2 | Сколько копеек стоил стакан газировки без сиропа в автомате? | Одну | Три | Пять | Десять
+3 | Как называлась передача с Хрюшей, Степашкой и Каркушей в эфире? | «Спокойной ночи, малыши!» | «АБВГДейка» | «Будильник» | «В гостях у сказки»
+3 | Как назывался первый массовый советский телевизор 1949 года с линзой перед маленьким экраном? | КВН-49 | «Рубин» | «Горизонт» | «Электрон» | Линзу с водой ставили, чтобы увеличить картинку.
+3 | Кто был символом сборной России на Олимпийских играх 2004 года в Афинах? | Чебурашка | Мишка | Волк из «Ну, погоди!» | Кот Матроскин
+3 | Кто пел «Я люблю тебя до слёз» в 90-е? | Александр Серов | Игорь Николаев | Михаил Шуфутинский | Валерий Леонтьев
+3 | Какой журнал для детей выходит с 1924 года, и его герой — жёлтый пушистик в берете? | «Мурзилка» | «Весёлые картинки» | «Пионер» | «Костёр»
+2 | Какая передача с 1975 года учила малышей буквам вместе с клоунами? | «АБВГДейка» | «Будильник» | «Умники и умницы» | «Зов джунглей»
+n3 | Сколько копеек стоил стакан газировки с сиропом в автомате? | 3 | 0 | 10 | коп.
+
+== en
+1 | Which Hungarian invented a famous cube puzzle in 1974? | Erno Rubik | Bela Bartok | Ferenc Puskas | Harry Houdini
+1 | What was a Tamagotchi? | A digital pet in an egg | A Japanese robot dog | A video game console | A type of sweet
+1 | Which company made the Walkman? | Sony | Philips | Panasonic | Nintendo
+1 | Which alien wanted to "phone home" in a 1982 film? | E.T. | Alf | Yoda | Chewbacca
+1 | What kind of car was the time machine in Back to the Future? | A DeLorean | A Ferrari | A Mini | A Cadillac
+1 | What is the favourite food of the Teenage Mutant Ninja Turtles? | Pizza | Burgers | Tacos | Fish fingers
+1 | Who you gonna call, according to the 1984 film song? | Ghostbusters | The A-Team | Batman | Thunderbirds
+1 | What was the "save" icon in many programs a picture of? | A floppy disk | A CD | A filing cabinet | A padlock
+2 | Which Spice Girl was known as Posh Spice? | Victoria Beckham | Geri Halliwell | Emma Bunton | Mel B
+2 | Which Nintendo handheld came out in 1989? | The Game Boy | The Switch | The DS | The Game Gear
+2 | Which 1984 charity single asked "Do They Know It's Christmas?" | Band Aid | USA for Africa | Live Aid | Comic Relief
+2 | Where was the London part of Live Aid held in 1985? | Wembley Stadium | Hyde Park | The Royal Albert Hall | Twickenham
+2 | Which British home computer from 1982 had rubber keys? | The ZX Spectrum | The Amstrad CPC | The Commodore 64 | The BBC Micro
+2 | Which home video format won the "format war" against Betamax? | VHS | DVD | LaserDisc | Video 2000
+2 | Which dance move did Michael Jackson make famous in 1983? | The moonwalk | The robot | The twist | The worm
+2 | Which small beanbag toys became a collecting craze in the late 1990s? | Beanie Babies | Cabbage Patch Kids | Care Bears | Polly Pocket
+2 | Which sheep, born in Scotland in 1996, was the first mammal cloned from an adult cell? | Dolly | Molly | Shaun | Daisy
+2 | Which band released Wonderwall in 1995? | Oasis | Blur | Pulp | The Verve
+2 | Which Euro 96 song says "football's coming home"? | Three Lions | World in Motion | Vindaloo | Back Home
+2 | Which pink and yellow spotty character was a hit of Noel's House Party? | Mr Blobby | Mr Motivator | Gordon the Gopher | Zig and Zag
+2 | Who hosted Who Wants to Be a Millionaire? when it began in 1998? | Chris Tarrant | Jeremy Clarkson | Noel Edmonds | Bruce Forsyth
+2 | What were the Teenage Mutant Ninja Turtles named after? | Renaissance artists | Roman emperors | Greek gods | Famous chefs
+2 | Which Finnish company made the famous 3310 mobile phone? | Nokia | Ericsson | Motorola | Siemens
+3 | Which BBC music chart show ran from 1964 to 2006? | Top of the Pops | The Old Grey Whistle Test | The Tube | Ready Steady Go!
+3 | Which singer had 1980s hits with Like a Virgin and Material Girl? | Madonna | Cyndi Lauper | Kylie Minogue | Whitney Houston
+3 | Who played Marty McFly in Back to the Future? | Michael J. Fox | Tom Cruise | Matthew Broderick | Christopher Lloyd | Christopher Lloyd played Doc Brown.
+3 | The Tamagotchi (Bandai) and the Game Boy (Nintendo) were created by companies from which country? | Japan | China | Taiwan | South Korea
+3 | The Roslin Institute, where Dolly the sheep was cloned, is near which city? | Edinburgh | Glasgow | Aberdeen | Inverness
+3 | Which 1990s toy was a furry talking robot owl-like creature? | Furby | Tamagotchi | Teddy Ruxpin | Pogo
+n3 | In which year did the Sony Walkman go on sale? | 1979 | 1960 | 1999 | year
+2 | Which Nintendo hero first appeared in Donkey Kong in 1981, then called Jumpman? | Mario | Luigi | Link | Kirby

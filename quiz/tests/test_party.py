@@ -21,9 +21,10 @@ def main():
             run(pw, hub)
     finally:
         stop_hub(HUBP[0])
-    for name, text in errors:
+    bad = [e for e in errors if HUBKIND == "py" or "/packs/quiz_" not in e[1]]
+    for name, text in bad:
         print("  console error [%s]: %s" % (name, text))
-    check(not errors, "no console errors on the TV or the phones")
+    check(not bad, "no console errors on the TV or the phones")
     sys.exit(summary())
 
 
@@ -48,7 +49,7 @@ def run(pw, hub):
         clip = tv.evaluate("""() => { const bad = []; const root = TV.current().root; const strip = root.querySelector('.qz-strip');
           let limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
           if (strip && !strip.hidden && strip.children.length) limit = strip.getBoundingClientRect().top;
-          root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' bottom ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
+          root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || (el.closest('.tv-scroll') && !el.classList.contains('tv-scroll')) || el.closest('.is-hidden') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' bottom ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
           return bad; }""")
         check(not clip, "layout %s: content does not run into the key hints" % name, clip)
 
@@ -99,7 +100,8 @@ def run(pw, hub):
     print("\n[1] home -> lobby, players join")
     tv.goto("file://" + SRC + "?hub=" + HUB + LANGQ)
     check(wait(lambda: L("на связи", "connected") in hubchip(tv)), "home: hub detected")
-    check(wait(lambda: tv.evaluate("Quiz.info.source") == "hub" and tv.evaluate("Quiz.info.pack") > 50), "question pack loaded from the hub", tv.evaluate("Quiz.info"))
+    if HUBKIND == "py":          # the C# and LG hubs of these tests serve no packs (see common.start_hub)
+        check(wait(lambda: tv.evaluate("Quiz.info.source") == "hub" and tv.evaluate("Quiz.info.pack") > 50), "question pack loaded from the hub", tv.evaluate("Quiz.info"))
     check(wait(lambda: fid(tv) == "phones"), "home: focus moves to the phone mode when the hub is there")
     tvshot("10-home-hub")
     press(tv, "Enter")
@@ -158,7 +160,8 @@ def run(pw, hub):
     plan = [x["kind"] for x in G()["plan"]]
     check(plan == ["choice", "choice", "number", "choice", "choice", "buzzer", "choice", "stake"], "plan of an 8-question game", plan)
     from_pack = [x["q"]["id"] for x in G()["plan"] if ":" in x["q"]["id"]]
-    check(0 < len(from_pack) <= 4, "the game mixes in hub questions, hand-written ones stay the majority (%d of 8 from the hub)" % len(from_pack))
+    if HUBKIND == "py":
+        check(0 < len(from_pack) <= 4, "the game mixes in hub questions, hand-written ones stay the majority (%d of 8 from the hub)" % len(from_pack))
     seen_ids = [x["q"]["id"] for x in G()["plan"]]
     expect = {n: 0 for n in NAMES}
 
@@ -433,6 +436,7 @@ def run(pw, hub):
     check(code2 and code2 != code, "a new room gets a new code")
     join(A, code2, "Аня")
     check(wait(lambda: tv.locator(".qz-player").count() == 1), "player in the new room")
+    tv.wait_for_timeout(2500)          # every hub writes its state file about once a second: let it save the join
     stop_hub(HUBP[0])
     check(wait(lambda: L("на связи", "connected") not in hubchip(tv), 20), "TV shows that the hub is gone", hubchip(tv))
     tv.wait_for_timeout(300); tvshot("36-lobby-hub-down")

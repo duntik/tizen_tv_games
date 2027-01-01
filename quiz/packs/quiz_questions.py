@@ -54,8 +54,11 @@ VERSION = 1
 # fewer than this in total = broken queries, keep the previous copy (the env var is a test hook)
 MIN_ITEMS = int(os.environ.get("QUIZ_PACK_MIN_ITEMS", "150"))
 
+# 1.2.0: the categories of the category files (quiz/questions/*.txt) — the bundled set uses them, no template does.
+EXTRA_CATEGORIES = ("capitals", "space", "body", "heroes", "cartoons", "series", "anime", "fantasy", "words", "myth",
+                    "art", "football", "games", "cars", "logic", "kids", "retro")
 CATEGORIES = ("history", "geo", "science", "film", "music", "lit", "sport", "tech", "food", "animals", "misc",
-              "newyear")   # newyear: only the bundled seasonal set uses it; no template generates it
+              "newyear") + EXTRA_CATEGORIES   # newyear: only the bundled seasonal set uses it; no template generates it
 
 _RU = """
   OPTIONAL { ?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "ru") }

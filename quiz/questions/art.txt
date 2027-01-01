@@ -1,0 +1,76 @@
+# Искусство / Art — painting, sculpture, architecture, museums
+id: art
+prefix: ar
+ru: Искусство
+en: Art
+mark_ru: Ис
+mark_en: Ar
+color: orange
+order: 41
+
+== ru
+1 | Как называется картина, на которой изображены фрукты, цветы или предметы? | Натюрморт | Пейзаж | Портрет | Марина
+1 | Как называется картина с изображением природы? | Пейзаж | Натюрморт | Портрет | Автопортрет
+2 | Какие три цвета художники называют основными? | Красный, жёлтый, синий | Чёрный, белый, серый | Зелёный, оранжевый, фиолетовый | Красный, зелёный, белый | Из них можно смешать почти все остальные краски.
+1 | Какой цвет получится, если смешать красную и белую краски? | Розовый | Оранжевый | Бордовый | Сиреневый
+1 | Чем рисуют художники-акварелисты? | Водяными красками | Маслом | Углём | Мелками
+1 | Как называется изображение самого себя? | Автопортрет | Натюрморт | Карикатура | Эскиз
+3 | Кто написал фреску «Афинская школа» в Ватикане? | Рафаэль | Микеланджело | Леонардо да Винчи | Джотто
+2 | Кто из художников отрезал себе часть уха? | Винсент Ван Гог | Поль Гоген | Клод Моне | Пабло Пикассо
+2 | Кто написал картину «Рождение Венеры», где богиня стоит на раковине? | Сандро Боттичелли | Тициан | Рафаэль | Караваджо
+2 | Кто написал картину «Герника»? | Пабло Пикассо | Сальвадор Дали | Жоан Миро | Франсиско Гойя
+2 | Кто создал скульптуру «Мыслитель»? | Огюст Роден | Микеланджело | Антонио Канова | Эрнст Неизвестный
+3 | Кто из художников написал «Сына человеческого» с яблоком перед лицом? | Рене Магритт | Сальвадор Дали | Марк Шагал | Макс Эрнст
+2 | Кто написал «Подсолнухи»? | Винсент Ван Гог | Клод Моне | Поль Сезанн | Огюст Ренуар
+2 | Какое художественное направление получило название от картины Моне «Впечатление. Восходящее солнце»? | Импрессионизм | Кубизм | Романтизм | Сюрреализм
+2 | Кто из художников — основатель кубизма вместе с Жоржем Браком? | Пабло Пикассо | Анри Матисс | Сальвадор Дали | Казимир Малевич
+2 | Кто написал картину «Иван Грозный и сын его Иван»? | Илья Репин | Василий Суриков | Виктор Васнецов | Василий Перов
+2 | Кто написал «Грачи прилетели»? | Алексей Саврасов | Исаак Левитан | Иван Шишкин | Архип Куинджи
+2 | Кто написал картину «Утро стрелецкой казни» и «Боярыню Морозову»? | Василий Суриков | Илья Репин | Иван Крамской | Виктор Васнецов
+2 | Кто автор «Алёнушки» и «Ивана-царевича на Сером волке»? | Виктор Васнецов | Иван Билибин | Михаил Врубель | Илья Репин
+2 | Кто создал скульптуру «Рабочий и колхозница»? | Вера Мухина | Зураб Церетели | Евгений Вучетич | Андрей Шмаров
+2 | Какая картина Леонардо да Винчи изображает Христа и апостолов за столом? | «Тайная вечеря» | «Мона Лиза» | «Дама с горностаем» | «Мадонна Литта»
+2 | Кто написал «Лунную ночь на Днепре», которую показывали в тёмном зале? | Архип Куинджи | Иван Айвазовский | Исаак Левитан | Иван Шишкин
+3 | В каком городе находится музей Прадо? | Мадрид | Барселона | Лиссабон | Рим
+3 | В каком городе находится галерея Уффици? | Флоренция | Венеция | Рим | Милан
+3 | Кто написал «Девушку с жемчужной серёжкой»? | Ян Вермеер | Рембрандт | Франс Хальс | Питер Брейгель
+3 | Кто написал «Ночной дозор»? | Рембрандт | Ян Вермеер | Рубенс | Ван Дейк
+3 | Какой архитектор построил собор Святого Семейства (Саграда Фамилия) в Барселоне? | Антони Гауди | Ле Корбюзье | Оскар Нимейер | Фрэнк Гери
+3 | Кто из русских художников написал «Демона сидящего»? | Михаил Врубель | Валентин Серов | Михаил Нестеров | Кузьма Петров-Водкин
+3 | Кто написал «Купание красного коня»? | Кузьма Петров-Водкин | Казимир Малевич | Василий Кандинский | Аристарх Лентулов
+3 | Кто автор знаменитых банок супа «Кэмпбелл»? | Энди Уорхол | Рой Лихтенштейн | Джексон Поллок | Бэнкси
+3 | Какой художник-иллюстратор создал узнаваемый стиль русских сказок с узорными рамками? | Иван Билибин | Иван Шишкин | Василий Перов | Павел Федотов
+n3 | В каком году Казимир Малевич написал первый «Чёрный квадрат»? | 1915 | 1880 | 1960 | г.
+
+== en
+1 | What is a painting of fruit, flowers or objects called? | A still life | A landscape | A portrait | A seascape
+1 | What is a painting of countryside or nature called? | A landscape | A still life | A portrait | A self-portrait
+2 | Which colour do you get by mixing red and blue paint? | Purple | Green | Orange | Brown
+2 | Which are the three primary colours of paint? | Red, yellow and blue | Black, white and grey | Green, orange, purple | Red, green and white
+1 | What do we call a painting an artist makes of themselves? | A self-portrait | A still life | A caricature | A sketch
+1 | Which famous painting by Leonardo da Vinci shows a smiling woman? | The Mona Lisa | The Birth of Venus | Girl with a Pearl Earring | The Scream
+2 | Who painted the ceiling of the Sistine Chapel? | Michelangelo | Raphael | Leonardo da Vinci | Botticelli
+2 | Which painter cut off part of his own ear? | Vincent van Gogh | Paul Gauguin | Claude Monet | Pablo Picasso
+2 | Who painted The Birth of Venus, with the goddess standing on a shell? | Sandro Botticelli | Titian | Raphael | Caravaggio
+2 | Who carved the marble statue of David in Florence? | Michelangelo | Donatello | Rodin | Bernini
+2 | Who made the sculpture The Thinker? | Auguste Rodin | Michelangelo | Antonio Canova | Henry Moore
+2 | Which painter is famous for melting clocks? | Salvador Dali | Rene Magritte | Pablo Picasso | Marc Chagall
+2 | Who painted Sunflowers? | Vincent van Gogh | Claude Monet | Paul Cezanne | Auguste Renoir
+2 | Which art movement took its name from Monet's painting Impression, Sunrise? | Impressionism | Cubism | Romanticism | Surrealism
+2 | Who founded Cubism together with Georges Braque? | Pablo Picasso | Henri Matisse | Salvador Dali | Kazimir Malevich
+2 | Which Leonardo painting shows Jesus and the apostles at a table? | The Last Supper | The Mona Lisa | Lady with an Ermine | The Annunciation
+2 | Which painter is famous for his pictures of water lilies at Giverny? | Claude Monet | Edgar Degas | J.M.W. Turner | John Constable
+2 | Which English painter made The Hay Wain? | John Constable | J.M.W. Turner | Thomas Gainsborough | William Blake
+2 | Which artist painted "matchstick men" scenes of northern English towns? | L.S. Lowry | David Hockney | Francis Bacon | Stanley Spencer
+2 | Which anonymous street artist shredded his own picture just after it was sold at auction in 2018? | Banksy | Damien Hirst | Shepard Fairey | Keith Haring
+2 | In which London gallery can you see modern art in a former power station? | Tate Modern | The National Gallery | The British Museum | The V&A
+3 | In which city is the Prado Museum? | Madrid | Barcelona | Lisbon | Rome
+3 | In which city is the Uffizi Gallery? | Florence | Venice | Rome | Milan
+3 | Who painted Girl with a Pearl Earring? | Johannes Vermeer | Rembrandt | Frans Hals | Pieter Bruegel
+3 | Who painted The Night Watch? | Rembrandt | Johannes Vermeer | Rubens | Van Dyck
+3 | Which architect designed the Sagrada Familia in Barcelona? | Antoni Gaudi | Le Corbusier | Oscar Niemeyer | Frank Gehry
+3 | Who made the famous pictures of Campbell's soup cans? | Andy Warhol | Roy Lichtenstein | Jackson Pollock | Banksy
+3 | Which Scottish architect and designer is known for the Glasgow School of Art building? | Charles Rennie Mackintosh | Robert Adam | William Playfair | Basil Spence
+3 | Which sculptor made the Angel of the North near Gateshead? | Antony Gormley | Henry Moore | Anish Kapoor | Barbara Hepworth
+3 | Which Dutch painter is known for grids of black lines and primary colours? | Piet Mondrian | Vincent van Gogh | M.C. Escher | Rembrandt
+n3 | In which year did Kazimir Malevich paint the first Black Square? | 1915 | 1880 | 1960 | year

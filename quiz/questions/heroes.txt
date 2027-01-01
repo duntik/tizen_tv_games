@@ -1,0 +1,83 @@
+# Супергерои / Superheroes — Marvel, DC and friends: comics and films
+id: heroes
+prefix: hr
+ru: Супергерои
+en: Superheroes
+mark_ru: Сг
+mark_en: Sh
+color: red
+order: 31
+
+== ru
+1 | Как зовут Человека-паука в обычной жизни? | Питер Паркер | Брюс Уэйн | Тони Старк | Кларк Кент
+1 | Кто скрывается под маской Бэтмена? | Брюс Уэйн | Кларк Кент | Барри Аллен | Стив Роджерс
+1 | С какой планеты прилетел Супермен? | Криптон | Асгард | Титан | Оа | Его родная планета Криптон погибла, а младенца Кал-Эла отправили на Землю.
+1 | Какой металл делает Супермена слабым? | Криптонит | Адамантий | Вибраниум | Уран
+1 | Чем сражается Тор? | Молотом | Мечом | Луком | Щитом | Молот Тора зовут Мьёльнир.
+1 | Кто такой Тони Старк? | Железный человек | Капитан Америка | Халк | Человек-муравей
+1 | Какого цвета Халк? | Зелёного | Синего | Красного | Фиолетового | В самом первом комиксе 1962 года Халк был серым, но очень быстро стал зелёным.
+1 | В каком городе живёт Бэтмен? | Готэм | Метрополис | Нью-Йорк | Централ-Сити
+1 | Что у Капитана Америки в руках вместо оружия? | Круглый щит | Молот | Лассо | Бумеранг
+1 | Кто из этих героев умеет бегать быстрее всех? | Флэш | Аквамен | Бэтмен | Соколиный глаз
+2 | Как называется волшебный аркан Чудо-женщины, который заставляет говорить правду? | Лассо истины | Пояс силы | Кнут судьбы | Нить Ариадны
+2 | Из какого металла щит Капитана Америки в фильмах Marvel? | Вибраниум | Адамантий | Титан | Криптонит
+2 | Из какого металла когти и скелет Росомахи? | Адамантий | Вибраниум | Серебро | Сталь
+2 | Как зовут дворецкого Бэтмена? | Альфред | Джарвис | Себастьян | Эдвин
+2 | Какая страна — родина Чёрной пантеры? | Ваканда | Латверия | Заковия | Атлантида | Ваканда — вымышленная африканская страна, где добывают вибраниум.
+2 | Кто из злодеев Marvel собирал Камни бесконечности? | Танос | Локи | Альтрон | Магнето
+2 | Сколько Камней бесконечности в фильмах Marvel? | Шесть | Четыре | Пять | Семь | Пространство, Разум, Реальность, Сила, Время и Душа.
+2 | Кто брат Тора? | Локи | Один | Хеймдалль | Бальдр | Точнее, приёмный брат: Локи — сын ледяного великана, которого вырастил Один.
+2 | Кем работал Кларк Кент? | Журналистом | Полицейским | Врачом | Учителем | Он репортёр газеты «Дейли плэнет».
+2 | Кто главный враг Бэтмена — клоун со зловещей улыбкой? | Джокер | Пингвин | Загадочник | Бейн
+2 | Как зовут профессора, который собрал Людей Икс? | Чарльз Ксавьер | Эрик Леншерр | Брюс Беннер | Стивен Стрэндж
+2 | Какая команда героев защищает галактику вместе с Грутом и енотом Ракетой? | Стражи Галактики | Мстители | Лига справедливости | Люди Икс
+2 | Что говорит Грут? | «Я есть Грут» | «Я вернусь» | «Халк крушить» | «Мстители, общий сбор»
+2 | Какое издательство придумало Супермена и Бэтмена? | DC | Marvel | Dark Horse | Image
+2 | В каком году вышел первый фильм «Железный человек», с которого начался кинематограф Marvel? | 2008 | 2002 | 2012 | 2005
+2 | Какое насекомое укусило Питера Паркера? | Паук | Муравей | Оса | Скорпион | Паук был радиоактивным (в поздних версиях — генетически изменённым).
+3 | Кто из создателей Marvel появлялся в маленьких ролях почти во всех фильмах студии до 2019 года? | Стэн Ли | Джек Кирби | Стив Дитко | Кевин Файги
+3 | Как зовут Чудо-женщину в обычной жизни? | Диана Принс | Барбара Гордон | Лоис Лейн | Селина Кайл
+3 | Кто такая Селина Кайл? | Женщина-кошка | Чудо-женщина | Бэтгёрл | Харли Квинн
+3 | Как называется остров амазонок, где выросла Чудо-женщина? | Фемискира | Атлантида | Авалон | Крит
+3 | Как зовут искусственный интеллект Тони Старка в первых фильмах? | Джарвис | Пятница | Альтрон | Вижн
+3 | Кто из Мстителей — опытный лучник? | Соколиный глаз | Сокол | Чёрная вдова | Воитель
+3 | Доктор Стрэндж по профессии был… | Нейрохирургом | Физиком | Адвокатом | Пилотом
+n2 | Сколько Камней бесконечности Танос вставил в свою перчатку в «Войне бесконечности»? | 6 | 1 | 10 | камней
+n3 | В каком году в комиксах впервые появился Супермен? | 1938 | 1900 | 1970 | г. | Action Comics №1, 1938 год.
+
+== en
+1 | What is Spider-Man's real name? | Peter Parker | Bruce Wayne | Tony Stark | Clark Kent
+1 | Who is Batman under the mask? | Bruce Wayne | Clark Kent | Barry Allen | Steve Rogers
+1 | Which planet did Superman come from? | Krypton | Asgard | Titan | Mars | His home planet Krypton was destroyed, and baby Kal-El was sent to Earth.
+1 | Which green rock makes Superman weak? | Kryptonite | Adamantium | Vibranium | Uranium
+1 | What weapon does Thor carry? | A hammer | A sword | A bow | A spear | The hammer is called Mjolnir.
+1 | Which hero is Tony Stark? | Iron Man | Captain America | The Hulk | Ant-Man
+1 | What colour is the Hulk usually? | Green | Blue | Red | Purple | In his very first comic in 1962 he was grey, but soon turned green.
+1 | Which city does Batman protect? | Gotham City | Metropolis | New York | Central City
+1 | What does Captain America carry instead of a gun? | A round shield | A hammer | A lasso | A boomerang
+1 | Which of these heroes is the fastest runner? | The Flash | Aquaman | Batman | Hawkeye
+2 | What is Wonder Woman's magic rope called? | The Lasso of Truth | The Belt of Power | The Whip of Fate | The Cord of Honour | Anyone caught in it has to tell the truth.
+2 | What is Captain America's shield made of in the Marvel films? | Vibranium | Adamantium | Titanium | Kryptonite
+2 | What metal covers Wolverine's claws and skeleton? | Adamantium | Vibranium | Silver | Steel
+2 | What is the name of Batman's butler? | Alfred | Jarvis | Jeeves | Edwin
+2 | Which country is the home of the Black Panther? | Wakanda | Latveria | Sokovia | Atlantis | Wakanda is a fictional African country that mines vibranium.
+2 | Which Marvel villain collected the Infinity Stones? | Thanos | Loki | Ultron | Magneto
+2 | How many Infinity Stones are there in the Marvel films? | Six | Four | Five | Seven | Space, Mind, Reality, Power, Time and Soul.
+2 | Who is Thor's brother? | Loki | Odin | Heimdall | Baldur | Strictly his adopted brother: Loki is a frost giant's son raised by Odin.
+2 | What is Clark Kent's job? | Newspaper reporter | Police officer | Doctor | Teacher | He works for the Daily Planet.
+2 | Which grinning clown is Batman's best-known enemy? | The Joker | The Penguin | The Riddler | Bane
+2 | Which professor founded the X-Men? | Charles Xavier | Erik Lehnsherr | Bruce Banner | Stephen Strange
+2 | Which team includes Groot and Rocket the raccoon? | Guardians of the Galaxy | The Avengers | Justice League | X-Men
+2 | What is the only thing Groot says? | "I am Groot" | "I'll be back" | "Hulk smash" | "Avengers assemble"
+2 | Which publisher created Superman and Batman? | DC | Marvel | Dark Horse | Image
+2 | In which year did Iron Man, the first film of the Marvel Cinematic Universe, come out? | 2008 | 2002 | 2012 | 2005
+2 | What bit Peter Parker and gave him his powers? | A spider | An ant | A wasp | A scorpion | A radioactive spider (genetically modified in later versions).
+3 | Which Marvel co-creator made cameo appearances in almost every Marvel film until 2019? | Stan Lee | Jack Kirby | Steve Ditko | Kevin Feige
+3 | What is Wonder Woman's everyday name? | Diana Prince | Barbara Gordon | Lois Lane | Selina Kyle
+3 | Who is Selina Kyle? | Catwoman | Wonder Woman | Batgirl | Harley Quinn
+3 | What is the island of the Amazons where Wonder Woman grew up? | Themyscira | Atlantis | Avalon | Crete
+3 | What is the name of Tony Stark's computer assistant in the first Iron Man films? | J.A.R.V.I.S. | F.R.I.D.A.Y. | Ultron | Vision
+3 | Which Avenger is an expert archer? | Hawkeye | Falcon | Black Widow | War Machine
+3 | What was Doctor Strange's job before he learned magic? | Neurosurgeon | Physicist | Lawyer | Pilot
+n2 | How many Infinity Stones did Thanos put in his gauntlet in Avengers: Infinity War? | 6 | 1 | 10 | stones
+n3 | In which year did Superman first appear in a comic? | 1938 | 1900 | 1970 | year | Action Comics #1, 1938.

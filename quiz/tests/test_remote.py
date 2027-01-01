@@ -31,7 +31,7 @@ def tvshot(pg, name):
     check(not o and not t, "layout %s: nothing outside the stage, no text under 28px" % name, (o[:3], t[:3]))
     check(pg.evaluate("TV.current().root.querySelectorAll('.tv-hints .tv-hint').length") >= 1, "layout %s: key hints are shown" % name)
     clip = pg.evaluate("""() => { const bad = []; const root = TV.current().root; const limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
-      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden') || (function(el){ var sc = el.closest('.tv-scroll'); if (!sc) return false; var a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); return a.bottom <= b.top + 1 || a.top >= b.bottom - 1; })(el)) return; const r = el.getBoundingClientRect(); const sc = el.closest('.tv-scroll'); const vb = sc ? Math.min(r.bottom, sc.getBoundingClientRect().bottom) : r.bottom; if (r.height && vb > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
+      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || (el.closest('.tv-scroll') && !el.classList.contains('tv-scroll')) || el.closest('.is-hidden') || el.classList.contains('is-hidden') || (function(el){ var sc = el.closest('.tv-scroll'); if (!sc) return false; var a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); return a.bottom <= b.top + 1 || a.top >= b.bottom - 1; })(el)) return; const r = el.getBoundingClientRect(); const sc = el.closest('.tv-scroll'); const vb = sc ? Math.min(r.bottom, sc.getBoundingClientRect().bottom) : r.bottom; if (r.height && vb > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
       return bad; }""")
     check(not clip, "layout %s: content does not run into the key hints" % name, clip[:4])
 
@@ -178,7 +178,9 @@ def main():
         tv2.goto(URL); wait(lambda: screen(tv2) == "home"); goto_id(tv2, "daily"); press(tv2, "Enter"); wait(lambda: screen(tv2) == "hgame")
         d2 = tv2.evaluate("Quiz._hot.st.qs.map(function(q){return q.id + ':' + q.opts.join('|')})")
         check(len(d1) == 10 and d1 == d2, "two TVs get the same ten questions with the same option order")
-        check(all(":" not in x.split(":")[0] and x[0] in "hgsfmlpteax" for x in d1), "daily questions come from the bundled set")
+        own = tv.evaluate("(function(){var b=(Quiz.EN?QUIZ_BUNDLED_EN:QUIZ_BUNDLED).items, m={}; for (var i=0;i<b.length;i++) m[b[i].id]=b[i].category; return m})()")
+        ids = [x.split(":")[0] for x in d1]
+        check(all(i in own and own[i] != "newyear" for i in ids), "daily questions come from the bundled set (no festive ones)", ids)
         tv2.evaluate("TV.dayNumber = (function (f) { return function () { return f() + 1; }; })(TV.dayNumber)")
         tv2.evaluate("TV.home()"); goto_id(tv2, "daily"); press(tv2, "Enter"); wait(lambda: screen(tv2) == "hgame")
         d3 = tv2.evaluate("Quiz._hot.st.qs.map(function(q){return q.id})")

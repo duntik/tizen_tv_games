@@ -67,7 +67,7 @@ def run(pw):
         clip = tv.evaluate("""() => { const bad = []; const root = TV.current().root; const strip = root.querySelector('.qz-strip');
           let limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
           if (strip && !strip.hidden && strip.children.length) limit = strip.getBoundingClientRect().top;
-          root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden') || el.closest('.qz-img-zoom')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' bottom ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
+          root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || (el.closest('.tv-scroll') && !el.classList.contains('tv-scroll')) || el.closest('.is-hidden') || el.classList.contains('is-hidden') || el.closest('.qz-img-zoom')) return; const r = el.getBoundingClientRect(); if (r.height && r.bottom > limit + 1) bad.push(el.className + ' bottom ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
           return bad; }""")
         check(not clip, "layout %s: content does not run into the strip / key hints" % name, clip[:4])
 

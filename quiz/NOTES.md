@@ -6,7 +6,7 @@ Nothing here has been run on a real TV; everything below was verified in desktop
 ## Files
 
 ```
-game.json                  PartyQuizT / Квиз / Quiz / 1.0.0 (+ descriptions, repo)
+game.json                  PartyQuizT / Квиз / Quiz / 1.2.0 (+ descriptions, repo)
 README.md, CHANGELOG.md     for the standalone repository duntik/tizen_game_quiz (English, then Russian)
 docs/                      screenshots/ (README) + preview.png (catalog card), made by tests/docs_shots.py
 catalog/                   Apps2Samsung manifest + the pull-request text
@@ -19,6 +19,9 @@ src/show2.js               0.3: the new round types (Картинка, Прав�
 src/hotseat.js             remote-only: hot-seat for 1–4 players/teams and the daily ten
 src/main.js                start-up
 src/questions.js           GENERATED bundled set (do not edit) — tools/build_questions.py
+src/cats.js                GENERATED (1.2.0): the categories of questions/*.txt
+questions/*.txt            1.2.0: one file per category, both languages (format: questions/README.md)
+tools/build_cats.py        1.2.0: reads and checks questions/*.txt
 src/extra.js               GENERATED content of the new round types (tools/rounds_src.py)
 src/images.js              GENERATED bundled picture questions (tools/images_src.py)
 src/img/flags/             64 flag-icons SVGs copied from geo/src/flags + LICENSE-flag-icons.txt (MIT)
@@ -28,11 +31,122 @@ tools/questions_src.py     the hand-written questions (edit here); tools/questio
                            tools/rounds_src.py, tools/images_src.py; tools/build_questions.py checks + writes the .js
 packs/quiz_questions.py    hub content pack: questions from Wikidata by templates
 packs/quiz_images.py       0.3: hub picture pack: Wikidata P18 + Wikimedia Commons licences/authors
-tests/                     test_remote.py, test_party.py, test_rounds.py, test_many.py, test_pack.py, test_newyear.py,
+tests/                     test_timer.py (1.2.0), test_remote.py, test_party.py, test_rounds.py, test_many.py, test_pack.py, test_newyear.py,
                            test_engine.js, fake_wikidata.py, fake_commons.py, common.py
 shots/                     test output (not in git): every screen and state (TV: NN-*.png, phones: pNN-*.png)
 dist/PartyQuizT.wgt        build
 ```
+
+## 1.2.0 — timer and pause, the studio look, 17 new categories (January 2027)
+
+Owner's requests: «улучши дизайн квиза и вопросы; вроде таймер не работает — проверь; паузы и т. д.; всё глянь»;
+themed categories to switch on and off (e.g. «Супергерои»), many of them, easy to add.
+
+### Timer and pause: what was broken (reproduced by `tests/test_timer.py`, which fails on 1.1.0 and passes now)
+1. **The pause did not stop the clock.** `TV.countdown` of the question kept running behind the «Пауза» dialog:
+   `countdown()`'s done → `reveal()` was not guarded (only `wait()` looked at `TV.dialogOpen()`), so the answer
+   time ran out, the answers were revealed and scored while «paused». In «Кто быстрее» the answering player's
+   `jcd` ran out → −50. The stake timer ran out → the stake question started behind the dialog.
+2. **The phones kept counting down.** Their timer is `view.timer.seconds` counted by the phone from the hub's
+   `view.sent`; nothing told them about the pause, so they locked with «Время вышло» and the hub refused the
+   answers (409 `late`).
+3. A pause during the reading time (or the intro) swallowed it: `wait()`'s timer ran on, and after the dialog the
+   next phase started at once.
+4. «По подсказкам»: the next clues (`TV.after`) opened during the pause; «Буквы»: letters (`TV.every`) opened;
+   «Картинка»: the pixel steps and the zoom-out went on.
+5. The speed bonus (hub's `ms`) counted the pause.
+6. «Кто быстрее»: the buzzer views had no `timer`, so the phones showed no countdown; the buzzer window was a fixed
+   15 s instead of the «Время на ответ» setting.
+7. One remote: the reveal's auto-advance (`TV.after`) did nothing if «Прервать игру?» was open at that moment, and
+   the game then waited for OK; the speed bonus used `Date.now() - t0`, pause included (known issue 6 of 0.2).
+Timer behaviour that was fine and is now covered by the test: the countdown reaches zero and reveals by itself
+(≈ 15 s + the 0.7 s grace), a silent player gets 0 and loses the streak, answers from all phones reveal at once, a
+reloaded phone keeps its countdown (the hub's `sent`), the timer on the phone matches the TV.
+
+### How the pause works now (quiz only; no change in party/ or the hubs)
+- Every timer that moves the show on is a **pausable clock** of the show screen (`this.after / every / cdown`, all
+  on `TV.countdown`, which already had pause/resume). `pause()` pauses them all, freezes the zoom transition where it
+  is (`fxPause` / `fxResume`) and CSS animations (`.qz-paused`); `resume()` resumes them with the time they had left.
+- **Phones**: `sendView` / `patchView` (phones.js, used by show2.js too) remember per player the current view and,
+  if it has a timer and the player has not answered, when it was sent and for how long. The pause sends those
+  players `room.update({locked: true, timer: null, lock_text: «Пауза — ждём…»})` — the phone shows the status and
+  hides the bar, the hub refuses events (`locked`). The resume sends `{locked: null, timer: {seconds: secs + pause}}`:
+  the hub keeps `sent` on a patch, so the phone shows exactly the time that was left (the bar is drawn against the
+  longer total, so it is shorter than full — cosmetic). The speed bonus subtracts the paused time from `ev.ms`.
+- The TV app hidden (`visibilitychange`, Home / another app) opens the pause by itself.
+- «Закончить и показать итоги» from the pause ends the game as before; «Продолжить» or Back resumes.
+- Checked on the Python hub; `QUIZ_HUB=cs` / `lg` run the same test on the C# hub of the .tpk shell and on the LG
+  service hub (all three keep `sent` on a patch and delete keys patched with null).
+
+### The studio look (CSS transforms/opacity only)
+`Q.studio(root)` puts a set behind home, lobby, categories, the show, hot-seat and the final: a violet radial glow,
+a dotted LED wall (one static background with a mask), a lit floor, two spotlights swaying with one transform
+animation each (11 s / 13 s, `--motion` respected). The screens got `isolation: isolate` so the set paints behind
+the content. Question: a card with the category chip (`Q.catChip`: coloured mark + name, round name in front), the
+timer is a **ring** (`Q.ring` / `Q.ringSet`: SVG stroke-dashoffset with a 1 s linear transition per tick — the ring
+element only; red and beating in the last 5 s; gold for the «Кто быстрее» answer). Answer tiles: solid red / blue /
+yellow / green gradients with a white letter badge; at the reveal the right tile gets a white + gold ring, ✓ over
+the letter and a light sweep (`Q.shine`: one transform animation, removed after 1.4 s), the others fade to 30 %;
+bubbles with the players' initials (team colours in a team game, `Q.playerColor` otherwise) show who picked what.
+Strip chips pop in one after another, with «серия N» for streaks (only for rounds that count a streak). Scoreboard
+rows got a bar (`scaleX`) that grows from the old score to the new one while the rows slide. TF panels are solid
+green/red, «Буквы» glossy, the podium has a star over the winner. Phones: the option texts carry the TV letters
+(«A · …»); the phone page itself (party/phone) was not changed.
+
+### Categories (questions/*.txt)
+- One file per category, both languages (`questions/README.md`). `tools/build_cats.py` parses them (difficulty,
+  4 options with the right one first, number questions `nD | … | answer | min | max | unit`, explanations, `-` for a
+  removed line), checks lengths, duplicates (in the file set and against tools/), Cyrillic in English, and gives
+  ids `prefix + position` (English `e` + prefix). `build_questions.py` / `build_en.py` add them to the bundled sets
+  and write `src/cats.js` (`QUIZ_CATS`: id, names, marks, colour, order, counts per language). `core.js` appends
+  those categories to the built-in ones (with `order`, colour and mark); a category with no questions in the current
+  language is not listed. The packs' `validate()` knows the new ids (`EXTRA_CATEGORIES`, checked by test_pack).
+- The categories screen: a scrolling 4-column grid of coloured tiles with question counts, «Все темы» first,
+  a gold tick on what is on; the count of questions on the choice at the top.
+- With topics chosen, a special round with content of its own is planned only if that content has at least two
+  items (six for «Правда или ложь») on those topics; otherwise the plan takes another kind.
+- 17 categories, ≥ 30 choice questions each in both languages (plus 1–2 «Ближе всех» numbers in most):
+  capitals, space, body, heroes, cartoons, series, anime, fantasy, words, myth, art, football, games, cars, logic,
+  kids, retro («СССР и 90-е» / «Retro: 80s & 90s» — different content per language, no politics). The Russian
+  «Слова и языки» is about Russian, the English one about English.
+- Counts after 1.2.0: Russian **1 450 choice + 74 number** (1.1: 918 + 50, +58 %), English **815 choice + 50
+  number** (1.1: 287 + 26, +176 %); difficulty 1/2/3 in Russian 413/859/178. The new categories have 30–39 choice
+  questions each per language.
+
+### Question audit
+- Written to avoid facts that change: no current champions or record holders; «most World Cups» stays Brazil
+  (5) — checked after the 2026 World Cup (Spain won, its 2nd title); «Pelé the only player with three World Cups»
+  is still true after 2026. Messi and Ronaldo are asked by country, not by team they «play for».
+- While writing, near-duplicates of the existing sets were replaced (the build catches the same text; these were the
+  same fact in other words): heart chambers, 206 bones, universal donor, Sirius, Leonov, the Milky Way, JWST,
+  Pluto 2006, David, Dalí's clocks, Benz 1886, Tesla, Tetris in the USSR, Switch 2017, the TARDIS, Springfield,
+  Peppa, the tallest animal, the largest organ, Toy Story's year, Aardman; then a pass that compared every new
+  question's right answer with the old sets replaced 39 more that asked an old fact again (the Ring, Woody, Yashin,
+  Mario, Minecraft, PlayStation, the snowman, the snail, the calf, Game of Thrones, Cumberbatch, Belka and Strelka,
+  the event horizon, Lunokhod, Baikonur, Buran, «собака» for @, the wardrobe to Narnia, Paddington…). Ambiguous riddles were reworded (a boxing «груша»
+  also hangs and cannot be eaten; a shirt also has a neck; «half of two plus two»).
+- Least sure (believed right): Kuindzhi showed «Лунная ночь на Днепре» alone in a dark hall (1880); the ЗИЛ/КАМАЗ
+  Dakar line says only «many times»; «Зенит» as the most popular Soviet SLR; Cheburashka as the Russian team's
+  mascot at Athens 2004; «Я люблю тебя до слёз» sung by Александр Серов; Taggart named after its first detective;
+  the Roslin Institute near Edinburgh; the number of Naruto episodes (220).
+
+### What was verified in 1.2.0 (desktop Chromium, Playwright)
+- `sh tests/run_all.sh` (Python hub), English and Russian: engine 67, pack 122; remote 200, newyear 244, rounds 214,
+  many 36, party 297, **timer 95** (new); lang 19 — all passing (under heavy machine load single checks failed once
+  and passed when run again: «home: can walk back…» — the kit's focus memory, the walk-back in `explore()` now
+  re-plans; «Q1: question text first» and the lobby text of test_lang — timing).
+- `QUIZ_HUB=cs` and `QUIZ_HUB=lg` (the C# hub of the .tpk shell, the LG service hub): test_party and test_timer in
+  English and Russian (the pack checks are skipped there: those hubs serve no packs in the tests).
+- `tests/test_timer.py` run against the 1.1.0 page (`QUIZ_SRC=<old src/index.html>`) fails exactly where the bugs
+  were: the show not paused, phones not locked, the clock running (11.9 → 15.0 s over the pause, then revealed),
+  the reading time lost, no countdown on the buzzer.
+- Layout checks on every screenshot (nothing outside the stage, no text under 28 px, nothing under the strip or the
+  key hints); the light sweep and the studio set are exempt, elements inside a scrolling box are checked by the box.
+- All screens looked at: home, lobby, categories (and scrolled), every round type on the TV (question, answers, the
+  reveal), the judge in «Кто быстрее», the stake, scoreboards, the podium, the phone in a question, at the reveal and
+  in the pause. README pictures: `python3 tests/docs_shots.py` (docs/screenshots 01–11, docs/preview.png).
+- Not measured on a TV: the cost of the two swaying spotlights and the ring's transition on webOS 26 / Tizen (both are
+  single transform / stroke animations; the set is otherwise static).
 
 ## 1.0.0 — standalone repository (25 Dec 2026)
 
@@ -380,11 +494,11 @@ the technology template, and the sitelink thresholds. Run: `python3 server.py --
    wordmark, CSS grid) and performance are assumptions about Tizen 10's Chromium. If `background-clip: text` is
    missing the wordmark falls back to plain white text.
 2. The Wikidata queries are unexecuted (above).
-3. The pause menu cannot freeze a running answer countdown: phone timers are counted by the hub and cannot be
-   paused, so the dialog only holds the show *between* phases.
+3. (Fixed in 1.2.0: the pause freezes the answer countdown on the TV and on the phones.) After a resume the phone's
+   timer bar is drawn against the longer total, so it starts shorter than full; the seconds are right.
 4. After a TV restart the interrupted question is asked again (players have seen it; no points were given).
 5. Ties are ordered by join order; the podium shows 1-2-3 even for equal scores.
-6. The time measured for the speed bonus in hot-seat does not subtract time spent in the «Прервать игру?» dialog.
+6. (Fixed in 1.2.0: the hot-seat speed bonus counts the question clock, which is paused in the dialog.)
 7. The hub address editor accepts only `IPv4[:port]` (no host names) — enough for a home LAN.
 8. In «Кто быстрее» hint «1–4» maps to tiles labelled A–D.
 9. `tests/` needs `npm install` in `tests/` once (jsqr + pngjs, MIT/MIT, dev-only, not shipped) for the QR check.

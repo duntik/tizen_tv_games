@@ -48,6 +48,15 @@ for qid, (diff, cat, text, ans, lo, hi, unit, expl) in NUMBERS:
     if expl: it["explanation"] = expl
     items.append(it)
 
+# 1.2.0: the English sections of the category files quiz/questions/*.txt
+import build_cats as BC
+CAT_META, _cat_ru, CAT_EN, _cat_problems = BC.read_all()
+PREFIX.update({c["id"]: None for c in CAT_META if c["id"] not in PREFIX})
+for it in CAT_EN:
+    if it["text"] in texts: problems.append(it["id"] + ": duplicate text (also in tools/) " + it["text"][:50])
+    texts.add(it["text"])
+    items.append(it)
+
 extra = {"version": 1, "tf": [], "order": [], "odd": [], "clues": [], "multi": [], "letters": []}
 seen = set()
 

@@ -15,6 +15,7 @@
   /* ------------------------------------------------------------------ setup */
   TV.screen('hsetup', {
     render: function (root) {
+      Q.studio(root, 'menu');
       var self = this;
       var fest = Q.mode === 'fest';
       var ui = TV.layout(root, { sub: fest ? L('Новогодний квиз', 'Christmas quiz') : L('С одним пультом', 'One remote'), hints: [['▲ ▼', L('выбор', 'move')], ['OK', L('изменить', 'change')], [L('Назад', 'Back'), L('меню', 'menu')]] });
@@ -75,6 +76,7 @@
       for (i = 0; i < n; i++) { st.players.push({ name: n === 1 ? L('Ты', 'You') : SEATS[i].name, color: Q.color(SEATS[i].color), score: 0, streak: 0, right: 0, best: 0 }); }
 
       root.classList.add('qz-show');
+      Q.studio(root, 'show');
       Q._hot = this;
       this.ui = TV.layout(root, { sub: daily ? L('Вопросы дня · выпуск ', 'Daily ten · edition ') + (TV.dayNumber() + 1) : (Q.mode === 'fest' ? L('Новогодний квиз', 'Christmas quiz') : L('С одним пультом', 'One remote')), hints: [[L('Назад', 'Back'), L('меню', 'menu')]] });
       this.chips = [];
@@ -134,18 +136,20 @@
       var panel = el('div', 'qz-q', null, this.body);
       var top = el('div', 'qz-q-top', null, panel);
       var tw = el('div', 'qz-q-textwrap', null, top);
-      el('div', 'tv-eyebrow', L('Вопрос ', 'Question ') + (st.i + 1) + L(' из ', ' of ') + st.total + ' · ' + Q.catName(q.cat) + (st.n > 1 ? ' · ' + p.name : ''), tw);
+      Q.catChip(q.cat, L('Вопрос ', 'Question ') + (st.i + 1) + L(' из ', ' of ') + st.total + ' · ', tw);
+      if (st.n > 1) { el('span', 'qz-catchip-note', p.name, tw.firstChild).style.color = p.color; }
       var h = el('h1', 'qz-q-text tv-anim-rise', q.text, tw);
       h.style.fontSize = Q.qSize(q.text) + 'px';
-      var timer = el('div', 'qz-timer', null, top);
+      var timer = this.timer = el('div', 'qz-timer', null, top);
       this.num = el('div', 'tv-num tv-num--m', String(st.secs), timer);
       el('div', 'tv-small tv-dim', L('секунд', 'seconds'), timer);
+      Q.ring(timer);
       this.bar = el('div', 'tv-progress tv-progress--thick qz-bar', [el('div', 'tv-progress-bar')], panel);
       var zone = el('div', 'qz-zone', null, panel);
       var grid = el('div', 'qz-answers', null, zone);
       this.tiles = [];
       for (i = 0; i < 4; i++) {
-        var t = el('div', 'tv-tile tv-tile--row qz-ans tv-anim-rise', null, grid);
+        var t = el('div', 'tv-tile tv-tile--row qz-ans qz-ans--c' + i + ' tv-anim-rise', null, grid);
         t.style.animationDelay = (i * 60) + 'ms';
         var mark = el('div', 'tv-tile-mark qz-ans-mark', String(i + 1), t);
         mark.style.background = Q.color(Q.ANSWER_COLORS[i]);
@@ -162,6 +166,7 @@
       TV.focus(this.tiles[0], true);
       st.timer = TV.countdown(st.secs, function (left) {
         self.num.textContent = String(left);
+        Q.ringSet(timer, left, st.secs);
         self.bar.firstChild.style.setProperty('--p', String(left / st.secs));
         if (left <= 5) {
           self.num.classList.add('is-urgent');
@@ -176,19 +181,21 @@
       if (st.locked || st.phase !== 'ask') { return; }
       st.locked = true;
       st.phase = 'reveal';
+      /* 1.2.0: the speed bonus counts the time on the question clock, so the «Прервать игру?» pause is not counted */
+      var used = Math.max(0, st.secs * 1000 - st.timer.left() * 1000);
       st.timer.stop();
       var ok = idx === q.right, gain = 0;
       if (ok) {
         p.streak++; p.right++;
         p.best = Math.max(p.best, p.streak);
-        gain = Q.points(Date.now() - st.t0, st.secs, p.streak).total;
+        gain = Q.points(used, st.secs, p.streak).total;
         p.score += gain;
       } else { p.streak = 0; }
       st.results.push(ok);
       for (i = 0; i < 4; i++) {
         this.tiles[i].classList.remove('tv-anim-rise');
         this.tiles[i].style.animationDelay = '';
-        if (i === q.right) { this.tiles[i].classList.add('is-good'); }
+        if (i === q.right) { this.tiles[i].classList.add('is-good', 'tv-anim-pop'); Q.shine(this.tiles[i]); }
         else if (i === idx) { this.tiles[i].classList.add('is-bad', 'tv-anim-shake'); }
         else { this.tiles[i].classList.add('is-dim'); }
       }
@@ -207,7 +214,14 @@
         else if (st.n > 1) { self.handover(); }
         else { self.ask(); }
       };
-      TV.after(q.expl ? 7000 : 3600, function () { if (self.next && !TV.dialogOpen()) { self.next(); } });
+      /* 1.2.0: a reveal that ends while the «Прервать игру?» dialog is open goes on after it closes (it used to stop) */
+      var held = false, auto = function () {
+        if (!self.next) { return; }
+        if (TV.dialogOpen()) { held = true; TV.after(400, auto); return; }
+        if (held) { held = false; TV.after(1500, auto); return; }       /* a moment to look again after the pause */
+        self.next();
+      };
+      TV.after(q.expl ? 7000 : 3600, auto);
     },
 
     finish: function () {

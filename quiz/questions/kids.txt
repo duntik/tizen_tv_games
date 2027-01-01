@@ -1,0 +1,79 @@
+# Детская / For kids — easy questions for children of 6–10 (animals, colours, fairy tales, the world around)
+id: kids
+prefix: kd
+ru: Детская
+en: For kids
+mark_ru: Дт
+mark_en: Ki
+color: yellow
+order: 85
+
+== ru
+1 | Какого цвета небо в ясный день? | Голубого | Зелёного | Красного | Жёлтого
+1 | Кто говорит «мяу»? | Кошка | Собака | Корова | Утка
+1 | Сколько ног у собаки? | Четыре | Две | Шесть | Восемь
+1 | Какое время года наступает после зимы? | Весна | Лето | Осень | Снова зима
+1 | Кто из сказки съел Колобка? | Лиса | Волк | Медведь | Заяц
+1 | Кто вытянул репку последней, после кошки? | Мышка | Собака | Курочка | Внучка | Сначала дедка, потом бабка, внучка, Жучка, кошка — и только с мышкой вытянули.
+1 | Кто кричит «кря-кря»? | Утка | Курица | Ворона | Корова
+1 | Что надевают на руки зимой, чтобы они не мёрзли? | Варежки | Носки | Шапку | Шарф
+1 | Какой фрукт жёлтый и изогнутый? | Банан | Яблоко | Слива | Апельсин
+1 | Какое время года самое холодное? | Зима | Лето | Весна | Осень
+1 | Какого цвета помидор, когда он созрел? | Красного | Синего | Белого | Фиолетового
+1 | Кто живёт в улье и делает мёд? | Пчёлы | Муравьи | Бабочки | Комары
+1 | Что растёт на яблоне? | Яблоки | Груши | Шишки | Орехи
+1 | Кто в сказке «Три поросёнка» построил дом из камня? | Наф-Наф | Ниф-Ниф | Нуф-Нуф | Волк
+1 | Какого цвета трава летом? | Зелёного | Синего | Красного | Белого
+1 | Сколько колёс у велосипеда? | Два | Три | Четыре | Одно
+1 | Какой длинноухий зверёк любит морковку? | Заяц | Лиса | Волк | Медведь
+1 | Какая фигура похожа на мяч? | Шар | Куб | Конус | Пирамида
+2 | Кто потерял хрустальную туфельку? | Золушка | Белоснежка | Красная Шапочка | Дюймовочка
+2 | Кто нёс бабушке пирожки и встретил волка? | Красная Шапочка | Маша | Алёнушка | Золушка
+2 | Какая девочка была ростом с дюйм и жила в скорлупке ореха? | Дюймовочка | Золушка | Мальвина | Элли
+2 | Кто превратится в красивую бабочку? | Гусеница | Червяк | Муравей | Улитка
+2 | Какая птица умеет повторять слова за человеком? | Попугай | Воробей | Голубь | Сова
+1 | Кто живёт в муравейнике? | Муравьи | Пчёлы | Жуки | Бабочки
+2 | Как называется детёныш лошади? | Жеребёнок | Телёнок | Ягнёнок | Щенок
+2 | У какого животного самые большие уши? | У африканского слона | У зайца | У летучей мыши | У лисы фенек
+2 | Сколько будет три плюс четыре? | Семь | Шесть | Восемь | Девять
+2 | Как зовут черепаху, которая подарила Буратино золотой ключик? | Тортила | Мальвина | Шушера | Аглая
+2 | Кого в сказке «Морозко» мачеха отправила в лес? | Падчерицу | Свою дочь | Золушку | Машеньку
+2 | В какой сказке Пушкина старик поймал волшебную рыбку? | «Сказка о рыбаке и рыбке» | «Сказка о царе Салтане» | «Сказка о попе и о работнике его Балде» | «Сказка о мёртвой царевне»
+2 | Кто в сказке Чуковского лечил зверей под деревом? | Доктор Айболит | Доктор Пилюлькин | Бармалей | Мойдодыр
+2 | Что кричит петух утром? | «Кукареку!» | «Кря-кря!» | «Му-у!» | «Гав!»
+n1 | Сколько пальцев на одной руке? | 5 | 1 | 10 | пальцев
+
+== en
+1 | What colour is the sky on a sunny day? | Blue | Green | Red | Yellow
+1 | Which animal says "baa"? | A sheep | A cow | A horse | A pig
+1 | How many legs does a dog have? | Four | Two | Six | Eight
+1 | Which season comes after winter? | Spring | Summer | Autumn | Winter again
+1 | Which bird cannot fly but swims very well in the cold south? | The penguin | The ostrich | The seagull | The chicken
+1 | What do you make a snowman from? | Snow | Sand | Clay | Cotton wool
+1 | Which fruit is round, orange and full of juicy segments? | An orange | A banana | A pear | A grape
+1 | How many days are there in a week? | Seven | Five | Ten | Six
+1 | What colour is a ripe tomato? | Red | Blue | White | Purple
+1 | Which insects live in a hive and make honey? | Bees | Ants | Butterflies | Midges
+1 | Which of the three little pigs built his house from bricks? | The third pig | The first pig | The second pig | The wolf
+1 | What colour do you get if you mix red and yellow? | Orange | Green | Blue | Purple
+1 | How many wheels does a bicycle have? | Two | Three | Four | One
+1 | Which animal sleeps through the winter in a den? | A bear | A wolf | A fox | A rabbit
+1 | Which shape is like a ball? | A sphere | A cube | A cone | A pyramid
+1 | What do cows drink? | Water | Milk | Juice | Tea
+1 | Which animal has a long trunk? | An elephant | A giraffe | A hippo | A rhino
+2 | Who lost a glass slipper at the ball? | Cinderella | Snow White | Little Red Riding Hood | Thumbelina
+2 | Who took a basket to her grandmother and met a wolf? | Little Red Riding Hood | Goldilocks | Cinderella | Rapunzel
+2 | Whose porridge did Goldilocks eat? | The three bears' | The three pigs' | The seven dwarfs' | Grandma's
+1 | Which farm bird lays eggs and says "cluck"? | A hen | A duck | A goose | A turkey
+2 | Which animal changes colour to hide? | A chameleon | A giraffe | A hippo | A kangaroo
+2 | Which animal carries its house on its back? | A snail | A hedgehog | A squirrel | A frog
+2 | What is a baby cow called? | A calf | A foal | A lamb | A kid
+2 | What is three plus four? | Seven | Six | Eight | Nine
+2 | Whose nose grew longer every time he told a lie? | Pinocchio | Peter Pan | Paddington | Aladdin
+2 | What does a rooster say in the morning? | Cock-a-doodle-doo | Quack | Moo | Woof
+1 | Which animal barks? | A dog | A cat | A cow | A duck
+2 | What did the Big Bad Wolf want to do to the little pigs' houses? | Huff and puff and blow them down | Paint them | Climb them | Buy them
+2 | In Jack and the Beanstalk, what does Jack swap for the magic beans? | A cow | A goat | A horse | A pig
+2 | What is the name of Postman Pat's black and white cat? | Jess | Tom | Felix | Sooty
+2 | What did the Gruffalo have on the end of his nose? | A poisonous wart | A bee | A red spot | A flower
+n1 | How many fingers are there on one hand? | 5 | 1 | 10 | fingers

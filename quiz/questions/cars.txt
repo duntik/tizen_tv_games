@@ -1,0 +1,77 @@
+# Автомобили / Cars — brands, history, how a car works, motor sport (no sales records that change)
+id: cars
+prefix: cr
+ru: Автомобили
+en: Cars
+mark_ru: Ав
+mark_en: Ca
+color: gray
+order: 57
+
+== ru
+1 | Из какой страны марка «Тойота»? | Япония | Корея | Китай | Германия
+1 | Из какой страны марка BMW? | Германия | Австрия | Швеция | Италия
+1 | Какая марка — итальянская, с гарцующим конём на эмблеме? | Ferrari | Porsche | Lamborghini | Mustang | У Porsche на гербе тоже конь, но это немецкая марка.
+2 | Какой прибор в машине показывает пройденный путь? | Одометр | Тахометр | Спидометр | Манометр
+1 | Какой завод в Тольятти выпускает «Лады»? | АвтоВАЗ | ГАЗ | КамАЗ | ЗИЛ
+1 | Какой советский автомобиль прозвали «копейкой»? | ВАЗ-2101 | «Москвич-412» | ГАЗ-21 «Волга» | ЗАЗ-965
+1 | Какая педаль в машине с автоматом справа? | Газ | Тормоз | Сцепление | Ручник
+1 | Что означает положение «R» на коробке передач? | Задний ход | Нейтраль | Парковка | Езда вперёд
+2 | Из какой страны марка Peugeot? | Франция | Италия | Бельгия | Испания
+2 | Из какой страны марка Volvo? | Швеция | Норвегия | Финляндия | Дания
+2 | Какой завод выпускал «Запорожцы»? | ЗАЗ | ВАЗ | ГАЗ | УАЗ
+2 | Как называется советский внедорожник, который прозвали «буханкой»? | УАЗ-452 | ГАЗ-69 | «Нива» | УАЗ-469
+2 | Из какой страны марка Škoda? | Чехия | Словакия | Польша | Германия
+2 | Какой город называют столицей американского автопрома? | Детройт | Чикаго | Лос-Анджелес | Кливленд
+2 | Как называется деталь, которая очищает выхлопные газы? | Катализатор | Глушитель | Радиатор | Карбюратор
+2 | Как называют автомобиль, у которого и бензиновый, и электрический мотор? | Гибрид | Электрокар | Кабриолет | Пикап
+2 | Как называется машина с открывающейся или складной крышей? | Кабриолет | Седан | Хэтчбек | Универсал
+2 | Какая гонка — самая известная в серии «Формула-1», по улицам Монте-Карло? | Гран-при Монако | Гран-при Италии | «24 часа Ле-Мана» | «Дакар»
+2 | Как называется знаменитая суточная гонка во Франции? | «24 часа Ле-Мана» | «Тур де Франс» | «Дакар» | Гран-при Франции
+2 | Какая марка выпускает Golf и Passat? | Volkswagen | Opel | Audi | Mercedes-Benz
+2 | Как называется советский автомобиль «Волга» первого выпуска, с оленем на капоте? | ГАЗ-21 | ГАЗ-24 | ГАЗ-3110 | М-20 «Победа»
+3 | Какая марка придумала ремень безопасности с тремя точками крепления в 1959 году? | Volvo | Mercedes-Benz | Saab | Ford
+3 | Как называется конвейерная сборка, которую Генри Форд запустил в 1913 году? | Сборочная линия (конвейер) | Станок с ЧПУ | Штамповка | Роботизация
+3 | Что делает турбина в турбированном двигателе? | Нагнетает воздух в цилиндры | Охлаждает двигатель | Заряжает аккумулятор | Очищает выхлоп
+3 | Какой российский гоночный грузовик много раз выигрывал ралли «Дакар»? | КамАЗ | МАЗ | ЗИЛ | Урал
+3 | Из какой страны марка Kia? | Южная Корея | Япония | Китай | Тайвань
+3 | Какой учёный изобрёл двигатель, который работает на тяжёлом топливе и назван его именем? | Рудольф Дизель | Николаус Отто | Готлиб Даймлер | Феликс Ванкель
+3 | Какой была первая массовая советская легковая машина послевоенных лет, выпускавшаяся с 1946 года? | «Победа» | «Волга» | «Москвич-400» | «Чайка» | ГАЗ-М-20 «Победа» начали собирать в 1946 году.
+n2 | Сколько цилиндров у двигателя V8? | 8 | 2 | 16 | цилиндров
+n3 | В каком году началось производство «Копейки» ВАЗ-2101? | 1970 | 1950 | 1990 | г.
+2 | Какая японская марка носит на эмблеме три ромба? | Mitsubishi | Mazda | Subaru | Suzuki
+2 | У какой японской марки на эмблеме шесть звёзд созвездия Плеяд? | Subaru | Mitsubishi | Toyota | Nissan
+
+== en
+1 | Which country does Toyota come from? | Japan | Korea | China | Germany
+1 | Which country does BMW come from? | Germany | Austria | Sweden | Italy
+1 | Which Italian car maker has a prancing horse on its badge? | Ferrari | Porsche | Lamborghini | Maserati | Porsche has a horse on its crest too, but it is German.
+1 | What does a speedometer show? | Speed | Engine revs | Fuel level | Temperature
+1 | In a car with an automatic gearbox, which pedal is on the right? | The accelerator | The brake | The clutch | The handbrake
+1 | What does an MOT test check in the UK? | That a car is safe and roadworthy | The driver's eyesight | The car's value | The insurance
+1 | What does "R" mean on a gear stick? | Reverse | Race | Rest | Ready
+2 | Which company makes the Model S, Model 3 and Model Y? | Tesla | Rivian | Lucid | Polestar
+2 | Which country does Volvo come from? | Sweden | Norway | Finland | Denmark
+2 | Which country does Skoda come from? | Czech Republic | Slovakia | Poland | Germany
+2 | Which American city is known as Motor City? | Detroit | Chicago | Los Angeles | Cleveland
+2 | What did Karl Benz build in 1886? | A petrol-engined car | The diesel engine | The tyre | The traffic light
+2 | What do you call a car with both a petrol engine and an electric motor? | A hybrid | An estate | A convertible | A pickup
+2 | What do you call a car with a roof that folds down? | A convertible | A saloon | A hatchback | An estate
+2 | Which Formula One race is held on the streets of Monte Carlo? | The Monaco Grand Prix | The Italian Grand Prix | Le Mans | The Dakar Rally
+2 | Which famous 24-hour race is held in France? | Le Mans | The Tour de France | The Dakar | The Monaco Grand Prix
+2 | Which company made the Beetle? | Volkswagen | Opel | Audi | Mercedes-Benz
+2 | Which British car, designed by Alec Issigonis, was launched in 1959? | The Mini | The Land Rover | The Jaguar E-Type | The Ford Cortina
+2 | On which side of the road do people drive in the UK? | The left | The right | The middle | Either side
+2 | Which British company makes the Defender four-by-four? | Land Rover | Jaguar | Bentley | Aston Martin
+3 | Which car maker introduced the three-point seat belt in 1959? | Volvo | Mercedes-Benz | Saab | Ford
+3 | What did Henry Ford bring to car making in 1913? | The moving assembly line | Robots | Electric cars | Seat belts
+3 | What do the letters ABS stand for in a car? | Anti-lock braking system | Automatic box shift | Air bag sensor | Active body steering
+3 | Who invented the engine named after him that runs on heavy fuel oil? | Rudolf Diesel | Nikolaus Otto | Gottlieb Daimler | Felix Wankel
+3 | Which country does Kia come from? | South Korea | Japan | China | Taiwan
+3 | Which James Bond car is most famous for its ejector seat in Goldfinger? | Aston Martin DB5 | Lotus Esprit | BMW Z3 | Jaguar XK
+3 | Which British car maker makes the Phantom and the Ghost? | Rolls-Royce | Bentley | Jaguar | Aston Martin
+3 | Who was the first person to drive a car faster than the speed of sound, in 1997? | Andy Green | Richard Noble | Donald Campbell | Lewis Hamilton | In the ThrustSSC jet car in Nevada.
+n2 | How many cylinders does a V8 engine have? | 8 | 2 | 16 | cylinders
+n3 | In which year was the Mini launched? | 1959 | 1930 | 1990 | year
+2 | Which Japanese car maker has three diamonds on its badge? | Mitsubishi | Mazda | Subaru | Suzuki
+2 | Which Japanese car maker has the six stars of the Pleiades on its badge? | Subaru | Mitsubishi | Toyota | Nissan

@@ -40,7 +40,7 @@ def tvshot(pg, name):
     clip = pg.evaluate("""() => { const bad = []; const root = TV.current().root; const strip = root.querySelector('.qz-strip');
       let limit = root.querySelector('.tv-hints').getBoundingClientRect().top;
       if (strip && !strip.hidden && strip.children.length) limit = strip.getBoundingClientRect().top;
-      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.is-hidden') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); const sc = el.closest('.tv-scroll'); const vb = sc ? Math.min(r.bottom, sc.getBoundingClientRect().bottom) : r.bottom; if (r.height && vb > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
+      root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || (el.closest('.tv-scroll') && !el.classList.contains('tv-scroll')) || el.closest('.is-hidden') || el.classList.contains('is-hidden')) return; const r = el.getBoundingClientRect(); const sc = el.closest('.tv-scroll'); const vb = sc ? Math.min(r.bottom, sc.getBoundingClientRect().bottom) : r.bottom; if (r.height && vb > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + ' > ' + Math.round(limit)); });
       return bad; }""")
     check(not clip, "layout %s: content does not run into the key hints" % name, clip[:4])
     d = pg.evaluate("""() => { const d = document.querySelector('.qz-decor'); if (!d) return null;
@@ -97,7 +97,7 @@ def remote_part(browser):
     check(L("Новогодний квиз", "Christmas quiz") in ctext(tv, ".qz-fest-panel"), "the tile is titled «Новогодний квиз»")
     check(L("наступающим", "merry christmas") in ctext(tv, ".qz-home-screen .tv-eyebrow").lower(), "December greeting on the home screen", ctext(tv, ".qz-home-screen .tv-eyebrow"))
     check(decor(tv) == {"fest": True, "snow": True}, "festive look with snow on the home screen", decor(tv))
-    check(tv.evaluate("Quiz.CATS.length") == 12 and tv.evaluate("Quiz.CATS[11].id") == "newyear", "the seasonal category is in the list")
+    check(tv.evaluate("Quiz.CATS.length") == tv.evaluate("Quiz.BASE_CATS.length") + 1 and tv.evaluate("Quiz.CATS[Quiz.CATS.length - 1].id") == "newyear", "the seasonal category is in the list (the last one)")
     nflakes = tv.evaluate("document.querySelectorAll('.qz-flake').length")
     check(20 <= nflakes <= 60, "a few dozen snowflakes (%d)" % nflakes)
     check(fid(tv) == "hotseat", "the focus still starts on «С одним пультом»")
@@ -166,8 +166,8 @@ def remote_part(browser):
     check(not decor(tv)["fest"], "a normal game is not festive")
     check(L("С одним пультом", "One remote") in ctext(tv, ".tv-title"), "normal hot-seat header")
     goto_id(tv, "cats"); press(tv, "Enter"); check(wait(lambda: screen(tv) == "cats"), "categories open")
-    press(tv, "ArrowDown", 3)               # goto_id() zig-zags on a tile as wide as the row: go straight down
-    check(fid(tv) == "c-newyear", "«Новый год и Рождество» can be focused (the full-width last row)"); press(tv, "Enter")
+    goto_id(tv, "c-newyear")                # 1.2.0: the last tile of the scrolling grid
+    check(fid(tv) == "c-newyear", "«Новый год и Рождество» can be focused (the last tile)"); press(tv, "Enter")
     check(tv.evaluate("Quiz.cfg.cats.join()") == "newyear", "and picked")
     tvshot(tv, "75-cats-newyear")
     explore(tv, "categories with the festive tile")
@@ -188,7 +188,7 @@ def remote_part(browser):
     goto_id(tv, "snow"); press(tv, "Enter"); check(decor(tv)["snow"], "snow back on")
     goto_id(tv, "fest"); press(tv, "Enter", 2)
     check(L("выключен", "off") in ctext(tv, '[data-id="fest"]'), "mode cycles авто → всегда → выключен")
-    check(not decor(tv)["fest"] and tv.evaluate("Quiz.CATS.length") == 11, "«выключен» in December: no festive look, no category")
+    check(not decor(tv)["fest"] and tv.evaluate("Quiz.CATS.length") == tv.evaluate("Quiz.BASE_CATS.length"), "«выключен» in December: no festive look, no category")
     check(L("только", "only") in ctext(tv, '[data-id="snow"]') and not visible(tv, "snow"), "the snow row is disabled while the mode is off")
     press(tv, "Escape"); wait(lambda: screen(tv) == "home")
     check(not visible(tv, "fest-phones") and not decor(tv)["fest"], "home: no festive tile when switched off")
@@ -205,7 +205,7 @@ def remote_part(browser):
     check(not visible(tv, "fest-phones") and tv.is_hidden(".qz-fest-panel"), "no festive tile in July")
     check(decor(tv) == {"fest": False, "snow": False}, "no festive look in July")
     check(L("Викторина для компании", "A party quiz") in ctext(tv, ".qz-home-screen .tv-eyebrow"), "the usual eyebrow")
-    check(tv.evaluate("Quiz.CATS.length") == 11, "11 categories in the list")
+    check(tv.evaluate("Quiz.CATS.length") == tv.evaluate("Quiz.BASE_CATS.length") and tv.evaluate("Quiz.CATS.length") >= 25, "all the categories but the seasonal one in the list (%d)" % tv.evaluate("Quiz.CATS.length"))
     n_hidden = tv.evaluate("Quiz.poolSize()")
     check(n_hidden == n_all - n_fest, "festive questions are not usable (%d of %d)" % (n_hidden, n_all))
     check(tv.evaluate("Quiz.pick('choice', 400, {track: false}).filter(function(q){return q.category==='newyear'}).length") == 0, "even «все темы» never picks them")

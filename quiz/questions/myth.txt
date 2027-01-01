@@ -1,0 +1,75 @@
+# Мифы и легенды / Myths & legends — Greek, Roman, Norse, Egyptian, Slavic, Celtic
+id: myth
+prefix: my
+ru: Мифы и легенды
+en: Myths & legends
+mark_ru: Ми
+mark_en: My
+color: purple
+order: 40
+
+== ru
+1 | Кто главный бог в древнегреческих мифах? | Зевс | Аполлон | Посейдон | Арес
+1 | Кто в греческих мифах — бог морей с трезубцем? | Посейдон | Зевс | Аид | Гермес
+1 | Кто из героев совершил двенадцать подвигов? | Геракл | Ахиллес | Персей | Тесей
+1 | На какой горе жили греческие боги? | Олимп | Эверест | Арарат | Парнас
+1 | У какого чудовища вместо волос змеи и взгляд превращает в камень? | Медуза Горгона | Химера | Сфинкс | Гидра
+1 | В сказках Баба-яга живёт в избушке на… | курьих ножках | колёсах | облаке | дереве
+1 | Кто в русских сказках бессмертен, а смерть его — на конце иглы? | Кощей | Змей Горыныч | Леший | Соловей-разбойник
+2 | Как звали крылатого коня в греческих мифах? | Пегас | Буцефал | Слейпнир | Кентавр
+2 | Кто из богов украл огонь для людей и был прикован к скале? | Прометей | Икар | Атлант | Тантал
+2 | Кто держит на плечах небесный свод? | Атлант | Геракл | Прометей | Кронос
+2 | Какой предмет нельзя было открывать Пандоре? | Ящик (сосуд) | Дверь | Книгу | Шкатулку с кольцом | В древних текстах это был большой сосуд — пифос.
+2 | Кто убил Минотавра в лабиринте на Крите? | Тесей | Персей | Геракл | Ясон
+2 | Что помогло Тесею выбраться из лабиринта? | Нить Ариадны | Волшебная лампа | Карта | Крылья
+2 | Кто сделал себе крылья из перьев и воска вместе с сыном Икаром? | Дедал | Прометей | Гефест | Орфей
+2 | Как звали бога-громовержца у скандинавов? | Тор | Один | Локи | Фрейр
+2 | Как у викингов назывался чертог павших воинов? | Вальхалла | Асгард | Мидгард | Йотунхейм
+2 | Кто у древних египтян — бог солнца? | Ра | Анубис | Осирис | Сет
+2 | Как звали египетского бога с головой шакала, покровителя мёртвых? | Анубис | Гор | Тот | Ра
+2 | Как называли римляне бога войны, в честь которого назвали планету? | Марс | Юпитер | Меркурий | Сатурн
+2 | Как звали Зевса у римлян? | Юпитер | Марс | Нептун | Сатурн
+2 | Какой плод с надписью «Прекраснейшей» стал причиной Троянской войны? | Яблоко | Гранат | Апельсин | Персик
+2 | Как звали трёхглавого пса, охранявшего подземное царство? | Цербер | Орф | Фенрир | Гарм
+3 | Какая царица стала причиной Троянской войны, когда её увёз Парис? | Елена | Пенелопа | Андромаха | Медея
+3 | Сколько лет Одиссей добирался домой после Троянской войны? | Десять | Два | Двадцать | Сорок | Сама война тоже длилась десять лет.
+3 | Как зовут восьминогого коня бога Одина? | Слейпнир | Пегас | Гринфакси | Буцефал
+3 | Кто из славянских богов — бог грома и молнии? | Перун | Велес | Даждьбог | Сварог
+3 | Как звали мифического царя, у которого всё, к чему он прикасался, превращалось в золото? | Мидас | Крёз | Тантал | Приам
+3 | Как звали певца, который спустился в подземное царство за женой Эвридикой? | Орфей | Аполлон | Гомер | Нарцисс
+3 | Как звали юношу, который влюбился в своё отражение? | Нарцисс | Адонис | Ганимед | Эндимион
+3 | Чем питались древнегреческие боги, чтобы оставаться бессмертными? | Амброзией | Мёдом | Мандрагорой | Нектарином | Пили они нектар, а ели амброзию.
+n3 | Сколько голов было у Лернейской гидры в большинстве пересказов? | 9 | 2 | 100 | голов
+
+== en
+1 | Who is the king of the gods in Greek myths? | Zeus | Apollo | Poseidon | Ares
+1 | Which Greek god of the sea carries a trident? | Poseidon | Zeus | Hades | Hermes
+1 | Which hero performed twelve labours? | Heracles (Hercules) | Achilles | Perseus | Theseus
+1 | On which mountain did the Greek gods live? | Olympus | Everest | Ararat | Etna
+1 | Which monster has snakes for hair and a stare that turns people to stone? | Medusa | The Chimera | The Sphinx | The Hydra
+1 | What lives in Loch Ness, according to legend? | A monster called Nessie | A giant eel | A mermaid | A dragon
+1 | Which legendary king pulled the sword from the stone? | King Arthur | Robert the Bruce | Richard the Lionheart | King Alfred
+2 | What was the name of the winged horse of Greek myth? | Pegasus | Bucephalus | Sleipnir | Centaur
+2 | Who stole fire from the gods for people and was chained to a rock? | Prometheus | Icarus | Atlas | Tantalus
+2 | Who holds up the sky on his shoulders? | Atlas | Heracles | Prometheus | Cronus
+2 | Who killed the Minotaur in the labyrinth on Crete? | Theseus | Perseus | Heracles | Jason
+2 | What helped Theseus find his way out of the labyrinth? | Ariadne's thread | A magic lamp | A map | Wings
+2 | Who made wings of feathers and wax for himself and his son Icarus? | Daedalus | Prometheus | Hephaestus | Orpheus
+2 | Which Norse god wields thunder? | Thor | Odin | Loki | Freyr
+2 | What is the hall of slain warriors in Norse myth? | Valhalla | Asgard | Midgard | Jotunheim
+2 | Who was the Egyptian sun god? | Ra | Anubis | Osiris | Set
+2 | Which Egyptian god of the dead has the head of a jackal? | Anubis | Horus | Thoth | Ra
+2 | Which Roman god of war gave his name to a planet? | Mars | Jupiter | Mercury | Saturn
+2 | What was the Romans' name for Zeus? | Jupiter | Mars | Neptune | Saturn
+2 | What was the name of the three-headed dog that guarded the underworld? | Cerberus | Orthrus | Fenrir | Garm
+2 | What was the name of King Arthur's sword? | Excalibur | Durendal | Anduril | Joyeuse
+2 | What was the name of King Arthur's castle? | Camelot | Avalon | Tintagel | Lyonesse | Avalon is the island where Arthur was taken after his last battle.
+3 | Whose abduction by Paris started the Trojan War? | Helen | Penelope | Andromache | Medea
+3 | How many years did Odysseus take to get home after the Trojan War? | Ten | Two | Twenty | Forty | The war itself had also lasted ten years.
+3 | What is the name of Odin's eight-legged horse? | Sleipnir | Pegasus | Grani | Bucephalus
+3 | Which king turned everything he touched into gold? | Midas | Croesus | Tantalus | Priam
+3 | Which singer went down into the underworld to bring back his wife Eurydice? | Orpheus | Apollo | Homer | Narcissus
+3 | Which young man fell in love with his own reflection? | Narcissus | Adonis | Ganymede | Endymion
+3 | In Scottish folklore, what is a kelpie? | A water spirit in the shape of a horse | A tiny house-elf | A giant | A ghostly dog
+3 | Which Irish giant is said to have built the Giant's Causeway? | Fionn mac Cumhaill | Cu Chulainn | Brian Boru | Oisin
+n3 | In most retellings, how many heads did the Hydra of Lerna have? | 9 | 2 | 100 | heads

@@ -1,0 +1,76 @@
+# Логика и загадки / Logic & riddles — riddles, trick questions and number sequences with one clear answer
+id: logic
+prefix: lg
+ru: Логика и загадки
+en: Logic & riddles
+mark_ru: ?
+mark_en: ?
+color: teal
+order: 80
+
+== ru
+1 | Зимой и летом одним цветом. Что это? | Ёлка | Снег | Небо | Берёза
+1 | Сидит дед, во сто шуб одет; кто его раздевает, тот слёзы проливает. Что это? | Лук | Капуста | Чеснок | Кукуруза
+1 | Без окон, без дверей — полна горница людей. Что это? | Огурец | Тыква | Арбуз | Горох
+1 | Висит груша — нельзя скушать. Что это? | Лампочка | Колокол | Колокольчик | Ёлочная игрушка
+1 | Два конца, два кольца, посередине гвоздик. Что это? | Ножницы | Очки | Замок | Щипцы
+1 | Сколько месяцев в году имеют 28 дней? | Все двенадцать | Один | Два | Ни одного | 28 дней есть в каждом месяце — у февраля их просто больше нет.
+1 | Что тяжелее: килограмм ваты или килограмм железа? | Одинаково | Железо | Вата | Зависит от погоды
+1 | Продолжите ряд: 2, 4, 8, 16… | 32 | 24 | 18 | 20
+1 | Вы обогнали бегуна, который бежал вторым. Каким вы стали? | Вторым | Первым | Третьим | Последним
+1 | На берёзе выросло три яблока, а на дубе — два. Сколько всего яблок? | Ни одного | Пять | Три | Два | На берёзе и дубе яблоки не растут.
+2 | Продолжите ряд: 1, 1, 2, 3, 5, 8… | 13 | 11 | 12 | 16 | Каждое число — сумма двух предыдущих (числа Фибоначчи).
+2 | Продолжите ряд: 1, 4, 9, 16… | 25 | 20 | 24 | 32 | Это квадраты чисел: 1, 2, 3, 4, 5.
+2 | У семи братьев по одной сестре. Сколько всего сестёр? | Одна | Семь | Четырнадцать | Две
+2 | Сколько будет 2 + 2 × 2? | 6 | 8 | 4 | 10 | Сначала умножение, потом сложение.
+2 | Электричка едет на север, ветер дует на юг. Куда летит дым? | У электрички нет дыма | На юг | На север | Вверх
+2 | Вчера был понедельник. Какой день будет послезавтра? | Четверг | Среда | Пятница | Вторник
+2 | Брат старше сестры на 5 лет. На сколько он будет старше через 10 лет? | На 5 лет | На 15 лет | На 10 лет | На 50 лет
+2 | Что можно сломать, даже не прикоснувшись? | Обещание | Стекло | Ветку | Лёд
+2 | Что принадлежит вам, но другие пользуются этим чаще, чем вы? | Ваше имя | Ваша машина | Ваш телефон | Ваша ручка
+2 | Что становится больше, если из него больше взять? | Яма | Кошелёк | Торт | Стакан
+2 | Книга стоит 100 рублей и ещё полкниги. Сколько стоит книга? | 200 рублей | 150 рублей | 100 рублей | 250 рублей
+2 | Лист бумаги сложили пополам три раза. Сколько слоёв получилось? | 8 | 6 | 3 | 9
+2 | У отца Мэри пять дочерей: Чача, Чече, Чичи и Чочо. Как зовут пятую? | Мэри | Чучу | Чачи | Чоча
+3 | Бутылка с пробкой стоит 110 рублей. Бутылка дороже пробки на 100 рублей. Сколько стоит пробка? | 5 рублей | 10 рублей | 1 рубль | 15 рублей | Пробка 5, бутылка 105: вместе 110, разница 100.
+3 | Пять кошек ловят пять мышей за пять минут. Сколько кошек нужно, чтобы поймать сто мышей за сто минут? | Пять | Сто | Двадцать | Десять
+3 | Три курицы за три дня сносят три яйца. Сколько яиц снесут двенадцать куриц за двенадцать дней? | 48 | 12 | 144 | 36 | Одна курица сносит одно яйцо за три дня.
+3 | Сколько концов у двух с половиной палок? | 6 | 5 | 4 | 7
+3 | Какое число лишнее: 3, 5, 7, 9, 11? | 9 | 3 | 7 | 11 | Все остальные — простые числа.
+3 | В комнате четыре угла, в каждом сидит кошка, напротив каждой — три кошки. Сколько всего кошек? | Четыре | Двенадцать | Шестнадцать | Восемь
+3 | Продолжите ряд: О, Д, Т, Ч, П, Ш… | С | В | Д | О | Это первые буквы чисел: один, два, три, четыре, пять, шесть, семь.
+3 | Кувшинки на пруду удваиваются каждый день и закроют пруд за 30 дней. За сколько дней они закроют половину пруда? | За 29 | За 15 | За 20 | За 28
+n2 | Сколько будет 25 × 4? | 100 | 0 | 300 |
+
+== en
+1 | What has keys but cannot open locks? | A piano | A door | A car | A map
+1 | What gets wetter the more it dries? | A towel | Rain | Soap | A candle
+1 | How many months of the year have 28 days? | All twelve | One | Two | None | Every month has at least 28 days.
+1 | Which is heavier: a kilogram of feathers or a kilogram of iron? | Neither, they weigh the same | Iron | Feathers | It depends on the weather
+1 | What comes next: 2, 4, 8, 16…? | 32 | 24 | 18 | 20
+1 | If you overtake the person in second place in a race, what place are you in? | Second | First | Third | Last
+1 | What has hands and a face but cannot smile? | A clock | A chair | A book | A glove
+1 | What goes up but never comes down? | Your age | A balloon | A kite | A ball
+1 | What has a neck but no head? | A bottle | A snake | A giraffe | A spoon
+2 | What comes next: 1, 1, 2, 3, 5, 8…? | 13 | 11 | 12 | 16 | Each number is the sum of the two before it (the Fibonacci numbers).
+2 | What comes next: 1, 4, 9, 16…? | 25 | 20 | 24 | 32 | They are square numbers.
+2 | Seven brothers each have one sister. How many sisters are there? | One | Seven | Fourteen | Two
+2 | What is 2 + 2 x 2? | 6 | 8 | 4 | 10 | Multiply first, then add.
+2 | An electric train travels north and the wind blows south. Which way does the smoke go? | An electric train has no smoke | South | North | Up
+2 | Yesterday was Monday. What day will it be the day after tomorrow? | Thursday | Wednesday | Friday | Tuesday
+2 | A boy is five years older than his sister. How much older will he be in ten years? | Five years | Fifteen years | Ten years | Fifty years
+2 | What can you break without touching it? | A promise | A glass | A stick | Ice
+2 | What belongs to you but other people use it more than you do? | Your name | Your car | Your phone | Your pen
+2 | The more you take, the more you leave behind. What are they? | Footsteps | Sweets | Coins | Photos
+2 | You fold a sheet of paper in half three times. How many layers are there? | 8 | 6 | 3 | 9
+2 | Mary's father has five daughters: Nana, Nene, Nini and Nono. What is the fifth daughter called? | Mary | Nunu | Nina | Nona
+3 | A bat and a ball cost 1.10 pounds. The bat costs 1 pound more than the ball. How much is the ball? | 5p | 10p | 1p | 15p | Ball 5p, bat 1.05: together 1.10, difference 1 pound.
+3 | Five cats catch five mice in five minutes. How many cats catch a hundred mice in a hundred minutes? | Five | A hundred | Twenty | Ten
+3 | Three hens lay three eggs in three days. How many eggs do twelve hens lay in twelve days? | 48 | 12 | 144 | 36 | One hen lays one egg every three days.
+3 | Which number is the odd one out: 3, 5, 7, 9, 11? | 9 | 3 | 7 | 11 | All the others are prime numbers.
+3 | There are four cats in a room, one in each corner, and each cat sees three cats. How many cats are there? | Four | Twelve | Sixteen | Eight
+3 | What comes next: O, T, T, F, F, S, S…? | E | N | T | S | They are the first letters of one, two, three… seven, then eight.
+3 | Water lilies double every day and cover a pond in 30 days. When do they cover half the pond? | On day 29 | On day 15 | On day 20 | On day 28
+3 | A farmer has 17 sheep. All but 9 run away. How many are left? | 9 | 8 | 17 | 0
+2 | What has to be broken before you can use it? | An egg | A cake | A pencil | A chair
+n2 | What is 12 x 12? | 144 | 0 | 300 |

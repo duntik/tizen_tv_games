@@ -1,0 +1,76 @@
+# Аниме / Anime — Japanese animation and manga
+id: anime
+prefix: nm
+ru: Аниме
+en: Anime
+mark_ru: Ан
+mark_en: An
+color: pink
+order: 34
+
+== ru
+1 | Из какой страны пришло аниме? | Япония | Китай | Корея | Таиланд
+1 | Как называются японские комиксы, по которым часто снимают аниме? | Манга | Манхва | Аниме | Ранобэ
+1 | Как зовут жёлтого покемона Эша, который бьёт молниями? | Пикачу | Чармандер | Бульбазавр | Сквиртл
+1 | Как называется устройство для поимки покемонов? | Покебол | Покедекс | Покетрон | Покешар
+1 | Кто мечтает стать королём пиратов в аниме «Ван-Пис»? | Луффи | Наруто | Гоку | Ичиго
+1 | Кем хочет стать Наруто Узумаки? | Хокаге | Королём пиратов | Мастером покемонов | Шиноби года
+1 | Какая студия сняла «Мой сосед Тоторо» и «Унесённые призраками»? | Studio Ghibli | Toei Animation | Madhouse | Kyoto Animation
+2 | Как зовут героя «Жемчуга дракона», который с детства носит хвост обезьяны? | Гоку | Вегета | Гохан | Пикколо
+2 | Что нужно собрать в «Жемчуге дракона», чтобы вызвать дракона и загадать желание? | Семь жемчужин | Три кольца | Девять мечей | Пять свитков
+2 | Как называются огромные существа, от которых люди прячутся за стенами в «Атаке титанов»? | Титаны | Кайдзю | Ангелы | Пустые
+2 | Как зовут главного героя «Атаки титанов»? | Эрен Йегер | Леви Аккерман | Армин Арлерт | Райнер Браун
+2 | Что может сделать тетрадь смерти, если записать в неё имя? | Убить этого человека | Сделать его богатым | Стереть ему память | Превратить в животное
+2 | Как зовут бога смерти, который любит яблоки, в «Тетради смерти»? | Рюк | Рэм | Эл | Кира
+2 | Зачем Тандзиро становится охотником на демонов в «Клинке, рассекающем демонов»? | Чтобы снова сделать сестру человеком | Ради меча отца | Ради сокровищ пиратов | Чтобы выиграть турнир
+2 | Как зовут маленькую ведьму, которая развозит посылки на метле в аниме Миядзаки? | Кики | Сацуки | Сэн | Сосуке
+2 | Кто такой Тоторо? | Большой лесной дух | Кот-автобус | Ребёнок-призрак | Дракон реки
+2 | На чём ездят по лесу девочки в «Моём соседе Тоторо»? | На Котобусе | На драконе | На воздушном шаре | На велосипеде
+2 | Какое аниме рассказывает о девочке-воительнице в матроске с бантом и лунной диадемой? | «Сейлор Мун» | «Ходячий замок» | «Евангелион» | «Кэнди-Кэнди»
+2 | Как зовут героиню «Сейлор Мун» в обычной жизни? | Усаги Цукино | Ами Мидзуно | Рэй Хино | Минако Айно
+2 | Какой покемон — огненная ящерица, которая позже становится драконом Чаризардом? | Чармандер | Пикачу | Бульбазавр | Иви
+3 | Какой фильм Миядзаки получил «Оскар» как лучший анимационный фильм в 2003 году? | «Унесённые призраками» | «Принцесса Мононоке» | «Ходячий замок» | «Порко Россо»
+3 | Как зовут пилота-подростка Евангелиона-01 в «Евангелионе»? | Синдзи Икари | Аска Лэнгли | Рей Аянами | Каору Нагиса
+3 | Как зовут детектива, который превратился в школьника, в аниме «Детектив Конан»? | Синъити Кудо | Кайто Кид | Хэйдзи Хаттори | Когоро Мори
+3 | Как называется деревня ниндзя, где вырос Наруто? | Коноха | Сунагакурэ | Кирикагурэ | Ивагакурэ | Полное название — Деревня Скрытого Листа.
+3 | В каком городе живёт Таки, герой «Твоего имени» Макото Синкая? | Токио | Осака | Киото | Саппоро | Таки живёт в Токио, а Мицуха — в горном городке Итомори.
+3 | Какая компания выпустила первую игру про покемонов в 1996 году? | Nintendo | Sega | Sony | Bandai
+3 | Как зовут огненного демона, который живёт в камине Ходячего замка? | Кальцифер | Кастиэль | Хаул | Маркл
+3 | Что значит слово «аниме» в японском языке? | Любая анимация | Японская сказка | Мультфильм для взрослых | Рисованный герой | В Японии «аниме» — это любые мультфильмы, а за пределами Японии так называют японские.
+n3 | Сколько эпизодов (примерно) в первом сериале «Наруто» без «Шиппудена»? | 220 | 50 | 500 | серий | 220 эпизодов, с 2002 по 2007 год.
+2 | Какой покемон — маленькая водяная черепашка? | Сквиртл | Псайдак | Мадкип | Тотодайл
+3 | Как называются фрукты в «Ван-Писе», которые дают суперсилу, но лишают умения плавать? | Дьявольские плоды | Райские яблоки | Звёздные ягоды | Драконьи фрукты
+2 | Какой профессор выдаёт Эшу его первого покемона? | Профессор Оук | Профессор Ксавьер | Профессор Элм | Профессор Уиллоу
+
+== en
+1 | Which country does anime come from? | Japan | China | Korea | Thailand
+1 | What are Japanese comics called? | Manga | Manhwa | Anime | Bande dessinée
+1 | What is the name of Ash's yellow electric Pokemon? | Pikachu | Charmander | Bulbasaur | Squirtle
+1 | What do trainers throw to catch Pokemon? | A Poke Ball | A Pokedex | A Poke Cube | A Poke Cage
+1 | In One Piece, who dreams of becoming King of the Pirates? | Monkey D. Luffy | Naruto | Goku | Ichigo
+1 | Which studio made My Neighbour Totoro and Spirited Away? | Studio Ghibli | Toei Animation | Madhouse | Kyoto Animation
+1 | What does Naruto Uzumaki want to become? | Hokage | Pirate King | Pokemon Master | Samurai
+2 | Which Dragon Ball hero had a monkey tail as a boy? | Goku | Vegeta | Gohan | Piccolo
+2 | How many Dragon Balls must be gathered to summon the wish-granting dragon? | Seven | Three | Nine | Five
+2 | What are the huge creatures called that humans hide from behind walls in Attack on Titan? | Titans | Kaiju | Angels | Hollows
+2 | What happens to a person whose name is written in the Death Note? | They die | They become rich | They forget everything | They turn into an animal
+2 | What fruit does the death god Ryuk love in Death Note? | Apples | Pears | Peaches | Strawberries
+2 | In Demon Slayer, why does Tanjiro become a demon slayer? | To turn his sister back into a human | To find his father's sword | To become a pirate | To win a tournament
+2 | What is the name of the young witch who runs a delivery service on her broom in Miyazaki's film? | Kiki | Satsuki | Chihiro | Sophie
+2 | What do the girls ride through the forest in My Neighbour Totoro? | The Catbus | A dragon | A balloon | A bicycle
+2 | Which magical girl series has a heroine in a sailor-suit school uniform with a moon tiara? | Sailor Moon | Cardcaptor Sakura | Evangelion | Candy Candy
+2 | Which fire lizard Pokemon later evolves into Charizard? | Charmander | Pikachu | Bulbasaur | Eevee
+2 | Which Pokemon type is strong against water types? | Grass and electric | Fire | Rock | Ground
+3 | Which Miyazaki film won the Oscar for Best Animated Feature in 2003? | Spirited Away | Princess Mononoke | Howl's Moving Castle | Porco Rosso
+3 | Who pilots Evangelion Unit-01 in Neon Genesis Evangelion? | Shinji Ikari | Asuka Langley | Rei Ayanami | Kaworu Nagisa
+3 | What is the name of the hidden ninja village where Naruto grew up? | Konoha (the Leaf Village) | The Sand Village | The Mist Village | The Stone Village
+3 | What is the name of the fire demon who lives in the hearth of Howl's Moving Castle? | Calcifer | Castiel | Markl | Turnip Head
+3 | Which company released the first Pokemon video games in 1996? | Nintendo | Sega | Sony | Bandai
+3 | In Detective Conan (Case Closed), who is Conan really? | Shinichi Kudo, a teenage detective | Kaito Kid, a thief | Heiji Hattori | Kogoro Mouri
+3 | In Your Name by Makoto Shinkai, in which city does Taki live? | Tokyo | Osaka | Kyoto | Sapporo | Mitsuha lives in the mountain town of Itomori.
+3 | What does the word anime mean in Japan? | Any animation | A Japanese fairy tale | Cartoons for adults | A drawn hero | In Japan anime means all animation; abroad the word means Japanese animation.
+3 | In Spirited Away, what happens to Chihiro's parents after they eat the spirits' food? | They turn into pigs | They fall asleep | They become ghosts | They turn into frogs
+n3 | About how many episodes has the first Naruto series (before Shippuden)? | 220 | 50 | 500 | episodes | 220 episodes, from 2002 to 2007.
+2 | Which Pokemon is a small water turtle? | Squirtle | Psyduck | Mudkip | Totodile
+3 | What are the fruits in One Piece that give powers but take away the ability to swim? | Devil Fruits | Paradise Apples | Star Berries | Dragon Fruits
+2 | Which professor gives Ash his first Pokemon? | Professor Oak | Professor Xavier | Professor Elm | Professor Willow

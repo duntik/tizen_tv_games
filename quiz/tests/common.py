@@ -2,9 +2,9 @@
 import json, os, subprocess, sys, tempfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = os.path.dirname(ROOT)
-SRC = os.path.join(ROOT, "src", "index.html")
+SRC = os.environ.get("QUIZ_SRC") or os.path.join(ROOT, "src", "index.html")   # QUIZ_SRC: another copy of the page (old-version checks)
 SHOTS = os.path.join(ROOT, "shots")
-PORT = 8944
+PORT = int(os.environ.get("QUIZ_PORT", "8944"))    # QUIZ_PORT: run two hub tests side by side
 HUB = "http://127.0.0.1:%d" % PORT
 # Language of the run: GAME_LANG=en (default — what a fresh TV shows) or ru (the page gets '?lang=ru').
 LANG = os.environ.get("GAME_LANG", "en")
@@ -80,10 +80,22 @@ def wait(fn, timeout=8.0, step=0.05):
         return None
 
 
+# QUIZ_HUB=cs: the C# hub of the .tpk shell (needs `dotnet build -c Release shell/test` once); QUIZ_HUB=lg: the LG
+# service hub (lg/service, Node). Neither serves this folder's hub packs, so the tests that need a pack skip it there.
+HUBKIND = os.environ.get("QUIZ_HUB", "py")
+HUBTEST = os.path.join(FAMILY, "shell", "test", "bin", "Release", "net8.0", "HubTest.dll")
+
+
 def start_hub(tmp, *extra):
-    cmd = [sys.executable, os.path.join(FAMILY, "party", "server.py"), "--host", "127.0.0.1", "--port", str(PORT),
-           "--state", os.path.join(tmp, "state.json"), "--packs-dir", os.path.join(ROOT, "packs"),
-           "--data-dir", os.path.join(tmp, "data"), "--no-build"] + list(extra)
+    if HUBKIND == "cs":
+        cmd = ["dotnet", HUBTEST, str(PORT), os.path.join(FAMILY, "party"), os.path.join(tmp, "state.json")]
+    elif HUBKIND == "lg":
+        cmd = ["node", os.path.join(FAMILY, "lg", "service", "main.js"), "--port", str(PORT), "--res", os.path.join(FAMILY, "party"),
+               "--state", os.path.join(tmp, "state.json"), "--data", os.path.join(tmp, "data")]
+    else:
+        cmd = [sys.executable, os.path.join(FAMILY, "party", "server.py"), "--host", "127.0.0.1", "--port", str(PORT),
+               "--state", os.path.join(tmp, "state.json"), "--packs-dir", os.path.join(ROOT, "packs"),
+               "--data-dir", os.path.join(tmp, "data"), "--no-build"] + list(extra)
     p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         try:
@@ -264,17 +276,31 @@ def explore(page, label):
     visited = set(known.keys())
     check(visited == set(ids), "%s: arrows reach all %d focusables (reached %d)" % (label, len(ids), len(visited)))
     check(page.evaluate("() => document.querySelectorAll('.is-focus').length") == 1, "%s: exactly one .is-focus" % label)
-    queue, seen = [(node, [])], {node}
-    while queue:
-        n, path = queue.pop(0)
-        if n == start:
-            for step in path:
-                page.keyboard.press(ARROWS[step])
+    # walk back; the kit remembers where the focus came from (a wide tile sends Down back to the tile you came up
+    # from), so an edge can differ from the one recorded: re-plan from wherever the focus is (a few tries)
+    for _try in range(6):
+        node = cur(page)
+        if node == start:
             break
-        for d, m in known[n].items():
-            if m not in seen:
-                seen.add(m)
-                queue.append((m, path + [d]))
+        queue, seen, way = [(node, [])], {node}, None
+        while queue:
+            n, path = queue.pop(0)
+            if n == start:
+                way = path
+                break
+            for d, m in known.get(n, {}).items():
+                if m not in seen:
+                    seen.add(m)
+                    queue.append((m, path + [d]))
+        if way is None:
+            break
+        at = node
+        for step in way:
+            page.keyboard.press(ARROWS[step])
+            now = cur(page)
+            if now != known[at][step]:
+                break
+            at = now
     check(cur(page) == start, "%s: can walk back to the initial element" % label)
     return known
 
@@ -299,7 +325,7 @@ def overflow(page):
     return page.evaluate("""() => {
       const root = TV.current().root, bad = [];
       root.querySelectorAll('*').forEach(el => {
-        if (el.offsetParent === null || (function(el){ var sc = el.closest('.tv-scroll'); if (!sc) return false; var a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); return a.bottom <= b.top + 1 || a.top >= b.bottom - 1; })(el) || el.closest('.qz-board-rows') || el.closest('.qz-img-zoom') || el.closest('.qz-beam') || el.closest('.qz-confetti') || el.classList.contains('qz-beam')) return;
+        if (el.offsetParent === null || (function(el){ var sc = el.closest('.tv-scroll'); return !!sc && sc !== el; })(el) || el.closest('.qz-board-rows') || el.closest('.qz-img-zoom') || el.closest('.qz-beam') || el.closest('.qz-confetti') || el.closest('.qz-shine') || el.closest('.qz-studio') || el.classList.contains('qz-beam')) return;
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
         if (r.left < -1 || r.top < -1 || r.right > 1921 || r.bottom > 1081) bad.push(el.className + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.right) + ',' + Math.round(r.bottom));

@@ -1,0 +1,90 @@
+# Столицы / Capitals — capital cities of the world (no recently renamed or moving capitals, nothing disputed)
+id: capitals
+prefix: cp
+ru: Столицы
+en: Capitals
+mark_ru: Ст
+mark_en: Ca
+color: teal
+order: 13
+
+== ru
+1 | Какой город — столица Франции? | Париж | Лион | Марсель | Ницца
+1 | Какой город — столица Великобритании? | Лондон | Манчестер | Эдинбург | Ливерпуль
+1 | Какой город — столица США? | Вашингтон | Нью-Йорк | Лос-Анджелес | Чикаго
+1 | Какой город — столица Беларуси? | Минск | Гомель | Брест | Гродно
+1 | Какой город — столица Чехии? | Прага | Брно | Острава | Пльзень
+1 | Какой город — столица Австрии? | Вена | Зальцбург | Инсбрук | Грац
+1 | Какой город — столица Польши? | Варшава | Краков | Гданьск | Вроцлав
+1 | Какой город — столица Латвии? | Рига | Юрмала | Даугавпилс | Лиепая
+1 | Какой город — столица Армении? | Ереван | Гюмри | Ванадзор | Севан
+1 | Какой город — столица Грузии? | Тбилиси | Батуми | Кутаиси | Гори
+2 | Какой город — столица Швейцарии? | Берн | Цюрих | Женева | Базель | Цюрих и Женева крупнее, но правительство и парламент — в Берне.
+2 | Какой город — столица Нидерландов по конституции? | Амстердам | Гаага | Роттердам | Утрехт | Правительство и король работают в Гааге.
+2 | Какой город — столица Марокко? | Рабат | Касабланка | Марракеш | Фес
+2 | Какой город — столица Вьетнама? | Ханой | Хошимин | Дананг | Хюэ
+2 | Какой город — столица Нигерии? | Абуджа | Лагос | Кано | Ибадан | Лагос был столицей до 1991 года.
+2 | Какой город — столица Пакистана? | Исламабад | Карачи | Лахор | Пешавар
+2 | Какой город — столица Мексики? | Мехико | Канкун | Гвадалахара | Монтеррей
+2 | Какой город — столица Перу? | Лима | Куско | Арекипа | Трухильо
+2 | Какой город — столица Колумбии? | Богота | Медельин | Кали | Картахена
+2 | Какой город — столица Кубы? | Гавана | Варадеро | Сантьяго-де-Куба | Ольгин
+2 | Какой город — столица Ирландии? | Дублин | Корк | Голуэй | Белфаст | Белфаст — столица Северной Ирландии, части Великобритании.
+2 | Какой город — столица Исландии? | Рейкьявик | Акюрейри | Осло | Торсхавн
+2 | Какой город — столица Венгрии? | Будапешт | Дебрецен | Сегед | Печ
+2 | Какой город — столица Узбекистана? | Ташкент | Самарканд | Бухара | Хива
+2 | Какой город — столица Азербайджана? | Баку | Гянджа | Сумгаит | Шеки
+2 | Какой город — столица Монголии? | Улан-Батор | Улан-Удэ | Дархан | Эрдэнэт
+2 | Какой город — столица Кении? | Найроби | Момбаса | Кисуму | Накуру
+2 | Какой город — столица Южной Кореи? | Сеул | Пусан | Инчхон | Тэгу
+2 | Столицей какой страны является Копенгаген? | Дании | Швеции | Норвегии | Нидерландов
+2 | Столицей какой страны является Бухарест? | Румынии | Болгарии | Венгрии | Молдовы
+2 | Столицей какой страны является Любляна? | Словении | Словакии | Хорватии | Сербии
+3 | Какой город — столица Эфиопии? | Аддис-Абеба | Асмэра | Найроби | Джибути
+3 | Какой город — столица Уругвая? | Монтевидео | Асунсьон | Буэнос-Айрес | Пунта-дель-Эсте
+3 | Какой город — столица Эквадора? | Кито | Гуаякиль | Богота | Лима
+3 | Какой город — столица Мьянмы с 2005 года? | Нейпьидо | Янгон | Мандалай | Пагань
+3 | Столицей какой страны является Вадуц? | Лихтенштейна | Люксембурга | Андорры | Монако
+3 | Столицей какой страны является Валлетта? | Мальты | Кипра | Сан-Марино | Монако
+3 | Столицей какой страны является Аккра? | Ганы | Сенегала | Кении | Нигерии
+3 | Какой город — столица Кыргызстана? | Бишкек | Ош | Душанбе | Ашхабад
+
+== en
+1 | What is the capital of the United States? | Washington, D.C. | New York | Los Angeles | Chicago
+1 | What is the capital of England and the UK? | London | Manchester | Birmingham | Liverpool
+1 | What is the capital of Italy? | Rome | Milan | Venice | Naples
+1 | What is the capital of Germany? | Berlin | Munich | Frankfurt | Hamburg
+1 | What is the capital of Ireland? | Dublin | Cork | Galway | Limerick
+1 | What is the capital of Greece? | Athens | Thessaloniki | Sparta | Corinth
+1 | What is the capital of Egypt? | Cairo | Alexandria | Luxor | Giza
+1 | What is the capital of Russia? | Moscow | Saint Petersburg | Kazan | Novosibirsk
+1 | What is the capital of Northern Ireland? | Belfast | Derry | Armagh | Newry
+1 | What is the capital of Portugal? | Lisbon | Porto | Faro | Braga
+2 | What is the capital of Switzerland? | Bern | Zurich | Geneva | Basel | Zurich and Geneva are bigger, but the government sits in Bern.
+2 | What is the constitutional capital of the Netherlands? | Amsterdam | The Hague | Rotterdam | Utrecht | The government and the king work in The Hague.
+2 | What is the capital of Morocco? | Rabat | Casablanca | Marrakesh | Fez
+2 | What is the capital of Vietnam? | Hanoi | Ho Chi Minh City | Da Nang | Hue
+2 | What is the capital of Nigeria? | Abuja | Lagos | Kano | Ibadan | Lagos was the capital until 1991.
+2 | What is the capital of Pakistan? | Islamabad | Karachi | Lahore | Peshawar
+2 | What is the capital of Brazil? | Brasilia | Rio de Janeiro | Sao Paulo | Salvador
+2 | What is the capital of Poland? | Warsaw | Krakow | Gdansk | Wroclaw
+2 | What is the capital of Norway? | Oslo | Bergen | Stockholm | Trondheim
+2 | What is the capital of Iceland? | Reykjavik | Akureyri | Oslo | Torshavn
+2 | What is the capital of Hungary? | Budapest | Debrecen | Szeged | Vienna
+2 | What is the capital of Mexico? | Mexico City | Cancun | Guadalajara | Monterrey
+2 | What is the capital of Argentina? | Buenos Aires | Cordoba | Rosario | Mendoza
+2 | What is the capital of Kenya? | Nairobi | Mombasa | Kisumu | Nakuru
+2 | What is the capital of South Korea? | Seoul | Busan | Incheon | Daegu
+2 | Copenhagen is the capital of which country? | Denmark | Sweden | Norway | The Netherlands
+2 | Bucharest is the capital of which country? | Romania | Bulgaria | Hungary | Moldova
+2 | Ljubljana is the capital of which country? | Slovenia | Slovakia | Croatia | Serbia
+2 | What is the capital of the Czech Republic? | Prague | Brno | Ostrava | Bratislava
+3 | What is the capital of Ethiopia? | Addis Ababa | Asmara | Nairobi | Djibouti
+3 | What is the capital of Uruguay? | Montevideo | Asuncion | Buenos Aires | Punta del Este
+3 | What is the capital of Ecuador? | Quito | Guayaquil | Bogota | Lima
+3 | What has been the capital of Myanmar since 2005? | Naypyidaw | Yangon | Mandalay | Bagan
+3 | Vaduz is the capital of which country? | Liechtenstein | Luxembourg | Andorra | Monaco
+3 | Valletta is the capital of which country? | Malta | Cyprus | San Marino | Monaco
+3 | Accra is the capital of which country? | Ghana | Senegal | Kenya | Nigeria
+3 | What is the capital of Latvia? | Riga | Tallinn | Vilnius | Jurmala
+3 | What is the capital of Georgia, the country in the Caucasus? | Tbilisi | Batumi | Yerevan | Baku

@@ -1,0 +1,75 @@
+# Видеоигры / Video games
+id: games
+prefix: vg
+ru: Видеоигры
+en: Video games
+mark_ru: Иг
+mark_en: VG
+color: green
+order: 52
+
+== ru
+2 | Как зовут огромную гориллу из игры Nintendo 1981 года, где впервые появился Марио? | Донки Конг | Боузер | Варио | Кинг-Конг
+1 | Как зовут брата Марио в зелёной кепке? | Луиджи | Варио | Йоши | Боузер
+2 | В какой игре нужно обустраивать остров, ловить рыбу и помогать еноту Тому Нуку? | Animal Crossing | Minecraft | Stardew Valley | The Sims
+1 | Какого цвета ёжик Соник? | Синего | Красного | Зелёного | Жёлтого
+1 | Как называется игра, где змейка ест еду и становится длиннее? | «Змейка» | «Тетрис» | «Сапёр» | «Арканоид»
+1 | Какое существо в «Пакмане» ест точки и убегает от привидений? | Жёлтый круг с ртом | Зелёная змейка | Синий ёжик | Красная птица
+1 | Какие птицы запускаются из рогатки по свиньям в известной мобильной игре? | Angry Birds | Flappy Birds | Tiny Wings | Crossy Birds
+2 | В какой онлайн-игре «члены экипажа» ищут среди себя предателя? | Among Us | Fortnite | Roblox | Minecraft
+2 | Как зовут принцессу, которую Марио спасает от Боузера? | Пич | Зельда | Дейзи | Розалина
+2 | Как зовут героя серии The Legend of Zelda? | Линк | Зельда | Ганон | Эпона | Зельда — принцесса, а играем мы за Линка.
+2 | Какой компании принадлежит магазин игр Steam? | Valve | Sony | Microsoft | Epic Games
+2 | Что взрывается рядом с игроком в Minecraft, если не убежать? | Крипер | Зомби | Скелет | Эндермен
+2 | Как называется игра, где 100 игроков высаживаются на остров, а зона постепенно сужается? | Fortnite | Minecraft | FIFA | The Sims
+2 | В какой игре человечки «симы» живут, работают и строят дома? | The Sims | SimCity | Animal Crossing | Stardew Valley
+2 | Какая компания сделала «Ведьмака 3» и Cyberpunk 2077? | CD Projekt Red | Ubisoft | Rockstar Games | Bethesda | Это польская студия из Варшавы.
+2 | По мотивам какой книги Стругацких сделана игра S.T.A.L.K.E.R.? | «Пикник на обочине» | «Трудно быть богом» | «Понедельник начинается в субботу» | «Обитаемый остров» | Из повести пришли Зона, сталкеры и артефакты.
+2 | Какая студия выпускает серию Grand Theft Auto? | Rockstar Games | Ubisoft | EA | Valve
+2 | Как называются игры, где нужно выстраивать одинаковые фишки по три в линию? | «Три в ряд» | «Тетрис» | «Сапёр» | «Судоку»
+2 | Какая игра — классика Windows, где нужно найти все мины на поле? | «Сапёр» | «Косынка» | «Паук» | «Червы»
+2 | Как называется валюта в игре Roblox? | Робаксы | В-баксы | Кредиты | Кристаллы | В-баксы — деньги в Fortnite.
+2 | Как зовут зелёного динозавра, на котором ездит Марио? | Йоши | Рекс | Дино | Боузер
+3 | В каком году вышла первая игра «Тетрис»? | 1984 | 1975 | 1991 | 1999 | Её написал Алексей Пажитнов в Вычислительном центре Академии наук СССР.
+3 | Как называется вселенная, где проходят игры Warcraft и World of Warcraft? | Азерот | Тамриэль | Хайрул | Тедас
+3 | Как зовут главного героя Half-Life в очках и с монтировкой? | Гордон Фримен | Мастер Чиф | Дюк Нюкем | Сэм Фишер
+2 | Как зовут огромного черепаху-короля, главного врага Марио? | Боузер | Варио | Донки Конг | Ганон
+3 | На какой приставке вышли первые игры Pokemon в 1996 году? | Game Boy | Nintendo 64 | Wii | NES
+3 | Как звали первую приставку Sony, вышедшую в 1994 году? | PlayStation | PSP | Walkman | Dreamcast
+2 | Что собирает Соник на уровнях? | Золотые кольца | Монеты | Звёзды | Кристаллы
+3 | В какой игре герой — Мастер Чиф, суперсолдат в зелёной броне? | Halo | Doom | Gears of War | Destiny
+n3 | В каком году вышла игра Minecraft в полной версии? | 2011 | 1995 | 2020 | г.
+2 | В какой игре 1989 года строят город и управляют им? | SimCity | Civilization | The Sims | Cities: Skylines
+
+== en
+1 | What is the name of the moustached plumber in Nintendo games? | Mario | Luigi | Wario | Toad
+1 | What is the name of Mario's brother in a green cap? | Luigi | Wario | Yoshi | Bowser
+1 | In which game is the world made of blocks, with Creepers coming out at night? | Minecraft | Roblox | Terraria | Fortnite
+1 | Which company created Sonic the Hedgehog? | Sega | Nintendo | Sony | Atari
+1 | Which falling-blocks game was created in the Soviet Union? | Tetris | Breakout | Minesweeper | Snake
+1 | In Pac-Man, what does Pac-Man run away from? | Ghosts | Zombies | Spiders | Aliens
+1 | Which birds are fired from a slingshot at pigs in a famous mobile game? | Angry Birds | Flappy Birds | Tiny Wings | Crossy Birds
+2 | Which company owns the Steam online game store? | Valve | Sony | Microsoft | Epic Games
+2 | Which princess does Mario rescue from Bowser? | Peach | Zelda | Daisy | Rosalina
+2 | Who is the hero you play in The Legend of Zelda? | Link | Zelda | Ganon | Epona | Zelda is the princess; you play as Link.
+2 | Which company makes the Xbox? | Microsoft | Sony | Nintendo | Valve
+2 | In Minecraft, which green mob explodes if you do not run away? | A Creeper | A Zombie | A Skeleton | An Enderman
+2 | In which game do 100 players drop onto an island while the storm closes in? | Fortnite | Minecraft | FIFA | The Sims
+2 | In which game do little people called Sims live, work and build houses? | The Sims | SimCity | Animal Crossing | Stardew Valley
+2 | Which Polish studio made The Witcher 3 and Cyberpunk 2077? | CD Projekt Red | Ubisoft | Rockstar Games | Bethesda
+2 | Which studio makes the Grand Theft Auto series? | Rockstar Games | Ubisoft | EA | Valve | Rockstar North, the studio behind GTA, is based in Edinburgh.
+2 | Which classic Windows game asks you to find all the mines on a grid? | Minesweeper | Solitaire | Spider | Hearts
+2 | Which 2017 Nintendo console works both on the TV and in your hands? | Nintendo Switch | Wii | Game Boy | Nintendo 64
+2 | What is the name of the green dinosaur Mario rides? | Yoshi | Rex | Dino | Bowser
+2 | In which game do villagers and a raccoon called Tom Nook help you build an island life? | Animal Crossing | Stardew Valley | The Sims | Harvest Moon
+2 | What shape are the pieces in Tetris made of? | Four squares | Three triangles | Five circles | Two hexagons | Each piece, a tetromino, is four squares joined edge to edge.
+3 | In which year was Tetris first made? | 1984 | 1975 | 1991 | 1999 | Alexey Pajitnov wrote it at the Computing Centre of the Soviet Academy of Sciences.
+3 | What is the world of Warcraft and World of Warcraft called? | Azeroth | Tamriel | Hyrule | Thedas
+3 | Who is the hero of Half-Life, with glasses and a crowbar? | Gordon Freeman | Master Chief | Duke Nukem | Sam Fisher
+3 | On which handheld console did the first Pokemon games come out in 1996? | Game Boy | Nintendo DS | Game Gear | PSP
+3 | In which game series is the hero Master Chief, a super-soldier in green armour? | Halo | Doom | Gears of War | Destiny
+3 | In The Legend of Zelda, what is the name of the kingdom Link protects? | Hyrule | Azeroth | Tamriel | Mushroom Kingdom
+3 | What was the first Sony home console, released in 1994, called? | PlayStation | PSP | Walkman | Dreamcast
+3 | Which game had a yellow pizza-shaped hero eating dots in a maze in 1980? | Pac-Man | Space Invaders | Donkey Kong | Frogger
+n3 | In which year did the full version of Minecraft come out? | 2011 | 1995 | 2020 | year
+2 | In which 1989 game do you build and run a city? | SimCity | Civilization | The Sims | Cities: Skylines

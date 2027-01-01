@@ -17,6 +17,52 @@
   function save() { if (G) { TV.store.set('party', G); } }
   function call(name, a, b) { if (listener && listener[name]) { listener[name](a, b); } }
 
+  /* ------------------------------------------------ phone views of the show (1.2.0)
+     Every view the show sends goes through sendView / patchView, which remember, per player, the current view and —
+     if it has a running timer and is still waiting for the player — when it was sent and for how many seconds.
+     That is what a pause needs: it locks exactly those views and takes their timers off, and the resume gives each
+     one its timer back, lengthened by the pause (the hubs count a timer from the moment the view was first sent). */
+  var cur = {};      /* player id -> {id, at}: the current view and when the TV sent it (TV clock) */
+  var timed = {};    /* player id -> {id, at, secs, repeat, done, pausedMs}: a timed view still open for the player */
+  function sendView(ids, v) {
+    if (!room) { return; }
+    var list = typeof ids === 'string' ? [ids] : ids, i, pid, now = Date.now(), old;
+    for (i = 0; i < list.length; i++) {
+      pid = list[i];
+      old = cur[pid];
+      if (!old || old.id !== v.id) { cur[pid] = { id: v.id, at: now }; }
+      if (v.timer && typeof v.timer.seconds === 'number' && !v.locked) {
+        /* the same id again keeps the hub's «sent» (and so the start of the timer) */
+        var t = timed[pid] && timed[pid].id === v.id ? timed[pid] : { id: v.id, at: cur[pid].at, pausedMs: 0 };
+        t.secs = v.timer.seconds; t.repeat = !!v.repeat; t.done = false;
+        timed[pid] = t;
+      } else { delete timed[pid]; }
+    }
+    room.send(ids, v);
+  }
+  function patchView(ids, p) {
+    if (!room) { return; }
+    var list = typeof ids === 'string' ? [ids] : ids, i, pid, t;
+    for (i = 0; i < list.length; i++) {
+      pid = list[i]; t = timed[pid];
+      if (p.reveal || p.locked) { if (t) { t.done = true; } }
+      if (p.timer === null) { delete timed[pid]; }
+      else if (p.timer && cur[pid]) {
+        if (!t || t.id !== cur[pid].id) { t = timed[pid] = { id: cur[pid].id, at: cur[pid].at, pausedMs: 0, repeat: false }; }
+        t.secs = p.timer.seconds; t.done = false;
+      }
+    }
+    room.update(ids, p);
+  }
+  /* an event from a phone: answers to a timed view close it; the speed of an answer does not count the pauses */
+  function seenEvent(pid, ev) {
+    var t = timed[pid];
+    if (!t || ev.view_id !== t.id) { return; }
+    if (t.pausedMs && typeof ev.ms === 'number') { ev.ms = Math.max(0, ev.ms - t.pausedMs); }
+    if (!t.repeat && (ev.type === 'answer' || ev.type === 'submit' || ev.type === 'press')) { t.done = true; }
+  }
+  function forgetViews() { cur = {}; timed = {}; }
+
   /* ------------------------------------------------------------- players */
   function entries() {
     var out = [], i, e;
@@ -144,6 +190,7 @@
           }
           return;
         }
+        seenEvent(p.id, ev);
         call('event', e, ev);
       },
       onStatus: function (s) { hubStatus = s; call('status', s); },
@@ -160,6 +207,7 @@
     });
   }
   function closeRoom() {
+    forgetViews();
     if (room) { try { room.close(); } catch (e) { /* ignore */ } }
     room = null; info = null; G = null; listener = null;
     TV.store.remove('party');
@@ -180,15 +228,18 @@
     var filter = { cats: Q.cfg.cats, diff: Q.cfg.diff };
     var players = present().length;
     /* in the festive mode a kind is used only if it has festive content (no widening to other topics) */
-    function onTopic(type) {
+    function onTopic(type, cats) {
       var list = Q.pool[type] || [], c = 0, i;
-      for (i = 0; i < list.length; i++) { if (list[i].category === Q.FEST.id) { c++; } }
+      for (i = 0; i < list.length; i++) { if (cats.indexOf(list[i].category) >= 0 && Q.usable(list[i])) { c++; } }
       return c;
     }
+    /* 1.2.0: with topics chosen, a special round with content of its own (pictures, «Правда или ложь»…) is played
+       only if that content has enough on those topics — a «Супергерои» game does not get a history «По порядку» */
     function avail(kind) {
       if (kind === 'duel') { return players >= 2; }
       var needN = kind === 'tf' ? Q.TF_COUNT : 1;
-      if (Q.mode === 'fest' && POOL[kind] !== 'choice') { return onTopic(POOL[kind]) >= needN * 2; }
+      if (Q.mode === 'fest' && POOL[kind] !== 'choice') { return onTopic(POOL[kind], [Q.FEST.id]) >= needN * 2; }
+      if (filter.cats && filter.cats.length && POOL[kind] !== 'choice') { return onTopic(POOL[kind], filter.cats) >= needN * 2; }
       return Q.poolSize(POOL[kind]) >= needN;
     }
     var kinds = Q.plan(n, Q.cfg.rounds, Math.random, avail);
@@ -256,7 +307,7 @@
   /* what show2.js (the new round types) needs from this file */
   Q.P = {
     G: function () { return G; }, room: function () { return room; }, online: online, present: present, entries: entries,
-    save: save, scoreText: scoreText, teamName: teamName
+    save: save, scoreText: scoreText, teamName: teamName, send: sendView, update: patchView
   };
 
   /* =================================================================== lobby */
@@ -264,6 +315,7 @@
     render: function (root) {
       var self = this;
       root.classList.add('qz-lobby-screen');
+      Q.studio(root, 'lobby');
       var ui = TV.layout(root, { sub: Q.mode === 'fest' ? L('Новогодний квиз', 'Christmas quiz') : L('Игра с телефонами', 'Game with phones'),
         hints: [['◀ ▶ ▲ ▼', L('выбор', 'move')], ['OK', L('изменить', 'change')], [L('OK на игроке', 'OK on a player'), L('удалить или пересадить', 'remove or move')], [L('Назад', 'Back'), L('закрыть комнату', 'close the room')]] });
       this.hubChip = el('div', 'tv-chip qz-hubchip is-ok', L('Хаб на связи', 'Hub connected'), ui.right);
@@ -459,9 +511,13 @@
   Q.ROUND = ROUND;
   Q.ruleOf = ruleOf;
 
+  /* the round kinds that count a streak of right answers (the others leave it as it was) */
+  var STREAKY = { choice: 1, image: 1, odd: 1, clues: 1, letters: 1, buzzer: 1, duel: 1 };
+
   var SHOW = {
     render: function (root) {
       root.classList.add('qz-show');
+      Q.studio(root, 'show');
       Q.party._show = this;
       this.ui = TV.layout(root, { sub: L('Игра', 'Game'), hints: [[L('Назад', 'Back'), L('пауза', 'pause')]] });
       this.subEl = this.ui.title.querySelector('.tv-title-sub');
@@ -475,11 +531,26 @@
       this.skip = null;
       this.token = 0;
       this.rank = null;
+      this.root = root;
+      this.clocks = [];
+      this.paused = false;
+      this.pausedViews = {};
       if (!G || !G.plan) { TV.after(0, function () { TV.replace('lobby'); }); return; }
       this.begin();
     },
-    onShow: function () { listener = this; this.status(hubStatus); if (this.s) { Q.decor(this.s.phase === 'intro' || this.s.phase === 'scores' || this.s.phase === 'stake' ? 'game' : 'question'); } },
-    onHide: function () { if (listener === this) { listener = null; } },
+    onShow: function () {
+      var self = this;
+      listener = this;
+      /* 1.2.0: the TV app sent to the background (Home, another app) pauses the game */
+      if (!this.onVis) {
+        this.onVis = function () { if (document.hidden && TV.current() && TV.current().name === 'show' && self.s && self.s.phase !== 'scores') { self.pauseMenu(); } };
+        document.addEventListener('visibilitychange', this.onVis);
+      }
+      this.status(hubStatus); if (this.s) { Q.decor(this.s.phase === 'intro' || this.s.phase === 'scores' || this.s.phase === 'stake' ? 'game' : 'question'); } },
+    onHide: function () {
+      if (listener === this) { listener = null; }
+      if (this.onVis) { document.removeEventListener('visibilitychange', this.onVis); this.onVis = null; }
+    },
 
     setHints: function (list) {
       var all = list.concat([[L('Назад', 'Back'), L('пауза', 'pause')]]);
@@ -489,20 +560,99 @@
       this.ui.hints = fresh;
     },
 
+    /* ---- pausable clock (1.2.0): every timer that moves the show on is one of these, so a pause stops them all */
+    clock: function (h) {
+      this.clocks.push(h);
+      if (this.paused) { h.pause(); }
+      return h;
+    },
+    after: function (ms, fn) { return this.clock(TV.countdown(Math.max(1, ms) / 1000, null, fn)); },
+    cdown: function (secs, onTick, onDone) { return this.clock(TV.countdown(secs, onTick, onDone)); },
+    every: function (ms, fn) {
+      var self = this, c = null, dead = false;
+      var h = { stop: function () { dead = true; if (c) { c.stop(); } },
+                pause: function () { if (c) { c.pause(); } }, resume: function () { if (c) { c.resume(); } } };
+      function next() {
+        if (dead) { return; }
+        c = TV.countdown(ms / 1000, null, function () { if (dead) { return; } fn(); next(); });
+        if (self.paused) { c.pause(); }
+      }
+      next();
+      this.clocks.push(h);
+      return h;
+    },
+    dropClocks: function () {
+      for (var i = 0; i < this.clocks.length; i++) { try { this.clocks[i].stop(); } catch (e) { /* ignore */ } }
+      this.clocks = [];
+    },
+    /* the pause: the clocks stop, the picture effects freeze, and the phones that are still answering are locked with
+       their timers taken off; resume() gives every one of them the time it had left */
+    pause: function () {
+      if (this.paused) { return; }
+      this.paused = true;
+      this.pausedAt = Date.now();
+      for (var i = 0; i < this.clocks.length; i++) { this.clocks[i].pause(); }
+      if (this.fxPause) { this.fxPause(); }
+      this.root.classList.add('qz-paused');
+      var ids = [], pid;
+      for (pid in timed) { if (timed.hasOwnProperty(pid) && !timed[pid].done && G && G.players[pid]) { ids.push(pid); } }
+      this.pausedViews = {};
+      for (i = 0; i < ids.length; i++) { this.pausedViews[ids[i]] = timed[ids[i]].id; }
+      if (ids.length && room) {
+        room.update(ids, { locked: true, timer: null, lock_text: L('Пауза — ждём, пока игра продолжится', 'Paused — waiting for the game to go on') });
+      }
+    },
+    resume: function () {
+      if (!this.paused) { return; }
+      var d = Date.now() - this.pausedAt, groups = {}, pid, t, k;
+      this.paused = false;
+      for (var i = 0; i < this.clocks.length; i++) { this.clocks[i].resume(); }
+      if (this.fxResume) { this.fxResume(); }
+      this.root.classList.remove('qz-paused');
+      for (pid in this.pausedViews) {
+        if (!this.pausedViews.hasOwnProperty(pid)) { continue; }
+        t = timed[pid];
+        if (!t || t.id !== this.pausedViews[pid] || t.done) { continue; }
+        t.secs = Math.round((t.secs + d / 1000) * 10) / 10;
+        t.pausedMs += d;
+        k = String(t.secs);
+        (groups[k] = groups[k] || []).push(pid);
+      }
+      this.pausedViews = {};
+      if (!room) { return; }
+      for (k in groups) { if (groups.hasOwnProperty(k)) { room.update(groups[k], { locked: null, lock_text: null, timer: { seconds: +k } }); } }
+    },
+    pauseMenu: function () {
+      var self = this;
+      if (TV.dialogOpen()) { return; }
+      this.pause();
+      TV.dialog({
+        title: L('Пауза', 'Paused'),
+        text: L('Таймер остановлен, телефоны ждут. Игра продолжится с того же места.', 'The timer is stopped and the phones are waiting. The game goes on from the same spot.'),
+        buttons: [
+          { label: L('Продолжить', 'Continue'), primary: true, onPick: function () { self.resume(); } },
+          { label: L('Закончить и показать итоги', 'End and show the results'), onPick: function () { self.paused = false; self.token++; self.dropClocks(); self.finish(); } },
+          { label: L('Закрыть комнату и выйти', 'Close the room and leave'), onPick: function () { self.paused = false; self.dropClocks(); closeRoom(); TV.home(); } }
+        ],
+        onClose: function () { self.resume(); },
+        column: true
+      });
+    },
+
     /* run fn after ms (or on OK). manual=true: in «по кнопке OK» pace there is no timer at all. */
     wait: function (ms, fn, manual) {
       var self = this, token = ++this.token;
       if (room && room.vote()) { room.nextVote(null); }
       function run() {
         if (self.token !== token) { return; }
-        if (TV.dialogOpen()) { TV.after(400, run); return; }      /* the pause dialog holds the show */
+        if (TV.dialogOpen() || self.paused) { self.after(400, run); return; }      /* the pause holds the show */
         self.skip = null;
         self.token++;
         if (room && room.vote()) { room.nextVote(null); }
         fn();
       }
       this.skip = run;
-      if (!(manual && Q.cfg.pace === 'manual')) { TV.after(ms, run); }
+      if (!(manual && Q.cfg.pace === 'manual')) { this.after(ms, run); }
       else if (room) {
         /* 1.1.0: «по кнопке OK» — or «Дальше» on most of the phones */
         var ids = [], list = this.active();
@@ -523,13 +673,14 @@
     },
     toEach: function (fn) {
       var list = this.active();
-      for (var i = 0; i < list.length; i++) { var v = fn(list[i]); if (v) { room.send(list[i].id, v); } }
+      for (var i = 0; i < list.length; i++) { var v = fn(list[i]); if (v) { sendView(list[i].id, v); } }
     },
     header: function () { return L('Вопрос ', 'Question ') + (this.s.i + 1) + L(' из ', ' of ') + G.plan.length; },
 
     /* ---------------------------------------------------------- 1. intro */
     question: function (i) {
       var self = this, item = G.plan[i], q = item.q, list = present(), k;
+      this.dropClocks();
       var s = this.s = { i: i, kind: item.kind, q: q, phase: 'intro', answers: {}, active: [], gains: {}, stakes: {},
                          failed: {}, wrong: {}, attempt: 0, id: 'q' + i + '-' + (Date.now() % 1000000).toString(36), view: null, secs: G.secs };
       for (k = 0; k < list.length; k++) { s.active.push(list[k].id); }
@@ -548,6 +699,11 @@
       var box = el('div', 'qz-intro' + (special ? ' qz-intro--special' : '') + ' tv-anim-rise', null, this.body);
       if (special) { Q.bulbs(box, 18); }
       el('div', 'tv-eyebrow', special ? L('Особый раунд · ', 'Special round · ') + this.header().toLowerCase() : this.header(), box);
+      if (!special) {
+        var cm = Q.cat(q.cat) || { mark: '?', color: 'purple' };
+        var mk = el('div', 'qz-intro-mark tv-anim-pop', cm.mark, box);
+        mk.style.background = Q.color(cm.color || 'purple');
+      }
       el('div', 'qz-intro-title', special ? ROUND[s.kind].name : Q.catName(q.cat), box);
       if (special) {
         el('div', 'qz-intro-cat', s.kind === 'duel' ? s.duelNames : L('Тема: ', 'Topic: ') + Q.catName(q.cat), box);
@@ -605,12 +761,15 @@
       var cards = [['0', L('осторожно', 'careful')], ['½', L('половину', 'half')], [L('всё', 'all'), L('ва-банк', 'all in')]];
       for (var i = 0; i < 3; i++) { el('div', 'qz-stake-card', [el('b', '', cards[i][0]), el('span', '', cards[i][1])], row); }
       el('div', 'qz-stake-note', L('Мало очков? Всё равно можно поставить до ', 'Few points? You can still stake up to ') + Q.STAKE_FLOOR + '.', box);
-      this.timerBox = el('div', 'qz-stake-timer tv-num tv-num--s', '', box);
+      var st = el('div', 'qz-timer qz-stake-timer', null, box);
+      this.timerBox = el('div', 'tv-num tv-num--s', '', st);
+      Q.ring(st);
       this.setHints([]);
-      s.cd = TV.countdown(20, function (left) {
+      s.cd = this.cdown(20, function (left) {
         self.timerBox.textContent = String(left);
+        Q.ringSet(st, left, 20);
         if (left <= 5 && left > 0) { TV.sfx('tick'); }
-      }, function () { TV.after(900, function () { if (s.phase === 'stake') { self.read(); } }); });
+      }, function () { self.after(900, function () { if (s.phase === 'stake') { self.read(); } }); });
       this.toEach(function (e) { return self.stakeChoice(e); });
       this.paintStrip();
     },
@@ -622,7 +781,7 @@
         else if (ev.value === 'half') { v = Math.round(cap / 20) * 10; }
         else if (ev.value === 'own') {
           s.stakeViews[e.id] = s.id + '-sn-' + e.id;
-          room.send(e.id, { type: 'number', id: s.stakeViews[e.id], header: L('Финал · своя ставка', 'Final · own stake'), score: scoreText(e),
+          sendView(e.id, { type: 'number', id: s.stakeViews[e.id], header: L('Финал · своя ставка', 'Final · own stake'), score: scoreText(e),
                             title: L('Тема: ', 'Topic: ') + Q.catName(s.q.cat), text: L('Твоя ставка — от 0 до ', 'Your stake — from 0 to ') + Q.fmt(cap) + L(' очков', ' points'),
                             min: 0, max: cap, placeholder: '0', button: L('Ставлю', 'Stake'), unit: L('очк.', 'pts'),
                             timer: { seconds: Math.max(1, Math.ceil(s.cd ? s.cd.left() : 10)) } });
@@ -634,10 +793,10 @@
       if (v === null) { return; }
       s.stakes[e.id] = v;
       TV.sfx('move');
-      room.send(e.id, { type: 'message', header: L('Финал · ставка', 'Final · stake'), score: scoreText(e), state: 'neutral', icon: '✓',
+      sendView(e.id, { type: 'message', header: L('Финал · ставка', 'Final · stake'), score: scoreText(e), state: 'neutral', icon: '✓',
                         title: L('Ставка принята: ', 'Stake accepted: ') + Q.fmt(v), text: L('Вопрос появится на экране, когда все определятся.', 'The question appears when everyone has decided.') });
       this.paintStrip();
-      if (this.allIn(s.stakes)) { s.cd.stop(); TV.after(700, function () { if (s.phase === 'stake') { self.read(); } }); }
+      if (this.allIn(s.stakes)) { s.cd.stop(); this.after(700, function () { if (s.phase === 'stake') { self.read(); } }); }
     },
     /* at the reveal: who staked how much (biggest first) */
     showStakes: function () {
@@ -659,13 +818,14 @@
       var panel = el('div', 'qz-q', null, this.body);
       var top = el('div', 'qz-q-top', null, panel);
       var tw = el('div', 'qz-q-textwrap', null, top);
-      el('div', 'tv-eyebrow', (s.kind === 'choice' ? '' : ROUND[s.kind].name + ' · ') + Q.catName(q.cat) +
-        (s.kind === 'stake' ? L(' · ставки сделаны', ' · stakes placed') : ''), tw);
+      Q.catChip(q.cat, s.kind === 'choice' ? '' : ROUND[s.kind].name + ' · ', tw);
+      if (s.kind === 'stake') { el('span', 'qz-catchip-note', L('ставки сделаны', 'stakes placed'), tw.firstChild); }
       var h = el('h1', 'qz-q-text tv-anim-rise', q.text, tw);
       h.style.fontSize = Q.qSize(q.text) + 'px';
       this.timer = el('div', 'qz-timer is-hidden', null, top);
       this.num = el('div', 'tv-num tv-num--m', '', this.timer);
       this.numLabel = el('div', 'tv-small tv-dim', L('секунд', 'seconds'), this.timer);
+      Q.ring(this.timer);
       this.bar = el('div', 'tv-progress tv-progress--thick qz-bar is-hidden', [el('div', 'tv-progress-bar')], panel);
       this.zone = el('div', 'qz-zone', null, panel);
       this.expl = el('div', 'qz-expl is-hidden', '', panel);
@@ -695,7 +855,7 @@
     },
 
     tile: function (i, text, parent) {
-      var t = el('div', 'tv-tile tv-tile--row qz-ans is-hidden', null, parent);
+      var t = el('div', 'tv-tile tv-tile--row qz-ans qz-ans--c' + i + ' is-hidden', null, parent);
       var mark = el('div', 'tv-tile-mark qz-ans-mark', Q.LETTERS[i], t);
       mark.style.background = Q.color(Q.ANSWER_COLORS[i]);
       var title = el('div', 'tv-tile-title', text, t);
@@ -716,7 +876,7 @@
         this.tiles[i].classList.add('tv-anim-rise');
         this.tiles[i].style.animationDelay = (i * 70) + 'ms';
       }
-      if (s.kind === 'buzzer') { this.buzz(15); return; }
+      if (s.kind === 'buzzer') { this.buzz(s.secs); return; }
       if (s.kind === 'duel') { this.answerDuel(); return; }
       s.phase = 'answer';
       s.view = s.id;
@@ -731,7 +891,7 @@
       } else {
         secs = s.secs;
         var opts = [];
-        for (i = 0; i < 4; i++) { opts.push({ id: 'o' + i, text: q.opts[i], color: Q.ANSWER_COLORS[i] }); }
+        for (i = 0; i < 4; i++) { opts.push({ id: 'o' + i, text: Q.LETTERS[i] + ' \u00b7 ' + q.opts[i], color: Q.ANSWER_COLORS[i] }); }
         this.toEach(function (e) {
           return { type: 'choice', id: s.view, header: self.header() + (s.kind === 'stake' ? L(' · ставка ', ' · stake ') + Q.fmt(self.stakeOf(e)) : ''),
                    score: scoreText(e), text: q.text, options: opts, timer: { seconds: secs } };
@@ -746,15 +906,17 @@
       if (s.cd) { s.cd.stop(); }
       this.num.classList.remove('is-urgent');
       this.bar.firstChild.classList.remove('is-urgent');
-      s.cd = TV.countdown(secs, function (left) {
+      Q.ringReset(this.timer);
+      s.cd = this.cdown(secs, function (left) {
         self.num.textContent = String(left);
+        Q.ringSet(self.timer, left, secs);
         self.bar.firstChild.style.setProperty('--p', String(left / secs));
         if (left <= 5) {
           self.num.classList.add('is-urgent');
           self.bar.firstChild.classList.add('is-urgent');
           if (left > 0) { TV.sfx('tick'); }
         }
-      }, function () { TV.after(700, done); });     /* the hub still accepts answers for 1 s */
+      }, function () { self.after(700, done); });     /* the hub still accepts answers for 1 s */
     },
     allIn: function (map) {
       var list = this.active(), n = 0, i;
@@ -783,7 +945,7 @@
         s.answers[e.id] = { value: ev.value, ms: ev.ms || 0, at: ev.at };
         TV.sfx('move');
         this.paintStrip();
-        if (this.allIn(s.answers)) { s.cd.stop(); TV.after(600, function () { self.reveal(); }); }
+        if (this.allIn(s.answers)) { s.cd.stop(); this.after(600, function () { self.reveal(); }); }
       } else if (s.phase === 'buzz' && ev.type === 'press') {
         if (!s.failed[e.id]) { this.judge(e); }
       }
@@ -839,6 +1001,9 @@
         if (gains && gains[e.id]) {
           el('b', gains[e.id] > 0 ? 'is-plus' : 'is-minus', (gains[e.id] > 0 ? '+' : '−') + Math.abs(gains[e.id]), c);
           c.classList.add(gains[e.id] > 0 ? 'is-won' : 'is-lost');
+          /* 1.2.0: a streak of right answers shows on the chip */
+          if (gains[e.id] > 0 && e.streak >= 2 && STREAKY[s.kind]) { el('em', 'qz-pchip-streak', L('серия ', 'streak ') + e.streak, c); }
+          c.style.animationDelay = (shown.length * 60) + 'ms';
         }
         shown.push(c);
       }
@@ -925,7 +1090,7 @@
         var t = this.tiles[i];
         t.classList.remove('tv-anim-rise');
         t.style.animationDelay = '';
-        if (i === q.right) { t.classList.add('is-good', 'tv-anim-pop'); } else { t.classList.add('is-dim'); }
+        if (i === q.right) { t.classList.add('is-good', 'tv-anim-pop'); Q.shine(t); } else { t.classList.add('is-dim'); }
         this.paintVotes(t, votes[i]);
       }
       if (s.kind === 'image') { this.fxEnd(); }
@@ -937,17 +1102,24 @@
         var g = s.gains[p.id], ans = s.answers[p.id], right = ans && +String(ans.value).charAt(1) === q.right;
         var text = right ? '+' + g + (p.streak >= 2 && s.kind !== 'stake' ? L(' · серия ', ' · streak ') + p.streak : '')
                          : (g < 0 ? '−' + (-g) + ' · ' : '') + L('Верный ответ: ', 'Right answer: ') + q.opts[q.right];
-        room.update(p.id, { reveal: { correct: 'o' + q.right, text: text }, score: scoreText(p) });
+        patchView(p.id, { reveal: { correct: 'o' + q.right, text: text }, score: scoreText(p) });
         return null;
       });
       this.afterReveal();
     },
+    /* 1.2.0: who picked what — a bubble with the initial of every player (team colour in a team game), then the count */
     paintVotes: function (tile, voters) {
       TV.clear(tile.votes);
       if (!voters.length) { return; }
+      var row = el('span', 'qz-votes-who', null, tile.votes);
+      for (var i = 0; i < voters.length && i < 5; i++) {
+        var b = el('i', 'qz-voter', Q.initial(voters[i].name), row);
+        b.style.background = G && G.teams ? Q.color(Q.TEAMS[voters[i].team % 4].color) : Q.playerColor(voters[i].id);
+        b.style.animationDelay = (120 + i * 70) + 'ms';
+      }
       el('b', 'qz-votes-n', String(voters.length), tile.votes);
       var names = [];
-      for (var i = 0; i < voters.length && i < 3; i++) { names.push(voters[i].name); }
+      for (i = 0; i < voters.length && i < 3; i++) { names.push(voters[i].name); }
       el('span', 'qz-votes-names', names.join(', ') + (voters.length > 3 ? ' +' + (voters.length - 3) : ''), tile.votes);
     },
 
@@ -987,7 +1159,7 @@
       TV.sfx(rows.length ? 'good' : 'bad');
       this.toEach(function (p) {
         var g = s.gains[p.id] || 0, ans = s.answers[p.id];
-        room.update(p.id, { reveal: { correct: q.answer, result: g > 0 ? 'good' : 'bad',
+        patchView(p.id, { reveal: { correct: q.answer, result: g > 0 ? 'good' : 'bad',
                                       title: g > 0 ? (ans && ans.value === q.answer ? L('Точно в цель!', 'Spot on!') : L('Близко!', 'Close!')) : (ans ? L('Мимо', 'Wrong') : L('Нет ответа', 'No answer')),
                                       text: g > 0 ? '+' + g : L('Очки достались тем, кто ближе', 'Points went to the closest') }, score: scoreText(p) });
         return null;
@@ -1001,17 +1173,15 @@
       s.phase = 'buzz';
       this.strip.hidden = s.attempt > 0;          /* the banner takes its place after a wrong answer */
       this.banner.classList.add('is-hidden');
-      if (s.attempt === 0) {
-        room.update(s.active, { locked: null, text: L('Знаешь ответ? Жми!', 'Know it? Press!') });
-      } else {
-        s.view = s.id + '-b' + s.attempt;
-        this.toEach(function (e) {
-          var out = !!s.failed[e.id];
-          return { type: 'buzzer', id: s.view, header: self.header() + L(' · кто быстрее', ' · fastest finger'), score: scoreText(e), title: L('Кто быстрее', 'Fastest finger'),
-                   text: out ? L('Ты уже отвечал — теперь шанс у остальных.', 'You have answered — now the others get a chance.') : L('Ответ был неверным. Знаешь правильный? Жми!', 'That was wrong. Know the right one? Press!'),
-                   locked: out ? true : undefined, lock_text: out ? L('Пропуск', 'Skip') : undefined };
-        });
-      }
+      /* 1.2.0: a fresh buzzer view with the time left on it (before, the phones had no countdown here) */
+      s.view = s.id + '-b' + s.attempt + 'on';
+      this.toEach(function (e) {
+        var out = !!s.failed[e.id];
+        return { type: 'buzzer', id: s.view, header: self.header() + L(' · кто быстрее', ' · fastest finger'), score: scoreText(e), title: L('Кто быстрее', 'Fastest finger'),
+                 text: out ? L('Ты уже отвечал — теперь шанс у остальных.', 'You have answered — now the others get a chance.')
+                           : (s.attempt ? L('Ответ был неверным. Знаешь правильный? Жми!', 'That was wrong. Know the right one? Press!') : L('Знаешь ответ? Жми!', 'Know it? Press!')),
+                 locked: out ? true : undefined, lock_text: out ? L('Пропуск', 'Skip') : undefined, timer: out ? undefined : { seconds: secs } };
+      });
       this.setHints([]);
       this.paintStrip();
       this.timer.classList.remove('is-hidden');
@@ -1032,8 +1202,10 @@
       this.timer.classList.remove('is-hidden');
       this.timer.classList.add('qz-timer--judge');
       this.num.classList.remove('is-urgent');
-      s.jcd = TV.countdown(secs, function (left) {
+      Q.ringReset(this.timer);
+      s.jcd = this.cdown(secs, function (left) {
         self.num.textContent = String(left);
+        Q.ringSet(self.timer, left, secs);
         if (left <= 5) { self.num.classList.add('is-urgent'); if (left > 0) { TV.sfx('tick'); } }
       }, function () { if (self.s === s && s.phase === 'judge') { TV.toast(L('Время на ответ вышло', 'Answer time is up'), 2000); self.judged(-2); } });
       this.banner.className = 'qz-banner tv-anim-pop';
@@ -1055,7 +1227,7 @@
       /* 1.1.0: no host needed — the one answering says it out loud and taps it on their own phone (the remote can
          still mark it on the TV), so a game with phones alone never stalls here */
       var left = [];
-      for (i = 0; i < 4; i++) { if (!s.wrong[i]) { left.push({ id: 'o' + i, text: q.opts[i], color: Q.ANSWER_COLORS[i] }); } }
+      for (i = 0; i < 4; i++) { if (!s.wrong[i]) { left.push({ id: 'o' + i, text: Q.LETTERS[i] + ' \u00b7 ' + q.opts[i], color: Q.ANSWER_COLORS[i] }); } }
       s.jview = s.id + '-j' + s.attempt;
       this.toEach(function (p) {
         if (p.id === e.id) { return { type: 'choice', id: s.jview, header: self.header(), score: scoreText(p), title: L('Твой ответ!', 'Your answer!'),
@@ -1116,7 +1288,7 @@
       this.commit();
       for (i = 0; i < 4; i++) {
         this.tiles[i].classList.remove('tv-anim-rise', 'tv-anim-shake');
-        if (i === q.right) { this.tiles[i].classList.add('is-good', 'tv-anim-pop'); }
+        if (i === q.right) { this.tiles[i].classList.add('is-good', 'tv-anim-pop'); Q.shine(this.tiles[i]); }
         else if (!s.wrong[i]) { this.tiles[i].classList.add('is-dim'); }
       }
       this.banner.className = 'qz-banner tv-anim-pop' + (winner ? ' is-win' : '');
@@ -1163,6 +1335,8 @@
         if (was < 0) { was = Math.max(i, prev.length); }
         var row = el('div', 'qz-row' + (r.gone ? ' is-gone' : ''), null, box);
         row.style.transform = 'translateY(' + (was * H) + 'px)';
+        var fill = el('i', 'qz-row-bar', null, row);          /* 1.2.0: a bar for the score, grows with it */
+        if (r.color) { fill.style.background = r.color; }
         var place = el('span', 'qz-row-place', String(was + 1), row);
         var dot = el('i', 'qz-row-dot', null, row);
         if (r.color) { dot.style.background = r.color; } else { dot.style.display = 'none'; }
@@ -1172,14 +1346,18 @@
         var g = gainOf[r.id] || 0;
         el('span', 'qz-row-gain' + (g > 0 ? ' is-plus' : (g < 0 ? ' is-minus' : '')), g ? (g > 0 ? '+' : '−') + Math.abs(g) : '', row);
         var sc = el('span', 'qz-row-score', Q.fmt(r.score - g), row);
-        els.push({ row: row, place: place, move: move, score: sc, from: r.score - g, to: r.score, was: was, now: i });
+        els.push({ row: row, place: place, move: move, score: sc, from: r.score - g, to: r.score, was: was, now: i, fill: fill });
       }
+      var top = 1;
+      for (i = 0; i < els.length; i++) { top = Math.max(top, els[i].to, els[i].from); }
+      for (i = 0; i < els.length; i++) { els[i].fill.style.transform = 'scaleX(' + (Math.max(0, els[i].from) / top).toFixed(3) + ')'; }
       /* FLIP: rows start where they were, then slide to the new places while the scores count up */
       TV.after(700, function () {
         var moved = false;
         for (var k = 0; k < els.length; k++) {
           var x = els[k];
           x.row.style.transform = 'translateY(' + (x.now * H) + 'px)';
+          x.fill.style.transform = 'scaleX(' + (Math.max(0, x.to) / top).toFixed(3) + ')';
           x.place.textContent = String(x.now + 1);
           if (prev.length && x.now < x.was) { x.move.textContent = '▲'; x.move.className = 'qz-row-move is-up'; moved = true; }
           else if (prev.length && x.now > x.was) { x.move.textContent = '▼'; x.move.className = 'qz-row-move is-down'; }
@@ -1232,7 +1410,7 @@
       for (i = 0; i < list.length; i++) {
         if (list[i].gone) { continue; }
         var place = G.teams ? placeOf(rows, 'team' + list[i].team) : placeOf(rows, list[i].id);
-        room.send(list[i].id, { type: 'message', header: L('Итоги', 'Results'), score: scoreText(list[i]), state: place === 1 ? 'good' : 'neutral',
+        sendView(list[i].id, { type: 'message', header: L('Итоги', 'Results'), score: scoreText(list[i]), state: place === 1 ? 'good' : 'neutral',
           icon: String(place), title: place === 1 ? (G.teams ? L('Победа команды!', 'Your team wins!') : L('Победа!', 'You win!')) : Q.place(place),
           text: (G.teams ? L('Команда ', 'Team ') + teamName(list[i].team) + ' — ' + Q.pts(G.teamScores[list[i].team] || 0) + '\n' : '') +
                 L('Твой счёт: ', 'Your score: ') + Q.pts(list[i].score) + L(', верных ответов: ', ', right answers: ') + list[i].right });
@@ -1256,19 +1434,7 @@
 
     onKey: function (key) {
       var self = this, s = this.s;
-      if (key === TV.KEY.BACK) {
-        TV.dialog({
-          title: L('Пауза', 'Paused'),
-          text: L('Игра подождёт между вопросами, пока открыто это окно.', 'The game waits between questions while this window is open.'),
-          buttons: [
-            { label: L('Продолжить', 'Continue'), primary: true },
-            { label: L('Закончить и показать итоги', 'End and show the results'), onPick: function () { self.token++; self.finish(); } },
-            { label: L('Закрыть комнату и выйти', 'Close the room and leave'), onPick: function () { closeRoom(); TV.home(); } }
-          ],
-          column: true
-        });
-        return true;
-      }
+      if (key === TV.KEY.BACK) { this.pauseMenu(); return true; }
       if (s && s.phase === 'judge') {
         var d = TV.digit(key);
         if (d >= 1 && d <= 4 && !s.wrong[d - 1]) { this.judged(d - 1); return true; }

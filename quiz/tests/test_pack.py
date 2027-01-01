@@ -128,6 +128,12 @@ check(any(it["type"] == "number" and it["unit"] == "year" for it in ien), "Engli
 junk_en = [dict(fr, text="Столица?"), dict(fr, id="x1", options=["Париж", "Lyon", "Nice", "Lille"])]
 check(len(pack._problems(junk_en, lang="en")) == 2, "English checks catch Cyrillic text and options")
 
+def ipack_extra():
+    spec_i = importlib.util.spec_from_file_location("quiz_images_x", os.path.join(ROOT, "packs", "quiz_images.py"))
+    m = importlib.util.module_from_spec(spec_i); spec_i.loader.exec_module(m)
+    return m.EXTRA_CATEGORIES
+
+
 print("[6] the bundled set has exactly the same shape and passes the same validator")
 src = open(os.path.join(ROOT, "src", "questions.js"), encoding="utf-8").read()
 bundled = json.loads(src[src.index("{"):src.rindex("}") + 1])
@@ -143,7 +149,11 @@ check(keys_c <= keys_b | {"explanation"} and keys_b <= keys_c | {"explanation"},
 n_choice = sum(1 for it in bundled["items"] if it["type"] == "choice")
 check(n_choice >= 200, "bundled: at least 200 choice questions (%d)" % n_choice)
 cats = set(it["category"] for it in bundled["items"])
-check(cats == set(pack.CATEGORIES), "bundled: all %d categories present (11 + the seasonal «newyear»)" % len(pack.CATEGORIES))
+check(cats == set(pack.CATEGORIES), "bundled: all %d categories present (11 + the seasonal «newyear» + the category files)" % len(pack.CATEGORIES), sorted(cats ^ set(pack.CATEGORIES)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_cats
+file_cats = set(c["id"] for c in build_cats.read_all()[0] if not c["builtin"])
+check(file_cats == set(pack.EXTRA_CATEGORIES) == set(ipack_extra()), "the packs know every category of questions/*.txt", sorted(file_cats ^ set(pack.EXTRA_CATEGORIES)))
 check(set(it["difficulty"] for it in bundled["items"]) == {1, 2, 3}, "bundled: three difficulty levels")
 srv.shutdown()
 

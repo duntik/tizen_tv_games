@@ -19,22 +19,41 @@ var Quiz = (function () {
   /* photos of the hub pack are Wikimedia Commons files, loaded by URL at run time */
   Q.IMG_BASE = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
 
+  /* the built-in categories (tools/questions_*.py); «order» places them among the categories of questions/*.txt */
   Q.CATS = [
-    { id: 'history', name: L('История', 'History'), mark: L('Ис', 'Hi') },
-    { id: 'geo', name: L('География', 'Geography'), mark: L('Ге', 'Ge') },
-    { id: 'science', name: L('Наука', 'Science'), mark: L('На', 'Sc') },
-    { id: 'film', name: L('Кино и сериалы', 'Film & TV'), mark: L('Ки', 'Fi') },
-    { id: 'music', name: L('Музыка', 'Music'), mark: '♪' },
-    { id: 'lit', name: L('Литература', 'Books'), mark: L('Ли', 'Bo') },
-    { id: 'sport', name: L('Спорт', 'Sport'), mark: L('Сп', 'Sp') },
-    { id: 'tech', name: L('Техника', 'Tech'), mark: L('Те', 'Te'), long: L('Техника и технологии', 'Technology') },
-    { id: 'food', name: L('Еда', 'Food'), mark: L('Ед', 'Fo') },
-    { id: 'animals', name: L('Животные', 'Animals'), mark: L('Жи', 'An') },
-    { id: 'misc', name: L('Обо всём', 'Anything goes'), mark: '?!' }
+    { id: 'history', name: L('История', 'History'), mark: L('Ис', 'Hi'), color: 'orange', order: 10 },
+    { id: 'geo', name: L('География', 'Geography'), mark: L('Ге', 'Ge'), color: 'teal', order: 12 },
+    { id: 'science', name: L('Наука', 'Science'), mark: L('На', 'Sc'), color: 'blue', order: 16 },
+    { id: 'animals', name: L('Животные', 'Animals'), mark: L('Жи', 'An'), color: 'green', order: 20 },
+    { id: 'film', name: L('Кино и сериалы', 'Film & TV'), mark: L('Ки', 'Fi'), color: 'red', order: 30 },
+    { id: 'music', name: L('Музыка', 'Music'), mark: '\u266a', color: 'pink', order: 36 },
+    { id: 'lit', name: L('Литература', 'Books'), mark: L('Ли', 'Bo'), color: 'yellow', order: 38 },
+    { id: 'sport', name: L('Спорт', 'Sport'), mark: L('Сп', 'Sp'), color: 'green', order: 50 },
+    { id: 'tech', name: L('Техника', 'Tech'), mark: L('Те', 'Te'), long: L('Техника и технологии', 'Technology'), color: 'blue', order: 56 },
+    { id: 'food', name: L('Еда', 'Food'), mark: L('Ед', 'Fo'), color: 'orange', order: 60 },
+    { id: 'misc', name: L('Обо всём', 'Anything goes'), mark: '?!', color: 'purple', order: 90 }
   ];
+  /* 1.2.0: the categories of the category files (src/cats.js, made from questions/*.txt): a new file is a new
+     category, no code to change. A category with no questions in this language is not listed. */
+  (function () {
+    var list = typeof QUIZ_CATS !== 'undefined' && QUIZ_CATS ? QUIZ_CATS : [], i, c, have = {};
+    for (i = 0; i < Q.CATS.length; i++) { have[Q.CATS[i].id] = 1; }
+    for (i = 0; i < list.length; i++) {
+      c = list[i];
+      if (!c || have[c.id] || c.id === 'newyear' || !(EN ? c.n_en : c.n_ru)) { continue; }
+      have[c.id] = 1;
+      Q.CATS.push({ id: c.id, name: L(c.ru, c.en), mark: L(c.mark_ru, c.mark_en), color: c.color || 'purple', order: c.order || 50, extra: true });
+    }
+    Q.CATS.sort(function (a, b) { return a.order - b.order || (a.id < b.id ? -1 : 1); });
+  })();
   /* the seasonal category: in Q.CATS (the list players see) only while the festive mode is visible */
-  Q.FEST = { id: 'newyear', name: L('Новый год', 'Christmas'), mark: '\u2744', long: L('Новый год и Рождество', 'Christmas & New Year') };
+  Q.FEST = { id: 'newyear', name: L('Новый год', 'Christmas'), mark: '\u2744', long: L('Новый год и Рождество', 'Christmas & New Year'), color: 'red', order: 99 };
   Q.BASE_CATS = Q.CATS.slice(0);
+  Q.cat = function (id) {
+    if (id === Q.FEST.id) { return Q.FEST; }
+    for (var i = 0; i < Q.BASE_CATS.length; i++) { if (Q.BASE_CATS[i].id === id) { return Q.BASE_CATS[i]; } }
+    return null;
+  };
   Q.catName = function (id) {
     if (id === Q.FEST.id) { return Q.FEST.name; }
     for (var i = 0; i < Q.BASE_CATS.length; i++) { if (Q.BASE_CATS[i].id === id) { return Q.BASE_CATS[i].name; } }

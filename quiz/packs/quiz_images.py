@@ -53,7 +53,10 @@ MAX_PROBLEMS = 0
 VERSION = 1
 MIN_ITEMS = int(os.environ.get("QUIZ_IMAGES_MIN_ITEMS", "60"))
 
-CATEGORIES = ("history", "geo", "science", "film", "music", "lit", "sport", "tech", "food", "animals", "misc")
+# 1.2.0: the categories of the category files (quiz/questions/*.txt) — the bundled set uses them, no template does.
+EXTRA_CATEGORIES = ("capitals", "space", "body", "heroes", "cartoons", "series", "anime", "fantasy", "words", "myth",
+                    "art", "football", "games", "cars", "logic", "kids", "retro")
+CATEGORIES = ("history", "geo", "science", "film", "music", "lit", "sport", "tech", "food", "animals", "misc") + EXTRA_CATEGORIES
 
 # Russian and English labels; a question needs the labels of its language (items: Russian, items_en: English)
 _LABEL = """
