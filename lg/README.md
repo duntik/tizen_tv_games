@@ -21,7 +21,7 @@ ES5 with Node core modules only for the service, so webOS 5/6 (Node 8.12) and ev
 | `tests/` | `lab_smoke.py`, `games_smoke.py` (desktop Chromium with the Luna shim `shim.js`) |
 
 App ids are `com.duntik.lg.<folder without ->`, for example `com.duntik.lg.fiveletters`. The service is
-`<app id>.hub`. Its port is the game's Samsung port (`tools/build_shell.py` PORTS, 8801–8816; LG Lab uses 8890). If
+`<app id>.hub`. Its port is the game's Samsung port (`tools/build_shell.py` PORTS, 8801–8817; LG Lab uses 8890). If
 that port is taken, the service tries the next ones.
 
 ## How a game starts
