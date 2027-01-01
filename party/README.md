@@ -7,6 +7,17 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.9.0** (1 January 2027) adds **stories** (hub 1.5.0 — the Python hub, the C# hub of the Samsung shell, the
+LG service hub and the cloud hub all have them): the TV can keep a finished piece of work on the hub with
+`room.story(story, cb)` (`POST /api/rooms/CODE/story`, host token, a JSON object up to 24 KB) and gets a short id; any
+phone in the network opens it at `/story/<id>` (the page `phone/story.html`, which reads `/api/stories/<id>`). Stories
+outlive their room: the LAN hubs keep the last 100 for 90 days in a file next to the state file
+(`party-state.stories.json`), the cloud one Durable Object per story with a 90-day alarm. On the phone page the `text`
+view gets `keys` (buttons that type into the field — punctuation for a story), `autocap: false` and `book: true` (the
+prompt as a page of a book); `text`, `choice` and `message` views get `pocket` (the player's own secret words) and
+`message` / `choice` a `link` button. Used by «Одно слово» / One Word. Backward compatible: nothing else changed; an
+older phone page shows the views without the new parts, an older hub answers `room.story()` with `not_found`.
+
 **Version 1.8.0** (1 January 2027) adds the **`aim` view** and, for it, the hub's first new event type since 1.2:
 **`aim`** (hub 1.4.0 — the Python hub, the C# hub of the Samsung shell, the LG service hub and the cloud hub all have
 it). The phone moves a crosshair on the TV with a touch pad (relative, with acceleration) or with its gyroscope
@@ -47,7 +58,8 @@ party.js             TV-side library, global `Party` (ES5, includes the QR encod
 example-host.html    complete minimal game: room, QR, players, choice, reveal, score, pack
 packs/               content packs, one .py per pack (example_countries.py)
 vendor/qrcode.js     qrcode-generator 2.0.4 (MIT), the copy embedded in party.js
-tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view, next_test.py: «Next», host_test.py: the host role, aim_test.py: the aim view and aim events)
+phone/story.html     the page of a kept story (/story/<id>, 1.9.0)
+tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view, next_test.py: «Next», host_test.py: the host role, aim_test.py: the aim view and aim events, story_test.py: stories and the 1.9.0 phone page pieces)
 shots/               screenshots of every phone view and the example host
 ```
 
@@ -178,6 +190,7 @@ Callbacks (all optional):
 | `room.close([cb])` | delete the room; phones show «Игра завершена» |
 | `room.detach()` | stop talking to the hub but leave the room alive |
 | `room.sketch(id, cb)` | the drawing the hub keeps for that player's latest `draw` view: `cb(err, {sketch: {view_id, strokes, rev, points} \| null, view_id, done})`. Not queued (answers at once or with `{code:'network'}`). Use it after a TV reload or when `rev` shows a gap. |
+| `room.story(story [, {id}], cb)` | keep a finished story on the hub (1.9.0, hub 1.5.0): `cb(err, {id, path, url})`, `url` = `<hub>/story/<id>` for a QR code. `story` is any JSON object up to 24 KB — the page `/story/<id>` draws the format «story 1» (§4 «Stories»). With `{id}` of a story this room kept before it is replaced. Not queued (answers at once or with `{code:'network'}`; an older hub: `not_found`). |
 | `room.status()` | last status |
 
 Behaviour worth knowing:
@@ -365,7 +378,32 @@ Event: `{type: "press", value: null}`; rank by `at`. Reacts on touch-down. `butt
 ```
 Event: `{type: "submit", value: "<string>"}` (trimmed, at most `max` characters; default 60, cap 500). `button` (default «Отправить»).
 
+`keys` (1.9.0): up to 10 buttons under the field that type into it at the caret — strings or `{text, insert}`
+(`["." , ",", "!", "?", "—", {"text": "New paragraph", "insert": " ¶ "}]`); the field keeps the focus, so the phone's
+keyboard stays open. `autocap: false` (1.9.0) switches the phone's automatic capital off (a word in the middle of a
+sentence). `book: true` (1.9.0) shows `text` as a page of a book (a story so far). An older page shows neither.
+
 `repeat: true` + `clear: true` (since 1.2.0) — for guessing games: every answer is sent at once, the field empties and keeps the keyboard, answers already sent are listed under it as chips (newest first). Without `clear` a `repeat` text view behaves as before.
+
+### `pocket` and `link` — secret words, a button to a page (since 1.9.0)
+`text`, `choice` and `message` views accept `pocket: {title, words: [{text, done}]}` — the player's own secret words
+in a dashed box under the prompt (a `done` word is struck through), and `message` / `choice` views `link: {url, text}`
+— a button that opens `url` (http(s) or a path on the hub) in a new tab, e.g. a kept story. An older page shows
+neither.
+
+### Stories — `/story/<id>` (since 1.9.0, hub 1.5.0)
+`room.story(story, cb)` keeps a JSON object on the hub; `GET /story/<id>` is a page (`phone/story.html`, no other
+files, nothing from the internet) that reads `GET /api/stories/<id>` and draws the format **«story 1»**:
+```json
+{"v": 1, "app": "oneword", "lang": "en", "title": "The Penguin Who Flew", "genre": "Fairy tale", "at": 1798761600000,
+ "authors": [{"name": "Anna", "color": "#e5484d"}, {"name": "Ben", "color": "#3b82f6"}],
+ "paras": [[["Once upon a time there lived", -1], [" a", 0], [" penguin", 1], [",", 1]], [["One", 0], [" day", 1]]],
+ "best": {"word": "penguin", "name": "Ben"}, "note": "Anna 3 · Ben 2"}
+```
+`paras`: paragraphs of pieces `[text with its leading space, author index or -1]` (`\n` inside a piece is a line
+break); each piece is underlined in its author's colour (`#rrggbb` only), `-1` is the opening line. The page follows
+the story's `lang` (else the phone's), shows the title, genre, date, authors, the best word and `note`, and has «Copy the
+text» and, where the phone has it, «Share». Everything is drawn as text (no HTML from the story).
 
 ### `card` — a secret word for one player
 ```json
@@ -558,6 +596,9 @@ Only needed to write a client other than `party.js` / the phone page. All respon
 | `GET /api/rooms/CODE/sketch?token=T&player=P` | host | → `{ok, player, sketch: {view_id, strokes, rev, points} \| null, view_id, done}` — the drawing of the player's latest draw view (1.2.0) |
 | `POST /api/rooms/CODE/event` | player | `{id, key, view_id, type, value, cid}` → `{ok, at, done}` (`draw`: `{ok, at, rev, done: null}`; `aim`: `{ok, at}`). `type`: `answer|press|submit|action`, `draw` on a draw view only and `aim` on an aim view only (else 400 `bad_type`). `aim` (hub 1.4.0): `value` `{x, y, …}` with x, y numbers (else 400 `bad_aim`), at most 256 bytes; checked for `stale` / `locked`, then relayed and forgotten — no `done`, no `cid`, no timer check, no log. `cid`: optional client-generated id; a retry with the same `cid` is not relayed twice. Errors: 409 `stale` / `locked` / `late`, 413 `too_large`, 410 `gone`, 403. A second event on a non-`repeat` view → `{ok, duplicate: true, done}` and nothing is relayed. |
 | `POST /api/rooms/CODE/leave` | player | `{id, key}` → `{ok}`; the player is removed |
+| `POST /api/rooms/CODE/story` | host | `{token, story, id?}` → `{ok, id, path: "/story/<id>"}` (hub 1.5.0). `story`: a JSON object, at most 24 KB (else 400 `bad_story` / 413 `too_large`); `id` of a story this room kept before replaces it. At most 30 stories per room (429 `too_many`); the hub keeps the last 100 for 90 days — they outlive the room. |
+| `GET /api/stories/ID` | – | → `{ok, id, at, story}`; 404 `no_story` (unknown, malformed or expired) |
+| `GET /story/ID` | – | the page that shows it (`phone/story.html`) |
 
 Host actions require the host token; player actions require that player's own key. Ids alone authorise nothing. Tokens are compared in constant time.
 
@@ -689,6 +730,7 @@ python3 tests/packs_test.py      # content packs against a local fake SPARQL/Med
 python3 tests/pack_client_test.py  # Party.pack / Party.available in a browser
 python3 tests/draw_test.py       # the draw view: touch strokes, batching, limits, reloads, drawing field (62 checks)
 python3 tests/aim_test.py        # aim events on the wire, the aim view: pad, rate, latency, shots, clip, gyro (89 checks)
+python3 tests/story_test.py      # stories (hub 1.5.0): wire, a hub restart, room.story(), the page; keys / pocket / link (54 checks)
 ```
 `e2e.py` and `draw_test.py` also run against the C# hub of the TV shell: `cd shell/test && dotnet build -c Release`, then
 `PARTY_SERVER_CMD="dotnet <repo>/shell/test/bin/Release/net8.0/HubTest.dll {port} <repo>/party {state}" python3 tests/e2e.py`.

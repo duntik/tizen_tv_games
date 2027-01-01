@@ -2493,6 +2493,22 @@ var qrcode = function() {
           else done({ code: (json && json.error) || (st ? 'http_' + st : 'network'), message: hubMsg(lang, json, st ? 'hub' : 'network') });
         });
       },
+      /* Keep a finished story on the hub (1.9.0; needs hub 1.5.0), so the players can open it later on their phones
+         at url (the page /story/<id>). story: a JSON object, at most 24 KB (format «story 1»: README §4 «Stories»).
+         opts.id: the id of a story this room kept before — it is replaced. cb(err, {id, path, url}); an older hub
+         answers {code: 'not_found'}. Not queued: answers straight away, or with {code: 'network'}. */
+      story: function (story, opts, done) {
+        if (typeof opts === 'function') { done = opts; opts = null; }
+        opts = opts || {};
+        if (!room.code || closed) { if (done) done({ code: 'closed', message: M('closed') }); return; }
+        var body = { token: token, story: story };
+        if (opts.id) body.id = String(opts.id);
+        request('POST', base + '/api/rooms/' + room.code + '/story', body, 8000, function (st, json) {
+          if (!done) return;
+          if (st === 200 && json && json.ok && json.id) done(null, { id: json.id, path: json.path, url: base + '/story/' + json.id });
+          else done({ code: (json && json.error) || (st ? 'http_' + st : 'network'), message: hubMsg(lang, json, st ? 'hub' : 'network') });
+        });
+      },
       /* «Next» from the phones (1.4.0): every phone gets a «Next» button (or the TV's own choices) under what it
          shows; when a majority of the players (ceil(n/2) of those online) has pressed one, opts.onPass(id) runs.
          opts: {onPass(id, state), onChange(state), players: [ids] (default: everyone online now), key,
@@ -3485,7 +3501,7 @@ var qrcode = function() {
   }
 
   window.Party = {
-    version: '1.8.0',
+    version: '1.9.0',
     /* «Next» vote (1.4.0): how many of n players must press «Next» — ceil(n / 2): 1→1, 2→1, 3→2, 4→2, 5→3 */
     nextNeed: function (n) { n = Math.max(0, Math.floor(Number(n) || 0)); return n ? Math.ceil(n / 2) : 0; },
     /* Colours of choice buttons on the phone, so the TV can paint the same ones. */

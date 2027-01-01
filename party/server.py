@@ -56,7 +56,7 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 
 # ----------------------------------------------------------------------------
 # Limits (overridable from the command line where it matters)
@@ -93,6 +93,17 @@ EVENT_TYPES = ("answer", "press", "submit", "action", "draw", "aim")
 # nothing else: no seq, no log, no replay, no "done", no state-file write. Only the latest position matters, so a
 # lost one is simply replaced by the next. Shots are ordinary "action" events.
 MAX_AIM_VALUE = 256           # bytes, one aim position
+
+# Stories (since hub 1.5.0 / party 1.9.0). The TV keeps a finished piece of work (a story of «Одно слово») on the
+# hub so the players can open it later on their phones: POST /api/rooms/CODE/story with the host token stores a
+# JSON object and returns a short id; GET /api/stories/ID gives it back, GET /story/ID is the page that shows it
+# (phone/story.html). The hub never looks inside beyond the size. Kept in a file next to the state file.
+MAX_STORY = 24 * 1024          # bytes, one serialized story
+MAX_STORIES = 100              # stories kept in total (the oldest go first)
+MAX_ROOM_STORIES = 30          # stories one room may create
+STORY_TTL = 90 * 24 * 60 * 60  # seconds a story is kept
+STORY_ALPHABET = "abcdefghkmnpqrstuvwxyz23456789"
+STORY_ID_RE = re.compile(r"^[a-z0-9]{4,16}$")
 
 # Drawing (view type "draw", since 1.2.0). Phones send batches of stroke ops;
 # the hub keeps the drawing of each player's current draw view (so a reloaded
@@ -249,6 +260,14 @@ class Room(object):
         return [p.public() for p in self.players.values() if p.seen]
 
 
+def stories_path_for(state_path):
+    """party-state.json -> party-state.stories.json (None: stories live in memory only)"""
+    if not state_path:
+        return None
+    base, ext = os.path.splitext(state_path)
+    return base + ".stories" + (ext or ".json")
+
+
 class Hub(object):
     def __init__(self, state_path=None):
         self.lock = threading.RLock()
@@ -257,8 +276,12 @@ class Hub(object):
         self.dirty = False
         self.sketch_dirty = False   # only drawings changed: saved every SKETCH_SAVE_EVERY s
         self.stopping = False
+        self.stories = {}           # id -> {"id", "room", "token", "at", "story"}
+        self.stories_lock = threading.Lock()   # one writer of the stories file at a time
+        self.stories_path = stories_path_for(state_path)
         if state_path:
             self._load()
+            self._load_stories()
 
     # -- persistence ---------------------------------------------------------
     # Rooms, tokens, players and their current views survive a restart, so a
@@ -316,6 +339,53 @@ class Hub(object):
                 self.rooms[r.code] = r
         except (KeyError, TypeError, AttributeError):
             self.rooms = {}
+
+    # -- stories (1.5.0) -------------------------------------------------------
+
+    def _load_stories(self):
+        try:
+            with open(self.stories_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            cutoff = time.time() - STORY_TTL
+            for st in data.get("stories", []):
+                if isinstance(st, dict) and STORY_ID_RE.match(str(st.get("id", ""))) and \
+                        isinstance(st.get("story"), dict) and st.get("at", 0) / 1000.0 >= cutoff:
+                    self.stories[st["id"]] = st
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+
+    def save_stories(self):
+        if not self.stories_path:
+            return
+        with self.stories_lock:
+            with self.lock:
+                data = json.dumps({"version": 1, "stories": sorted(self.stories.values(), key=lambda x: x["at"])},
+                                  ensure_ascii=False)
+            try:
+                write_atomic(self.stories_path, data.encode("utf-8"))
+            except OSError as e:
+                say("cannot save stories: %s" % e)
+
+    def add_story(self, room, story, sid=None):
+        """Called with the lock held. Stores (or replaces this room's own) story; returns its id."""
+        cutoff = now_ms() - STORY_TTL * 1000
+        for k in [k for k, v in self.stories.items() if v["at"] < cutoff]:
+            del self.stories[k]
+        old = self.stories.get(sid) if isinstance(sid, str) else None
+        if old is not None and old.get("room") == room.code and old.get("token") == room.token:
+            old["story"], old["at"] = story, now_ms()
+            return old["id"]
+        mine = sum(1 for v in self.stories.values() if v.get("room") == room.code and v.get("token") == room.token)
+        if mine >= MAX_ROOM_STORIES:
+            raise ApiError(429, "too_many", "Слишком много историй из одной комнаты")
+        while len(self.stories) >= MAX_STORIES:
+            del self.stories[min(self.stories.values(), key=lambda x: x["at"])["id"]]
+        for _ in range(100):
+            sid = "".join(secrets.choice(STORY_ALPHABET) for _ in range(6))
+            if sid not in self.stories:
+                break
+        self.stories[sid] = {"id": sid, "room": room.code, "token": room.token, "at": now_ms(), "story": story}
+        return sid
 
     # -- housekeeping --------------------------------------------------------
 
@@ -1215,7 +1285,11 @@ class Handler(BaseHTTPRequestHandler):
                         return self.health()
                     if url.path == "/perf":
                         return self.reply(200, {"ok": True, "records": PERF.list(q.get("game"))})
+                    if parts[:1] == ["story"] and len(parts) <= 2:
+                        return self.static("/story.html")
                     return self.static(url.path)
+                if len(parts) == 3 and parts[1] == "stories":
+                    return self.story_get(parts[2])
                 if len(parts) == 3 and parts[1] == "rooms":
                     return self.room_info(parts[2])
                 if len(parts) == 4 and parts[1] == "rooms" and parts[3] == "host":
@@ -1239,6 +1313,7 @@ class Handler(BaseHTTPRequestHandler):
                     fn = {
                         "join": self.join, "event": self.event, "leave": self.leave,
                         "send": self.send, "kick": self.kick, "close": self.close_room,
+                        "story": self.story_post,
                     }.get(parts[3])
                     if fn:
                         return fn(parts[2], data)
@@ -1601,6 +1676,30 @@ class Handler(BaseHTTPRequestHandler):
             self._remove_player(r, p, {"t": "kicked"})
         self.reply(200, {"ok": True})
 
+    def story_post(self, code, data):
+        """Host: keep a story (any JSON object up to MAX_STORY bytes) -> {id, path}. With "id" of a story this
+        room made before, that story is replaced."""
+        story = data.get("story")
+        if not isinstance(story, dict) or not story:
+            raise ApiError(400, "bad_story", "Нужна история (JSON-объект)")
+        if len(json.dumps(story, ensure_ascii=False).encode("utf-8")) > MAX_STORY:
+            raise ApiError(413, "too_large", "Слишком длинная история")
+        with HUB.lock:
+            r = self.room(code)
+            self.need_host(r, data.get("token"))
+            r.touch()
+            sid = HUB.add_story(r, story, data.get("id"))
+        threading.Thread(target=HUB.save_stories, daemon=True).start()
+        self.reply(200, {"ok": True, "id": sid, "path": "/story/" + sid})
+
+    def story_get(self, sid):
+        with HUB.lock:
+            st = HUB.stories.get(sid) if STORY_ID_RE.match(sid or "") else None
+            if st is None or st["at"] < now_ms() - STORY_TTL * 1000:
+                raise ApiError(404, "no_story", "Такой истории нет (или её срок вышел)")
+            out = {"ok": True, "id": st["id"], "at": st["at"], "story": st["story"]}
+        self.reply(200, out)
+
     def close_room(self, code, data):
         with HUB.lock:
             r = self.room(code)
@@ -1832,6 +1931,7 @@ def main():
     finally:
         HUB.stopping = True
         HUB.save()
+        HUB.save_stories()
         httpd.server_close()
 
 

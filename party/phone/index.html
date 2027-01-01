@@ -307,6 +307,21 @@ input { -webkit-user-select: text; user-select: text; }
 .quote { padding: 18px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 23px; font-weight: 800; overflow-wrap: break-word; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 
+/* story pieces (1.9.0): the story so far in a book style, punctuation keys, the player's secret words, a link */
+.prompt .q.book { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 21px; line-height: 1.4; padding: 14px 16px; border-radius: 16px;
+  background: #fbf5e6; color: #2b2118; box-shadow: inset 0 0 0 1.5px #e6dcc3; }
+.prompt .q.book.long { font-size: 18px; }
+.keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.keys .key { flex: 1 0 44px; min-width: 44px; height: 48px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 24px; font-weight: 800; line-height: 1; font-family: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--line); -webkit-tap-highlight-color: transparent; }
+.keys .key.wide { flex: 2 0 96px; font-size: 17px; }
+.keys .key:active { transform: translateY(1px); background: var(--accent); color: var(--accent-ink); }
+.pocket { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1.5px dashed rgba(255, 204, 51, .55); background: rgba(255, 204, 51, .07); }
+.pocket .pt { color: var(--accent); font-size: 12.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 6px; }
+.pocket .pw { display: inline-block; margin: 2px 6px 2px 0; padding: 5px 11px; border-radius: 99px; background: var(--surface-2); font-weight: 800; font-size: 17px; }
+.pocket .pw.done { background: rgba(43, 208, 123, .2); color: #8ff0bd; text-decoration: line-through; }
+a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align: center; line-height: 56px; }
+
 /* card */
 .secret { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 204, 51, .12); color: var(--accent); font-weight: 800; font-size: 14.5px; letter-spacing: .7px; text-transform: uppercase; margin-bottom: 12px; }
 .secret .eye { flex: none; width: 22px; height: 22px; position: relative; }
@@ -1486,8 +1501,31 @@ input { -webkit-user-select: text; user-select: text; }
     if (!v.title && !v.text) return null;
     var box = el('div', 'prompt');
     if (v.title) add(box, el('div', 'kicker', v.title));
-    if (v.text) add(box, el('div', 'q' + (str(v.text).length > 90 ? ' long' : ''), v.text));
+    if (v.text) add(box, el('div', 'q' + (v.book ? ' book' : '') + (str(v.text).length > (v.book ? 160 : 90) ? ' long' : ''), v.text));
     return box;
+  }
+
+  /* 1.9.0: `pocket: {title, words: [{text, done}]}` — the player's own secret words (only this phone sees them),
+     under the prompt of a text / choice / message view */
+  function pocketBlock(v) {
+    var pk = v.pocket;
+    if (!pk || typeof pk !== 'object' || !(pk.words instanceof Array) || !pk.words.length) return null;
+    var box = el('div', 'pocket');
+    if (pk.title) add(box, el('div', 'pt', str(pk.title)));
+    for (var i = 0; i < pk.words.length && i < 6; i++) {
+      var w = pk.words[i];
+      if (w === null || typeof w !== 'object') w = { text: str(w) };
+      add(box, el('span', 'pw' + (w.done ? ' done' : ''), str(w.text)));
+    }
+    return box;
+  }
+  /* 1.9.0: `link: {url, text}` — a button that opens a page (e.g. a kept story) */
+  function linkBlock(v) {
+    var lk = v.link;
+    if (!lk || typeof lk !== 'object' || !/^(https?:\/\/|\/)[^\s"<>]*$/.test(str(lk.url))) return null;
+    var a = el('a', 'btn primary linkbtn', str(lk.text) || str(lk.url));
+    a.href = str(lk.url); a.target = '_blank'; a.rel = 'noopener';
+    return a;
   }
 
   /* One line under an input view telling the player what state they are in.
@@ -1560,6 +1598,9 @@ input { -webkit-user-select: text; user-select: text; }
     if (pic) add(c, pic); else if (icon) add(c, el('div', 'badge', icon));
     if (v.title) add(c, el('h1', 'title', v.title));
     if (v.text) add(c, el('p', 'text', v.text));
+    var pk = pocketBlock(v), lk = linkBlock(v);
+    if (pk) { pk.style.marginTop = '18px'; add(c, pk); }
+    if (lk) add(c, lk);
     if (v._local === 'replaced') {
       var b = el('button', 'btn primary', t('play_here'));
       b.type = 'button'; b.style.marginTop = '26px';
@@ -1582,7 +1623,7 @@ input { -webkit-user-select: text; user-select: text; }
     }
     add(root, resultBlock(v, done, v.reveal && v.reveal.correct !== undefined && done ?
       inList(v.reveal.correct, done.value) : (v.reveal && v.reveal.correct !== undefined ? false : null)));
-    add(root, promptBlock(v), drawingBlock(v));
+    add(root, promptBlock(v), pocketBlock(v), drawingBlock(v));
     var two = norm.length > 4 && longest <= 14;
     var grid = el('div', 'opts n' + norm.length + (two ? ' two' : '') + (norm.length > 5 && !two ? ' dense' : ''));
     for (i = 0; i < norm.length; i++) (function (o, idx) {
@@ -1603,7 +1644,7 @@ input { -webkit-user-select: text; user-select: text; }
       b.onclick = function () { emit('answer', o.value); };
       add(grid, b);
     })(norm[i], i);
-    add(root, grid, statusBlock(v, done));
+    add(root, grid, statusBlock(v, done), linkBlock(v));
   };
 
   VIEWS.buzzer = function (v, root) {
@@ -1675,7 +1716,7 @@ input { -webkit-user-select: text; user-select: text; }
     var many = !!(v.repeat && v.clear);
     var done = many ? null : effectiveDone(v), act = canAct(v, done), l = loc(v.id);
     var max = Math.max(1, Math.min(500, parseInt(v.max, 10) || 60));
-    add(root, resultBlock(v, done, null), promptBlock(v), drawingBlock(v));
+    add(root, resultBlock(v, done, null), promptBlock(v), pocketBlock(v), drawingBlock(v));
     if (done) {
       add(root, el('div', 'quote', str(done.value)), statusBlock(v, done), el('div', 'grow'));
       return;
@@ -1684,7 +1725,7 @@ input { -webkit-user-select: text; user-select: text; }
     var inp = el('input', 'input'), cnt = el('span', 'count');
     inp.type = 'text'; inp.maxLength = max; inp.placeholder = v.placeholder || t('your_answer');
     inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off');
-    inp.setAttribute('autocapitalize', 'sentences'); inp.setAttribute('enterkeyhint', 'send');
+    inp.setAttribute('autocapitalize', v.autocap === false ? 'off' : 'sentences'); inp.setAttribute('enterkeyhint', 'send');
     inp.value = l.draft || ''; inp.disabled = !act;
     var btn = el('button', 'btn primary', v.button || t('send'));
     btn.type = 'submit';
@@ -1709,7 +1750,33 @@ input { -webkit-user-select: text; user-select: text; }
       inp.blur(); l.focus = false;
       emit('submit', val.slice(0, max));
     };
-    add(box, inp, cnt); add(form, box, btn); add(root, form, statusBlock(v, done));
+    add(box, inp, cnt); add(form, box);
+    /* 1.9.0: `keys: ['.', ',', {text: 'New paragraph', insert: ' ¶ '}]` — buttons that type into the field (punctuation
+       for a story); the field keeps the focus and the phone's keyboard stays open */
+    if (v.keys instanceof Array && v.keys.length) {
+      var row = el('div', 'keys');
+      for (var ki = 0; ki < v.keys.length && ki < 10; ki++) (function (k) {
+        if (k === null || typeof k !== 'object') k = { text: str(k) };
+        var ins = k.insert !== undefined ? str(k.insert) : str(k.text);
+        if (!ins) return;
+        var kb = el('button', 'key' + (str(k.text).length > 2 ? ' wide' : ''), str(k.text) || ins);
+        kb.type = 'button'; kb.disabled = !act;
+        var press = function (e) {
+          if (e) e.preventDefault();
+          if (!act) return;
+          var a = inp.selectionStart, b2 = inp.selectionEnd, val = inp.value;
+          if (typeof a !== 'number' || document.activeElement !== inp) { a = b2 = val.length; }
+          var next = (val.slice(0, a) + ins + val.slice(b2)).slice(0, max);
+          inp.value = next; upd(); buzzPhone(8);
+          try { inp.focus(); var c2 = Math.min(next.length, a + ins.length); inp.setSelectionRange(c2, c2); } catch (x) {}
+        };
+        kb.addEventListener('touchstart', press, { passive: false });
+        kb.addEventListener('mousedown', press, false);
+        add(row, kb);
+      })(v.keys[ki]);
+      add(form, row);
+    }
+    add(form, btn); add(root, form, statusBlock(v, done));
     if (many) { l.chips = el('div', 'sent'); paintSent(l, l.chips); add(root, l.chips); }
     add(root, el('div', 'grow'));
     if (l.focus && act) { try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }

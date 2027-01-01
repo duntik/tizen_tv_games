@@ -1,7 +1,8 @@
 // Shared constants and helpers of the cloud Party Hub.
 // The limits mirror party/server.py (VERSION 1.2.0) unless a comment says otherwise.
 
-export const VERSION = "1.2.0-cloud.2";   // speaks party/server.py 1.2.0, plus the "aim" events of hub 1.4.0 (cloud.2)
+export const VERSION = "1.2.0-cloud.3";   // speaks party/server.py 1.2.0, plus the "aim" events of hub 1.4.0 (cloud.2)
+                                          // and the stories of hub 1.5.0 (cloud.3)
 
 // Room codes: same alphabet as the LAN hub. No 0/O/1/I, and every letter has
 // an identical-looking Cyrillic twin, so a code typed on a Russian keyboard works.
@@ -44,6 +45,23 @@ export const L = {
 };
 
 export const EVENT_TYPES = ["answer", "press", "submit", "action", "draw", "aim"];
+
+// Stories (hub 1.5.0): a finished piece of work the TV keeps for the phones. Each story is its own Durable Object
+// named "story:<id>" (so it outlives the room), deleted by its alarm after STORY_TTL_MS.
+export const STORY = {
+  MAX: 24 * 1024,              // bytes, one serialized story
+  ROOM_MAX: 30,                // stories one room may create
+  TTL_MS: 90 * 24 * 3600 * 1000,
+  ALPHABET: "abcdefghkmnpqrstuvwxyz23456789",
+  ID_RE: /^[a-z0-9]{4,16}$/,
+};
+export function storyId() {
+  const b = new Uint8Array(6);
+  crypto.getRandomValues(b);
+  let s = "";
+  for (let i = 0; i < 6; i++) s += STORY.ALPHABET[b[i] % STORY.ALPHABET.length];
+  return s;
+}
 
 export function foldCode(raw) {
   let s = String(raw == null ? "" : raw).trim().toUpperCase();

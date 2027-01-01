@@ -6,6 +6,7 @@
 //   /perf              POST: a frame-time record of the game page (kit/gfx.js); GET: the last 40 (?game=tir), in memory
 //   /shell/log         GET: the shell's recent log (start-up, keep-awake decisions, page errors)
 //   /packs/<name>.json a pack shipped in res/packs, else 404 "not_built" (the game uses its own data)
+//   /story/<id>        a kept story (res/phone/story.html); /api/stories/<id> its JSON (hub 1.5.0)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -220,6 +221,7 @@ namespace TvShell
                         return;
                     }
                     if (parts.Length == 4 && parts[1] == "rooms" && parts[3] == "sketch") { Reply(s, 200, Hub.SketchGet(parts[2], req.Query)); return; }
+                    if (parts.Length == 3 && parts[1] == "stories") { Reply(s, 200, Hub.StoryGet(parts[2])); return; }
                     throw new ApiError(404, "not_found", "Нет такого адреса");
                 }
                 if (req.Path == "/health") { Reply(s, 200, Hub.Health()); return; }
@@ -233,6 +235,7 @@ namespace TvShell
                 }
                 if (req.Path == "/shell.js") { Write(s, 200, Mime[".js"], Encoding.UTF8.GetBytes(ShellJs()), null); return; }
                 if (req.Path == "/" || req.Path == "/index.html") { File(s, Path.Combine(ResDir, "phone", "index.html"), false); return; }
+                if (parts.Length >= 1 && parts.Length <= 2 && parts[0] == "story") { File(s, Path.Combine(ResDir, "phone", "story.html"), false); return; }
                 if (req.Path == "/party.js") { File(s, Path.Combine(ResDir, "party.js"), false); return; }
                 if (parts.Length > 0 && parts[0] == "game")
                 {
@@ -261,6 +264,7 @@ namespace TvShell
                         case "send": r = Hub.Send(parts[2], data); break;
                         case "kick": r = Hub.Kick(parts[2], data); break;
                         case "close": r = Hub.CloseRoom(parts[2], data); break;
+                        case "story": r = Hub.StoryPost(parts[2], data); break;
                     }
                     if (r != null) { Reply(s, 200, r); return; }
                 }

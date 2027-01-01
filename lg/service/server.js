@@ -6,6 +6,8 @@
  *                       packs built here, as on the home hub);  POST /packs/<name>/rebuild  queue a build
  *   /perf               POST: a frame-time record of the TV page (kit/gfx.js); GET: the last 40 (?game=tir), kept in
  *                       <data dir>/perf.json so they survive the service's restarts
+ *   /story/<id>         the page of a kept story (res/phone/story.html); /api/stories/<id> its JSON, POST
+ *                       /api/rooms/CODE/story keeps one (hub 1.5.0)
  *   /lab, /lab/echo     the LG Lab phone page and a bare echo for round-trip timing
  *   /lab/log            GET: the service's log + what the app posted; POST: the app adds lines
  *   /lab/state          GET: the app's last reported state (JSON)      /lab/key?k=Down  press a key in the app
@@ -201,6 +203,7 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
         return;
       }
       if (parts.length === 4 && parts[1] === 'rooms' && parts[3] === 'sketch') { reply(res, 200, hub.sketchGet(parts[2], query)); return; }
+      if (parts.length === 3 && parts[1] === 'stories') { reply(res, 200, hub.storyGet(parts[2])); return; }
       throw new ApiError(404, 'not_found', 'Нет такого адреса');
     }
     if (p === '/health') { reply(res, 200, hub.health({ packs: this.packNames(), service: this.version })); return; }
@@ -228,6 +231,7 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
       return;
     }
     if (p === '/' || p === '/index.html') { this.file(res, path.join(this.resDir, 'phone', 'index.html')); return; }
+    if (parts[0] === 'story' && parts.length <= 2) { this.file(res, path.join(this.resDir, 'phone', 'story.html')); return; }
     if (p === '/party.js') { this.file(res, path.join(this.resDir, 'party.js')); return; }
     if (parts[0] === 'lab') { this.staticFile(res, path.join(this.resDir, 'lab'), parts.slice(1).join('/')); return; }
     this.staticFile(res, path.join(this.resDir, 'phone'), parts.filter(function (x) { return x !== 'phone'; }).join('/'));
@@ -251,6 +255,7 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
         case 'send': r = hub.send(parts[2], data); break;
         case 'kick': r = hub.kick(parts[2], data); break;
         case 'close': r = hub.closeRoom(parts[2], data); break;
+        case 'story': r = hub.storyPost(parts[2], data); break;
       }
       if (r) { reply(res, 200, r); return; }
     }

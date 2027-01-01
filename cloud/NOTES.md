@@ -8,6 +8,11 @@ and no server. The TV apps only need a different hub address (`kit/build.py --hu
 Protocol version: **party/server.py 1.2.0** (incl. `draw`, `/sketch`, the 1.2.0 limits).
 `1.2.0-cloud.2` adds the `aim` events of hub 1.4.0 (party 1.8 `aim` view): a crosshair position `{x, y}` on an aim
 view, checked for `stale` / `locked`, relayed to the host as `{t: "aim"}` and never stored or logged. Needs a deploy.
+`1.2.0-cloud.3` adds the stories of hub 1.5.0 (party 1.9 `room.story()`): `POST /api/rooms/CODE/story` goes to the
+room's object, which checks the host token, the size (24 KB) and the room's count (30) and puts the story into its own
+object `story:<id>` (the same class; with no room in it, it answers only `/__story/put` and `/__story/get` and deletes
+itself with an alarm after 90 days). The Worker answers `GET /api/stories/ID` from that object and `GET /story/ID` with
+the asset `story.html`. One story costs one DO request to keep and one to read. Needs a deploy.
 Snapshot taken 2026-12-22; when party/ changes its protocol, port the change to `worker/src/`.
 
 ```

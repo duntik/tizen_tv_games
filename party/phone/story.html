@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>История</title>
+<style>
+  /* The page of one kept story (hub 1.5.0): GET /story/<id> serves this file, it asks /api/stories/<id> and draws
+     the story as a book page — every piece of text underlined in its author's colour. Nothing is loaded from
+     anywhere else. Story format «story 1»: see party/README.md §4 «Stories». */
+  :root { --paper: #fbf5e6; --ink: #2b2118; --dim: #7d6b57; --line: #e6dcc3; --accent: #b0432b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9dfc7; color: var(--ink); }
+  body { font: 18px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 14px calc(28px + env(safe-area-inset-bottom)); }
+  .book { background: var(--paper); border-radius: 14px; padding: 26px 22px 30px; box-shadow: 0 10px 30px rgba(60, 40, 10, .18), inset 0 0 0 1px var(--line); }
+  .kicker { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font: 700 30px/1.15 Georgia, "Times New Roman", serif; margin: 8px 0 6px; overflow-wrap: anywhere; }
+  .meta { font-size: 14px; color: var(--dim); }
+  .text { margin-top: 22px; font: 21px/1.62 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+  .text p { margin: 0 0 14px; text-indent: 1.2em; }
+  .text p:first-child { text-indent: 0; }
+  .text p:first-child::first-letter { font-size: 2.3em; line-height: 1; float: left; margin: 4px 8px 0 0; color: var(--accent); font-weight: 700; }
+  .text span.w { border-bottom: 3px solid transparent; padding-bottom: 1px; }
+  .text span.s { color: #5b4a3a; font-style: italic; }
+  .authors { margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 15px; }
+  .authors b { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .note { margin-top: 12px; font-size: 15px; color: var(--dim); }
+  .btns { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  button { flex: 1 1 160px; min-height: 48px; border: 0; border-radius: 12px; font: 600 17px/1 inherit; font-family: inherit; color: #fff; background: var(--accent); }
+  button.alt { background: #5b4a3a; }
+  .err { text-align: center; padding: 60px 10px; color: var(--dim); font-size: 19px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #2b2118; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 15px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="err" id="err">…</div></div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var T = {
+    ru: { loading: 'Загружаем историю…', none: 'Такой истории нет — или её срок на хабе вышел.', net: 'Хаб не отвечает. Телефон в той же сети Wi-Fi, что и телевизор?',
+          untitled: 'Без названия', copy: 'Скопировать текст', copied: 'Текст скопирован', share: 'Поделиться', authors: 'Авторы:', best: 'Лучшее слово: ', story: 'История' },
+    en: { loading: 'Loading the story…', none: 'There is no such story — or it has expired on the hub.', net: 'The hub isn\'t answering. Is the phone on the same Wi-Fi as the TV?',
+          untitled: 'Untitled', copy: 'Copy the text', copied: 'Text copied', share: 'Share', authors: 'Authors:', best: 'Best word: ', story: 'Story' }
+  };
+  var lang = /^en/i.test(navigator.language || '') ? 'en' : 'ru';
+  function t(k) { return (T[lang] || T.ru)[k]; }
+  var app = document.getElementById('app'), errEl = document.getElementById('err');
+  errEl.textContent = t('loading');
+  function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined && text !== null) { e.textContent = String(text); } if (parent) { parent.appendChild(e); } return e; }
+  function color(c) { return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null; }
+  function str(x, max) { return typeof x === 'string' ? x.slice(0, max || 400) : (typeof x === 'number' ? String(x) : ''); }
+  var m = /\/story\/([A-Za-z0-9]{4,16})/.exec(location.pathname) || /[?&]id=([A-Za-z0-9]{4,16})/.exec(location.search);
+  var id = m ? m[1].toLowerCase() : '';
+  function fail(key) { errEl.textContent = t(key); }
+  if (!id) { fail('none'); return; }
+  var plain = '';
+  function toast(text) { var b = document.getElementById('toast'); b.textContent = text; b.className = 'toast on'; setTimeout(function () { b.className = 'toast'; }, 1800); }
+  function copy() {
+    function fallback() {
+      var ta = el('textarea', null, plain, document.body); ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.select();
+      try { document.execCommand('copy'); toast(t('copied')); } catch (e) { /* nothing more to try */ }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(plain).then(function () { toast(t('copied')); }, fallback); } else { fallback(); }
+  }
+  function render(st) {
+    if (st.lang === 'en' || st.lang === 'ru') { lang = st.lang; document.documentElement.lang = lang; }
+    app.innerHTML = '';
+    var book = el('div', 'book', null, app);
+    el('div', 'kicker', str(st.genre, 60) || t('story'), book);
+    var title = str(st.title, 120) || t('untitled');
+    el('h1', null, title, book);
+    document.title = title;
+    var when = typeof st.at === 'number' ? new Date(st.at) : null;
+    var authors = st.authors instanceof Array ? st.authors.slice(0, 12) : [];
+    el('div', 'meta', (when && !isNaN(when.getTime()) ? when.toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '') +
+      (authors.length ? ' · ' + authors.map(function (a) { return str(a && a.name, 30); }).join(', ') : ''), book);
+    var text = el('div', 'text', null, book), paras = st.paras instanceof Array ? st.paras.slice(0, 400) : [], lines = [];
+    paras.forEach(function (pp) {
+      if (!(pp instanceof Array)) { return; }
+      var p = el('p', null, null, text), line = '';
+      pp.slice(0, 3000).forEach(function (piece) {
+        if (!(piece instanceof Array)) { return; }
+        var s = str(piece[0], 300), a = typeof piece[1] === 'number' ? piece[1] : -1, lead = (/^\s+/.exec(s) || [''])[0];
+        line += s;
+        if (lead) { p.appendChild(document.createTextNode(lead)); s = s.slice(lead.length); }
+        if (!s) { return; }
+        var span = el('span', a < 0 ? 's' : 'w', s, p), c = a >= 0 && authors[a] ? color(authors[a].color) : null;
+        if (c) { span.style.borderBottomColor = c; }
+      });
+      lines.push(line.replace(/^\s+/, ''));
+    });
+    plain = title + '\n\n' + lines.join('\n\n');
+    if (authors.length) {
+      var au = el('div', 'authors', null, book);
+      el('span', null, t('authors'), au);
+      authors.forEach(function (a) { var s = el('span', null, null, au), dot = el('b', null, null, s); dot.style.background = color(a && a.color) || '#999'; s.appendChild(document.createTextNode(str(a && a.name, 30))); });
+    }
+    if (st.best && st.best.word) { el('div', 'note', t('best') + '«' + str(st.best.word, 60) + '»' + (st.best.name ? ' — ' + str(st.best.name, 30) : ''), book); }
+    if (st.note) { el('div', 'note', str(st.note, 300), book); }
+    var btns = el('div', 'btns', null, app);
+    el('button', null, t('copy'), btns).onclick = copy;
+    if (navigator.share) { el('button', 'alt', t('share'), btns).onclick = function () { navigator.share({ title: title, text: plain }).catch(function () {}); }; }
+  }
+  var x = new XMLHttpRequest();
+  x.open('GET', '/api/stories/' + encodeURIComponent(id), true);
+  x.timeout = 8000;
+  x.onload = function () {
+    var j = null;
+    try { j = JSON.parse(x.responseText); } catch (e) { j = null; }
+    if (x.status === 200 && j && j.ok && j.story && typeof j.story === 'object') { render(j.story); } else { fail(x.status === 404 ? 'none' : 'net'); }
+  };
+  x.onerror = x.ontimeout = function () { fail('net'); };
+  x.send();
+})();
+</script>
+</body>
+</html>

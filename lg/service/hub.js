@@ -8,7 +8,7 @@
 var crypto = require('crypto');
 var fs = require('fs');
 
-var VERSION = '1.4.0';
+var VERSION = '1.5.0';
 var DEFAULT_LANG = 'ru';
 var CODE_ALPHABET = 'ACEHKMPTX2345679';
 var CODE_LEN = 4, MAX_ROOMS = 50, MAX_PLAYERS = 30, MAX_NAME = 16, MAX_TITLE = 40, EVENT_LOG = 500;
@@ -18,6 +18,9 @@ var TIMER_GRACE_MS = 1000, DRAW_GRACE_MS = 3000;
 var ROOM_TTL_MS = 2 * 3600 * 1000;
 var EVENT_TYPES = { answer: 1, press: 1, submit: 1, action: 1, draw: 1, aim: 1 };
 var MAX_AIM_VALUE = 256;   /* bytes, one crosshair position of an "aim" view (1.4.0) */
+/* stories (1.5.0): a finished piece of work the TV keeps for the phones (see party/server.py) */
+var MAX_STORY = 24 * 1024, MAX_STORIES = 100, MAX_ROOM_STORIES = 30, STORY_TTL_MS = 90 * 24 * 3600 * 1000;
+var STORY_ALPHABET = 'abcdefghkmnpqrstuvwxyz23456789', STORY_ID_RE = /^[a-z0-9]{4,16}$/;
 var CYR_FOLD = { '\u0410': 'A', '\u0421': 'C', '\u0415': 'E', '\u041d': 'H', '\u041a': 'K', '\u041c': 'M', '\u0420': 'P', '\u0422': 'T', '\u0425': 'X' };
 var PTS_RE = /^(?:[0-9A-F][0-9A-Za-z_-][0-9A-F][0-9A-Za-z_-])*$/;
 var COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -144,6 +147,9 @@ function Hub(opts) {
   this.onHuman = opts.onHuman || function () {};
   this.onGame = opts.onGame || function () {};
   this.dirtyN = 0; this.savedN = 0; this.saving = false;
+  this.stories = {};
+  this.storiesPath = opts.statePath ? String(opts.statePath).replace(/(\.json)?$/, '.stories.json') : null;
+  this.storiesN = 0; this.storiesSavedN = 0; this.storiesSaving = false;
 }
 Hub.VERSION = VERSION;
 Hub.ApiError = ApiError;
@@ -207,6 +213,7 @@ Hub.prototype.saveIfDirty = function () {
 };
 
 Hub.prototype.load = function () {
+  this.loadStories();
   if (!this.statePath) { return; }
   var text;
   try { text = fs.readFileSync(this.statePath, 'utf8'); } catch (e) { return; }
@@ -229,6 +236,72 @@ Hub.prototype.load = function () {
     });
     this.logf('rooms restored: ' + this.roomCount());
   } catch (e2) { this.logf('state load: ' + e2.message); }
+};
+
+/* ------------------------------------------------------------------ stories (1.5.0) */
+Hub.prototype.loadStories = function () {
+  if (!this.storiesPath) { return; }
+  var text, self = this;
+  try { text = fs.readFileSync(this.storiesPath, 'utf8'); } catch (e) { return; }
+  try {
+    var data = JSON.parse(text), cutoff = nowMs() - STORY_TTL_MS;
+    ((data && data.stories) || []).forEach(function (st) {
+      if (isObj(st) && STORY_ID_RE.test(str(st.id)) && isObj(st.story) && isInt(st.at) && st.at >= cutoff) { self.stories[st.id] = st; }
+    });
+  } catch (e2) { this.logf('stories load: ' + e2.message); }
+};
+Hub.prototype.saveStories = function () {
+  var self = this;
+  if (!this.storiesPath || this.storiesSaving || this.storiesN === this.storiesSavedN) { return; }
+  var d = this.storiesN, list = [], tmp = this.storiesPath + '.tmp';
+  Object.keys(this.stories).forEach(function (k) { list.push(self.stories[k]); });
+  list.sort(function (a, b) { return a.at - b.at; });
+  this.storiesSaving = true;
+  fs.writeFile(tmp, JSON.stringify({ version: 1, stories: list }), function (err) {
+    if (err) { self.storiesSaving = false; self.logf('stories save: ' + err.message); return; }
+    fs.rename(tmp, self.storiesPath, function (err2) {
+      self.storiesSaving = false;
+      if (err2) { self.logf('stories save: ' + err2.message); return; }
+      self.storiesSavedN = d;
+      if (self.storiesN !== d) { self.saveStories(); }
+    });
+  });
+};
+Hub.prototype.storyPost = function (code, data) {
+  var story = data.story, self = this;
+  if (!isObj(story) || !Object.keys(story).length) { throw new ApiError(400, 'bad_story', 'Нужна история (JSON-объект)'); }
+  if (jsonBytes(story) > MAX_STORY) { throw new ApiError(413, 'too_large', 'Слишком длинная история'); }
+  var r = this.getRoom(code); needHost(r, str(data.token)); r.touch();
+  var cutoff = nowMs() - STORY_TTL_MS, mine = 0, sid = str(data.id);
+  Object.keys(this.stories).forEach(function (k) { if (self.stories[k].at < cutoff) { delete self.stories[k]; } });
+  var old = sid && Object.prototype.hasOwnProperty.call(this.stories, sid) ? this.stories[sid] : null;
+  if (old && old.room === r.code && old.token === r.token) {
+    old.story = clone(story); old.at = nowMs();
+  } else {
+    Object.keys(this.stories).forEach(function (k) { if (self.stories[k].room === r.code && self.stories[k].token === r.token) { mine++; } });
+    if (mine >= MAX_ROOM_STORIES) { throw new ApiError(429, 'too_many', 'Слишком много историй из одной комнаты'); }
+    var keys = Object.keys(this.stories);
+    while (keys.length >= MAX_STORIES) {
+      var oldest = keys[0];
+      keys.forEach(function (k) { if (self.stories[k].at < self.stories[oldest].at) { oldest = k; } });
+      delete this.stories[oldest];
+      keys = Object.keys(this.stories);
+    }
+    for (var i = 0; i < 100; i++) {
+      sid = '';
+      for (var j = 0; j < 6; j++) { sid += STORY_ALPHABET.charAt(crypto.randomBytes(1)[0] % STORY_ALPHABET.length); }
+      if (!Object.prototype.hasOwnProperty.call(this.stories, sid)) { break; }
+    }
+    this.stories[sid] = { id: sid, room: r.code, token: r.token, at: nowMs(), story: clone(story) };
+  }
+  this.storiesN++;
+  this.saveStories();
+  return { ok: true, id: sid, path: '/story/' + sid };
+};
+Hub.prototype.storyGet = function (sid) {
+  var st = STORY_ID_RE.test(str(sid) || '') && Object.prototype.hasOwnProperty.call(this.stories, sid) ? this.stories[sid] : null;
+  if (!st || st.at < nowMs() - STORY_TTL_MS) { throw new ApiError(404, 'no_story', 'Такой истории нет (или её срок вышел)'); }
+  return { ok: true, id: st.id, at: st.at, story: clone(st.story) };
 };
 
 Hub.prototype.expire = function () {

@@ -93,7 +93,7 @@ def lang_section(browser, pw, server):
 
     # --- the hub API
     st, j = api("GET", "/health")
-    check(j.get("version") == "1.4.0", "hub reports 1.4.0", j.get("version"))
+    check(j.get("version") == "1.5.0", "hub reports 1.5.0", j.get("version"))
     check(j.get("langs") == ["en", "ru"], "/health lists langs [en, ru]", j.get("langs"))
     st, en = api("POST", "/api/rooms", {"game": "lang-api", "title": "Quiz", "lang": "en"})
     check(st == 200 and en["room"].get("lang") == "en", "create_room with lang en -> room.lang en", en)

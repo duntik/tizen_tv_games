@@ -17,7 +17,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import {
-  ApiError, CORS, EVENT_TYPES, L, VERSION, byteLen, cleanText, fail, hex, json, same, take, tokenUrlsafe,
+  ApiError, CORS, EVENT_TYPES, L, STORY, VERSION, byteLen, cleanText, fail, hex, json, same, storyId, take, tokenUrlsafe,
 } from "./common.js";
 import { applyDraw, drawingSizeOk, sketchLimit, sketchOf } from "./draw.js";
 
@@ -340,6 +340,7 @@ export class PartyRoom extends DurableObject {
     try {
       if (this.room && this.expired()) await this.dropRoom("expired");
       if (parts[0] === "__init") return this.init(await this.body(request));
+      if (parts[0] === "__story") return await this.storyHere(parts[1], request);
       if (parts[0] !== "api" || parts[1] !== "rooms" || parts.length < 3) {
         throw new ApiError(404, "not_found", "Нет такого адреса");
       }
@@ -358,7 +359,7 @@ export class PartyRoom extends DurableObject {
         const data = await this.body(request, action === "send" ? L.MAX_SEND_BODY : L.MAX_BODY);
         const fn = {
           join: this.join, event: this.event, leave: this.leave,
-          send: this.send, kick: this.kick, close: this.closeRoom,
+          send: this.send, kick: this.kick, close: this.closeRoom, story: this.storyPost,
         }[action];
         if (fn) return json(200, await fn.call(this, data));
       }
@@ -630,6 +631,55 @@ export class PartyRoom extends DurableObject {
     if (!p) throw new ApiError(410, "gone", "Игрока нет в комнате");
     this.removePlayer(p, { t: "kicked" });
     return { ok: true };
+  }
+
+  // ------------------------------------------------------ stories (1.5.0)
+  // In the room's object: POST /api/rooms/CODE/story {token, story, id?} -> {ok, id, path}. The story itself goes to
+  // the object "story:<id>", which answers /__story/put and /__story/get and deletes itself with its alarm.
+
+  async storyPost(data) {
+    this.needHost(data.token);
+    const story = data.story;
+    if (!story || typeof story !== "object" || Array.isArray(story) || !Object.keys(story).length) {
+      throw new ApiError(400, "bad_story", "Нужна история (JSON-объект)");
+    }
+    if (byteLen(story) > STORY.MAX) throw new ApiError(413, "too_large", "Слишком длинная история");
+    this.touch();
+    const mine = this.room.stories || [];
+    let id = typeof data.id === "string" && mine.indexOf(data.id) >= 0 ? data.id : null;
+    if (!id && mine.length >= STORY.ROOM_MAX) throw new ApiError(429, "too_many", "Слишком много историй из одной комнаты");
+    for (let i = 0; i < 8; i++) {
+      const sid = id || storyId();
+      const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName("story:" + sid));
+      const r = await stub.fetch("https://story/__story/put", {
+        method: "POST", body: JSON.stringify({ id: sid, story, replace: !!id }),
+      });
+      if (r.status === 200) {
+        if (!id) { mine.push(sid); this.room.stories = mine; await this.ctx.storage.put("room", this.room); }
+        return { ok: true, id: sid, path: "/story/" + sid };
+      }
+      if (id || r.status !== 409) throw new ApiError(503, "busy", "Историю не удалось сохранить");
+    }
+    throw new ApiError(503, "busy", "Историю не удалось сохранить");
+  }
+
+  // In a story's object (no room here).
+  async storyHere(what, request) {
+    if (this.room) throw new ApiError(404, "not_found", "Нет такого адреса");
+    const st = await this.ctx.storage.get("story");
+    if (what === "get" && request.method === "GET") {
+      if (!st || st.at + STORY.TTL_MS < Date.now()) throw new ApiError(404, "no_story", "Такой истории нет (или её срок вышел)");
+      return json(200, { ok: true, id: st.id, at: st.at, story: st.story });
+    }
+    if (what === "put" && request.method === "POST") {
+      const data = this.parse(await request.text());
+      if (st && !data.replace) throw new ApiError(409, "taken", "Этот номер занят");
+      const rec = { id: String(data.id || (st && st.id) || ""), at: Date.now(), story: data.story };
+      await this.ctx.storage.put("story", rec);
+      await this.ctx.storage.setAlarm(Date.now() + STORY.TTL_MS);
+      return json(200, { ok: true });
+    }
+    throw new ApiError(404, "not_found", "Нет такого адреса");
   }
 
   async closeRoom(data) {

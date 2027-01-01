@@ -20,6 +20,7 @@ step env CLOUD_TV_TRANSPORT=sse python3 tests/e2e_cloud.py
 step python3 tests/draw_cloud.py
 step env CLOUD_TV_TRANSPORT=sse python3 tests/draw_cloud.py
 step python3 tests/game_quiz_cloud.py
+step python3 tests/story_cloud.py
 step python3 build.py --packs tests/fixtures/packs
 echo
 [ $fail = 0 ] && echo "ALL CLOUD TESTS PASSED" || echo "SOME CLOUD TESTS FAILED"

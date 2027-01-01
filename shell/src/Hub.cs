@@ -75,7 +75,7 @@ namespace TvShell
 
     public static class Hub
     {
-        public const string Version = "1.4.0";
+        public const string Version = "1.5.0";
         public const string DefaultLang = "ru";   // rooms of 1.2 clients (no "lang") are Russian, as before
         public static string CleanLang(string v, string def)
         {
@@ -90,6 +90,14 @@ namespace TvShell
         static readonly TimeSpan RoomTtl = TimeSpan.FromHours(2);
         static readonly string[] EventTypes = { "answer", "press", "submit", "action", "draw", "aim" };
         const int MaxAimValue = 256;   // bytes, one crosshair position of an "aim" view (1.4.0)
+        // stories (1.5.0): a finished piece of work the TV keeps for the phones (see party/server.py)
+        const int MaxStory = 24 * 1024, MaxStories = 100, MaxRoomStories = 30;
+        static readonly TimeSpan StoryTtl = TimeSpan.FromDays(90);
+        const string StoryAlphabet = "abcdefghkmnpqrstuvwxyz23456789";
+        static readonly Regex StoryIdRe = new Regex("^[a-z0-9]{4,16}$");
+        static readonly Dictionary<string, JsonObject> Stories = new Dictionary<string, JsonObject>();
+        static readonly object StoriesFileLock = new object();
+        static string StoriesPath => StatePath == null ? null : (StatePath.EndsWith(".json") ? StatePath.Substring(0, StatePath.Length - 5) : StatePath) + ".stories.json";
         static readonly Dictionary<char, char> CyrFold = new Dictionary<char, char>
             { ['А'] = 'A', ['С'] = 'C', ['Е'] = 'E', ['Н'] = 'H', ['К'] = 'K', ['М'] = 'M', ['Р'] = 'P', ['Т'] = 'T', ['Х'] = 'X' };
         static readonly Regex PtsRe = new Regex("^(?:[0-9A-F][0-9A-Za-z_-][0-9A-F][0-9A-Za-z_-])*$");
@@ -261,8 +269,95 @@ namespace TvShell
             catch (Exception e) { Shell.Log("state save: " + e.Message); }
         }
 
+        // ---------------------------------------------------------------- stories (1.5.0)
+        static void LoadStories()
+        {
+            var path = StoriesPath;
+            if (path == null || !File.Exists(path)) return;
+            try
+            {
+                var data = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
+                long cutoff = NowMs() - (long)StoryTtl.TotalMilliseconds;
+                lock (Lock)
+                    foreach (var n in (data?["stories"] as JsonArray) ?? new JsonArray())
+                    {
+                        if (!(n is JsonObject st)) continue;
+                        var id = Str(st["id"]);
+                        if (id == null || !StoryIdRe.IsMatch(id) || !(st["story"] is JsonObject) || !TryInt(st["at"], out var at) || at < cutoff) continue;
+                        Stories[id] = Clone(st);
+                    }
+            }
+            catch (Exception e) { Shell.Log("stories load: " + e.Message); }
+        }
+
+        static void SaveStories()
+        {
+            var path = StoriesPath;
+            if (path == null) return;
+            lock (StoriesFileLock)
+            {
+                string text;
+                lock (Lock)
+                {
+                    var list = new JsonArray();
+                    foreach (var st in Stories.Values.OrderBy(x => TryInt(x["at"], out var a) ? a : 0)) list.Add(Clone(st));
+                    text = Json(new JsonObject { ["version"] = 1, ["stories"] = list });
+                }
+                try { var tmp = path + ".tmp"; File.WriteAllText(tmp, text); File.Move(tmp, path, true); }
+                catch (Exception e) { Shell.Log("stories save: " + e.Message); }
+            }
+        }
+
+        static long StoryAt(JsonObject st) => TryInt(st["at"], out var a) ? a : 0;
+
+        public static JsonObject StoryPost(string code, JsonObject data)
+        {
+            var story = data["story"] as JsonObject;
+            if (story == null || story.Count == 0) throw new ApiError(400, "bad_story", "Нужна история (JSON-объект)");
+            if (JsonBytes(story) > MaxStory) throw new ApiError(413, "too_large", "Слишком длинная история");
+            string sid;
+            lock (Lock)
+            {
+                var r = GetRoom(code); NeedHost(r, Str(data["token"])); r.Touch();
+                long cutoff = NowMs() - (long)StoryTtl.TotalMilliseconds;
+                foreach (var k in Stories.Where(kv => StoryAt(kv.Value) < cutoff).Select(kv => kv.Key).ToList()) Stories.Remove(k);
+                sid = Str(data["id"]);
+                if (sid != null && Stories.TryGetValue(sid, out var old) && Str(old["room"]) == r.Code && Same(Str(old["token"]), r.Token))
+                {
+                    old["story"] = Clone(story); old["at"] = NowMs();
+                }
+                else
+                {
+                    if (Stories.Values.Count(x => Str(x["room"]) == r.Code && Same(Str(x["token"]), r.Token)) >= MaxRoomStories)
+                        throw new ApiError(429, "too_many", "Слишком много историй из одной комнаты");
+                    while (Stories.Count >= MaxStories) Stories.Remove(Stories.OrderBy(kv => StoryAt(kv.Value)).First().Key);
+                    var b = new byte[1];
+                    do
+                    {
+                        var sb = new StringBuilder();
+                        for (int i = 0; i < 6; i++) { RandomNumberGenerator.Fill(b); sb.Append(StoryAlphabet[b[0] % StoryAlphabet.Length]); }
+                        sid = sb.ToString();
+                    } while (Stories.ContainsKey(sid));
+                    Stories[sid] = new JsonObject { ["id"] = sid, ["room"] = r.Code, ["token"] = r.Token, ["at"] = NowMs(), ["story"] = Clone(story) };
+                }
+            }
+            SaveStories();
+            return new JsonObject { ["ok"] = true, ["id"] = sid, ["path"] = "/story/" + sid };
+        }
+
+        public static JsonObject StoryGet(string sid)
+        {
+            lock (Lock)
+            {
+                if (sid == null || !StoryIdRe.IsMatch(sid) || !Stories.TryGetValue(sid, out var st) || StoryAt(st) < NowMs() - (long)StoryTtl.TotalMilliseconds)
+                    throw new ApiError(404, "no_story", "Такой истории нет (или её срок вышел)");
+                return new JsonObject { ["ok"] = true, ["id"] = sid, ["at"] = StoryAt(st), ["story"] = Clone(st["story"] as JsonObject) };
+            }
+        }
+
         public static void Load()
         {
+            LoadStories();
             if (StatePath == null || !File.Exists(StatePath)) return;
             try
             {
