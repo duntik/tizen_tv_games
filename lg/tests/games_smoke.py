@@ -55,6 +55,12 @@ with sync_playwright() as p:
                     pg.evaluate("() => Gfx.scene('smoke')"); time.sleep(1.6); pg.evaluate("() => Gfx.post()"); time.sleep(0.8)
                     recs = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/perf" % port, timeout=3).read()).get("records") or []
                     check(any(r.get("platform") == "webos" and r.get("scenes") for r in recs), "%s: GET /perf on the TV's hub has the page's frame record" % app_id, recs[-1:] if recs else recs)
+            if app_id.endswith(".oneword"):
+                # the hub of this package keeps stories (hub 1.5.0): the page of one
+                pg2 = b.new_page()
+                r = pg2.goto("http://127.0.0.1:%d/story/abcdef" % port)
+                check(r.status == 200 and "/api/stories/" in pg2.content(), "%s: the TV hub serves the story page" % app_id, r.status)
+                pg2.close()
             if app_id.endswith(".quiz"):
                 pg.goto("file://" + os.path.join(a, "app", "index.html")); time.sleep(3)
                 pg.keyboard.press("ArrowRight"); time.sleep(0.2); pg.keyboard.press("ArrowLeft"); time.sleep(0.2)

@@ -1,0 +1,12 @@
+{
+  "name": "One Word",
+  "description": "A story party game for 2-8 players: take turns adding one word from your phone, the story grows on the TV, then it is read aloud and a QR code takes it home. English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_oneword",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "WordByWord.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_oneword/main/oneword/docs/preview.png"
+}
