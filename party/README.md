@@ -7,6 +7,12 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.7.0** (1 January 2027) adds the **`grid` view** on the phone page — a square board of cells with letters
+and numbers around it, for a sea battle: the player places a fleet on the phone (tap, turn, drag, «Random», «Ready»;
+the layout is checked on the phone and sent as one event), aims at a cell and fires, or just looks at a board, with
+a small second board beside it. No hub change and no change to `party.js` beyond its version. A phone page older
+than 1.7 shows the view's `title` and `text` instead.
+
 **Version 1.6.0** (30 December 2026) adds the **`hand` view** on the phone page — a hand of cards the player swipes
 through (category, title, details, an «open / hidden» badge, buttons per card and under the hand, an optional tip and
 skin), for games where each player holds several secret cards (Bunker). No hub change and no change to `party.js`
@@ -413,6 +419,35 @@ sent). The card the player looked at last is kept across updates of the same vie
 card when it changes. `warn` replaces the «Не показывай экран!» strip (`false` hides it), `tip` is a hint under the
 hand («Совет: …» — the part before the colon is coloured). `skin`: `dossier` (stamped metal and paper), `tablet`
 (terracotta with black bands) or `memo` (a sticky note); without it the page's own look. Limit: 20 cards.
+
+### `grid` — a board of cells (since 1.7.0)
+```json
+{"type": "grid", "id": "t12", "mode": "target", "title": "Your turn", "text": "Sea of Ben · ships afloat: 9",
+ "size": 10, "cols": ["A","B","C","D","E","F","G","H","I","J"], "cells": "....o.....x.........#*...",
+ "last": 10, "button": "Fire!",
+ "mini": {"title": "Your fleet", "cells": "SSSS..o...", "own": true, "last": 6}}
+```
+A square board, `size` × `size` (5–10, default 10), with `cols` / `rows` as labels (default A… and 1…). `cells` has one
+character per cell, row by row: `.` water or unknown, `o` a miss, `*` marked water, `x` a hit, `#` a sunk ship, `S` a
+ship. Groups of `#` are outlined; with `own: true` groups of `S` `x` `#` are (the player's own fleet). `last` rings a
+cell, `mark` makes one pop in. `mini: {title, cells, own, last, mark}` is a small second board under the big one.
+`pill: {text, kind: 'miss'|'hit'|'sunk'}` is a coloured tag before `text`; `note` a small grey line; `warn` a secret
+strip at the top.
+
+`mode`:
+- `show` (default) — just the boards; `actions` (up to 2 buttons) send `{type: "action", value: "<action id>"}`.
+- `target` — tap a `.` cell to aim at it (a crosshair), tap it again or the big button (`button`, default «Огонь!» /
+  “Fire!”, with the cell's name) to send `{type: "action", value: "fire:<index>"}` (index = row × size + column).
+  Other cells say «already fired there». One shot per view: send the next one as a new view.
+- `place` — the player arranges a fleet locally: `fleet` (ship lengths, default `[4,3,3,2,2,2,1,1,1,1]`), `gap`
+  (default `true`: ships may not touch, not even at a corner), `layout` (a fleet to start from). The ships still to
+  place are chips under the board (one per length); tap a cell to put the selected one there (it is moved inside
+  the board), tap a ship to select it, tap it again to turn it, drag it with a finger (a green or red ghost shows
+  where it would go); «Rotate», «Random», «Remove» / «Clear» and the main button (`button`, default «Готов!» /
+  “Ready!”, enabled when every ship is placed legally). It sends `{type: "submit", value: "00h4,05h3,20v3,…"}` —
+  per ship its row and column digits, `h` or `v`, its length. The layout is kept in the phone's `localStorage` per
+  view, so a reload keeps it; the host should still check it. `labels: {rotate, random, remove, clear}` rename the
+  tool buttons.
 
 ### `next` — the «Next» button under any view (since 1.4.0)
 Set by `room.nextVote` (see §3), not by hand: `next: {v, votes, need, text?, options?: [{id, text, votes}]}` and

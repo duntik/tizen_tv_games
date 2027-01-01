@@ -380,6 +380,76 @@ input { -webkit-user-select: text; user-select: text; }
 .sk-memo .hand-card .hb { background: rgba(38, 35, 10, .12); color: #26230a; }
 .sk-memo .hand-card.is-open .hb { background: #1f6f97; color: #fff; }
 
+/* grid (1.7.0): a board of cells — ship placement, aiming at a cell, or just showing a board (sea battle) */
+.gv-prompt { padding: 2px 2px 8px; }
+.gv-prompt .kicker { color: var(--accent); font-size: 13.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 3px; }
+.gv-prompt .q { font-size: 17.5px; font-weight: 750; line-height: 1.2; color: #dfe3f7; }
+.gv-prompt .q.big { font-size: 22px; font-weight: 850; color: var(--text); }
+.gv-res { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 900; letter-spacing: .5px; text-transform: uppercase; vertical-align: 2px; }
+.gv-res.r-miss { background: #1f4e8c; color: #d7e9ff; }
+.gv-res.r-hit { background: #e0662a; color: #fff; }
+.gv-res.r-sunk { background: #c0233a; color: #fff; }
+.gd { display: grid; grid-template-columns: 18px repeat(10, 1fr); gap: 0; margin: 0 calc(10px - var(--pad)); position: relative;
+  background: linear-gradient(160deg, #0f3a5e, #0a2743); border-radius: 12px; padding: 0 3px 3px 0; box-shadow: inset 0 0 0 1.5px rgba(120, 190, 255, .18); }
+.gd .gl { display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; color: #8fb6da; height: 18px; }
+.gd .gl.rl { height: auto; }
+.gd .gc { position: relative; aspect-ratio: 1 / 1; min-width: 0; padding: 0; border: 0; background: transparent;
+  box-shadow: inset 0 0 0 .5px rgba(150, 205, 255, .22); display: flex; align-items: center; justify-content: center; }
+.gd .gc i { display: block; pointer-events: none; }
+.gd .gc.c-o i { width: 26%; height: 26%; border-radius: 50%; background: #a9d4ff; box-shadow: 0 0 0 3px rgba(169, 212, 255, .18); }
+.gd .gc.c-a i { width: 14%; height: 14%; border-radius: 50%; background: rgba(169, 212, 255, .45); }
+.gd .gc.c-a { background: rgba(0, 0, 0, .14); }
+.gd .gc.c-s { background: linear-gradient(160deg, #a8b3c2, #6f7b8c); }
+.gd .gc.c-x { background: radial-gradient(circle at 50% 55%, #ffd08a 0, #ff8a2a 38%, #c0391b 80%); }
+.gd .gc.c-x i, .gd .gc.c-k i { width: 62%; height: 62%; background:
+  linear-gradient(45deg, transparent 43%, #2a0a04 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #2a0a04 43% 57%, transparent 57%); }
+.gd .gc.c-k { background: linear-gradient(160deg, #7a1b26, #4a0d16); }
+.gd .gc.c-k i { background: linear-gradient(45deg, transparent 43%, #ff9aa6 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #ff9aa6 43% 57%, transparent 57%); opacity: .8; }
+.gd .gc.e-t { border-top: 2px solid #ffe3a0; } .gd .gc.e-b { border-bottom: 2px solid #ffe3a0; }
+.gd .gc.e-l { border-left: 2px solid #ffe3a0; } .gd .gc.e-r { border-right: 2px solid #ffe3a0; }
+.gd.own .gc.e-t { border-top-color: #e9eef5; } .gd.own .gc.e-b { border-bottom-color: #e9eef5; }
+.gd.own .gc.e-l { border-left-color: #e9eef5; } .gd.own .gc.e-r { border-right-color: #e9eef5; }
+.gd .gc.is-last:after { content: ""; position: absolute; left: 6%; top: 6%; right: 6%; bottom: 6%; border-radius: 30%; box-shadow: 0 0 0 2.5px #ffe14d; animation: gv-ring 1.2s ease-in-out infinite alternate; }
+@keyframes gv-ring { from { opacity: .55; transform: scale(.88); } to { opacity: 1; transform: scale(1.05); } }
+.gd .gc.is-new { animation: gv-pop .45s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes gv-pop { from { transform: scale(.3); } to { transform: none; } }
+.gd.tgt .gc.c-w { cursor: pointer; }
+.gd.tgt .gc.c-w:active { background: rgba(255, 225, 77, .18); }
+.gd .gc.is-aim { background: rgba(255, 225, 77, .24); box-shadow: inset 0 0 0 2.5px #ffe14d; z-index: 1; }
+.gd .gc.is-aim i { width: 70%; height: 70%; border-radius: 50%; box-shadow: inset 0 0 0 2.5px #ffe14d;
+  background: linear-gradient(#ffe14d, #ffe14d) center / 2.5px 100% no-repeat, linear-gradient(#ffe14d, #ffe14d) center / 100% 2.5px no-repeat; }
+.gd.off .gc { cursor: default; }
+.gd .gc.is-sel { background: linear-gradient(160deg, #ffe07a, #e0a21a); }
+.gd .gc.gh-ok { background: rgba(43, 208, 123, .55); }
+.gd .gc.gh-bad { background: rgba(255, 84, 104, .6); }
+.gd .gc.is-dim { opacity: .45; }
+.gv-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 36px; margin: 8px 2px 0; }
+.gd.plc, .gv-tray { touch-action: none; }
+.gv-tray .gt { display: flex; align-items: center; gap: 2px; padding: 5px 7px; border-radius: 9px; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); }
+.gv-tray .gt b { margin-left: 5px; font-size: 14px; font-weight: 900; color: var(--dim); }
+.gv-tray .gt.is-sel b { color: var(--accent); }
+.gv-tray .gt i { width: 15px; height: 15px; border-radius: 3px; background: linear-gradient(160deg, #a8b3c2, #6f7b8c); }
+.gv-tray .gt.is-sel { box-shadow: inset 0 0 0 2.5px var(--accent); background: rgba(255, 204, 51, .16); }
+.gv-tray .gt.is-sel i { background: linear-gradient(160deg, #ffe07a, #e0a21a); }
+.gv-tray .gv-all { color: var(--good); font-weight: 800; font-size: 15.5px; }
+.gv-tools { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.gv-tools .btn { min-height: 44px; padding: 6px 6px; font-size: 16px; border-radius: 15px; }
+.gv-go { margin-top: 8px; }
+.gv-go .btn { min-height: 52px; font-size: 21px; }
+.gv-row { display: flex; gap: 12px; align-items: stretch; margin-top: 12px; }
+.gv-mini { flex: none; width: 124px; }
+.gv-mini .mt { font-size: 11.5px; font-weight: 800; color: var(--dim); letter-spacing: .6px; text-transform: uppercase; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gv-mini .gd { margin: 0; grid-template-columns: repeat(10, 1fr); padding: 0; border-radius: 6px; }
+.gv-mini .gd .gc { box-shadow: inset 0 0 0 .5px rgba(150, 205, 255, .16); }
+.gv-mini .gd .gc.e-t, .gv-mini .gd .gc.e-b, .gv-mini .gd .gc.e-l, .gv-mini .gd .gc.e-r { border-width: 1px; }
+.gv-mini .gd .gc.c-o i { box-shadow: none; width: 34%; height: 34%; }
+.gv-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; }
+.gv-side .btn { min-height: 56px; font-size: 20px; }
+.gv-side .btn.fire { min-height: 100%; font-size: 24px; }
+.gv-place .gv-prompt .q { font-size: 16px; }
+.gv-place .gd.big { margin: 0 calc(16px - var(--pad)); }
+.gv-note { font-size: 14.5px; font-weight: 700; color: var(--dim); line-height: 1.25; }
+
 /* order */
 .rows { display: flex; flex-direction: column; gap: 9px; position: relative; }
 .row {
@@ -579,7 +649,11 @@ input { -webkit-user-select: text; user-select: text; }
       host_hand: 'Передать роль', host_who: 'Кому передать роль?', host_back: 'Назад', host_drop: 'Не вести',
       host_offer_q: 'Будешь ведущим?', host_offer_left: '{name} вышел(а) из игры.', host_offer_gone: 'Ведущий вышел из игры.',
       host_offer_from: '{name} передаёт тебе роль ведущего.', host_yes: 'Да, буду вести', host_no: 'Нет, спасибо',
-      host_offered: 'Предложили: {name}…', host_wait_answer: 'Ждём ответа: {name}', host_votes: 'За: {n} из {need}'
+      host_offered: 'Предложили: {name}…', host_wait_answer: 'Ждём ответа: {name}', host_votes: 'За: {n} из {need}',
+      grid_rotate: 'Повернуть', grid_random: 'Случайно', grid_remove: 'Убрать', grid_clear: 'Сбросить', grid_ready: 'Готов!',
+      grid_fire: 'Огонь!', grid_aim: 'Нажми на клетку — и ещё раз или «Огонь!»', grid_taken: 'Сюда уже стреляли', grid_fired: 'Выстрел сделан',
+      grid_pick_ship: 'Выбери корабль', grid_all: 'Все корабли на месте', grid_sent: 'Флот отправлен',
+      grid_touch: 'Корабли не должны касаться', grid_overlap: 'Тут уже стоит корабль', grid_bounds: 'Не помещается'
     },
     en: {
       brand: 'Player remote', brand_sub: 'Your phone is the controller', code_label: 'Code from the TV screen',
@@ -617,7 +691,11 @@ input { -webkit-user-select: text; user-select: text; }
       host_hand: 'Hand over', host_who: 'Who takes over?', host_back: 'Back', host_drop: 'Stop hosting',
       host_offer_q: 'Will you be the host?', host_offer_left: '{name} has left the game.', host_offer_gone: 'The host has left the game.',
       host_offer_from: '{name} is handing the host role to you.', host_yes: 'Yes, I\u2019ll host', host_no: 'No, thanks',
-      host_offered: 'Offered to {name}…', host_wait_answer: 'Waiting for {name} to answer', host_votes: 'Agreed: {n} of {need}'
+      host_offered: 'Offered to {name}…', host_wait_answer: 'Waiting for {name} to answer', host_votes: 'Agreed: {n} of {need}',
+      grid_rotate: 'Rotate', grid_random: 'Random', grid_remove: 'Remove', grid_clear: 'Clear', grid_ready: 'Ready!',
+      grid_fire: 'Fire!', grid_aim: 'Tap a cell — then tap it again or “Fire!”', grid_taken: 'Already fired there', grid_fired: 'Shot fired',
+      grid_pick_ship: 'Pick a ship', grid_all: 'All ships placed', grid_sent: 'Fleet sent',
+      grid_touch: 'Ships may not touch', grid_overlap: 'There\u2019s a ship there already', grid_bounds: 'It doesn\u2019t fit'
     }
   };
   function validLang(l) { l = String(l || '').toLowerCase(); return l === 'en' || l === 'ru' ? l : null; }
@@ -1611,6 +1689,392 @@ input { -webkit-user-select: text; user-select: text; }
     go(start, false);
   };
 
+  /* grid (1.7.0): a board of cells (sea battle). mode 'place' — the player arranges a fleet on the phone and sends
+     it ({type: 'submit', value: '00h4,25v3,…'}: row, column, h|v, length per ship); 'target' — tap a cell to aim, tap
+     it again or «Fire» ({type: 'action', value: 'fire:<index>'}); 'show' — a board to look at. cells: one character
+     per cell, row by row: '.' water / unknown, 'o' a miss, '*' marked water, 'x' a hit, '#' a sunk ship, 'S' a ship.
+     Also: size (default 10), cols / rows (labels), last (a ringed cell), mark (a cell that pops in), own (outline
+     'S' 'x' '#' groups, else only '#'), mini: {title, cells, last, mark, own}, fleet + gap + layout (place),
+     button, labels {rotate, random, remove, clear}, pill {text, kind: miss|hit|sunk}, actions (up to 2), note. */
+  var GD = null, gdLastDrag = 0;
+  function gdN(v) { var n = parseInt(v.size, 10); return n >= 5 && n <= 10 ? n : 10; }
+  function gdLab(list, n, def) {
+    var out = [], src = list instanceof Array ? list : [];
+    for (var i = 0; i < n; i++) out.push(src[i] !== undefined && src[i] !== null ? str(src[i]) : def(i));
+    return out;
+  }
+  function gdCols(v) { return gdLab(v.cols, gdN(v), function (i) { return String.fromCharCode(65 + i); }); }
+  function gdRows(v) { return gdLab(v.rows, gdN(v), function (i) { return String(i + 1); }); }
+  function gdName(v, i) { var n = gdN(v); return gdCols(v)[i % n] + gdRows(v)[Math.floor(i / n)]; }
+  function gsCells(s, n) {
+    var out = [], h = s.d !== 'v';
+    for (var k = 0; k < s.n; k++) {
+      var r = h ? s.r : s.r + k, c = h ? s.c + k : s.c;
+      if (r < 0 || c < 0 || r >= n || c >= n) return null;
+      out.push(r * n + c);
+    }
+    return out;
+  }
+  function gsFits(s, others, n, gap) {
+    var cs = gsCells(s, n);
+    if (!cs) return 'bounds';
+    var taken = {}, near = {}, i, j, dr, dc;
+    for (i = 0; i < others.length; i++) {
+      var oc = gsCells(others[i], n) || [];
+      for (j = 0; j < oc.length; j++) {
+        taken[oc[j]] = 1;
+        if (gap) for (dr = -1; dr <= 1; dr++) for (dc = -1; dc <= 1; dc++) {
+          var r = Math.floor(oc[j] / n) + dr, c = oc[j] % n + dc;
+          if (r >= 0 && c >= 0 && r < n && c < n) near[r * n + c] = 1;
+        }
+      }
+    }
+    for (i = 0; i < cs.length; i++) if (taken[cs[i]]) return 'overlap';
+    for (i = 0; i < cs.length; i++) if (near[cs[i]]) return 'touch';
+    return true;
+  }
+  function gsRandom(sizes, n, gap) {
+    for (var attempt = 0; attempt < 200; attempt++) {
+      var out = [], ok = true, order = sizes.map(function (x, i) { return i; }).sort(function (a, b) { return sizes[b] - sizes[a]; });
+      for (var k = 0; k < order.length && ok; k++) {
+        var len = sizes[order[k]], placed = false;
+        for (var tries = 0; tries < 300 && !placed; tries++) {
+          var d = Math.random() < 0.5 ? 'h' : 'v';
+          var s = { n: len, d: d, r: Math.floor(Math.random() * (d === 'v' ? n + 1 - len : n)), c: Math.floor(Math.random() * (d === 'h' ? n + 1 - len : n)) };
+          if (gsFits(s, out, n, gap) === true) { s.k = order[k]; out.push(s); placed = true; }
+        }
+        ok = placed;
+      }
+      if (ok) return out;
+    }
+    return null;
+  }
+  function gsEnc(ships) { return ships.map(function (s) { return '' + s.r + s.c + (s.d === 'v' ? 'v' : 'h') + s.n; }).join(','); }
+  /* the local placement state of a place view: l.ships [{n, r, c, d, on}], l.sel, l.dir */
+  function gsInit(v, l) {
+    if (l.ships) return;
+    var fleet = v.fleet instanceof Array ? v.fleet.slice(0, 20).map(function (x) { return Math.max(1, Math.min(gdN(v), parseInt(x, 10) || 1)); }) : [4, 3, 3, 2, 2, 2, 1, 1, 1, 1];
+    l.ships = fleet.map(function (len) { return { n: len, r: 0, c: 0, d: 'h', on: false }; });
+    l.sel = -1; l.dir = 'h';
+    var src = null;
+    try { src = store('party:grid:' + S.code + ':' + v.id); } catch (e) { src = null; }
+    if (typeof src !== 'string') src = typeof v.layout === 'string' ? v.layout : '';
+    var parts = src ? src.split(',') : [];
+    for (var i = 0; i < parts.length; i++) {
+      var m = /^([0-9])([0-9])([hv])([0-9]+)$/.exec(parts[i]);
+      if (!m) continue;
+      for (var k = 0; k < l.ships.length; k++) {
+        var s = l.ships[k];
+        if (!s.on && s.n === +m[4]) { s.r = +m[1]; s.c = +m[2]; s.d = m[3]; s.on = true; break; }
+      }
+    }
+    if (!gsAllOk(v, l)) l.ships.forEach(function (s) { s.on = false; });
+    l.sel = gsNextOff(l);
+  }
+  function gsOthers(l, k) { return l.ships.filter(function (s, j) { return s.on && j !== k; }); }
+  function gsAllOk(v, l) {
+    for (var k = 0; k < l.ships.length; k++) {
+      if (l.ships[k].on && gsFits(l.ships[k], gsOthers(l, k), gdN(v), v.gap !== false) !== true) return false;
+    }
+    return true;
+  }
+  function gsNextOff(l) {
+    var best = -1;
+    for (var k = 0; k < l.ships.length; k++) if (!l.ships[k].on && (best < 0 || l.ships[k].n > l.ships[best].n)) best = k;
+    return best;
+  }
+  function gsAt(l, n, i) {
+    for (var k = 0; k < l.ships.length; k++) if (l.ships[k].on && (gsCells(l.ships[k], n) || []).indexOf(i) >= 0) return k;
+    return -1;
+  }
+  function gsSave(v, l) {
+    try { store('party:grid:' + S.code + ':' + v.id, gsEnc(l.ships.filter(function (s) { return s.on; }))); } catch (e) {}
+  }
+  function gsWhy(why) { return t(why === 'touch' ? 'grid_touch' : why === 'overlap' ? 'grid_overlap' : 'grid_bounds'); }
+  /* ship k with its bow at (r, c) in direction d, moved inside the board */
+  function gsClamp(v, l, k, r, c, d) {
+    var n = gdN(v), len = l.ships[k].n;
+    r = Math.max(0, Math.min(r, d === 'v' ? n - len : n - 1));
+    c = Math.max(0, Math.min(c, d === 'h' ? n - len : n - 1));
+    return { n: len, r: r, c: c, d: d };
+  }
+  /* put ship k there; true or the reason it can't go there */
+  function gsPlace(v, l, k, r, c, d) {
+    var s = l.ships[k], cand = gsClamp(v, l, k, r, c, d);
+    var ok = gsFits(cand, gsOthers(l, k), gdN(v), v.gap !== false);
+    if (ok !== true) return ok;
+    var was = s.on;
+    s.r = cand.r; s.c = cand.c; s.d = d; s.on = true;
+    if (!was) l.sel = gsNextOff(l);
+    gsSave(v, l);
+    buzzPhone(10);
+    return true;
+  }
+  function gsRotate(v, l) {
+    var k = l.sel;
+    if (k < 0 || !l.ships[k].on) {
+      l.dir = l.dir === 'h' ? 'v' : 'h';
+      if (k >= 0) l.ships[k].d = l.dir;
+      return true;
+    }
+    var s = l.ships[k], d = s.d === 'h' ? 'v' : 'h';
+    var ok = gsPlace(v, l, k, s.r, s.c, d);
+    if (ok !== true) { toast(gsWhy(ok)); return false; }
+    l.dir = d;
+    return true;
+  }
+  /* the board: cells as buttons with the labels around; chars: one per cell; own: outline groups of S/x/# */
+  function gdBoard(v, chars, opts) {
+    var n = gdN(v), cols = gdCols(v), rows = gdRows(v), i, r, c;
+    var box = el('div', 'gd' + (opts.mini ? '' : ' big') + (opts.cls ? ' ' + opts.cls : '') + (opts.own ? ' own' : ''));
+    box.style.gridTemplateColumns = (opts.mini ? '' : '18px ') + 'repeat(' + n + ', 1fr)';
+    if (!opts.mini) { add(box, el('div', 'gl')); for (c = 0; c < n; c++) add(box, el('div', 'gl', cols[c])); }
+    var nodes = [];
+    function grp(ch) { return opts.own ? (ch === 'S' || ch === 'x' || ch === '#' || ch === 'G') : (ch === '#'); }
+    var group = opts.group || function (j) { return grp(chars.charAt(j)); };
+    var same = opts.same || function (a, b) { return true; };
+    for (r = 0; r < n; r++) {
+      if (!opts.mini) add(box, el('div', 'gl rl', rows[r]));
+      for (c = 0; c < n; c++) {
+        i = r * n + c;
+        var ch = chars.charAt(i) || '.';
+        var cls = { '.': 'c-w', o: 'c-o', '*': 'c-a', x: 'c-x', '#': 'c-k', S: 'c-s' }[ch] || 'c-w';
+        var b = el(opts.mini ? 'div' : 'button', 'gc ' + cls);
+        if (!opts.mini) b.type = 'button';
+        b.setAttribute('data-i', String(i));
+        if (group(i)) {
+          if (r === 0 || !group(i - n) || !same(i, i - n)) b.className += ' e-t';
+          if (r === n - 1 || !group(i + n) || !same(i, i + n)) b.className += ' e-b';
+          if (c === 0 || !group(i - 1) || !same(i, i - 1)) b.className += ' e-l';
+          if (c === n - 1 || !group(i + 1) || !same(i, i + 1)) b.className += ' e-r';
+        }
+        if (opts.last === i) b.className += ' is-last';
+        if (opts.mark === i) b.className += ' is-new';
+        if (opts.aim === i) b.className += ' is-aim';
+        if (opts.extra) { var x = opts.extra(i); if (x) b.className += ' ' + x; }
+        add(b, el('i'));
+        add(box, b); nodes.push(b);
+      }
+    }
+    box.cells = nodes;
+    return box;
+  }
+  function gdIndex(e) {
+    var tgt = e.target;
+    while (tgt && tgt.getAttribute && !tgt.hasAttribute('data-i')) tgt = tgt.parentNode;
+    return tgt && tgt.getAttribute ? parseInt(tgt.getAttribute('data-i'), 10) : -1;
+  }
+  /* the cell under a point (client coordinates) of a big board, or -1 */
+  function gdCellAt(board, n, x, y) {
+    var a = board.cells[0].getBoundingClientRect(), z = board.cells[n * n - 1].getBoundingClientRect();
+    var w = (z.right - a.left) / n, h = (z.bottom - a.top) / n;
+    var c = Math.floor((x - a.left) / w), r = Math.floor((y - a.top) / h);
+    return r >= 0 && c >= 0 && r < n && c < n ? r * n + c : -1;
+  }
+  function gdPrompt(v, root) {
+    if (!v.title && !v.text && !v.pill) return;
+    var box = el('div', 'gv-prompt');
+    if (v.title) add(box, el('div', 'kicker', v.title));
+    if (v.text || v.pill) {
+      var q = el('div', 'q' + (v.big ? ' big' : ''));
+      if (v.pill && v.pill.text) add(q, el('span', 'gv-res r-' + str(v.pill.kind).replace(/[^a-z]/g, ''), v.pill.text));
+      if (v.text) add(q, document.createTextNode(str(v.text)));
+      add(box, q);
+    }
+    add(root, box);
+  }
+  function gdMini(v, m) {
+    var wrap = el('div', 'gv-mini');
+    if (m.title) add(wrap, el('div', 'mt', m.title));
+    add(wrap, gdBoard(v, str(m.cells), { mini: true, own: !!m.own, last: m.last, mark: m.mark }));
+    return wrap;
+  }
+  function gdActions(v, act, done, parent) {
+    var acts = v.actions instanceof Array ? v.actions.slice(0, 2) : [];
+    for (var i = 0; i < acts.length; i++) (function (a) {
+      if (a === null || typeof a !== 'object') a = { id: a, text: str(a) };
+      var b = el('button', 'btn' + colorClass(a.color || 'gray'), a.text);
+      b.type = 'button'; b.disabled = !act || !!a.off;
+      if (b.disabled) b.className += ' is-off';
+      b.onclick = function () { emit('action', a.id !== undefined ? a.id : str(a.text)); };
+      add(parent, b);
+    })(acts[i]);
+    return acts.length;
+  }
+
+  VIEWS.grid = function (v, root) {
+    var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), n = gdN(v);
+    var mode = v.mode === 'place' || v.mode === 'target' ? v.mode : 'show';
+    root.className = 'gv gv-' + mode;
+    if (v.warn) { var w = el('div', 'secret'); add(w, el('span', 'eye'), el('span', null, v.warn)); add(root, w); }
+    gdPrompt(v, root);
+    var lab = v.labels && typeof v.labels === 'object' ? v.labels : {};
+
+    if (mode === 'place') {
+      gsInit(v, l);
+      var owner = {}, k, j, selCells = {};
+      for (k = 0; k < l.ships.length; k++) {
+        if (!l.ships[k].on) continue;
+        var cs = gsCells(l.ships[k], n) || [];
+        for (j = 0; j < cs.length; j++) { owner[cs[j]] = k; if (k === l.sel) selCells[cs[j]] = 1; }
+      }
+      var chars = '';
+      for (j = 0; j < n * n; j++) chars += owner[j] !== undefined ? 'S' : '.';
+      var board = gdBoard(v, chars, { own: true, cls: act ? 'plc' : 'plc off',
+        same: function (a, b) { return owner[a] === owner[b]; },
+        extra: function (i) { return selCells[i] ? 'is-sel' : ''; } });
+      add(root, board);
+      /* the ships still to place, one chip per length («▮▮▮ ×2»); the selected one is lit */
+      var tray = el('div', 'gv-tray'), left = 0, sizes = [];
+      for (k = 0; k < l.ships.length; k++) if (!l.ships[k].on) { left++; if (sizes.indexOf(l.ships[k].n) < 0) sizes.push(l.ships[k].n); }
+      sizes.sort(function (a, b) { return b - a; });
+      sizes.forEach(function (len) {
+        var cnt = l.ships.filter(function (s) { return !s.on && s.n === len; }).length;
+        var sel = l.sel >= 0 && !l.ships[l.sel].on && l.ships[l.sel].n === len;
+        var b = el('div', 'gt' + (sel ? ' is-sel' : ''));
+        b.setAttribute('data-n', String(len));
+        for (var q = 0; q < len; q++) add(b, el('i'));
+        if (cnt > 1) add(b, el('b', null, '×' + cnt));
+        add(tray, b);
+      });
+      if (!left) add(tray, el('span', 'gv-all', t('grid_all')));
+      add(root, tray);
+      var tools = el('div', 'gv-tools');
+      var selOn = l.sel >= 0 && l.ships[l.sel] && l.ships[l.sel].on;
+      var dirMark = (selOn ? l.ships[l.sel].d : l.dir) === 'h' ? ' →' : ' ↓';
+      var bRot = el('button', 'btn c-blue', (lab.rotate || t('grid_rotate')) + dirMark);
+      var bRnd = el('button', 'btn c-gray', lab.random || t('grid_random'));
+      var bDel = el('button', 'btn c-gray', selOn ? (lab.remove || t('grid_remove')) : (lab.clear || t('grid_clear')));
+      [bRot, bRnd, bDel].forEach(function (b) { b.type = 'button'; b.disabled = !act; if (!act) b.className += ' is-off'; add(tools, b); });
+      if (!selOn && !l.ships.some(function (s) { return s.on; })) { bDel.disabled = true; bDel.className += ' is-off'; }
+      bRot.onclick = function () { if (gsRotate(v, l)) render(); };
+      bRnd.onclick = function () {
+        var rs = gsRandom(l.ships.map(function (s) { return s.n; }), n, v.gap !== false);
+        if (!rs) return;
+        rs.forEach(function (s) { var t0 = l.ships[s.k]; t0.r = s.r; t0.c = s.c; t0.d = s.d; t0.on = true; });
+        l.sel = -1; gsSave(v, l); buzzPhone(14); render();
+      };
+      bDel.onclick = function () {
+        if (selOn) { l.ships[l.sel].on = false; }
+        else { l.ships.forEach(function (s) { s.on = false; }); l.sel = gsNextOff(l); }
+        gsSave(v, l); render();
+      };
+      add(root, tools);
+      var go = el('div', 'gv-go'), all = !left && gsAllOk(v, l);
+      var bGo = el('button', 'btn ' + (all ? 'c-green' : 'c-gray'), v.button || t('grid_ready'));
+      bGo.type = 'button'; bGo.disabled = !act || !all;
+      if (bGo.disabled) bGo.className += ' is-off';
+      if (done && !done.pending) bGo.className += ' is-picked';
+      bGo.onclick = function () { if (gsAllOk(v, l)) emit('submit', gsEnc(l.ships)); };
+      add(go, bGo); add(root, go);
+      if (v.note && !done) add(root, el('div', 'gv-note', v.note));
+      var stb = statusBlock(v, done, t('grid_sent'));
+      if (stb) add(root, stb);
+      /* taps: select a ship, place the selected one, tap a selected ship to turn it */
+      board.onclick = function (e) {
+        if (!canAct(v, effectiveDone(v)) || Date.now() - gdLastDrag < 350) return;
+        var i = gdIndex(e);
+        if (i < 0) return;
+        var at = gsAt(l, n, i);
+        if (at >= 0) {
+          if (at === l.sel) gsRotate(v, l); else l.sel = at;
+          render(); return;
+        }
+        var s0 = l.sel >= 0 ? l.sel : gsNextOff(l);
+        if (s0 < 0) { toast(t('grid_pick_ship')); return; }
+        var sh = l.ships[s0], ok = gsPlace(v, l, s0, Math.floor(i / n), i % n, sh.on ? sh.d : l.dir);
+        if (ok !== true) { toast(gsWhy(ok)); board.cells[i].className += ' gh-bad'; setTimeout(function () { render(); }, 350); return; }
+        render();
+      };
+      function trayShip(e) {
+        var tg = e.target;
+        while (tg && tg !== tray && !(tg.getAttribute && tg.hasAttribute('data-n'))) tg = tg.parentNode;
+        if (!tg || tg === tray) return -1;
+        var len = parseInt(tg.getAttribute('data-n'), 10);
+        if (l.sel >= 0 && !l.ships[l.sel].on && l.ships[l.sel].n === len) return l.sel;
+        for (var j2 = 0; j2 < l.ships.length; j2++) if (!l.ships[j2].on && l.ships[j2].n === len) return j2;
+        return -1;
+      }
+      tray.onclick = function (e) {
+        var k2 = trayShip(e);
+        if (k2 < 0 || !canAct(v, effectiveDone(v)) || Date.now() - gdLastDrag < 350) return;
+        l.sel = k2;
+        l.ships[l.sel].d = l.dir;
+        render();
+      };
+      /* drag a placed ship (or one from the tray) with a finger */
+      function startDrag(e, k0, fromTray) {
+        if (!canAct(v, effectiveDone(v)) || k0 < 0 || (e.button !== undefined && e.button > 0)) return;
+        var s = l.ships[k0], grab = 0;
+        if (!fromTray) { var i0 = gdIndex(e), cs0 = gsCells(s, n) || []; grab = Math.max(0, cs0.indexOf(i0)); }
+        GD = { id: v.id, k: k0, grab: grab, x: e.clientX, y: e.clientY, drag: false, tray: fromTray, d: s.on && !fromTray ? s.d : l.dir, cand: null, ok: false };
+        function move(ev) {
+          if (!GD) return;
+          if (!GD.drag && Math.abs(ev.clientX - GD.x) + Math.abs(ev.clientY - GD.y) < 8) return;
+          GD.drag = true;
+          if (ev.cancelable) ev.preventDefault();
+          var i = gdCellAt(board, n, ev.clientX, ev.clientY), p, cand = null, ok = 'bounds';
+          for (p = 0; p < board.cells.length; p++) board.cells[p].className = board.cells[p].className.replace(/ gh-(ok|bad)| is-dim/g, '');
+          if (s.on) { var own = gsCells(s, n) || []; for (p = 0; p < own.length; p++) board.cells[own[p]].className += ' is-dim'; }
+          if (i >= 0) {
+            cand = gsClamp(v, l, GD.k, Math.floor(i / n) - (GD.d === 'v' ? GD.grab : 0), i % n - (GD.d === 'h' ? GD.grab : 0), GD.d);
+            ok = gsFits(cand, gsOthers(l, GD.k), n, v.gap !== false);
+            var ghost = gsCells(cand, n) || [];
+            for (p = 0; p < ghost.length; p++) board.cells[ghost[p]].className += ok === true ? ' gh-ok' : ' gh-bad';
+          }
+          GD.cand = ok === true ? cand : null; GD.ok = ok; GD.over = i >= 0;
+        }
+        function up() {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', up);
+          var g = GD; GD = null;
+          if (!g) return;
+          if (!g.drag) { if (g.stale) render(); return; }
+          gdLastDrag = Date.now();
+          if (g.cand) { l.sel = g.k; gsPlace(v, l, g.k, g.cand.r, g.cand.c, g.d); if (g.tray) l.sel = gsNextOff(l); }
+          else if (g.over) toast(gsWhy(g.ok));
+          render();
+        }
+        window.addEventListener('pointermove', move, { passive: false });
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+      }
+      board.addEventListener('pointerdown', function (e) { var i = gdIndex(e); if (i >= 0) startDrag(e, gsAt(l, n, i), false); });
+      tray.addEventListener('pointerdown', function (e) { var k2 = trayShip(e); if (k2 >= 0) startDrag(e, k2, true); });
+      return;
+    }
+
+    var cellsStr = str(v.cells), aim = typeof l.aim === 'number' ? l.aim : (done && typeof done.value === 'string' && /^fire:\d+$/.test(done.value) ? +done.value.slice(5) : -1);
+    var big = gdBoard(v, cellsStr, { own: !!v.own, last: v.last, mark: v.mark, aim: mode === 'target' ? aim : -1, cls: mode === 'target' ? (act ? 'tgt' : 'tgt off') : 'shw' });
+    add(root, big);
+    var row = el('div', 'gv-row');
+    if (v.mini && typeof v.mini === 'object') add(row, gdMini(v, v.mini));
+    var side = el('div', 'gv-side');
+    if (v.note) add(side, el('div', 'gv-note', v.note));
+    if (mode === 'target') {
+      var fire = el('button', 'btn fire ' + (aim >= 0 ? 'c-red' : 'c-gray'), (v.button || t('grid_fire')) + (aim >= 0 ? ' · ' + gdName(v, aim) : ''));
+      fire.type = 'button'; fire.disabled = !act || aim < 0;
+      if (fire.disabled && !(done && aim >= 0)) fire.className += ' is-off';
+      fire.onclick = function () { if (aim >= 0) emit('action', 'fire:' + aim); };
+      if (aim < 0 && act) add(side, el('div', 'gv-note', t('grid_aim')));
+      add(side, fire);
+      big.onclick = function (e) {
+        if (!canAct(v, effectiveDone(v))) return;
+        var i = gdIndex(e);
+        if (i < 0 || cellsStr.charAt(i) !== '.') { if (i >= 0) toast(t('grid_taken')); return; }
+        if (l.aim === i) { emit('action', 'fire:' + i); return; }
+        l.aim = i; buzzPhone(8); render();
+      };
+    } else {
+      gdActions(v, act, done, side);
+    }
+    if (side.firstChild) add(row, side);
+    if (row.firstChild) add(root, row);
+    var st2 = statusBlock(v, done, mode === 'target' ? t('grid_fired') : null);
+    if (st2) add(root, st2);
+  };
+
   VIEWS.order = function (v, root) {
     var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), i;
     var items = [], byId = {};
@@ -2128,6 +2592,7 @@ input { -webkit-user-select: text; user-select: text; }
     var v = S.view || { type: 'lobby', id: '_lobby' };
     if (!v.id) v.id = '_noid';
     paintChrome();
+    if (v.type === 'grid' && GD && GD.id === v.id && GD.drag) { GD.stale = true; return; }   // a ship is being dragged
     if (v.type === 'draw' && DR && DR.id === v.id && DR.root === root && DR.box && DR.box.parentNode === root) {
       DR.update(v); tick();                          // keep the canvas (and a stroke in progress)
       return;
