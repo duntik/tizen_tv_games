@@ -361,3 +361,25 @@ no text under 28px · no console errors · no network requests · `build.py` pro
   will still start their screensaver after the normal idle time; a hidden looping video would defeat it but is an
   undocumented trick and was not added.
 - Tested in desktop Chromium with a webOS shim (`tests/test_webos.py`), not on a real LG TV.
+
+## 9. Graphics quality and frame times (`gfx.js`, kit 1.5)
+
+Weak TV browsers (LG webOS on an older SoC, Samsung Tizen) choke on what a desktop never notices: every endless CSS
+animation costs a style update on the main thread each frame and a compositor layer, large moving or overlapping
+layers eat the GPU, a DOM node per particle or target adds up. `kit/gfx.js` is an optional helper a game copies into
+its `src/` (like `party.js`; load it after `party.js`, call `Gfx.init({game, version})` after `TV.init`):
+
+- **Levels** `high` / `low` / `min` as `body.gfx-high|gfx-low|gfx-min` and `html[data-gfx]`; a game's CSS stops its
+  decorative animations below `high`, its JS draws fewer particles (Battleship 1.2, Tir 1.1 do).
+- **Mode** (TV.store `gfx`, a «Graphics» row in the settings): `auto` (default) starts at `low` on webOS / Tizen and at
+  `high` in a desktop browser, then steps down — never up — after two slow windows (~1.5 s, under 38 fps or a 90th
+  percentile over 45 ms) of the same scene (`Gfx.scene(name)`). A game with its own `requestAnimationFrame` loop feeds
+  it (`Gfx.frame(t)`); otherwise gfx.js measures with a loop of its own only for a few seconds after each scene change
+  and every 20 s (`Gfx.watch(ms)` for an effect).
+- **Overlay**: three presses of `0` (or Blue) within 2 s, or `?perf=1`: fps, p50 / p90, level, scene.
+- **Telemetry**: every ~45 s (if there are new frames) a record goes to `POST <hub>/perf` — the game, version, platform,
+  user agent, window size, mode / level / changes, and per scene frames, fps and percentiles; nothing personal. Read it
+  with `GET http://<TV IP>:<game port>/perf` (the hubs: `party/server.py`, `shell/` C#, `lg/service` — the LG one keeps
+  them across restarts). A hub without `/perf` (404) stops the posts.
+- **Measuring on a computer**: `tools/perfkit.py` (headless Chromium, CPU throttled 6–8×, no GPU; frame times, long
+  tasks, main-thread CPU, style / layout counts, layers and their area); `battleship/tests/perf.py`, `tir/tests/perf.py`.

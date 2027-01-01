@@ -207,7 +207,7 @@ function startHub(params, cb) {
   if (params.upstream) { upstream = params.upstream; }
   if (!packs) { try { packs = makePacks(); } catch (e) { log('packs: ' + (e && e.stack || e)); packs = null; } }
   var srv = new Server({ hub: hub, resDir: RES_DIR, log: log, logText: logText, upstream: upstream, hooks: hooks, packs: packs,
-                         version: CFG.version || PKG.version || '' });
+                         version: CFG.version || PKG.version || '', perfPath: DATA.dir ? path.join(DATA.dir, 'perf.json') : null });
   srv.listen(port, tries, host, function (err, p) {
     starting = false;
     if (err) { startError = (err.code || '') + ' ' + err.message; log('hub could not listen: ' + startError); srv.close(); }

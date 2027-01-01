@@ -3,6 +3,7 @@
 //   /                  the phone page (res/phone)          /party.js
 //   /game/...          the game (res/game), index.html gets /shell.js injected
 //   /shell.js          the bridge between the game page and the C# shell
+//   /perf              POST: a frame-time record of the game page (kit/gfx.js); GET: the last 40 (?game=tir), in memory
 //   /shell/log         GET: the shell's recent log (start-up, keep-awake decisions, page errors)
 //   /packs/<name>.json a pack shipped in res/packs, else 404 "not_built" (the game uses its own data)
 using System;
@@ -159,6 +160,34 @@ namespace TvShell
             finally { try { c.Close(); } catch { } }
         }
 
+        // frame-time records of the game page, one per page session (sid), the last PerfMax; nothing personal in them
+        const int PerfMax = 40, PerfBody = 16 * 1024;
+        static readonly List<JsonObject> Perf = new List<JsonObject>();
+        static JsonObject PerfList(Request req)
+        {
+            req.Query.TryGetValue("game", out var g);
+            var arr = new JsonArray();
+            lock (Perf) { foreach (var r in Perf) if (string.IsNullOrEmpty(g) || (string)r["game"] == g) arr.Add(JsonNode.Parse(r.ToJsonString())); }
+            return new JsonObject { ["ok"] = true, ["records"] = arr };
+        }
+        static JsonObject PerfAdd(Request req, JsonObject data)
+        {
+            if (req.Body.Length > PerfBody) throw new ApiError(413, "too_large", "Слишком большая запись");
+            var game = data["game"] is JsonValue gv && gv.TryGetValue<string>(out var gs) ? gs : null;
+            if (string.IsNullOrEmpty(game) || game.Length > 40) throw new ApiError(400, "bad_perf", "Нужно поле game");
+            var sid = data["sid"] is JsonValue sv && sv.TryGetValue<string>(out var ss) ? ss : "";
+            if (sid.Length > 20) sid = sid.Substring(0, 20);
+            data["sid"] = sid;
+            data["received"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            lock (Perf)
+            {
+                if (sid != "") Perf.RemoveAll(r => (string)r["sid"] == sid && (string)r["game"] == game);
+                Perf.Add(data);
+                while (Perf.Count > PerfMax) Perf.RemoveAt(0);
+                return new JsonObject { ["ok"] = true, ["n"] = Perf.Count };
+            }
+        }
+
         static JsonObject BodyJson(Request req)
         {
             if (req.Body.Length == 0) return new JsonObject();
@@ -194,6 +223,7 @@ namespace TvShell
                     throw new ApiError(404, "not_found", "Нет такого адреса");
                 }
                 if (req.Path == "/health") { Reply(s, 200, Hub.Health()); return; }
+                if (req.Path == "/perf") { Reply(s, 200, PerfList(req)); return; }
                 if (parts.Length == 2 && parts[0] == "packs") { Pack(s, req, parts[1]); return; }
                 if (parts.Length == 1 && parts[0] == "packs") { Reply(s, 200, new JsonObject { ["ok"] = true, ["packs"] = new JsonArray() }); return; }
                 if (req.Path == "/shell/log")
@@ -218,6 +248,7 @@ namespace TvShell
             {
                 if (req.Path == "/shell/log") { Shell.Log("страница: " + Encoding.UTF8.GetString(req.Body)); Reply(s, 200, new JsonObject { ["ok"] = true }); return; }
                 var data = BodyJson(req);
+                if (req.Path == "/perf") { Reply(s, 200, PerfAdd(req, data)); return; }
                 if (parts.Length == 2 && parts[0] == "api" && parts[1] == "rooms") { Reply(s, 200, Hub.CreateRoom(data)); return; }
                 if (parts.Length == 4 && parts[0] == "api" && parts[1] == "rooms")
                 {

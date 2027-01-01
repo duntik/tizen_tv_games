@@ -11,7 +11,7 @@ ES5 with Node core modules only for the service, so webOS 5/6 (Node 8.12) and ev
 | Path | What |
 |---|---|
 | `service/hub.js` | rooms, players, views, events, drawings: the relay (same rules and limits as `Hub.cs`) |
-| `service/server.js` | HTTP: `/api/…`, SSE streams, `/health`, the phone page, `/party.js`, `/packs/…` (shipped, else from the cloud hub), `/lab/…` |
+| `service/server.js` | HTTP: `/api/…`, SSE streams, `/health`, the phone page, `/party.js`, `/packs/…` (shipped, else from the cloud hub), `/lab/…`, `/perf` (the frame-time records the game page posts, kit `gfx.js`; kept in `<data dir>/perf.json`; `curl http://<TV>:<port>/perf`) |
 | `service/packs.js`, `service/packs/` | content packs built on the TV (port of the hub's pack runner): «Кадр» builds `kadr_films` from TMDB with the owner's key (`lg-service.json` `builders`, set per game in `build.py` BUILDERS) |
 | `service/main.js` | the service: Luna methods `start`, `info`, `heartbeat` (subscription), `keepAlive`, `screensaver`, `selftest`, `log`, `stop`; standalone with `--port` for tests |
 | `common/lgbridge.js` | Luna calls without webOSTV.js (`PalmServiceBridge`), device info, launch params, the screensaver client (tvpower) |

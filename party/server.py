@@ -1056,6 +1056,36 @@ def build_pack_cli(args, fetcher):
 # ============================================================================
 
 HUB = None        # set in main()
+
+
+class PerfLog:
+    """Frame-time records the TV pages post (kit/gfx.js): POST /perf, read with GET /perf. In memory, the last 40,
+    one per page session (a new post of the same session replaces its record). Nothing personal is in them."""
+    MAX, BODY = 40, 16 * 1024
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.records = []
+
+    def add(self, data):
+        game = data.get("game")
+        if not isinstance(game, str) or not game or len(game) > 40:
+            raise ApiError(400, "bad_perf", "Нужно поле game")
+        sid = data.get("sid") if isinstance(data.get("sid"), str) else ""
+        rec = dict(data)
+        rec["sid"], rec["received"] = sid[:20], now_ms()
+        with self.lock:
+            self.records = [r for r in self.records if not (sid and r.get("sid") == rec["sid"] and r.get("game") == game)]
+            self.records.append(rec)
+            del self.records[:-self.MAX]
+            return len(self.records)
+
+    def list(self, game=None):
+        with self.lock:
+            return [r for r in self.records if not game or r.get("game") == game]
+
+
+PERF = PerfLog()
 PACKS = None      # set in main(), None with --no-packs
 VERBOSE = False
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -1183,6 +1213,8 @@ class Handler(BaseHTTPRequestHandler):
                 if parts[:1] != ["api"]:
                     if url.path == "/health":
                         return self.health()
+                    if url.path == "/perf":
+                        return self.reply(200, {"ok": True, "records": PERF.list(q.get("game"))})
                     return self.static(url.path)
                 if len(parts) == 3 and parts[1] == "rooms":
                     return self.room_info(parts[2])
@@ -1197,6 +1229,10 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 # always drain the body: keep-alive stays in sync
                 data = self.body(MAX_SEND_BODY if parts[-1:] == ["send"] else MAX_BODY)
+                if parts == ["perf"]:
+                    if len(json.dumps(data)) > PerfLog.BODY:
+                        raise ApiError(413, "too_large", "Слишком большая запись")
+                    return self.reply(200, {"ok": True, "n": PERF.add(data)})
                 if parts == ["api", "rooms"]:
                     return self.create_room(data)
                 if len(parts) == 4 and parts[:2] == ["api", "rooms"]:

@@ -544,6 +544,8 @@ Only needed to write a client other than `party.js` / the phone page. All respon
 | `GET /health` | – | → `{ok, name: "party-hub", version, boot, uptime, rooms, players, packs: [names], langs: ["en","ru"], now}` (`langs` since 1.3.0) |
 | `GET /` | – | the phone page (`/?r=CODE` prefills the code, `&l=en\|ru` its language until the room says) |
 | `GET /party.js` | – | the TV library |
+| `POST /perf` | – | a frame-time record of a TV page (`kit/gfx.js`): `{game, sid, version, platform, ua, screen, mode, level, start, changes, scenes: {name: {frames, secs, fps, p50, p90, p99, worst}}, frames, uptime}` → `{ok, n}`. One record per page session (`sid`: a new post replaces it), the last 40 kept; 400 `bad_perf` without `game`, 413 over 16 KB. Nothing personal. The Python and C# hubs keep them in memory, the LG service hub also in `<data dir>/perf.json`. |
+| `GET /perf[?game=G]` | – | → `{ok, records: [... , received (ms)]}`, oldest first. On an LG TV: `curl http://TV:8818/perf` (the game's hub port). |
 | `POST /api/rooms` | – | `{game, title, lang}` → `{ok, code, token, room: {code, game, title, lang}, boot, now}`. `lang`: `"en"`\|`"ru"` (1.3.0; missing/unknown → `"ru"`, as for 1.2 clients); default title «Игра» / “Game”. |
 | `GET /api/rooms/CODE` | – | → `{ok, room, players: <count>, host_online}`; 404 `no_room` |
 | `GET /api/rooms/CODE/host?token=T[&lang=L]` | host | → `{ok, room, players: [...], boot, now}`; 403 / 404. Used to resume and to tell "hub down" from "room gone". A valid `lang` switches the room's language (1.3.0). |

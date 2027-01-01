@@ -47,6 +47,14 @@ with sync_playwright() as p:
                 check(hub and hub.get("via") == "tv" and pg.evaluate("window.PARTY_URL") == hub.get("url"), "%s: TV hub chosen" % app_id, hub)
             pg.keyboard.press("ArrowDown"); pg.keyboard.press("ArrowUp"); pg.keyboard.press("Enter"); time.sleep(1)
             check(pg.evaluate("window.TV && TV.platform") == "webos", "%s: tvkit sees webOS" % app_id)
+            if pg.evaluate("typeof window.Gfx === 'object'"):
+                # games with kit gfx.js: auto graphics start at «low» on a TV; the frame record goes to the TV's own hub
+                check(pg.evaluate("[Gfx.mode(), Gfx.level()]") == ["auto", "low"], "%s: graphics auto, starting at low on webOS" % app_id, pg.evaluate("[Gfx.mode(), Gfx.level()]"))
+                if port:
+                    pg.evaluate("() => { Gfx.watch(1500); }"); time.sleep(0.3)
+                    pg.evaluate("() => Gfx.scene('smoke')"); time.sleep(1.6); pg.evaluate("() => Gfx.post()"); time.sleep(0.8)
+                    recs = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/perf" % port, timeout=3).read()).get("records") or []
+                    check(any(r.get("platform") == "webos" and r.get("scenes") for r in recs), "%s: GET /perf on the TV's hub has the page's frame record" % app_id, recs[-1:] if recs else recs)
             if app_id.endswith(".quiz"):
                 pg.goto("file://" + os.path.join(a, "app", "index.html")); time.sleep(3)
                 pg.keyboard.press("ArrowRight"); time.sleep(0.2); pg.keyboard.press("ArrowLeft"); time.sleep(0.2)

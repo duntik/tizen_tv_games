@@ -4,6 +4,8 @@
  *   /packs/<name>.json  a pack built on the TV (packs.js, e.g. kadr_films), else shipped in res/packs, else from the
  *                       upstream hub (the cloud, if set), else 404 not_built;  GET /packs  the index (status of the
  *                       packs built here, as on the home hub);  POST /packs/<name>/rebuild  queue a build
+ *   /perf               POST: a frame-time record of the TV page (kit/gfx.js); GET: the last 40 (?game=tir), kept in
+ *                       <data dir>/perf.json so they survive the service's restarts
  *   /lab, /lab/echo     the LG Lab phone page and a bare echo for round-trip timing
  *   /lab/log            GET: the service's log + what the app posted; POST: the app adds lines
  *   /lab/state          GET: the app's last reported state (JSON)      /lab/key?k=Down  press a key in the app
@@ -19,6 +21,7 @@ var ApiError = Hub.ApiError;
 
 var MAX_BODY = 64 * 1024, MAX_SEND_BODY = 160 * 1024, MAX_LOG_BODY = 256 * 1024;
 var PING_EVERY_MS = 10000;
+var PERF_MAX = 40, PERF_BODY = 16 * 1024;
 var GONE_DELAY_MS = 800;
 var MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -58,6 +61,13 @@ function Server(opts) {
   this.upCache = {};
   this.upDownUntil = 0;
   this.requests = 0;
+  this.perfPath = opts.perfPath || null;
+  this.perf = [];
+  this.perfDirty = false;
+  if (this.perfPath) {
+    try { var pj = JSON.parse(fs.readFileSync(this.perfPath, 'utf8')); if (pj && pj.records instanceof Array) { this.perf = pj.records.slice(-PERF_MAX); } }
+    catch (e) { /* none yet */ }
+  }
   var self = this;
   this.janitor = setInterval(function () { self.tick(); }, 1000);
   this.ticks = 0;
@@ -69,6 +79,10 @@ Server.prototype.tick = function () {
   try {
     if (this.ticks % 30 === 0) { this.hub.expire(); }
     this.hub.saveIfDirty();
+    if (this.perfDirty && this.perfPath && this.ticks % 5 === 0) {
+      this.perfDirty = false;
+      fs.writeFile(this.perfPath, JSON.stringify({ records: this.perf }), function () {});
+    }
   } catch (e) { this.logf('janitor: ' + e.message); }
   for (var i = 0; i < this.streams.length; i++) {
     var s = this.streams[i];
@@ -190,6 +204,11 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
       throw new ApiError(404, 'not_found', 'Нет такого адреса');
     }
     if (p === '/health') { reply(res, 200, hub.health({ packs: this.packNames(), service: this.version })); return; }
+    if (p === '/perf') {
+      var g = query.game ? String(query.game) : null;
+      reply(res, 200, { ok: true, records: this.perf.filter(function (r) { return !g || r.game === g; }) });
+      return;
+    }
     if (parts.length === 2 && parts[0] === 'packs') { this.pack(req, res, parts[1]); return; }
     if (parts.length === 1 && parts[0] === 'packs') { reply(res, 200, this.packIndex()); return; }
     if (p === '/lab' || p === '/lab/') { this.file(res, path.join(this.resDir, 'lab', 'phone.html')); return; }
@@ -221,6 +240,7 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
       return;
     }
     var data = bodyJson(body);
+    if (p === '/perf') { reply(res, 200, { ok: true, n: this.addPerf(data, body) }); return; }
     if (parts.length === 2 && parts[0] === 'api' && parts[1] === 'rooms') { reply(res, 200, hub.createRoom(data)); return; }
     if (parts.length === 4 && parts[0] === 'api' && parts[1] === 'rooms') {
       var r = null;
@@ -246,6 +266,19 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
     }
   }
   throw new ApiError(404, 'not_found', 'Нет такого адреса');
+};
+
+/* a frame-time record from a TV page: one per page session (sid), the last PERF_MAX */
+Server.prototype.addPerf = function (data, body) {
+  if (typeof data.game !== 'string' || !data.game || data.game.length > 40) { throw new ApiError(400, 'bad_perf', 'Нужно поле game'); }
+  if (String(body || '').length > PERF_BODY) { throw new ApiError(413, 'too_large', 'Слишком большая запись'); }
+  var sid = typeof data.sid === 'string' ? data.sid.slice(0, 20) : '';
+  data.sid = sid; data.received = Date.now();
+  this.perf = this.perf.filter(function (r) { return !(sid && r.sid === sid && r.game === data.game); });
+  this.perf.push(data);
+  if (this.perf.length > PERF_MAX) { this.perf = this.perf.slice(-PERF_MAX); }
+  this.perfDirty = true;
+  return this.perf.length;
 };
 
 /* ------------------------------------------------------------------ files */
