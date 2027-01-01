@@ -1,5 +1,5 @@
 """Shared helpers for the «Тир» tests (Playwright, keyboard only on the TV page)."""
-import json, os, subprocess, sys, tempfile, time, urllib.request
+import json, os, re, subprocess, sys, tempfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY = os.path.dirname(ROOT)
 SRC = os.path.join(ROOT, "src", "index.html")
@@ -280,3 +280,61 @@ def overflow(page):
       });
       return bad;
     }""")
+
+
+def gfx_checks(page, game, screen_check):
+    """the Graphics row of the settings (kit gfx.js): auto -> high -> low -> minimum -> auto, remembered; nothing endless
+    animates below high; auto steps down on slow frames; the fps overlay (0 0 0); the telemetry record"""
+    js_level = "() => [Gfx.mode(), Gfx.level(), document.documentElement.getAttribute('data-gfx'), document.body.className]"
+    m = page.evaluate(js_level)
+    rep = page.evaluate("() => Gfx.report()")
+    # a busy test machine may already have stepped auto down (that is auto working): then a change says why
+    check(m[0] == "auto" and rep["start"] == "high" and ("gfx-" + m[1]) in m[3] and (m[1] == "high" or any(c["why"].startswith("slow") for c in rep["changes"])),
+          "graphics: auto, starting at high in a desktop browser", (m, rep["changes"]))
+    goto_id(page, "gfx")
+    note = lambda: page.evaluate("() => TV.current().root.querySelector('[data-id=gfx] .tv-btn-note').textContent")
+    check(re.search(T("авто", "auto"), note()), "graphics: the row says auto and the level", note())
+    seen = []
+    for want in ("high", "low", "min", "auto"):
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(120)
+        m = page.evaluate(js_level)
+        seen.append((m[0], m[1], note()))
+        if want == "low":
+            page.wait_for_timeout(400)
+            n = page.evaluate("() => document.getAnimations().filter(a => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity).length")
+            check(n == 0, "graphics low: no endless animation runs on the screen", n)
+    check([x[0] for x in seen] == ["high", "low", "min", "auto"] and [x[1] for x in seen] == ["high", "low", "min", "high"],
+          "graphics: OK cycles auto -> high -> low -> minimum -> auto", seen)
+    check(page.evaluate("() => localStorage.getItem('tv.%s.gfx')" % game) == '"auto"', "graphics: the choice is remembered")
+    # after the cool-down of a level change (3 s) with no scene measured, then a scene fed 20 fps frames
+    lv = page.evaluate("""() => { Gfx.scene(null); Gfx.setMode('auto'); return new Promise(r => setTimeout(() => { Gfx.scene('test'); setTimeout(() => {
+        const a0 = Gfx.level(), t0 = performance.now(); for (let i = 0; i < 120; i++) Gfx.frame(t0 + i * 50);
+        const a = Gfx.level(); Gfx.scene(null); Gfx.setMode('auto'); r([a0, a, Gfx.level()]); }, 450); }, 3300)); }""")
+    check(lv == ["high", "low", "high"], "graphics auto: 20 fps frames step it down from high to low (the setting puts it back)", lv)
+    for _ in range(3):
+        page.keyboard.press("Digit0")
+    check(wait(lambda: page.evaluate("() => { const o = document.querySelector('.gfx-overlay'); return !!o && o.style.display !== 'none' && /fps/.test(o.textContent); }"), 3),
+          "the fps overlay: 0 0 0 on the remote shows it")
+    for _ in range(3):
+        page.keyboard.press("Digit0")
+    check(page.evaluate("() => document.querySelector('.gfx-overlay').style.display") == "none", "0 0 0 again hides it")
+    rep = page.evaluate("() => Gfx.report()")
+    check(rep["game"] == game and set(rep) >= {"sid", "version", "platform", "ua", "mode", "level", "scenes", "frames"}, "the telemetry record: game, version, platform, quality, scenes", sorted(rep))
+    check(screen_check(), "graphics: still on the settings screen")
+
+
+def perf_post_check(tv, game, version, names=()):
+    """the TV page posts its frame-time record to the hub (POST /perf), readable with GET /perf"""
+    frames = wait(lambda: tv.evaluate("() => Gfx.report().frames"), 6)
+    tv.evaluate("() => Gfx.post()")
+    def rec():
+        r = json.loads(urllib.request.urlopen(HUB + "/perf?game=" + game, timeout=3).read())
+        return [x for x in r.get("records") or [] if x.get("game") == game]
+    got = wait(rec, 5)
+    ok = bool(got) and got[-1].get("version") == version and got[-1].get("scenes") and got[-1].get("level") in ("high", "low", "min")
+    check(frames and ok, "the TV posts its frame times to the hub: GET /perf shows the record (%s, %s)" % (game, version),
+          (frames, got[-1] if got else None))
+    text = json.dumps(got[-1] if got else {}, ensure_ascii=False)
+    check(not [n for n in names if n in text], "the record holds nothing personal (no player names)", [n for n in names if n in text])
+    return got[-1] if got else None

@@ -2,7 +2,7 @@
   "id": "TirGallery",
   "name": "Тир",
   "name_en": "Shooting Gallery",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description_en": "A fairground shooting gallery for 1–4 players: aim with your phone (gyro or touchpad) at ducks, clays, bottles and tin.",
   "description": "Ярмарочный тир на 1–4 стрелков: прицел с телефона (гироскоп или тачпад) — утки, тарелочки, бутылки и жестяные мишени.",
   "repo": "duntik/tizen_game_tir"

@@ -23,6 +23,8 @@ by pointing the phone itself — at ducks, clay pigeons, bottles and tin targets
   and the evening's score. **Play again** from the remote or the phones.
 - Game rules (in the lobby or Settings): 2, 3, 4 or 6 rounds, 45 or 60 seconds, ammo on or off, a shooter on the TV
   remote (the Magic Remote pointer on LG, the arrows on Samsung, OK fires), touchpad only for everyone.
+- Graphics (Settings): auto, high, low or minimum. Auto starts at low on a TV and gets simpler by itself if frames
+  come slowly; press 0 three times on the remote for a frame counter.
 
 ## Screenshots
 

@@ -153,14 +153,14 @@ var Tr = (function () {
   /* ---------------------------------------------------------------- the booth
      One layer behind every screen: a fairground booth at night — the striped awning with its bulbs, the wooden
      posts and the counter — with a backdrop that changes with the scene of the round (menu screens: the fair). */
-  var booth = null, backs = {};
+  var booth = null, backs = {}, lit = -1;
   A.SCENES = ['fair', 'ducks', 'clay', 'bottles', 'tin'];
   function backdrop(sc) {
     var b = el('div', 'tr-back tr-back--' + sc);
     if (sc === 'fair') {
       el('div', 'tr-fair-glow', null, b);
       var lights = el('div', 'tr-garland', null, b);
-      for (var i = 0; i < 26; i++) { var bl = el('i', '', null, lights); bl.style.left = (i * 4) + '%'; bl.style.animationDelay = (-(i % 5) * 0.37).toFixed(2) + 's'; }
+      for (var i = 0; i < 26; i++) { var bl = el('i', '', null, lights); bl.style.left = (i * 4) + '%'; }
       el('div', 'tr-wheel', null, b);
     } else if (sc === 'ducks') {
       el('div', 'tr-sun', null, b);
@@ -202,7 +202,10 @@ var Tr = (function () {
       var aw = el('div', 'tr-awning', null, booth);
       el('div', 'tr-awning-stripes', null, aw);
       var bulbs = el('div', 'tr-bulbs', null, aw);
-      for (var i = 0; i < 24; i++) { var bb = el('i', '', null, bulbs); bb.style.animationDelay = (-(i % 4) * 0.5).toFixed(2) + 's'; }
+      for (var i = 0; i < 24; i++) { el('i', '', null, bulbs); }
+      /* the bulbs blink in four groups: one class on the booth changes twice a second (tir 1.0: 50 CSS animations,
+         a compositor layer and a style update each per frame) — only at «high»; lower, they just glow */
+      setInterval(function () { if (Gfx.at('high') && !document.hidden) { lit = (lit + 1) % 4; booth.setAttribute('data-lit', String(lit)); } else if (lit >= 0) { lit = -1; booth.removeAttribute('data-lit'); } }, 500);
       el('div', 'tr-post tr-post--l', null, booth);
       el('div', 'tr-post tr-post--r', null, booth);
       el('div', 'tr-counter', null, booth);
@@ -215,6 +218,7 @@ var Tr = (function () {
     b.add('look-tir');
     b.toggle('tr-hero', !!opts.hero);
     b.toggle('tr-playing', !!opts.play);
+    if (!opts.play) { Gfx.scene('menus'); }
   };
 
   /* ---------------------------------------------------------------- widgets */
@@ -247,6 +251,16 @@ var Tr = (function () {
     c.style.setProperty('--pc', color);
     c.innerHTML = Art.cross();
     return c;
+  };
+
+  /* the Graphics row: the mode, and in auto the level it is at now */
+  A.gfxLabel = function () {
+    var n = { high: L('высокая', 'high'), low: L('низкая', 'low'), min: L('минимум', 'minimum') };
+    return Gfx.mode() === 'auto' ? L('авто · ', 'auto · ') + n[Gfx.level()] : n[Gfx.mode()];
+  };
+  A.GFX_HELP = function () {
+    return L('Графика «авто» сама становится проще, если кадры идут медленно. Счётчик кадров — 0 0 0 на пульте.',
+             'Auto graphics gets simpler by itself when frames come slowly. Frame counter: 0 0 0 on the remote.');
   };
 
   /* ------------------------------------------------------------------ hub */
@@ -418,6 +432,7 @@ var Tr = (function () {
       this.rows = {
         lang: A.optionRow('Language / Язык', function () { setLang(LANG === 'en' ? 'ru' : 'en'); }, 'lang-row'),
         sound: A.optionRow(L('Звук', 'Sound'), function () { TV.sound(!TV.sound()); self.paint(); }, 'sound'),
+        gfx: A.optionRow(L('Графика', 'Graphics'), function () { Gfx.setMode(A.cycle(Gfx.MODES, Gfx.mode())); self.paint(); }, 'gfx'),
         game: A.optionRow(L('Правила партии', 'Game rules'), function () { TV.go('options'); }, 'game'),
         hub: A.optionRow(L('Хаб', 'Hub'), function () { self.rows.hub.note.textContent = L('проверяем…', 'checking…'); A.checkHub(function () { if (TV.current().name === 'settings') { self.paint(); } }); }, 'hub'),
         addr: A.optionRow(L('Адрес хаба', 'Hub address'), function () { TV.go('hubaddr'); }, 'addr'),
@@ -430,6 +445,7 @@ var Tr = (function () {
       for (var k in this.rows) { if (this.rows.hasOwnProperty(k)) { list.appendChild(this.rows[k]); } }
       el('div', 'tv-eyebrow', L('Счёт', 'Statistics'), side);
       this.statEl = el('p', 'tr-side-text', '', side);
+      el('p', 'tr-side-note', A.GFX_HELP(), side);
       el('div', 'tv-eyebrow tv-mt-2', L('Телефоны', 'Phones'), side);
       el('p', 'tr-side-text', L('Игроки сканируют QR-код в комнате ожидания или открывают адрес хаба и вводят код.', 'Players scan the QR code in the lobby, or open the hub address and type the code.'), side);
       this.paint();
@@ -439,6 +455,7 @@ var Tr = (function () {
       var r = this.rows, st = TV.store.get('stats', {}) || {};
       r.lang.note.textContent = LANG === 'en' ? 'English' : 'Русский';
       r.sound.note.textContent = TV.sound() ? L('включён', 'on') : L('выключен', 'off');
+      r.gfx.note.textContent = A.gfxLabel();
       r.game.note.textContent = A.cfg.rounds + ' × ' + A.cfg.secs + L(' с', ' s');
       r.hub.note.textContent = A.hub.ok ? L('на связи', 'online') : (A.hub.ok === false ? L('не отвечает', 'not responding') : L('не проверен', 'not checked'));
       r.addr.note.textContent = A.hubHost();

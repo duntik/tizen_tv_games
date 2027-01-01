@@ -3,6 +3,29 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2027-01-01
+
+Smooth on weaker TVs (the gallery lagged badly on an LG webOS TV).
+
+- The field — targets, their hit animations, the effects of the shots and the crosshairs — is drawn on one canvas by
+  one animation loop, at a lower resolution than the screen (1280 × 720, 960 × 540 or 768 × 432 by the graphics
+  level), instead of a DOM layer per target and per spark (inline SVG with drop-shadow filters, wings flapping inside
+  them, a CSS animation per effect: 60–90 compositor layers, 10–13 megapixels). The pictures are the same, drawn
+  once into sprites (the birds with 8 frames of their wings); the hit animations and effects follow the same
+  keyframes; effects come from a fixed pool; no allocation per frame.
+- The booth's 50 bulbs blink from one timer twice a second instead of 50 endless CSS animations; below «high» nothing
+  in the background moves; the tin gallery's rail stripes move on the canvas; the plates' bump and shake are a few
+  timed steps below «high».
+- Settings: «Graphics» — auto (default), high, low, minimum, remembered. Auto starts at low on an LG / Samsung TV and
+  at high in a browser, and steps down by itself when frames come slowly. At minimum the field is drawn 30 times a
+  second, with about half the shards and feathers.
+- A frame counter for testing: press 0 three times (or Blue) on the remote.
+- The TV posts a small frame-time record (fps per scene, the quality level, the browser; nothing personal) to its own
+  hub: `http://<TV>:8819/perf` on LG (party/server.py, the .tpk shell and the LG service answer it; an older hub
+  doesn't, and the TV stops posting).
+- tests/perf.py: a frame-time harness (headless Chromium, CPU throttled, no GPU or an emulated one, four phones aiming
+  at 30 Hz and shooting); the figures are in NOTES.md.
+
 ## [1.0.0] — 2027-01-01
 
 First release.

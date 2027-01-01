@@ -488,49 +488,53 @@
     self.url.textContent = G.joinUrl ? G.joinUrl.replace(/^https?:\/\//, '').replace(/\/\?r=.*$/, '') + L('  ·  код ', '  ·  code ') + (G.code || '') : '';
   }
 
-  /* the crosshairs over a screen: one node per shooter, moved every frame from its Track */
-  function Scope(layer) { this.layer = layer; this.nodes = {}; this.raf = null; this.remote = null; }
-  Scope.prototype.node = function (pid) {
-    var n = this.nodes[pid];
-    if (!n) {
-      n = this.nodes[pid] = el('div', 'tr-aim', null, this.layer);
-      n.cross = A.crossEl(color(pid), n);
-      n.tag = el('div', 'tr-aim-tag', nm(pid), n);
-      n.style.setProperty('--pc', color(pid));
-      n.tag.style.background = color(pid);
-    }
-    return n;
-  };
+  /* the crosshairs over a screen, drawn on one canvas (draw.js) by one requestAnimationFrame loop; in the gallery the
+     same loop draws the targets and the effects first (the `paint` of start()). Nothing is redrawn while nothing
+     moves (the lobby with idle phones). */
+  function Scope(layer) { this.layer = layer; this.field = new Draw.Field(layer); this.list = []; this.pos = {}; this.raf = null; this.force = true; }
   Scope.prototype.sync = function (ids) {
-    var want = {}, k;
-    for (k = 0; k < ids.length; k++) { want[ids[k]] = 1; }
-    for (k in this.nodes) { if (this.nodes.hasOwnProperty(k) && !want[k]) { this.layer.removeChild(this.nodes[k]); delete this.nodes[k]; } }
-    for (k = 0; k < ids.length; k++) {
-      var n = this.node(ids[k]);
-      n.style.setProperty('--pc', color(ids[k])); n.tag.style.background = color(ids[k]); n.cross.style.setProperty('--pc', color(ids[k]));
-      n.tag.textContent = nm(ids[k]);
-    }
+    this.list = ids.slice();
+    for (var k = 0; k < ids.length; k++) { Draw.warm(color(ids[k]), nm(ids[k])); }
+    this.force = true;
   };
-  Scope.prototype.frame = function (t) {
-    for (var pid in this.nodes) {
-      if (!this.nodes.hasOwnProperty(pid)) { continue; }
-      var n = this.nodes[pid], p = pid === REMOTE ? remotePos(t) : track(pid).at(t);
-      if (!p) { n.style.opacity = '0'; continue; }
-      n.style.opacity = '';
-      n.style.transform = 'translate(' + (p.x * K).toFixed(1) + 'px,' + (p.y * K).toFixed(1) + 'px)';
-      n.px = p;
-      var idle = pid !== REMOTE && tracks[pid] && t - (tracks[pid].seen || 0) > 8000;
-      n.classList.toggle('is-idle', !!idle);
+  Scope.prototype.ids = function () { return this.list.slice(); };
+  /* where each crosshair is at t (into reused objects); true if any of them moved since the last drawing */
+  Scope.prototype.place = function (t) {
+    var moved = false;
+    for (var k = 0; k < this.list.length; k++) {
+      var pid = this.list[k], P = this.pos[pid] || (this.pos[pid] = { x: 0, y: 0, vis: false, idle: false, lx: -1, ly: -1, lv: false, li: false });
+      if (pid === REMOTE) { remotePos(t); P.x = RM.x; P.y = RM.y; P.vis = true; }
+      else { P.vis = !!track(pid).into(t, P); }
+      P.idle = pid !== REMOTE && !!tracks[pid] && t - (tracks[pid].seen || 0) > 8000;
+      if (P.vis !== P.lv || P.idle !== P.li || Math.abs(P.x - P.lx) > 0.05 || Math.abs(P.y - P.ly) > 0.05) { moved = true; }
     }
+    return moved;
   };
-  Scope.prototype.start = function (extra) {
-    var self = this;
+  Scope.prototype.draw = function (t, paint) {
+    var f = this.field;
+    f.fit();
+    f.clear();
+    if (paint) { paint(t, f); }
+    f.fx(t);
+    for (var k = 0; k < this.list.length; k++) {
+      var pid = this.list[k], P = this.pos[pid];
+      P.lx = P.x; P.ly = P.y; P.lv = P.vis; P.li = P.idle;
+      if (P.vis) { f.cross(P, color(pid), nm(pid), P.idle ? 0.45 : 1); }
+    }
+    this.force = false;
+  };
+  /* need(t): the caller has something moving (the targets of a round) */
+  Scope.prototype.start = function (need, paint) {
+    var self = this, raf = window.requestAnimationFrame || function (fn) { return setTimeout(function () { fn(); }, 16); };
     this.stop();
-    function loop() {
-      self.raf = (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(loop);
-      var t = now();
-      if (extra) { extra(t); }
-      self.frame(t);
+    this.force = true;
+    function loop(ts) {
+      self.raf = raf(loop);
+      Gfx.frame(typeof ts === 'number' ? ts : now());
+      /* at «min» the field is drawn at most 30 times a second */
+      if (Gfx.q() === 0 && (self.odd = !self.odd)) { return; }
+      var t = now(), moved = self.place(t), busy = need ? need(t) : false;
+      if (moved || busy || self.force || Draw.live()) { self.draw(t, paint); }
     }
     loop();
   };
@@ -538,7 +542,7 @@
 
   /* the remote's own crosshair: the Magic Remote pointer (mouse) or the arrows; OK fires */
   var RM = { x: T.W / 2, y: T.H / 2, tx: T.W / 2, ty: T.H / 2, t: 0, rep: 0, lastKey: 0 };
-  function remotePos(t) { var dt = RM.t ? t - RM.t : 16; RM.t = t; T.follow(RM, RM.tx, RM.ty, dt, 35); return { x: RM.x, y: RM.y }; }
+  function remotePos(t) { var dt = RM.t ? t - RM.t : 16; RM.t = t; T.follow(RM, RM.tx, RM.ty, dt, 35); return RM; }
   function remoteArrow(key) {
     var t = now();
     RM.rep = t - RM.lastKey < 220 ? RM.rep + 1 : 0;
@@ -574,15 +578,14 @@
       row.appendChild(TV.button(L('Правила партии', 'Game rules'), function () { TV.go('options'); }, '', { id: 'opts' }));
       this.bHost = TV.button(L('Ведущий', 'Host'), function () { if (role) { role.dialog({ noneLabel: L('Без ведущего', 'No host') }); } }, '', { id: 'host' });
       row.appendChild(this.bHost);
-      this.fx = el('div', 'tr-fxlayer tr-lobby-fx', null, root);
       this.aims = el('div', 'tr-aimlayer', null, root);
       this.scope = new Scope(this.aims);
       openRoom();
       if (G && G.started && G.phase !== 'lobby') { TV.after(60, function () { if (TV.current().name === 'lobby') { TV.go(G.phase === 'end' ? 'final' : 'game'); } }); }
       this.paint();
     },
-    onShow: function () { A.look(); this.paint(); this.scope.start(); },
-    onHide: function () { this.scope.stop(); },
+    onShow: function () { A.look(); Draw.clearFx(); Gfx.scene('lobby'); this.paint(); this.scope.start(); },
+    onHide: function () { this.scope.stop(); Gfx.scene(null); },
     start: function () {
       if (!room || !G || !G.code) { TV.toast(L('Комната ещё не готова', 'The room isn\'t ready yet')); return; }
       if (startGame()) { TV.go('game'); }
@@ -590,10 +593,7 @@
     /* a warm-up shot: a flash where the crosshair is */
     flash: function (pid, x, y) {
       if (TV.current().name !== 'lobby') { return; }
-      var f = el('div', 'tr-fx tr-muzzle', [el('b')], this.fx);
-      f.style.setProperty('--pc', color(pid));
-      f.style.transform = 'translate(' + (x * K).toFixed(0) + 'px,' + (y * K).toFixed(0) + 'px)';
-      TV.after(500, function () { if (f.parentNode) { f.parentNode.removeChild(f); } });
+      Draw.put('muzzle', x * K, y * K, 0, { color: color(pid) });
       A.cue('shot');
     },
     paintSlots: function () {
@@ -677,10 +677,7 @@
       root.classList.add('tr-game-screen');
       this.root = root;
       this.field = el('div', 'tr-field', null, root);
-      this.tlayer = el('div', 'tr-tlayer', null, this.field);
-      this.fxl = el('div', 'tr-fxlayer', null, this.field);
-      this.aims = el('div', 'tr-aimlayer', null, this.field);
-      this.scope = new Scope(this.aims);
+      this.scope = new Scope(this.field);
       this.hudEl = el('div', 'tr-hud', null, root);
       this.sign = el('div', 'tr-sign', null, root);
       this.signRound = el('div', 'tr-sign-round', '', this.sign);
@@ -694,7 +691,7 @@
       el('div', 'tr-paused-sub', L('OK или ▶❚❚ — продолжить · Назад — меню', 'OK or ▶❚❚ — continue · Back — menu'), this.pauseEl);
       this.ctrl = el('div', 'tv-row tr-ctrl', null, root);
       this.hintsEl = el('div', 'tr-hints', null, root);
-      this.nodes = {};
+      this.dead = {}; this.dying = 0; this.P = { x: 0, y: 0, rot: 0, sc: 1, flip: false };
       this.field.addEventListener('mousemove', function (ev) { if (seated(REMOTE)) { remoteMouse(ev, self.field); } });
       this.field.addEventListener('click', function (ev) { if (seated(REMOTE) && G && G.step && G.step.k === 'round') { remoteMouse(ev, self.field); fire(REMOTE, RM.tx, RM.ty); } });
       this.paint();
@@ -703,108 +700,122 @@
       var self = this;
       if (this.resumeOnShow) { this.resumeOnShow = false; A.party.resume(); }
       this.ctrlKey = null; this.sceneKey = null; this.paint();
-      this.scope.start(function (t) { self.frame(t); });
+      this.scope.start(function (t) { return self.need(t); }, function (t, f) { self.frame(t, f); });
       TV.every(250, function () { self.tickPaint(); });
     },
-    onHide: function () { this.scope.stop(); },
-    /* the scene of the round: the backdrop, and the targets are rebuilt when the round changes */
+    onHide: function () { this.scope.stop(); Gfx.scene(null); },
+    /* the scene of the round: the backdrop, the sprites of its targets (loaded now, during the intro) */
     setScene: function (Ex) {
       var key = G.games + ':' + Ex.round;
       if (this.sceneKey === key) { return; }
       this.sceneKey = key;
-      TV.clear(this.tlayer); TV.clear(this.fxl);
-      this.nodes = {};
+      Draw.clearFx();
+      this.dead = {};
       A.look({ scene: Ex.scenes[Ex.round], play: true });
+      Draw.preload(Ex.scenes[Ex.round]);
       this.field.className = 'tr-field tr-field--' + Ex.scenes[Ex.round];
     },
-    /* every frame: the targets where they are now (the round clock), the crosshairs */
-    frame: function (t) {
+    /* the measured scene (Gfx): the round's scene while it runs, else the cards */
+    gfxScene: function () {
+      var s = G && G.step, Ex = G && G.E;
+      Gfx.scene(!s || !Ex ? null : (s.k === 'round' && !G.paused ? Ex.scenes[Ex.round] : 'cards'));
+    },
+    showing: function () {
+      var Ex = E(), rt = roundTime();
+      return G.step.k === 'round' || (G.step.k === 'rend' && rt >= Ex.opts.secs * 1000 - 50);
+    },
+    /* something to redraw: targets on the field (they move with the round clock) */
+    need: function (t) {
+      if (!G || !G.started || G.phase !== 'game' || !G.E || !G.step) { return false; }
+      var rt = roundTime();
+      return (this.showing() && rt !== this.lastRt) || this.dying > 0 || (E().scenes[E().round] === 'tin' && this.showing() && !G.paused);
+    },
+    /* every frame: the targets where they are now (the round clock) — a hit one plays its fall / burst / flight from
+       where it was hit; the rails' stripes move in the tin gallery */
+    frame: function (t, f) {
       if (!G || !G.started || G.phase !== 'game' || !G.E || !G.step) { return; }
-      var Ex = E(), rt = roundTime(), list = Ex.targets, i;
-      var show = G.step.k === 'round' || (G.step.k === 'rend' && rt >= Ex.opts.secs * 1000 - 50);
+      var Ex = E(), rt = roundTime(), list = Ex.targets, i, show = this.showing(), dying = 0, P = this.P;
+      this.lastRt = rt;
+      if (Ex.scenes[Ex.round] === 'tin' && Gfx.at('low')) { f.rails(G.paused ? this.railT || t : (this.railT = t)); }
       for (i = 0; i < list.length; i++) {
-        var tg = list[i], n = this.nodes[tg.id];
-        var alive = show && rt >= tg.t0 && rt <= tg.t1 && !tg.hit;
-        var dying = tg.hit && rt - tg.hit.t < DEATH_MS + T.LAG;
-        if (!alive && !dying) { if (n) { this.tlayer.removeChild(n); delete this.nodes[tg.id]; } continue; }
-        if (!n) { n = this.nodes[tg.id] = this.targetNode(tg); }
+        var tg = list[i];
         if (tg.hit) {
-          if (!n.dead) { n.dead = true; this.kill(n, tg); }
+          if (rt - tg.hit.t >= DEATH_MS + T.LAG) { continue; }
+          var d0 = this.dead[tg.id];
+          if (d0 === undefined) { d0 = this.dead[tg.id] = t; }
+          if (!T.posInto(tg, tg.hit.t, P)) { continue; }
+          dying++;
+          f.target(tg, P, t - d0, t);
           continue;
         }
-        var p = T.pos(tg, rt);
-        if (!p) { continue; }
-        n.style.transform = 'translate(' + (p.x * K - n.w / 2).toFixed(1) + 'px,' + (p.y * K - n.h / 2).toFixed(1) + 'px)' +
-          (p.rot ? ' rotate(' + p.rot.toFixed(0) + 'deg)' : '') + (p.sc !== 1 ? ' scale(' + p.sc.toFixed(2) + ')' : '');
-        if (n.flip !== p.flip) { n.flip = p.flip; n.inner.classList.toggle('is-flip', p.flip); }
-        n.last = p;
+        if (!show || rt < tg.t0 || rt > tg.t1) { continue; }
+        if (!T.posInto(tg, rt, P)) { continue; }
+        f.target(tg, P, -1, t);
       }
+      this.dying = dying;
     },
-    targetNode: function (tg) {
-      var Kd = T.KIND[tg.kind], n = el('div', 'tr-t tr-k-' + tg.kind + (Kd.gold ? ' is-gold' : '') + (Kd.pen ? ' is-pen' : ''), null, this.tlayer);
-      n.w = Kd.w * K; n.h = Kd.h * K;
-      n.style.width = n.w.toFixed(0) + 'px'; n.style.height = n.h.toFixed(0) + 'px';
-      n.inner = el('div', 'tr-tf', null, n);             /* the flip (left / right) */
-      n.anim = el('div', 'tr-ti', null, n.inner);        /* the hit animation */
-      n.anim.innerHTML = Art.target(tg.kind, tg);
-      n.anim.style.animationDelay = (-((tg.id * 113) % 700) / 1000).toFixed(2) + 's';
-      n.setAttribute('data-kind', tg.kind);
-      n.setAttribute('data-tid', String(tg.id));
-      return n;
-    },
-    /* a hit target: it breaks / falls / flees with the animation of its kind (CSS), where it was hit */
-    kill: function (n, tg) {
-      var p = T.pos(tg, tg.hit.t) || n.last;
-      if (p) { n.style.transform = 'translate(' + (p.x * K - n.w / 2).toFixed(1) + 'px,' + (p.y * K - n.h / 2).toFixed(1) + 'px)' + (p.rot ? ' rotate(' + p.rot.toFixed(0) + 'deg)' : ''); }
-      n.classList.add('is-hit');
-    },
+    /* the hit targets playing their animation now (tests) */
+    dyingNow: function () { return this.dying; },
     /* a shot arrived: the flash at the crosshair, then the result where it happened */
     shot: function (pid, x, y, r) {
-      if (TV.current().name !== 'game' || !this.fxl) { return; }
-      var fx = this.fxl, px = x * K, py = y * K, pc = color(pid);
-      function put(cls, text, dx, dy, life) {
-        var f = el('div', 'tr-fx ' + cls, null, fx), x = px + (dx || 0), y = py + (dy || 0);
-        el('b', '', text || null, f);
-        f.style.setProperty('--pc', pc);
+      if (TV.current().name !== 'game' || !this.field) { return; }
+      var px = x * K, py = y * K, pc = color(pid), q = Gfx.q();
+      function put(kind, text, dx, dy, i, o) {
+        var xx = px + (dx || 0), yy = py + (dy || 0);
         /* words stay readable: away from the edges and below the plates */
-        if (text) { x = T.clamp(x, 300, 1620); y = T.clamp(y, 260, 960); }
-        f.style.transform = 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)';
-        TV.after(life || 900, function () { if (f.parentNode) { f.parentNode.removeChild(f); } });
-        return f;
+        if (text) { xx = T.clamp(xx, 300, 1620); yy = T.clamp(yy, 260, 960); }
+        o = o || {};
+        o.color = pc; o.text = text;
+        Draw.put(kind, xx, yy, i || 0, o);
       }
-      put('tr-muzzle', null, 0, 0, 450);
+      /* particles: all of them from «low» up, about half at «min» */
+      function many(kind, n, o) { var m = q >= 1 ? n : Math.ceil(n / 2); for (var k = 0; k < m; k++) { put(kind, null, 0, 0, q >= 1 ? k : k * 2, o); } }
+      put('muzzle');
       A.cue('shot');
       if (r.res === 'miss') {
-        put('tr-hole', null, 0, 0, 2600);
-        put('tr-puff', null, 0, 0, 700);
+        put('hole');
+        if (q >= 1) { put('puff'); }
         this.bump(pid, 'miss');
         return;
       }
-      var kind = r.tg.kind, sc = T.KIND[kind].scene, i;
+      var kind = r.tg.kind, sc = T.KIND[kind].scene, gold = r.res === 'gold';
       if (r.res === 'bad') {
-        put('tr-pop is-bad', T.fmt(r.pts), 0, -40, 1300);
-        put('tr-banner-bad', L('Не того!', 'Wrong one!'), 0, -110, 1300);
+        put('pop', T.fmt(r.pts), 0, -40, 0, { style: 'bad' });
+        put('banner', L('Не того!', 'Wrong one!'), 0, -110);
         A.cue(kind === 'cat' ? 'meow' : 'bad');
         this.bump(pid, 'bad');
         return;
       }
-      if (sc === 'bottles') { for (i = 0; i < 7; i++) { put('tr-shard tr-shard--' + i + (r.res === 'gold' ? ' is-gold' : ''), null, 0, 0, 900); } A.cue('glass'); }
-      else if (sc === 'clay') { for (i = 0; i < 5; i++) { put('tr-chip tr-chip--' + i + (r.res === 'gold' ? ' is-gold' : ''), null, 0, 0, 900); } A.cue('crack'); }
-      else if (sc === 'ducks') { for (i = 0; i < 6; i++) { put('tr-feather tr-feather--' + i, null, 0, 0, 1100); } A.cue('quack'); }
-      else { put('tr-spark', null, 0, 0, 600); A.cue('tink'); }
-      if (r.res === 'gold') { put('tr-gold', null, 0, 0, 1000); A.cue('gold'); }
-      put('tr-pop' + (r.res === 'gold' ? ' is-gold' : ''), '+' + T.fmt(r.pts) + (r.mult > 1 ? ' ×' + r.mult : ''), 0, -46, 1100);
-      if (r.streak >= 3 && r.streak % 3 === 0 && r.streak <= 12) { put('tr-combo', '×' + T.mult(r.streak) + L(' СЕРИЯ!', ' STREAK!'), 0, -120, 1400); }
+      if (sc === 'bottles') { many('shard', 7, { gold: gold }); A.cue('glass'); }
+      else if (sc === 'clay') { many('chip', 5, { gold: gold }); A.cue('crack'); }
+      else if (sc === 'ducks') { many('feather', 6); A.cue('quack'); }
+      else { put('spark'); A.cue('tink'); }
+      if (gold) { put('gold'); A.cue('gold'); }
+      put('pop', '+' + T.fmt(r.pts) + (r.mult > 1 ? ' ×' + r.mult : ''), 0, -46, 0, { style: gold ? 'gold' : 'pop' });
+      if (r.streak >= 3 && r.streak % 3 === 0 && r.streak <= 12) { put('combo', '×' + T.mult(r.streak) + L(' СЕРИЯ!', ' STREAK!'), 0, -120); }
       this.bump(pid, r.res);
     },
+    /* a shooter's plate reacts to a shot: at «high» a CSS keyframe bump / shake; lower, the same as a few timed steps
+       (a CSS animation makes the TV update styles every frame while it runs — with four shooters, almost always) */
     bump: function (pid, kind) {
       var plate = this.hudEl && this.hudEl.querySelector('[data-pid="' + pid + '"]');
       if (!plate) { return; }
-      plate.classList.remove('is-bump', 'is-bad', 'is-gold');
-      void plate.offsetWidth;
-      plate.classList.add('is-bump');
-      if (kind === 'bad') { plate.classList.add('is-bad'); }
-      if (kind === 'gold') { plate.classList.add('is-gold'); }
+      if (Gfx.at('high')) {
+        plate.classList.remove('is-bump', 'is-bad', 'is-gold');
+        void plate.offsetWidth;
+        plate.classList.add('is-bump');
+        if (kind === 'bad') { plate.classList.add('is-bad'); }
+        if (kind === 'gold') { plate.classList.add('is-gold'); }
+      } else {
+        var steps = kind === 'bad' ? ['translate(-10px,0)', 'translate(9px,0)', 'translate(-5px,0)', ''] : ['scale(1.07)', ''], k = 0;
+        plate.bumpN = (plate.bumpN || 0) + 1;
+        var n = plate.bumpN;
+        (function step() {
+          if (plate.bumpN !== n) { return; }
+          plate.style.transform = steps[k++];
+          if (k < steps.length) { TV.after(kind === 'bad' ? 90 : 140, step); }
+        })();
+      }
       this.hud();
     },
     reloading: function (pid) { this.hud(); },
@@ -871,6 +882,7 @@
       if (G.phase !== 'game') { return; }
       var self = this, s = G.step || {}, Ex = E(), sc = Ex.scenes[Ex.round], remote = seated(REMOTE);
       this.setScene(Ex);
+      this.gfxScene();
       this.pauseEl.classList.toggle('is-on', !!G.paused);
       this.signRound.textContent = L('Раунд ', 'Round ') + (Ex.round + 1) + '/' + Ex.scenes.length + ' · ' + T.sceneName(sc);
       this.hud();
@@ -1003,6 +1015,23 @@
     }
   };
   TV.screen('game', GAME);
+  /* a new quality level: the canvas changes its resolution (draw.js), the scene's sprites are made again for it */
+  Gfx.onChange(function () { if (GAME.scope) { GAME.scope.force = true; } if (LOBBY.scope) { LOBBY.scope.force = true; } });
+  /* what the canvas shows, for the tests: the crosshairs of the current screen, live effects by kind, the hit
+     targets playing their animation, how much of the field's canvas is painted (0..1, a coarse sample) */
+  A.view = {
+    aims: function () { var c = TV.current(), sc = c && c.name === 'lobby' ? LOBBY.scope : (c && c.name === 'game' ? GAME.scope : null); return sc ? sc.ids() : []; },
+    fx: function (kind) { return Draw.count(kind); },
+    dying: function () { return GAME.dying || 0; },
+    inked: function () {
+      var c = TV.current(), sc = c && c.name === 'lobby' ? LOBBY.scope : (c && c.name === 'game' ? GAME.scope : null);
+      if (!sc) { return 0; }
+      var cv = sc.field.c, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, n = 0, all = 0;
+      for (var i = 3; i < d.length; i += 4 * 61) { all++; if (d[i] > 0) { n++; } }
+      return all ? n / all : 0;
+    },
+    canvas: function () { var c = TV.current(), sc = c && c.name === 'game' ? GAME.scope : (c && c.name === 'lobby' ? LOBBY.scope : null); return sc ? [sc.field.c.width, sc.field.c.height] : null; }
+  };
   A.onChange(function () {
     var c = TV.current();
     if (!c) { return; }

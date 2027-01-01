@@ -254,11 +254,12 @@ def run(pw):
     check(slots == NAMES, "the TV: three shooters in their slots", slots)
     # the warm-up: the crosshair follows the phone, a shot flashes
     pa.moveto(250, 150)
-    check(wait(lambda: tv.evaluate("(p) => { const n = document.querySelector('.tr-lobby-screen .tr-aim'); const t = Tr.party.track(p).at(Date.now()); return t && Math.abs(t.x - 250) < 2 && Math.abs(t.y - 150) < 2; }", A), 3),
+    check(wait(lambda: tv.evaluate("(p) => { const t = Tr.party.track(p).at(Date.now()); return t && Math.abs(t.x - 250) < 2 && Math.abs(t.y - 150) < 2; }", A), 3),
           "the warm-up: the crosshair on the TV goes where the phone puts it")
-    check(tv.evaluate("() => TV.current().root.querySelectorAll('.tr-aim').length") == 3, "three crosshairs over the lobby")
+    check(tv.evaluate("() => Tr.view.aims().length") == 3, "three crosshairs over the lobby")
+    check(wait(lambda: tv.evaluate("() => Tr.view.inked()") > 0, 3), "the lobby's canvas draws them", tv.evaluate("() => Tr.view.inked()"))
     pa.trigger()
-    check(wait(lambda: tv.evaluate("() => !!TV.current().root.querySelector('.tr-muzzle')"), 3), "a warm-up shot flashes on the TV")
+    check(wait(lambda: tv.evaluate("() => Tr.view.fx('muzzle')") > 0, 3), "a warm-up shot flashes on the TV")
     pc.tap(T("Только смотреть", "Just watch"))
     check(wait(lambda: G()["players"][C].get("watch")), "«Just watch»: the third phone becomes a spectator")
     check(pc.wait_kind("choice") and re.search(T("зритель", "spectator"), pc.kicker(), re.I), "the spectator's phone says so", pc.kicker())
@@ -306,13 +307,14 @@ def run(pw):
     check(wait(lambda: len(pa.ev("() => window.__pops")) >= 3, 2) and re.search("×2", pa.ev("() => window.__pops")[-1]),
           "the phone flashes the points of each hit, the third with ×2", pa.ev("() => window.__pops"))
     check(re.search(T("Серия 3", "Streak 3"), pa.body()), "the phone's note: «Streak 3 · ×2»", pa.body()[:200])
-    check(wait(lambda: tv.evaluate("() => TV.current().root.querySelectorAll('.tr-t.is-hit').length") >= 1, 2), "the TV: a hit target breaks / falls")
+    check(wait(lambda: tv.evaluate("() => Tr.view.dying()") >= 1, 2), "the TV: a hit target breaks / falls")
+    check(tv.evaluate("() => Tr.view.inked()") > 0.002, "the gallery's canvas draws the targets and the crosshairs", tv.evaluate("() => [Tr.view.inked(), Tr.view.canvas()]"))
     score_txt = tv.evaluate("(p) => TV.current().root.querySelector('.tr-plate[data-pid=\"' + p + '\"] .tr-plate-score').textContent", A)
     check(score_txt.replace("\u2009", "") == str(K1 * 4), "the TV plate shows the score", score_txt)
     x, y = empty_spot()
     pb.ev(SHOOT_JS, {"tg": None, "x": x, "y": y, "rt": 0, "wall": 0, "adj": 0, "steps": 5})
     check(wait(lambda: stat(B)["shots"] == 1 and stat(B)["miss"] == 1, 4), "a shot at empty sky is a miss", stat(B))
-    check(wait(lambda: tv.evaluate("() => !!TV.current().root.querySelector('.tr-hole')"), 2), "a miss leaves a bullet hole on the TV")
+    check(wait(lambda: tv.evaluate("() => Tr.view.fx('hole')") > 0, 2), "a miss leaves a bullet hole on the TV")
     check(wait(lambda: T("Мимо", "Miss") in pb.ev("() => window.__pops"), 2), "the phone says «Miss»", pb.ev("() => window.__pops"))
     # the crosshair on the TV follows the phone closely
     pb.moveto(700, 400, 12)
@@ -325,7 +327,7 @@ def run(pw):
     check(r == "bad", "a penalty target (%s)" % tv.evaluate("(s) => Tir.SCENE[s].pen", scene), r)
     s = stat(B)
     check(s["pen"] == 1 and s["streak"] == 0 and s["score"] == 0, "it counts as a penalty, the score stays at zero (never below)", s)
-    check(wait(lambda: tv.evaluate("() => !!TV.current().root.querySelector('.tr-banner-bad')"), 2), "the TV: «Wrong one!»")
+    check(wait(lambda: tv.evaluate("() => Tr.view.fx('banner')") > 0, 2), "the TV: «Wrong one!»")
     # golden
     # the next golden target: wait for it to come on screen (every round has at least one)
     nxt = tv.evaluate("""() => { const E = Tr.party.state().E, rt = Tr.party.roundTime();
@@ -376,6 +378,7 @@ def run(pw):
     check(pa.wait_kind("aim", 10) and pa.ev("() => window.__partyAim.ctl().id") == vid, "a reloaded phone gets its round back (the same aim view)")
     hits_before, targets_before = stat(A)["hits"], len(E()["targets"])
     rt_before = tv.evaluate("Tr.party.roundTime()")
+    perf_post_check(tv, "tir", "1.1.0", NAMES)
     tv.close()
     tv = tv_ctx.new_page()
     watch(tv, "tv")

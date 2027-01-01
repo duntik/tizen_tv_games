@@ -98,7 +98,7 @@ def session(lang, scenes):
                         continue
                     p.evaluate(shoot_js, info)
                     time.sleep(0.35 if i < 9 else 0.18)
-                    if i >= 9 and tv.evaluate("() => TV.current().root.querySelectorAll('.tr-pop').length") >= 1:
+                    if i >= 9 and tv.evaluate("() => Tr.view.fx('pop')") >= 1:
                         tv.screenshot(path=os.path.join(ROOT, "shots", lang, "s-" + sc + ".png"))
                         taken = True
                         break

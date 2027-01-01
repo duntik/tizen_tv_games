@@ -69,6 +69,7 @@ def main():
         check(wait(lambda: screen(page) == "settings"), "Settings")
         layout("u05-settings")
         explore(page, "settings")
+        gfx_checks(page, "tir", lambda: screen(page) == "settings")
         goto_id(page, "sound")
         before = page.evaluate("() => TV.sound()")
         page.keyboard.press("Enter"); page.wait_for_timeout(100)

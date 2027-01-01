@@ -6,18 +6,22 @@ party 1.8). 1–4 shooters (plus, optionally, one on the TV remote), anyone else
 sessions 8998 / 8999.
 
 ```
-game.json            id, names (ru/en), version 1.0.0, descriptions, repo
+game.json            id, names (ru/en), version 1.1.0, descriptions, repo
 src/index.html       kit skeleton
 src/engine.js        pure rules (global Tir, also a Node module): the field, target kinds, seeded schedules per scene,
                      paths (Tir.pos), the hit test, scoring / streaks / penalties, standings, the TV's crosshair
                      interpolation (Tir.Track), words
 src/art.js           every picture as inline SVG: the targets, the crosshair, the revolver, the star, scenery
+src/draw.js          the field on one canvas (global Draw): sprites rasterised once from art.js, the birds' wing frames,
+                     the hit animations and effects as keyframes evaluated in JS, the effect pool, the crosshairs
 src/ui.js            app state (global Tr), game rules (settings), sounds, the booth and the scene backdrops, home /
                      how to play / settings / hub address / game rules
 src/play.js          room, the step machine, shots, the phone views, host and spectators, the crosshairs (Scope), the
                      remote's crosshair, lobby / the gallery / kick / final screens
-src/main.js, lang.js (EN/RU shim), party.js (copy of ../party/party.js, 1.8.0), tvkit.*, game.css, icon.svg/png
-tests/               run_all.sh, test_engine.js, test_es5.js, test_ui.py, test_party.py, common.py, screenshots.py
+src/main.js, lang.js (EN/RU shim), party.js (copy of ../party/party.js, 1.8.0), gfx.js (copy of ../kit/gfx.js: the
+                     graphics level, the frame monitor, the fps overlay, the telemetry), tvkit.*, game.css, icon.svg/png
+tests/               run_all.sh, test_engine.js, test_es5.js, test_ui.py, test_party.py, common.py, screenshots.py,
+                     perf.py (the frame-time harness, ../tools/perfkit.py)
 docs/, catalog/      README pictures + preview; Apps2Samsung manifest + PR text (not submitted)
 ```
 
@@ -74,14 +78,77 @@ only the view's title and text; a 1.8 phone page on an older hub falls back to p
 ## The game on the TV
 
 The booth (striped awning with bulbs, posts, the counter) stays; the backdrop changes per scene (the fair for the
-menus). The field: targets are DOM nodes (inline SVG) moved with `transform` every animation frame from `Tir.pos`;
-hits run CSS keyframes per kind (ducks fall, clays burst, bottles smash with shards, tin folds back, the dove flees,
-the cat jumps off, the lady wobbles), with effects at the spot (the muzzle flash in the shooter's colour, a bullet
-hole, feathers / chips / shards / sparks, «+300 ×2», «×3 STREAK!», «Wrong one!»). Plates per shooter: name, mode
-(pad / gyro / remote), score, streak, the cylinder; the timer sign in the middle. Sounds are synthesised (shot, quack,
-clay crack, glass, tin, golden chime, penalty buzz, meow, combo, reload, bell, whistle, ticks, fanfare).
+menus). The field (1.1): one canvas over the backdrop (`Draw.Field`, draw.js), drawn by one requestAnimationFrame
+loop (`Scope` in play.js, which also draws the crosshairs in the lobby): the targets where `Tir.posInto` puts them
+on the round clock; hits play the animation of their kind (ducks fall, clays burst, bottles smash with shards, tin
+folds back, the dove flees, the cat jumps off, the lady wobbles — the keyframes, offsets and timing functions of
+1.0's CSS, evaluated in JS); effects at the spot from a pool of 72 (the muzzle flash in the shooter's colour, a
+bullet hole, feathers / chips / shards / sparks, «+300 ×2», «×3 STREAK!», «Wrong one!»; the words drawn once into a
+pool of 24 same-size canvases); the crosshairs with their name tags. Nothing is redrawn while nothing moves.
+Plates per shooter: name, mode (pad / gyro / remote), score, streak, the cylinder; the timer sign in the middle.
+Sounds are synthesised (shot, quack, clay crack, glass, tin, golden chime, penalty buzz, meow, combo, reload, bell,
+whistle, ticks, fanfare).
 
 The lobby shows the crosshairs too (a warm-up: move, shoot → a flash); «Just watch» on the phone makes a spectator.
+
+## Performance (1.1)
+
+1.0 lagged badly on the owner's LG OLED65B6ELC (webOS 26, Chromium 132, a weak SoC). What the harness found:
+
+- **A compositor layer per target and per crosshair** (`will-change: transform`), each an inline SVG with a CSS
+  drop-shadow filter; the effects, the plates and a full-screen reactions box above them became layers too (overlap):
+  60–100 layers, 9.5–12.7 MP to composite every frame (the screen is 2.07 MP).
+- **The birds' wings and the cat's tail were CSS animations inside the SVG** — not compositable, so every bird's
+  layer was repainted with its filter every frame (7–27 layer repaints a second).
+- **Endless decorative CSS animations**: 50 blinking bulbs (awning + garland), the fair's wheel and glow, the clouds,
+  the rails — each one a style update on the main thread every frame and a layer (the idle home screen: 65 layers,
+  11 MP, 270–480 ms/s of an 8×-throttled main thread).
+- **Every effect a DOM node with its own CSS animation** (10–15 per hit), created and removed per shot; the plates'
+  bump a CSS animation with a forced layout — with four shooters, running almost all the time.
+
+What 1.1 does:
+
+- The field is one canvas (draw.js) drawn by one rAF loop, at 1280 × 720 (high), 960 × 540 (low) or 768 × 432 (min),
+  scaled up by the browser; sprites rasterised once (shadows baked, 8 / 6 / 1 wing frames by level); the hit
+  animations and the effects are 1.0's keyframes evaluated in JS; effects from a fixed pool of 72, words in a pool of
+  24 same-size canvases; positions written into reused objects (`Tir.posInto`, `Track.into`) — no allocation per
+  frame; aim samples are only pushed into their Track (one interpolated read per crosshair per frame); nothing is
+  redrawn while nothing moves (an idle lobby). At min the field is drawn 30 times a second, with about half the
+  particles and no puff.
+- The bulbs blink from one timer (twice a second, four groups, `data-lit` on the booth) at high only; below high
+  nothing in the background moves; the rails' stripes move on the canvas (still at min); below high a plate's bump /
+  shake is a few timed steps; the reactions box has no size of its own (it was a full-screen layer over the canvas).
+- Auto (kit `gfx.js`) starts at low on LG / Samsung, steps down after two slow windows (~1.5 s, < 38 fps or p90 > 45
+  ms) of the same scene (`menus`, `lobby`, `cards`, `ducks`, `clay`, `bottles`, `tin`), fed by the game's own loop.
+
+Measured with `tests/perf.py` (headless Chromium, the renderer's CPU throttled 8×, no GPU — software raster,
+compositing and canvas; four shooters joined over the hub's API streaming aim events at 30 Hz each and shooting every
+0.4 s, late in each round; a 2-core machine shared with other jobs, so fps is noisy). Each cell: fps · p90 frame
+(ms) · long tasks · layers / MP · main-thread CPU (ms per s, throttled):
+
+| scene | 1.0.0 | 1.1.0 low (TV default) | 1.1.0 min | 1.1.0 high |
+|---|---|---|---|---|
+| home (idle) | 55 · 17 · 0 · 65 / 11.0 · 484 | 60 · 17 · 0 · 7 / 4.7 · 58 | 60 · 17 · 0 · 7 / 4.7 · 64 | 59 · 17 · 0 · 12 / 8.6 · 306 |
+| lobby, 4 aiming | 23 · 50 · 0 · 71 / 12.7 · 517 | 52 · 33 · 0 · 11 / 6.4 · 658 | 58 · 17 · 0 · 11 / 6.4 · 442 | 25 · 50 · 1 · 15 / 12.3 · 667 |
+| ducks | 24 · 67 · 1 · 97 / 9.6 · 834 | 39 · 33 · 0 · 7 / 6.7 · 886 | 38 · 50 · 0 · 7 / 6.7 · 758 | 21 · 67 · 2 · 9 / 6.8 · 880 |
+| clay | 27 · 67 · 1 · 57 / 12.3 · 875 | 36 · 33 · 0 · 7 / 6.7 · 852 | 48 · 33 · 0 · 7 / 6.7 · 706 | 22 · 67 · 2 · 12 / 9.6 · 877 |
+| bottles | 39 · 33 · 0 · 61 / 9.6 · 827 | 34 · 50 · 1 · 7 / 6.7 · 874 | 48 · 33 · 0 · 7 / 6.7 · 685 | 30 · 50 · 0 · 9 / 6.8 · 923 |
+| tin | 28 · 67 · 2 · 60 / 11.8 · 819 | 34 · 50 · 0 · 7 / 6.7 · 881 | 33 · 50 · 1 · 11 / 8.9 · 747 | 22 · 67 · 7 · 9 / 6.8 · 927 |
+
+With an emulated GPU (SwiftShader, `PK_GPU=swgpu`; an accelerated canvas, as on the TV), 1.0.0 → 1.1.0 low:
+ducks 19 fps (p90 67, 8 long tasks, 104 layers / 9.5 MP) → 30 (p90 50, 1, 7 / 6.7); clay 32 → 39; bottles 28 → 32;
+tin 28 (5 long tasks) → 34 (2); the lobby 22 → 59; home 42 → 59. In the rounds the throttled main thread stays
+busy (~850 ms/s) in both versions: most of it is the shared cost of the harness (120 aim events a second through
+the hub's stream, a shot every 0.4 s from four players) and, in 1.1, the canvas's commit — in software mode the
+whole canvas is copied every frame (drawing nothing but clearing it: 47 fps; not touching it: 57), which a TV's GPU
+canvas does not pay. What the TV chokes on — layers, their area, repainted SVG layers with filters, per-frame style
+updates — fell to 7 layers, 6.7 MP (4.1 of it the page's two static full-screen layers), no repaints, style updates
+~8 a second. «high» is for desktop browsers (in software mode it is slower than 1.0: a 1280 × 720 canvas plus the
+decorative animations).
+
+Reading the TV: the game posts its record to its own hub about every 45 s — `curl http://<TV IP>:8819/perf`
+(`?game=tir`): per scene frames, fps, p50 / p90 / p99 / worst, the level, the level changes and why. The fps overlay:
+0 0 0 (or Blue three times) on the remote.
 
 ## Not verified / known issues
 
@@ -91,5 +158,6 @@ The lobby shows the crosshairs too (a warm-up: move, shoot → a flash); «Just 
   mouse pointer events, not real touch.
 - Over the LAN hub the gyro is not available (http) unless the phone's browser is told to treat the TV's address as
   secure (Chrome Android flag); the cloud hub gives https but must be redeployed with the `aim` change.
-- The TV renders up to ~20 targets plus effects as DOM nodes per frame; not measured on a TV's browser.
+- The frame times are measured only in headless Chromium (below); the real TV's figures come from its telemetry
+  (`GET http://<TV>:8819/perf`) once it has been played.
 - Serif headings depend on the TV having a serif font (Tizen falls back to its sans font).

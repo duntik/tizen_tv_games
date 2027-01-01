@@ -155,31 +155,34 @@
     return tg;
   }
 
-  /* where a target is at round time t (ms): {x, y, rot, sc, flip} — null before it appears and after it is gone */
-  T.pos = function (tg, t) {
+  /* where a target is at round time t (ms): {x, y, rot, sc, flip} — null before it appears and after it is gone;
+     posInto writes it into o (no allocation: the TV's frame loop) */
+  T.posInto = function (tg, t, o) {
     if (t < tg.t0 || t > tg.t1) { return null; }
     var tau = (t - tg.t0) / 1000, x, y;
     if (tg.p === 'fly') {
       x = tg.s > 0 ? -80 + tg.v * tau : T.W + 80 - tg.v * tau;
       y = tg.y0 + tg.a * Math.sin(6.2832 * tg.f * tau + tg.ph) - tg.c * tau;
-      return { x: x, y: y, rot: 0, sc: 1, flip: tg.s < 0 };
+      o.x = x; o.y = y; o.rot = 0; o.sc = 1; o.flip = tg.s < 0; return o;
     }
     if (tg.p === 'arc') {
       x = tg.x0 + tg.s * tg.vx * tau;
       y = 620 - tg.vy * tau + tg.g * tau * tau / 2;
-      return { x: x, y: y, rot: tg.spin * tau, sc: 1, flip: false };
+      o.x = x; o.y = y; o.rot = tg.spin * tau; o.sc = 1; o.flip = false; return o;
     }
     if (tg.p === 'shelf') {
       var K = T.KIND[tg.kind], life = tg.t1 - tg.t0, e = t - tg.t0, up = 180;
       var sc = e < up ? e / up : (life - e < up ? (life - e) / up : 1);
       x = T.slotX(tg.k) + (tg.kind === 'cat' ? 39 : 0);
       y = T.SHELVES[tg.sh] - K.h / 2;
-      return { x: x, y: y + (1 - sc) * K.h * 0.5, rot: 0, sc: Math.max(0, Math.min(1, sc)), flip: tg.k % 2 === 1 };
+      o.x = x; o.y = y + (1 - sc) * K.h * 0.5; o.rot = 0; o.sc = Math.max(0, Math.min(1, sc)); o.flip = tg.k % 2 === 1; return o;
     }
     var R = T.RAILS[tg.row];
     x = R.dir > 0 ? -90 + tg.v * tau : T.W + 90 - tg.v * tau;
-    return { x: x, y: R.y, rot: 0, sc: 1, flip: R.dir < 0 };
+    o.x = x; o.y = R.y; o.rot = 0; o.sc = 1; o.flip = R.dir < 0; return o;
   };
+  T.pos = function (tg, t) { return T.posInto(tg, t, {}); };
+
   /* when the target is first on screen (for the reaction time) */
   T.appear = function (tg) {
     if (tg.p === 'fly') { return tg.t0 + Math.round(1000 * 40 / tg.v); }
@@ -290,22 +293,24 @@
     if (s.length > 10) { s.shift(); }
   };
   Track.prototype.jump = function (x, y, t) { this.s = [{ x: x, y: y, t: t }]; };
-  Track.prototype.at = function (now) {
+  Track.prototype.at = function (now) { return this.into(now, {}); };
+  /* the same, written into o (no allocation: the TV's frame loop); null before the first sample */
+  Track.prototype.into = function (now, o) {
     var s = this.s, n = s.length;
     if (!n) { return null; }
     var rt = now - this.d;
-    if (n === 1 || rt <= s[0].t) { return { x: s[0].x, y: s[0].y }; }
+    if (n === 1 || rt <= s[0].t) { o.x = s[0].x; o.y = s[0].y; return o; }
     for (var i = n - 1; i > 0; i--) {
       if (s[i - 1].t <= rt) {
         var a = s[i - 1], b = s[i];
-        if (rt <= b.t) { var k = (rt - a.t) / (b.t - a.t); return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }; }
+        if (rt <= b.t) { var k = (rt - a.t) / (b.t - a.t); o.x = a.x + (b.x - a.x) * k; o.y = a.y + (b.y - a.y) * k; return o; }
         /* past the newest sample: keep the last velocity for `ahead` ms (the next sample is probably late), then
            ease back onto the newest sample in as long again — a phone that stopped moving sends nothing more */
         var over = rt - b.t, e = over <= this.ahead ? over : Math.max(0, 2 * this.ahead - over), dt = Math.max(1, b.t - a.t);
-        return { x: b.x + (b.x - a.x) / dt * e, y: b.y + (b.y - a.y) / dt * e };
+        o.x = b.x + (b.x - a.x) / dt * e; o.y = b.y + (b.y - a.y) / dt * e; return o;
       }
     }
-    return { x: s[n - 1].x, y: s[n - 1].y };
+    o.x = s[n - 1].x; o.y = s[n - 1].y; return o;
   };
   T.Track = Track;
   /* frame-rate independent exponential follow (for the remote's own crosshair) */
