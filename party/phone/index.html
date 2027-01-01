@@ -324,6 +324,45 @@ input { -webkit-user-select: text; user-select: text; }
 .cardbox .word { font-weight: 900; line-height: 1.02; max-width: 100%; }
 .cardbox .sub { font-size: 17px; font-weight: 700; color: #6b5a2c; margin-top: 8px; }
 .cardbox.is-off .word { opacity: .25; }
+/* dice (card / hand `dice`): pip dice drawn with CSS in a felt tray; on a card a leather cup shakes, lifts, covers */
+.pd-tray { position: relative; flex: 1; width: 100%; min-height: 150px; margin: 2px 0 4px; border-radius: 22px; overflow: hidden; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .025) 0 2px, rgba(0, 0, 0, .03) 2px 4px), radial-gradient(115% 85% at 50% 36%, #2c7f56 0%, #17513a 62%, #0e3424 100%);
+  box-shadow: inset 0 0 0 5px #7a4520, inset 0 0 0 8px #3f220e, inset 0 14px 30px rgba(0, 0, 0, .45); }
+.pd-dice { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; align-content: center; font-size: 72px; padding: 10px; }
+.pd-die { position: relative; width: 1em; height: 1em; margin: .1em .09em .17em; border-radius: .2em; flex: none;
+  background: linear-gradient(150deg, #fffef8 0%, #f6eed9 48%, #ddcfac 100%);
+  box-shadow: inset .03em .03em 0 rgba(255, 255, 255, .95), inset -.02em -.04em 0 rgba(150, 118, 66, .35), 0 .07em 0 #b6a271, 0 .07em 0 .015em rgba(70, 48, 22, .4), 0 .14em .13em rgba(0, 0, 0, .38); }
+.pd-pips { position: absolute; left: 11%; top: 11%; right: 11%; bottom: 11%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.pd-pips i { display: block; margin: 15%; border-radius: 50%; }
+.pd-pips i.on { background: radial-gradient(circle at 44% 40%, #4d3a29 0, #1a1209 64%); box-shadow: inset 0 .02em .02em rgba(0, 0, 0, .65), 0 .014em 0 rgba(255, 255, 255, .85); }
+.pd-1 .pd-pips i.on { margin: 2%; background: radial-gradient(circle at 42% 38%, #ff7a62 0, #c8281c 56%, #8a130b 100%); }
+.pd-pips i.star { margin: -16%; border-radius: 0; background: none; box-shadow: none; }
+.pd-pips i.star svg { display: block; width: 100%; height: 100%; }
+.pd-pips i.star polygon { fill: #c8281c; stroke: #7c0f08; stroke-width: 6; stroke-linejoin: round; }
+.pd-cupbox { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.pd-cup { height: 78%; max-height: 240px; opacity: 0; transform-origin: 50% 88%; }
+.pd-cup svg { display: block; height: 100%; width: auto; }
+.pd-tip { position: absolute; left: 0; right: 0; bottom: 12px; font-size: 12.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: rgba(225, 245, 232, .62); pointer-events: none; }
+.pd-tray.is-covered .pd-die { opacity: 0; }
+.pd-tray.is-covered .pd-cup { opacity: 1; }
+.pd-tray.is-roll .pd-cup { opacity: 1; animation: pd-shake .95s linear both, pd-lift .45s cubic-bezier(.4, 0, .7, .6) .95s forwards; }
+.pd-tray.is-peek .pd-cup { opacity: 1; animation: pd-lift .4s cubic-bezier(.4, 0, .7, .6) forwards; }
+.pd-tray.is-cover .pd-cup { opacity: 1; animation: pd-drop .34s cubic-bezier(.3, 1.35, .5, 1) both; }
+.pd-tray.is-roll .pd-die, .pd-tray.is-peek .pd-die { animation: pd-out .6s cubic-bezier(.2, .7, .3, 1) both; }
+.pd-tray.is-cover .pd-die { animation: pd-in .26s ease-in both; }
+@keyframes pd-shake { 0% { transform: none; } 9% { transform: translate3d(0, -6%, 0) rotate(-5deg); } 19% { transform: translate3d(-7%, -9%, 0) rotate(-13deg); }
+  30% { transform: translate3d(7%, -5%, 0) rotate(12deg); } 41% { transform: translate3d(-6%, -10%, 0) rotate(-11deg); } 52% { transform: translate3d(7%, -5%, 0) rotate(12deg); }
+  63% { transform: translate3d(-6%, -9%, 0) rotate(-10deg); } 74% { transform: translate3d(5%, -6%, 0) rotate(8deg); } 86% { transform: translate3d(-3%, -8%, 0) rotate(-4deg); }
+  94% { transform: translate3d(0, 2%, 0) scale(1.06, .92); } 100% { transform: none; } }
+@keyframes pd-lift { 0% { transform: none; opacity: 1; } 100% { transform: translate3d(38%, -125%, 0) rotate(30deg); opacity: 0; } }
+@keyframes pd-drop { 0% { transform: translate3d(38%, -125%, 0) rotate(30deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes pd-out { 0% { opacity: 0; } 12% { opacity: 1; } 70% { transform: translate3d(0, -.12em, 0) rotate(7deg) scale(1.05); } 86% { transform: translate3d(0, 0, 0) scale(1.07, .9); } 100% { transform: none; opacity: 1; } }
+@keyframes pd-in { from { transform: none; opacity: 1; } }
+.pd-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.pd-mini { display: inline-flex; font-size: 30px; }
+.pd-mini .pd-die { margin: 0 .08em .12em; }
+@media (prefers-reduced-motion: reduce) { .pd-tray .pd-cup, .pd-tray .pd-die { animation: none !important; } }
 .actions { display: flex; gap: 11px; margin-top: 14px; }
 .actions .btn { min-height: 84px; font-size: 22px; flex: 1; }
 .actions.col { flex-direction: column; }
@@ -1661,6 +1700,86 @@ input { -webkit-user-select: text; user-select: text; }
     if (node.scrollWidth > box.clientWidth + 1) node.style.overflowWrap = 'anywhere';
   }
 
+  /* dice (card / hand): `dice: [1..6, ...]` draws pip dice (no fonts) — on a card in a felt tray in place of `word`,
+     in a hand in place of the `text` line (`diceText` before them); `diceStar: true` draws the one as a star (a «paco»).
+     On a card a new `roll` key plays the roll once: the cup shakes (and the phone buzzes), lifts and the dice tumble
+     out; a tap on the tray hides them under the cup, the next tap shows them again (`diceTip` says so). Older pages
+     show `word` / `text`. */
+  var PD = { roll: null, covered: false }, PD_PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  var PD_STAR = (function () {
+    var p = [], k, a, r;
+    for (k = 0; k < 10; k++) { a = Math.PI / 5 * k - Math.PI / 2; r = k % 2 ? 21 : 50; p.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (53 + r * Math.sin(a)).toFixed(1)); }
+    return p.join(' ');
+  })(), pdCupN = 0;
+  function diceList(d) {
+    if (!(d instanceof Array) || !d.length) return null;
+    var out = [];
+    for (var i = 0; i < d.length && i < 12; i++) { var x = Math.floor(+d[i]); if (!(x >= 1 && x <= 6)) return null; out.push(x); }
+    return out;
+  }
+  function pdDie(x, star) {
+    var d = el('div', 'pd-die pd-' + x), g = el('div', 'pd-pips');
+    d.setAttribute('data-v', String(x));
+    for (var i = 0; i < 9; i++) {
+      var c = el('i', PD_PIPS[x].indexOf(i) >= 0 ? 'on' : '');
+      if (x === 1 && star && i === 4) { c.className = 'star'; c.innerHTML = '<svg viewBox="0 0 100 100"><polygon points="' + PD_STAR + '"/></svg>'; }
+      add(g, c);
+    }
+    return add(d, g);
+  }
+  function pdCup() {
+    var n = ++pdCupN, c = 'pdCup' + n, r = 'pdRim' + n, h = 'pdSh' + n;
+    return '<svg viewBox="0 0 120 140" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + c + '" x1="0" x2="1"><stop offset="0" stop-color="#2a1207"/><stop offset=".2" stop-color="#6a3315"/><stop offset=".4" stop-color="#a45c2b"/><stop offset=".6" stop-color="#7a3d19"/><stop offset="1" stop-color="#220e05"/></linearGradient>' +
+      '<linearGradient id="' + r + '" x1="0" x2="1"><stop offset="0" stop-color="#5e3d0e"/><stop offset=".3" stop-color="#d9a842"/><stop offset=".48" stop-color="#fff0b4"/><stop offset=".66" stop-color="#c8922f"/><stop offset="1" stop-color="#4e320b"/></linearGradient>' +
+      '<radialGradient id="' + h + '"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse cx="60" cy="128" rx="62" ry="12" fill="url(#' + h + ')"/><path d="M26 16h68l15 100H11z" fill="url(#' + c + ')"/><path d="M37 18h10l-5 96H27z" fill="#ffe2b8" opacity=".09"/>' +
+      '<path d="M22 44h76M17 82h86" stroke="#1a0a03" stroke-width="5" opacity=".5"/><path d="M23 39h74M22 49h76M18 77h84M17 87h86" stroke="#e7b072" stroke-width="1.6" stroke-dasharray="4 4" opacity=".5"/>' +
+      '<rect x="6" y="111" width="108" height="17" rx="5" fill="url(#' + r + ')"/><path d="M9 115h102" stroke="#fff5c4" stroke-width="1.6" opacity=".55"/><rect x="22" y="8" width="76" height="12" rx="5" fill="url(#' + r + ')"/></svg>';
+  }
+  function pdCalm() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
+  function pdTray(v, dice) {
+    var tray = el('div', 'pd-tray'), row = el('div', 'pd-dice'), box = el('div', 'pd-cupbox'), cup = el('div', 'pd-cup'), i;
+    tray.setAttribute('role', 'img'); tray.setAttribute('aria-label', dice.join(' '));
+    for (i = 0; i < dice.length; i++) add(row, pdDie(dice[i], !!v.diceStar));
+    cup.innerHTML = pdCup();
+    add(tray, row, add(box, cup));
+    if (v.diceTip) add(tray, el('div', 'pd-tip', v.diceTip));
+    var key = v.roll !== undefined && v.roll !== null ? str(v.roll) : null;
+    if (key !== null && key !== PD.roll) { PD.roll = key; PD.covered = false; if (!pdCalm()) tray.pdPlay = 'roll'; }
+    else if (PD.covered) tray.className += ' is-covered';
+    tray.onclick = function () {
+      PD.covered = !PD.covered;
+      buzzPhone(12);
+      if (pdCalm()) { tray.className = 'pd-tray' + (PD.covered ? ' is-covered' : ''); return; }
+      pdAnim(tray, PD.covered ? 'cover' : 'peek');
+    };
+    return tray;
+  }
+  /* size the dice to the tray (2 rows at most: 3 + 3, 3 + 2, 2 + 2), then play the roll if it is due */
+  function pdLayout(tray) {
+    var row = tray.firstChild, n = row.children.length, W = tray.clientWidth, H = tray.clientHeight;
+    if (!n || !W || !H) return;
+    var cols = n <= 3 ? n : (n === 4 ? 2 : Math.ceil(n / 2)), rows = Math.ceil(n / cols);
+    var s = Math.floor(Math.min((W - 24) / cols / 1.18, (H - 44) / rows / 1.27, 118));
+    s = Math.max(26, s);
+    row.style.fontSize = s + 'px';
+    row.style.width = Math.ceil(cols * s * 1.18 + 20) + 'px';
+    if (tray.pdPlay) { pdAnim(tray, tray.pdPlay); tray.pdPlay = null; buzzPhone([18, 50, 18, 50, 18, 50, 18, 170, 45]); }
+  }
+  /* roll / peek: the dice come out from under the cup (their start is inline, the end is the CSS one); cover: back */
+  function pdAnim(tray, kind) {
+    var dice = tray.querySelectorAll('.pd-die'), cx = tray.clientWidth / 2, cy = tray.clientHeight / 2, i;
+    tray.className = 'pd-tray is-' + kind;
+    for (i = 0; i < dice.length; i++) {
+      var d = dice[i], s = d.offsetWidth, dx = cx - (d.offsetLeft + d.parentNode.offsetLeft + s / 2), dy = cy - (d.offsetTop + d.parentNode.offsetTop + s / 2);
+      var turn = (i % 2 ? 1 : -1) * (220 + i * 53);
+      d.style.transform = 'translate3d(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px,0) rotate(' + turn + 'deg) scale(' + (kind === 'cover' ? .5 : .4) + ')';
+      d.style.opacity = '0';
+      d.style.animationDelay = kind === 'cover' ? (i * 0.02) + 's' : ((kind === 'roll' ? 1.0 : 0.12) + i * 0.065) + 's';
+    }
+  }
+
   VIEWS.card = function (v, root) {
     var done = effectiveDone(v), act = canAct(v, done);
     var acts = v.actions instanceof Array ? v.actions.slice(0, 3) : [];
@@ -1670,8 +1789,9 @@ input { -webkit-user-select: text; user-select: text; }
     if (v.title || v.text) add(root, promptBlock(v));
     var card = el('div', 'cardbox' + (done && !v.repeat ? ' is-off' : ''));
     if (v.hint) add(card, el('div', 'hint2', v.hint));
-    var fit = el('div', 'wordfit'), word = el('div', 'word', v.word);
-    add(fit, word); add(card, fit);
+    var dice = diceList(v.dice), fit = dice ? pdTray(v, dice) : el('div', 'wordfit'), word = dice ? null : el('div', 'word', v.word);
+    if (word) add(fit, word);
+    add(card, fit);
     if (v.sub) add(card, el('div', 'sub', v.sub));
     add(root, card);
     if (acts.length) {
@@ -1690,8 +1810,21 @@ input { -webkit-user-select: text; user-select: text; }
     }
     var l = loc(v.id);
     if (!done && (l.timeUp || expired(v))) add(root, el('div', 'status warn', t('time_up')));
-    fitWord(word, fit);
+    if (word) fitWord(word, fit); else pdLayout(fit);
   };
+
+  /* the prompt of a hand view, with `dice` drawn in place of the `text` line */
+  function pdPrompt(v) {
+    var box = promptBlock(v), dice = diceList(v.dice), q = box && dice ? box.querySelector('.q') : null;
+    if (!q) return box;
+    q.textContent = ''; q.className = 'q pd-line';
+    q.setAttribute('aria-label', str(v.text));
+    if (v.diceText) add(q, el('span', null, v.diceText));
+    var r = el('span', 'pd-mini');
+    for (var i = 0; i < dice.length; i++) add(r, pdDie(dice[i], !!v.diceStar));
+    add(q, r);
+    return box;
+  }
 
   /* hand (1.6.0): cards to swipe through. cards: [{id, kicker, title, text, note, badge, state: 'open'|'hidden'|'used'|'hot',
      short, actions: [{id, text, color}]}], actions: buttons under the hand, start: the card shown first, tip, skin.
@@ -1704,7 +1837,7 @@ input { -webkit-user-select: text; user-select: text; }
       add(warn, el('span', 'eye'), el('span', null, v.warn || t('no_peek')));
       add(root, warn);
     }
-    add(root, promptBlock(v));
+    add(root, pdPrompt(v));
     var wrap = el('div', 'hand' + (v.skin ? ' sk-' + String(v.skin).replace(/[^a-z]/g, '') : ''));
     var strip = el('div', 'hand-strip'), dots = el('div', 'hand-dots'), nodes = [], dotNodes = [];
     function button(a, value, cls) {

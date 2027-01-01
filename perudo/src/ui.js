@@ -69,12 +69,27 @@ var Pr = (function () {
       (C.timer ? L('ход ', 'turn ') + C.timer + L(' с', ' s') : L('без таймера', 'no timer'));
   };
 
-  /* ---------------------------------------------------------------- dice */
+  /* ---------------------------------------------------------------- dice
+     Ivory dice with engraved pips on a 3×3 grid (no fonts); the one is the «paco», a red star. A die is 1em square
+     with its edge (the side you see below the top face) drawn by a box-shadow, so a rule only sets its font-size.
+     v 1..6, or 0 for a hidden die (its back). */
   var PIPS = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-  /* a die as nine grid cells (pips on some): v 1..6, or 0 for a hidden die (its back) */
+  function starPoints(cx, cy, R, r) {
+    var p = [], k, a;
+    for (k = 0; k < 10; k++) { a = Math.PI / 5 * k - Math.PI / 2; p.push((cx + (k % 2 ? r : R) * Math.cos(a)).toFixed(1) + ',' + (cy + (k % 2 ? r : R) * Math.sin(a)).toFixed(1)); }
+    return p.join(' ');
+  }
+  var STAR = starPoints(50, 53, 50, 21);
+  A.starSVG = function (cls) { return '<svg class="' + (cls || 'pr-star') + '" viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + STAR + '"/></svg>'; };
   A.die = function (v, cls, parent) {
     var d = el('div', 'pr-die' + (v ? ' pr-die--' + v : ' is-back') + (cls ? ' ' + cls : ''), null, parent);
-    if (v) { var g = el('div', 'pr-pips', null, d); for (var i = 1; i <= 9; i++) { el('i', PIPS[v].indexOf(i) >= 0 ? 'is-pip' : '', null, g); } }
+    if (v) {
+      var g = el('div', 'pr-pips', null, d);
+      for (var i = 1; i <= 9; i++) {
+        var c = el('i', PIPS[v].indexOf(i) >= 0 ? 'is-pip' : '', null, g);
+        if (v === 1 && i === 5) { c.className = 'is-star'; c.innerHTML = A.starSVG(); }
+      }
+    }
     return d;
   };
   /* "4 × [die]" */
@@ -85,80 +100,202 @@ var Pr = (function () {
     A.die(f, '', b);
     return b;
   };
-  /* the cup: leather with a brass rim, as inline SVG */
-  /* every cup has its own gradient ids: a gradient defined inside a hidden screen would not paint the others */
-  var cupN = 0;
-  function cupSVG() {
-    var n = ++cupN, c = 'prCup' + n, r = 'prRim' + n;
-    return '<svg viewBox="0 0 120 130" aria-hidden="true"><defs>' +
-      '<linearGradient id="' + c + '" x1="0" x2="1"><stop offset="0" stop-color="#3f1f0e"/><stop offset=".45" stop-color="#8a4a24"/><stop offset="1" stop-color="#2f170a"/></linearGradient>' +
-      '<linearGradient id="' + r + '" x1="0" x2="1"><stop offset="0" stop-color="#7a5418"/><stop offset=".5" stop-color="#f0c35a"/><stop offset="1" stop-color="#6a4512"/></linearGradient></defs>' +
-      '<path d="M22 14h76l14 104H8z" fill="url(#' + c + ')"/>' +
-      '<path d="M18 40h84M14 78h92" stroke="#2a1408" stroke-width="3" stroke-dasharray="6 5" fill="none" opacity=".7"/>' +
-      '<rect x="4" y="112" width="112" height="14" rx="4" fill="url(#' + r + ')"/>' +
-      '<rect x="18" y="8" width="84" height="10" rx="4" fill="url(#' + r + ')"/></svg>';
+  /* the bid in the middle of the table: the count on a brass plaque beside a little pile of dice of its face */
+  A.stack = function (q, f, cls, parent) {
+    var b = el('div', 'pr-stack' + (cls ? ' ' + cls : ''), null, parent), n = Math.min(q, 3), i;
+    var plate = el('div', 'pr-stack-q', null, b);
+    el('span', 'pr-stack-n', String(q), plate);
+    el('span', 'pr-stack-x', '×', plate);
+    var pile = el('div', 'pr-pile pr-pile--' + n, null, b);
+    el('i', 'pr-pile-shadow', null, pile);
+    for (i = n - 1; i >= 0; i--) { A.die(f, 'pr-pile-d pr-pile-d' + i, pile); }
+    return b;
+  };
+  /* the cup: tooled leather with stitched bands and a brass rim, as inline SVG. Every cup has its own gradient ids:
+     a gradient defined inside a hidden screen would not paint the others. `bare`: no shadow drawn under it (the
+     seats have their own shadow, which stays on the table when the cup lifts). */
+  var cupN = 0, CUP_STAR = starPoints(60, 64, 12, 5);
+  function cupSVG(bare) {
+    var n = ++cupN, c = 'prCup' + n, r = 'prRim' + n, h = 'prSh' + n;
+    return '<svg viewBox="0 0 120 140" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + c + '" x1="0" x2="1"><stop offset="0" stop-color="#2a1207"/><stop offset=".2" stop-color="#6a3315"/>' +
+      '<stop offset=".4" stop-color="#a45c2b"/><stop offset=".6" stop-color="#7a3d19"/><stop offset="1" stop-color="#220e05"/></linearGradient>' +
+      '<linearGradient id="' + r + '" x1="0" x2="1"><stop offset="0" stop-color="#5e3d0e"/><stop offset=".3" stop-color="#d9a842"/>' +
+      '<stop offset=".48" stop-color="#fff0b4"/><stop offset=".66" stop-color="#c8922f"/><stop offset="1" stop-color="#4e320b"/></linearGradient>' +
+      (bare ? '' : '<radialGradient id="' + h + '"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>') +
+      '</defs>' +
+      (bare ? '' : '<ellipse cx="60" cy="128" rx="62" ry="12" fill="url(#' + h + ')"/>') +
+      '<path d="M26 16h68l15 100H11z" fill="url(#' + c + ')"/>' +
+      '<path d="M37 18h10l-5 96H27z" fill="#ffe2b8" opacity=".09"/>' +
+      '<path d="M22 44h76M17 82h86" stroke="#1a0a03" stroke-width="5" opacity=".5"/>' +
+      '<path d="M23 39h74M22 49h76M18 77h84M17 87h86" stroke="#e7b072" stroke-width="1.6" stroke-dasharray="4 4" opacity=".5"/>' +
+      '<polygon points="' + CUP_STAR + '" fill="none" stroke="#2a1206" stroke-width="2.4" stroke-linejoin="round" opacity=".55"/>' +
+      '<rect x="6" y="111" width="108" height="17" rx="5" fill="url(#' + r + ')"/>' +
+      '<path d="M9 115h102" stroke="#fff5c4" stroke-width="1.6" opacity=".55"/>' +
+      '<circle cx="20" cy="121" r="2.3" fill="#4a2f0a"/><circle cx="60" cy="121" r="2.3" fill="#4a2f0a"/><circle cx="100" cy="121" r="2.3" fill="#4a2f0a"/>' +
+      '<rect x="22" y="8" width="76" height="12" rx="5" fill="url(#' + r + ')"/></svg>';
   }
-  A.cup = function (parent, cls) { var c = el('div', 'pr-cup' + (cls ? ' ' + cls : ''), null, parent); c.innerHTML = cupSVG(); return c; };
+  A.cup = function (parent, cls, bare) { var c = el('div', 'pr-cup' + (cls ? ' ' + cls : ''), null, parent); c.innerHTML = cupSVG(bare); return c; };
+  /* a candle in a brass dish: the flame sways (transform) and its light flickers (opacity) */
+  A.candle = function (parent, cls) {
+    var c = el('div', 'pr-candle' + (cls ? ' ' + cls : ''), null, parent);
+    c.setAttribute('aria-hidden', 'true');
+    el('div', 'pr-candle-halo', null, c);
+    el('div', 'pr-candle-dish', null, c);
+    el('div', 'pr-candle-wax', null, c);
+    var f = el('div', 'pr-candle-flame', null, c);
+    el('i', '', null, f);
+    return c;
+  };
 
   /* ---------------------------------------------------------------- sounds
-     Synthesised cues; silent when the kit sound is off: rattling dice, a cup on wood, a count tick, a verdict. */
-  var actx = null;
-  function tone(spec) {
+     Synthesised cues; silent when the kit sound is off. Dice knocks are short bursts of filtered noise with a woody
+     click, a cup on the table is a low thud. Everything goes through one bus, so A.hush() can cut what is already
+     scheduled (the «Next» that skips a reveal). */
+  var actx = null, bus = null, noiseBuf = null;
+  function audio() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) { return; }
+      if (!AC) { return null; }
       actx = actx || new AC();
       if (actx.state === 'suspended' && actx.resume) { actx.resume(); }
-      var now = actx.currentTime + 0.01;
-      for (var i = 0; i < spec.length; i++) {
-        var s = spec[i], o = actx.createOscillator(), g = actx.createGain(), t0 = now + s[2], t1 = t0 + s[3];
-        o.type = s[0];
-        o.frequency.setValueAtTime(s[1], t0);
-        if (s[5]) { o.frequency.linearRampToValueAtTime(s[5], t1); }
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.linearRampToValueAtTime(s[4] || 0.06, t0 + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, t1);
-        o.connect(g); g.connect(actx.destination);
-        o.start(t0); o.stop(t1 + 0.05);
+      if (!bus) { bus = actx.createGain(); bus.connect(actx.destination); }
+      return actx;
+    } catch (e) { return null; }
+  }
+  A.hush = function () {
+    try { if (bus) { bus.gain.setValueAtTime(0, actx.currentTime); bus.disconnect(); } } catch (e) { /* ignore */ }
+    bus = null;
+  };
+  function osc(type, f0, t0, dur, vol, f1) {
+    var o = actx.createOscillator(), g = actx.createGain(), t1 = t0 + dur;
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t0);
+    if (f1) { o.frequency.exponentialRampToValueAtTime(f1, t1); }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol || 0.06, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    o.connect(g); g.connect(bus);
+    o.start(t0); o.stop(t1 + 0.05);
+  }
+  function noise(t0, dur, freq, q, vol, type, f1) {
+    if (!noiseBuf) {
+      var len = Math.floor(actx.sampleRate * 0.6), d, i;
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      d = noiseBuf.getChannelData(0);
+      for (i = 0; i < len; i++) { d[i] = Math.random() * 2 - 1; }
+    }
+    var s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noiseBuf;
+    f.type = type || 'bandpass';
+    f.frequency.setValueAtTime(freq, t0);
+    if (f1) { f.frequency.exponentialRampToValueAtTime(f1, t0 + dur); }
+    f.Q.setValueAtTime(q, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(bus);
+    s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.03);
+  }
+  function knock(t, r, vol) {      /* one die against leather or wood */
+    noise(t, 0.016 + r() * 0.03, 1800 + r() * 3600, 4 + r() * 7, vol);
+    osc('triangle', 1300 + r() * 2200, t, 0.018 + r() * 0.02, vol * 0.3);
+  }
+  function thud(t, r, vol) {       /* a cup slammed on the table, the dice settling inside */
+    osc('sine', 130, t, 0.24, (vol || 1) * 0.16, 48);
+    noise(t, 0.1, 320, 0.9, (vol || 1) * 0.22, 'lowpass');
+    knock(t + 0.02 + r() * 0.02, r, 0.05); knock(t + 0.05 + r() * 0.03, r, 0.035);
+  }
+  function tone(spec, at) {
+    for (var i = 0; i < spec.length; i++) { var s = spec[i]; osc(s[0], s[1], at + s[2], s[3], s[4] || 0.06, s[5]); }
+  }
+  var TONES = {
+    lift: [['triangle', 330, 0, 0.12, 0.03, 520]],
+    bid: [['triangle', 587, 0, 0.09, 0.05], ['triangle', 784, 0.07, 0.14, 0.05]],
+    call: [['sawtooth', 220, 0, 0.16, 0.05], ['sawtooth', 165, 0.14, 0.3, 0.05]],
+    tick: [['square', 1320, 0, 0.04, 0.03], ['triangle', 660, 0, 0.06, 0.03]],
+    joker: [['triangle', 1568, 0, 0.08, 0.04], ['triangle', 2093, 0.05, 0.12, 0.035], ['triangle', 2637, 0.1, 0.14, 0.025]],
+    right: [['triangle', 523, 0, 0.2], ['triangle', 659, 0.12, 0.2], ['triangle', 784, 0.24, 0.45]],
+    wrong: [['sawtooth', 196, 0, 0.3, 0.05], ['sawtooth', 147, 0.22, 0.5, 0.05]],
+    lose: [['sine', 392, 0, 0.12, 0.06, 196], ['sine', 180, 0.12, 0.3, 0.05, 90]],
+    gain: [['triangle', 660, 0, 0.12], ['triangle', 990, 0.1, 0.22]],
+    win: [['triangle', 523, 0, 0.25], ['triangle', 659, 0.18, 0.25], ['triangle', 784, 0.36, 0.25], ['triangle', 1047, 0.54, 0.8]],
+    turn: [['sine', 880, 0, 0.12, 0.04]]
+  };
+  /* A.cue(name, opt): a sound now. roll {n, shake, stagger} — the cups rattle, then slam down one after another;
+     reveal {cups: [dice per cup], stagger, tumble, spread} — each cup lifts and its dice clatter out, then slide into
+     a row; stamp — a rubber stamp on the table; shatter — a die breaks; sparkle — a die comes back. */
+  A.cue = function (name, opt) {
+    if (!TV.sound()) { return; }
+    if (!TONES[name] && ['roll', 'reveal', 'stamp', 'shatter', 'sparkle', 'rattle'].indexOf(name) < 0) { TV.sfx(name); return; }
+    try {
+      if (!audio()) { return; }
+      var o = opt || {}, t0 = actx.currentTime + 0.02 + (o.at || 0), r = TV.rng(name + Date.now()), i, k, t;
+      if (name === 'rattle' || name === 'roll') {
+        var n = o.n || 1, shake = (o.shake || 1400) / 1000, stag = (o.stagger || 0) / 1000;
+        for (t = 0.08; t < shake + stag * (n - 1); t += 0.105) {            /* knocks bunched at each swing of the cups */
+          var m = 1 + Math.floor(r() * (2 + Math.min(n, 4)));
+          for (k = 0; k < m; k++) { knock(t0 + t + r() * 0.07, r, 0.035 + r() * 0.05); }
+        }
+        for (i = 0; i < n; i++) { thud(t0 + shake + stag * i + 0.2, r, 1 - i * 0.06); }
+      } else if (name === 'reveal') {
+        var cups = o.cups || [], st = (o.stagger || 0) / 1000, tu = (o.tumble || 0) / 1000;
+        for (i = 0; i < cups.length; i++) {
+          noise(t0 + st * i, 0.3, 700, 1.4, 0.05, 'bandpass', 2600);              /* the cup swishes up */
+          for (k = 0; k < cups[i]; k++) {                                           /* its dice tumble out */
+            t = t0 + st * i + tu + k * 0.045;
+            knock(t + 0.05, r, 0.07); knock(t + 0.22 + r() * 0.05, r, 0.05); knock(t + 0.38 + r() * 0.05, r, 0.03);
+          }
+        }
+        if (o.spread) { noise(t0 + o.spread / 1000, 0.28, 900, 0.8, 0.03, 'lowpass'); }
+      } else if (name === 'stamp') {
+        thud(t0, r, 0.9);
+        noise(t0, 0.05, 2400, 1, 0.05);
+      } else if (name === 'shatter') {
+        noise(t0, 0.22, 3200, 0.7, 0.09, 'highpass');
+        for (k = 0; k < 7; k++) { osc('triangle', 2400 + r() * 2600, t0 + 0.02 + k * 0.03 + r() * 0.02, 0.05 + r() * 0.05, 0.025); }
+        osc('sine', 260, t0, 0.18, 0.06, 90);
+      } else if (name === 'sparkle') {
+        for (k = 0; k < 6; k++) { osc('triangle', [1319, 1568, 1976, 2349, 2637, 3136][k], t0 + k * 0.06, 0.16, 0.03); }
+      } else {
+        tone(TONES[name], t0);
       }
     } catch (e) { /* sound must never break the game */ }
-  }
-  function rattle() {
-    var out = [], r = TV.rng('rattle' + Math.floor(Date.now() / 1000));
-    for (var i = 0; i < 16; i++) { out.push(['square', 900 + r() * 1600, i * 0.09 + r() * 0.04, 0.025, 0.028]); }
-    return out;
-  }
-  A.cue = function (name) {
-    if (!TV.sound()) { return; }
-    var C = {
-      rattle: rattle(),
-      thud: [['sine', 140, 0, 0.18, 0.09, 70], ['triangle', 90, 0.02, 0.2, 0.05]],
-      lift: [['triangle', 330, 0, 0.12, 0.04, 520]],
-      bid: [['triangle', 587, 0, 0.09, 0.05], ['triangle', 784, 0.07, 0.14, 0.05]],
-      call: [['sawtooth', 220, 0, 0.16, 0.05], ['sawtooth', 165, 0.14, 0.3, 0.05]],
-      tick: [['square', 1320, 0, 0.04, 0.035]],
-      joker: [['triangle', 1568, 0, 0.08, 0.04], ['triangle', 2093, 0.05, 0.1, 0.03]],
-      right: [['triangle', 523, 0, 0.2], ['triangle', 659, 0.12, 0.2], ['triangle', 784, 0.24, 0.45]],
-      wrong: [['sawtooth', 196, 0, 0.3, 0.05], ['sawtooth', 147, 0.22, 0.5, 0.05]],
-      lose: [['sine', 392, 0, 0.12, 0.06, 196], ['sine', 180, 0.12, 0.3, 0.05, 90]],
-      gain: [['triangle', 660, 0, 0.12], ['triangle', 990, 0.1, 0.22]],
-      win: [['triangle', 523, 0, 0.25], ['triangle', 659, 0.18, 0.25], ['triangle', 784, 0.36, 0.25], ['triangle', 1047, 0.54, 0.8]],
-      turn: [['sine', 880, 0, 0.12, 0.04]]
-    };
-    var spec = C[name];
-    if (!spec) { TV.sfx(name); return; }
-    tone(spec);
   };
 
   /* ---------------------------------------------------------------- scene
-     One layer behind every screen: a wooden tavern wall, two lanterns that flicker softly, a dark vignette. */
+     One layer behind every screen: a wall of wooden planks (an SVG drawn once from a fixed seed: grain, knots,
+     gaps), two lantern glows that flicker (opacity only), a warm light from above, a dark vignette. */
+  function woodWall() {
+    var r = TV.rng('perudo-planks'), out = [], x, i, k, pw = 160, TONE = ['#3b2212', '#341e10', '#2f1b0d', '#3f2514', '#38200f', '#2b180b'];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">');
+    for (x = 0; x < 1920; x += pw) {
+      out.push('<rect x="' + x + '" y="0" width="' + pw + '" height="1080" fill="' + TONE[Math.floor(r() * TONE.length)] + '"/>');
+      for (i = 0; i < 10; i++) {
+        var gx = x + 10 + r() * (pw - 20), a = 4 + r() * 10, y0 = -20, d = 'M' + gx.toFixed(0) + ' ' + y0;
+        for (k = 0; k < 4; k++) { d += ' q' + (k % 2 ? -a : a).toFixed(0) + ' 140 0 280'; }
+        out.push('<path d="' + d + '" fill="none" stroke="' + (r() < 0.5 ? '#1a0c05' : '#5a3418') + '" stroke-width="' + (1 + r() * 2.2).toFixed(1) + '" opacity="' + (0.18 + r() * 0.3).toFixed(2) + '"/>');
+      }
+      if (r() < 0.5) {
+        var kx = x + 40 + r() * (pw - 80), ky = 120 + r() * 840;
+        out.push('<ellipse cx="' + kx.toFixed(0) + '" cy="' + ky.toFixed(0) + '" rx="9" ry="20" fill="#160a04" opacity=".55"/>' +
+                 '<ellipse cx="' + kx.toFixed(0) + '" cy="' + ky.toFixed(0) + '" rx="17" ry="38" fill="none" stroke="#160a04" stroke-width="2" opacity=".3"/>');
+      }
+      out.push('<rect x="' + (x + pw - 5) + '" y="0" width="5" height="1080" fill="#0b0502" opacity=".85"/>' +
+               '<rect x="' + x + '" y="0" width="2" height="1080" fill="#ffd9a0" opacity=".06"/>');
+    }
+    out.push('</svg>');
+    return 'url("data:image/svg+xml,' + encodeURIComponent(out.join('')) + '")';
+  }
   var scene = null;
   A.look = function (opts) {
     var stage = document.querySelector('.tv-stage');
     if (!scene) {
       scene = el('div', 'pr-scene');
       scene.setAttribute('aria-hidden', 'true');
-      el('div', 'pr-wall', null, scene);
+      var wall = el('div', 'pr-wall', null, scene);
+      try { wall.style.backgroundImage = 'linear-gradient(180deg, rgba(255, 170, 80, .07) 0%, rgba(0, 0, 0, .22) 55%, rgba(0, 0, 0, .55) 100%), ' + woodWall(); } catch (e) { /* the gradient fallback in the CSS stays */ }
+      el('div', 'pr-warm', null, scene);
       el('div', 'pr-lamp pr-lamp--l', null, scene);
       el('div', 'pr-lamp pr-lamp--r', null, scene);
       el('div', 'pr-rope', null, scene);

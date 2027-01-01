@@ -377,6 +377,14 @@ Event: `{type: "submit", value: "<string>"}` (trimmed, at most `max` characters;
 ```
 Send it only to the explaining player. The word is auto-sized as large as fits; a warning strip «Не показывай экран!» is always shown (`warn` replaces the text). `actions`: 1..3 strings or `{id, text, color}`. Event: `{type: "action", value: <action id or index>}`. One action per card `id` — send the next word as a new view. With `repeat: true` the buttons stay active (e.g. a «+1» counter).
 
+**Dice** (phone page of 1 January 2027; `party.js` and the hubs unchanged): `"dice": [1, 3, 5, 5, 6]` (1–12 values
+1..6) draws pip dice (CSS, no fonts) in a felt tray in place of `word`; `"diceStar": true` draws the one as a red star
+(a «paco»). A new `"roll"` key (any string; the page remembers the last one) plays the roll once: a leather cup
+shakes (the phone vibrates where it can), lifts and the dice tumble out; a tap on the tray hides the dice under the
+cup and the next tap shows them again (on the phone only, no event). `"diceTip"` is a short line at the bottom of the
+tray («Tap to hide them under the cup»). The same `dice` / `diceStar` on a `hand` view draws small dice in place of
+its `text` line, after `"diceText"` («Your dice:»). Keep `word` / `text`: an older page shows those. Used by Perudo.
+
 ### `order` — arrange a short list
 ```json
 {"type": "order", "id": "o2", "text": "Расставь от раннего к позднему",

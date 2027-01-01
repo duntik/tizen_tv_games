@@ -5,7 +5,7 @@ required. `id` PerudoTVgm, package `org.duntik.tvperudo`, LG `com.duntik.lg.peru
 8990 (en) / 8991 (ru).
 
 ```
-game.json            id, names (ru/en), version 1.0.0, descriptions, repo
+game.json            id, names (ru/en), version 1.1.0, descriptions, repo
 src/index.html       kit skeleton
 src/engine.js        pure rules (global Perudo, also a Node module): the game, rolls (seeded, state kept in E.rs),
                      minimum bids per face, legal bids, dudo / calza resolution, applying a result (dice lost/won,
@@ -49,23 +49,43 @@ No content pack and nothing fetched at runtime except the hub.
 
 ## The round on the TV
 
-`roll` (2.4 s, the cups shake; phones show the dice) → `turn` (one per bid; the centre shows the current bid, the
-seat of the player to move glows, each seat has a bubble with its last bid, the side panel lists the round's bids)
-→ a call → `reveal`: «I doubt it!» / «Spot on!» stamp (1.5 s), the cups lift (0.8 s), the dice appear, then every
-matching die lights up in seat order (gold; wild ones orange) every 220–450 ms while the big counter goes up, then
-the verdict with the −1 / +1 at the seat. The first «Next» on the remote during the animation skips it. After it:
+`roll` (2.6 s: each cup shakes 1.45 s, 110 ms after the one before, then slams down with a puff; phones show the
+dice) → `turn` (one per bid; the centre shows the current bid as a pile of dice beside a brass plaque with the count,
+the seat of the player to move glows, each seat has a bubble with its last bid, the side panel lists the round's bids)
+→ a call → `reveal`, on a clock kept in the step (`spreadAt`, `countAt`, `verdictAt`, `doneAt`; constants at the top of
+play.js): the «I doubt it!» / «Spot on!» stamp and a jolt of the table (1.4 s); the cups lift one by one (130 ms
+apart) in an arc and fade; 170 ms after its cup, each die tumbles out into a heap beside it (spin, hop, squash,
+45 ms apart); at `spreadAt` all dice slide into rows; from `countAt` every matching die pops and glows in seat order
+(gold; wild ones orange with a star flash) every 220–450 ms while the big counter ticks up, the others dim; the
+verdict stamp (the table jolts again), 350 ms later the −1 / +1 at the seat, the lost die trembles and breaks into
+shards, or a gold die drops in with sparks. The first «Next» on the remote during the animation skips it and cuts
+the sounds already scheduled (`Pr.hush()`). After it:
 «Next round» — the host's phone (at once), else the phones' majority (`room.nextVote`), else the remote. The final
 screen: the winner, the evening's score (wins, right / called doubts, bids), «Play again» / «Menu» also from the
 phones (`room.voteButtons`).
 
-All reveal animations are CSS keyframes with a negative `animation-delay` computed from the step's start time, so a
-repaint (a phone joining, a reaction) never restarts them.
+All animations of the round are CSS keyframes with a negative `animation-delay` computed from the step's start time,
+so a repaint (a phone joining, a reaction) never restarts them. A reveal die is four nested boxes with one movement
+each (slot: heap → row; tumble: cup → heap; spin; the die: pop / dim), so no two animations fight over one
+`transform`. The start of a movement that differs per die (where the heap is) is the box's inline `transform`, and the
+keyframes give only the end (`to { transform: none }`): no CSS variables inside keyframes, which older Tizen engines
+handle badly.
+
+**Performance** (weak TVs: LG webOS, Samsung Tizen): transform and opacity only; no `filter` (the cups' drop-shadow
+of 1.0 is now a radial-gradient ellipse under each cup); no animated box-shadows (a glow is a box with a static shadow
+whose opacity animates); no blur. The plank wall is one SVG made once from a fixed seed and used as a background
+image. The table has `will-change: transform` so its jolt does not re-raster it. At most 6 × 6 dice × 4 boxes move
+during a reveal, staggered per cup.
 
 ## Phones and secrecy
 
-- Waiting: the `card` view — the player's dice as one big word («1 3 5 5 6»), the warning strip, who is moving and the
+- Waiting: the `card` view — the player's dice as pip dice in a felt tray (`dice`, `diceStar`: the phone page of
+  1 January 2027; older pages show `word`, «1 3 5 5 6»). A new `roll` key (code-game-round) plays the cup once: it
+  shakes (the phone vibrates where `navigator.vibrate` exists), lifts, the dice roll out; a tap hides them under the
+  cup, the next tap shows them (local to the phone, nothing is sent). Then the warning strip, who is moving and the
   current bid, a «Rules» button (a short rules text, then back).
-- Own turn: the `hand` view (party 1.6.0) with one card per face (kicker «Bid: fives», title «4 fives», «You have: 2 ·
+- Own turn: the `hand` view (party 1.6.0; `dice` drawn as small pip dice after «Your dice:», `text` for older
+  pages) with one card per face (kicker «Bid: fives», title «4 fives», «You have: 2 ·
   allowed 3–12», «+1», «−1», «Bid: 4 fives»), tabs 1★ 2 … 6 to jump, «I doubt it!» / «Spot on!» under the hand.
   The view keeps a stable id for the whole turn (`sid`), so +1 / −1 update it in place: the card the player looks at
   and the phone timer stay. The layout fits a 390×664 phone without scrolling (tested on the iPhone 13 profile).
@@ -81,16 +101,23 @@ repaint (a phone joining, a reaction) never restarts them.
 ## Visual identity
 
 A tavern at night: a wooden plank wall, two lantern glows that flicker (opacity only), a rope band at the bottom, a
-vignette; a green felt oval table with a wooden rim and a brass line (wine red in palifico); leather cups with
-brass rims (inline SVG, each with its own gradient ids — a gradient inside a hidden screen would not paint
-elsewhere); ivory dice with CSS pips (red pip on the one); parchment bubbles and announcements; serif headings from
-the TV's own fonts. Sounds are synthesised: rattling dice, the bid, the call, the lift, a tick per counted die (a
-brighter one for a joker), the verdict, the winner.
+vignette; a green felt oval table with a wooden rim and a brass line (wine red in palifico); tooled leather cups
+with stitched bands and brass rims (inline SVG, each with its own gradient ids — a gradient inside a hidden screen
+would not paint elsewhere); ivory dice 1em square (the edge is a solid box-shadow) with engraved CSS pips and a red
+SVG star on the one; a wooden plank wall (SVG), two candles on the table (the flame sways, the halo flickers), a
+turned-wood rim (a repeating radial gradient) with a brass inlay, felt with a weave and a flickering warm light;
+parchment bubbles and announcements; serif headings from
+the TV's own fonts. Sounds are synthesised (WebAudio, one bus): dice knocks are short bursts of filtered noise
+with a woody click — the rattle bunched at each swing of the cups, a thud per cup slam, a swish per lifted cup and a
+clatter of its dice, a slide when they line up; the bid, the call and its stamp, a tick per counted die (a brighter
+one for a joker), the verdict stamp, a shatter or a sparkle, the winner.
 
 ## Not verified / known issues
 
 - Nothing was run on a real TV or real phones; all checks are Playwright (Chromium) with the Python hub and the C#
   hub of the shell on localhost, and the LG smoke test with the Luna shim.
+- The new animations were checked only in desktop Chromium; their smoothness on a real LG / Samsung TV is not
+  measured.
 - Serif headings depend on the TV having a serif font (Tizen falls back to its sans font).
 - The bid builder needs the phone page with the `hand` view (party 1.6 or newer): the `.tpk` and the `.ipk` ship it;
   a separate home hub needs updating.

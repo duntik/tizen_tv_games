@@ -3,6 +3,46 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2027-01-01
+
+Livelier dice and a warmer table.
+
+- Dice are drawn as ivory cubes with engraved pips and a visible edge; the one is a red star (the «paco»), on the TV and
+  on the phones.
+- Round start: every cup goes up, shakes and slams down on the table, one after another, with a puff of dust; the
+  rattle of the dice and each slam are heard.
+- The reveal: «I doubt it!» / «Spot on!» is stamped and the table jolts; the cups tip up and away one by one, the dice
+  tumble out with a spin and a bounce, then slide into a neat row; the matching dice pop and glow one by one (wild ones
+  in orange, with a flash of a star) as the count ticks up; the verdict is stamped; the lost die trembles and breaks
+  into pieces, a die won back drops in gold with sparks. «Next» on the remote still skips it all (and its sounds).
+- The current bid sits in the middle of the table as a little pile of dice of its face beside a brass plaque with the
+  count.
+- The phone: at round start the dice shake inside a cup (the phone buzzes where it can), the cup lifts and the dice roll
+  out; a tap hides them under the cup, the next tap shows them again. The bid builder shows the dice as pips too.
+  (Needs the phone page of the hub from this release; an older one shows the dice as digits, as before.)
+- The tavern: a wall of wooden planks with grain and knots, candles on the table, a turned-wood rim with a brass inlay,
+  felt with a weave and a warm flickering light.
+
+### По-русски
+
+Живее кости и теплее стол.
+
+- Кости — настоящие кубики слоновой кости с выдавленными точками и видимым ребром; единица — красная звезда («пако»),
+  и на телевизоре, и на телефонах.
+- Начало раунда: каждый стакан поднимается, трясётся и с размаху ставится на стол, один за другим, с облачком пыли;
+  слышно, как гремят кости и как стучат стаканы.
+- Вскрытие: штамп «Не верю!» / «Точно!», стол вздрагивает; стаканы по очереди отлетают вверх и в сторону, кости
+  вываливаются, крутятся и подпрыгивают, потом выстраиваются в ровный ряд; подходящие по одной подскакивают и
+  светятся (джокеры — оранжевым, со вспышкой звезды), счёт растёт; штамп вердикта; потерянная кость дрожит и
+  разлетается на осколки, возвращённая — падает золотой с искрами. «Дальше» на пульте по-прежнему всё пропускает
+  (и звуки тоже).
+- Текущая ставка в центре стола — горка костей этой грани рядом с латунной табличкой с числом.
+- Телефон: в начале раунда кости трясутся в стакане (телефон вибрирует, где умеет), стакан поднимается и кости
+  выкатываются; нажатие прячет их под стакан, следующее показывает снова. В конструкторе ставки кости тоже с точками.
+  (Нужна страница телефона хаба из этого выпуска; старая показывает кости цифрами, как раньше.)
+- Таверна: стена из досок с волокнами и сучками, свечи на столе, точёный деревянный борт с латунной вставкой,
+  сукно с фактурой и тёплым мерцающим светом.
+
 ## [1.0.0] — 2026-12-31
 
 First release.
@@ -36,4 +76,5 @@ First release.
   зрители с реакциями на экране; счёт за вечер по всем партиям; перезапуск телевизора или телефона не прерывает игру.
 - Английский и русский, при первом запуске — английский, выбор запоминается.
 
+[1.1.0]: https://github.com/duntik/tizen_game_perudo/releases/tag/v1.1.0
 [1.0.0]: https://github.com/duntik/tizen_game_perudo/releases/tag/v1.0.0

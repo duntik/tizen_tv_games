@@ -91,7 +91,11 @@ class Phone:
         return self.ev("() => { const k = document.querySelector('#view .prompt .q') || document.querySelector('#view .msg .text'); return k ? k.textContent : ''; }")
 
     def word(self):
-        return self.ev("() => { const w = document.querySelector('#view .cardbox .word'); return w ? w.textContent : ''; }")
+        """the dice on a card: the pip dice of the tray (phone page with `dice`), else the word"""
+        return self.ev("() => { const d = document.querySelectorAll('#view .cardbox .pd-tray .pd-die'); if (d.length) return Array.from(d).map(x => x.getAttribute('data-v')).join(' '); const w = document.querySelector('#view .cardbox .word'); return w ? w.textContent : ''; }")
+
+    def hand_dice(self):
+        return self.ev("() => Array.from(document.querySelectorAll('#view .prompt .pd-mini .pd-die')).map(x => +x.getAttribute('data-v'))")
 
     def body(self):
         return self.ev("() => document.querySelector('#view').textContent")
@@ -235,7 +239,7 @@ def run(pw):
         """the TV DOM must not depend on the dice outside the reveal: rotate every player's dice, repaint, compare"""
         same = TVp().evaluate("""() => {
           const g = Pr.party.state(), E = g.E, root = TV.current().root;
-          const clean = h => h.replace(/style="[^"]*"/g, '').replace(/ ?tv-anim-[a-z]+/g, '').replace(/pr(Cup|Rim)\\d+/g, 'G');
+          const clean = h => h.replace(/style="[^"]*"/g, '').replace(/ ?tv-anim-[a-z]+/g, '').replace(/pr(Cup|Rim|Sh)\\d+/g, 'G');
           Pr.party.repaint(); const a = clean(root.innerHTML);
           const saved = JSON.stringify(E.dice);
           Object.keys(E.dice).forEach(p => { E.dice[p] = E.dice[p].map(v => v % 6 + 1); });
@@ -294,7 +298,18 @@ def run(pw):
         ph = phone_of(p)
         ok = wait(lambda: ph.kind() == "card" and ph.word().split() == [str(v) for v in E()["dice"][p]])
         check(ok, "phone %s shows its own dice" % name_of(p), (ph.kind(), ph.word(), E()["dice"][p]))
-    phone_of(e["seats"][0]).page.screenshot(path=os.path.join(SHOTS, "p02-dice.png"))
+    calm = [p for p in e["seats"] if p != E()["turn"]][0]           # a phone that keeps its dice card when the turns start
+    ph0 = phone_of(calm)
+    check(ph0.ev("() => !!document.querySelector('#view .pd-tray .pd-cup svg')"), "the phone shows its dice in a tray with the cup")
+    check(ph0.ev("() => document.querySelectorAll('#view .pd-tray .pd-die .pd-pips i.on, #view .pd-tray .pd-die .pd-pips i.star').length") ==
+          sum(E()["dice"][calm]), "the phone dice are drawn with pips (a star on the one)")
+    ph0.page.wait_for_timeout(1400)
+    ph0.page.screenshot(path=os.path.join(SHOTS, "p02-dice.png"))
+    ph0.page.tap("#view .pd-tray")
+    check(wait(lambda: ph0.ev("() => /is-cover/.test(document.querySelector('#view .pd-tray').className)"), 3), "a tap hides the dice under the cup")
+    ph0.page.wait_for_timeout(400)
+    ph0.page.tap("#view .pd-tray")
+    check(wait(lambda: ph0.ev("() => !/is-cover/.test(document.querySelector('#view .pd-tray').className)"), 3), "the next tap shows them again")
     check(spect.wait_kind("choice") and re.search(T("зритель", "spectator"), spect.kicker(), re.I), "the spectator's phone: reactions", spect.kicker())
     check(not re.search(r"\b[1-6]\s+[1-6]\s+[1-6]\b", spect.body()), "the spectator sees no dice")
 
@@ -303,6 +318,7 @@ def run(pw):
     t0 = E()["turn"]
     p0 = phone_of(t0)
     check(p0.wait_kind("hand"), "the player whose turn it is gets the bid builder")
+    check(p0.hand_dice() == E()["dice"][t0], "the bid builder shows the player's own dice as pip dice", (p0.hand_dice(), E()["dice"][t0]))
     check(all(phone_of(p).kind() == "card" for p in E()["seats"] if p != t0), "the others keep seeing their dice")
     c1 = p0.card(1)
     check(c1 and not c1["acts"] and re.search(T("Нельзя", "Not allowed"), " ".join(c1["off"])), "the opening bid can't be on ones", c1)
@@ -370,7 +386,9 @@ def run(pw):
     tvshot("05-call", pause=200)
     check(wait(lambda: tv.evaluate("() => TV.current().root.querySelectorAll('.pr-cup.is-lifted').length") == 3, 4), "all cups lift")
     check(wait(lambda: seat_dice_shown() == 9, 4), "every die on the table is shown", seat_dice_shown())
-    tv.wait_for_timeout(900)
+    check(tv.evaluate("() => TV.current().root.querySelectorAll('.pr-dice-row .pr-dslot .pr-dtum .pr-droll .pr-die.is-shown').length") == 9, "each die tumbles out of its cup (slot, tumble, spin)")
+    check(tv.evaluate("() => TV.current().root.querySelectorAll('.pr-dice-row .pr-die--1 .pr-pips .pr-star').length") == 1, "the one is drawn as a star")
+    wait(lambda: tv.evaluate("() => { const s = Pr.party.state().step; return Date.now() - s.t0 > s.countAt + s.every * 1.6; }"), 8)
     tvshot("06-reveal", pause=100)
     check(tv.evaluate("() => TV.current().root.querySelectorAll('.pr-dice-row .is-hit').length") == 3 and
           tv.evaluate("() => TV.current().root.querySelectorAll('.pr-dice-row .is-joker').length") == 1, "3 hits are marked, one of them a joker")

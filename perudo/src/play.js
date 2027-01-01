@@ -8,7 +8,12 @@
   var room = null, G = null, hubStatus = 'connected', role = null;
   var SESSION = Math.random().toString(36).slice(2, 7);   /* view ids never repeat across TV restarts */
   var cur = {}, seq = 0, reacts = [], reactAt = {};
-  var ROLL_MS = 2400, CALL_MS = 1500, LIFT_MS = 800;
+  /* the round's animation clock (ms from the start of the step), kept with the step so a TV restart resumes it:
+     roll — each cup shakes ROLL_SHAKE (one after another, ROLL_STAG apart), then slams down;
+     reveal — the stamp, then from CALL_MS each cup lifts (LIFT_STAG apart), its dice tumble out TUMBLE_AT later
+     (TUMBLE_MS, DIE_STAG apart), all dice spread into rows at spreadAt, the count from countAt, the verdict. */
+  var ROLL_MS = 2600, ROLL_SHAKE = 1450, ROLL_STAG = 110;
+  var CALL_MS = 1400, LIFT_STAG = 130, TUMBLE_AT = 170, TUMBLE_MS = 650, DIE_STAG = 45, LOSS_AT = 350;
 
   function now() { return Date.now(); }
   var lastSaved = '';
@@ -93,7 +98,7 @@
     G.draft = {};
     stat('rounds');
     setStep('roll');
-    A.cue('rattle');
+    A.cue('roll', { n: Ex.seats.filter(function (p) { return Ex.count[p] > 0; }).length, shake: ROLL_SHAKE, stagger: ROLL_STAG });
   }
   function doBid(pid, q, f, auto) {
     var r = P.bid(E(), pid, q, f);
@@ -114,16 +119,20 @@
     if (r.right) { s[kind + 'Ok']++; }
     stat(kind);
     var step = Math.max(220, Math.min(450, Math.round(3600 / Math.max(1, hits))));
-    var countAt = CALL_MS + LIFT_MS + 300;
-    setStep('reveal', { r: r, tbl: tbl, hits: hits, every: step, countAt: countAt, verdictAt: countAt + hits * step + 500, doneAt: countAt + hits * step + 1400 });
+    var cups = Ex.seats.filter(function (p) { return r.before[p] > 0; }), most = 1;
+    cups.forEach(function (p) { most = Math.max(most, r.before[p]); });
+    var spreadAt = CALL_MS + (cups.length - 1) * LIFT_STAG + TUMBLE_AT + TUMBLE_MS + (most - 1) * DIE_STAG + 250;
+    var countAt = spreadAt + 650, verdictAt = countAt + hits * step + 500;
+    setStep('reveal', { r: r, tbl: tbl, hits: hits, every: step, spreadAt: spreadAt, countAt: countAt, verdictAt: verdictAt, doneAt: verdictAt + 1800 });
     A.cue('call');
+    A.cue('stamp', { at: 0.24 });
     return true;
   }
   function revealDone(s) { return s && s.k === 'reveal' && now() - s.t0 >= s.doneAt; }
   function afterReveal() {
     var s = G.step;
     if (!s || s.k !== 'reveal') { return; }
-    if (!revealDone(s)) { s.t0 = now() - s.doneAt; s.done = true; changed(); return; }     /* the first press skips the animation */
+    if (!revealDone(s)) { A.hush(); s.t0 = now() - s.doneAt; s.done = true; changed(); return; }     /* the first press skips the animation */
     if (E().winner) { finish(); return; }
     startRound();
   }
@@ -160,9 +169,12 @@
     if (o.palifico) { t.push(L('Палифико: у кого впервые одна кость — раунд без джокеров, грань не меняется.', 'Palifico: first time down to one die — a round without jokers, the face stays.')); }
     return t.join(' ');
   }
+  /* the phone page draws `dice` as pip dice in a tray and plays the cup once per `roll` key (older pages show `word`) */
+  function rollKey() { return G.code + '-' + G.games + '-' + E().round; }
   function diceCard(pid, sub) {
     var n = (E().dice[pid] || []).length;
     return { view: { type: 'card', hint: L('Твои кости · ', 'Your dice · ') + n, word: diceLine(pid), sub: sub, warn: L('Кости видишь только ты!', 'Only you can see your dice!'),
+                     dice: (E().dice[pid] || []).slice(), diceStar: true, roll: rollKey(), diceTip: L('Нажми — спрятать под стакан', 'Tap to hide them under the cup'),
                      actions: [{ id: 'rules', text: L('Правила', 'Rules'), color: 'gray' }], repeat: true }, kind: 'dice' };
   }
   function tableLine() {
@@ -203,6 +215,7 @@
     var v = { type: 'hand', repeat: true, warn: false,
               title: L('Твой ход', 'Your turn') + (Ex.palifico ? L(' · палифико', ' · palifico') : '') + ' · ' + tableLine(),
               text: L('Твои кости: ', 'Your dice: ') + diceLine(pid),
+              dice: (Ex.dice[pid] || []).slice(), diceStar: true, diceText: L('Твои кости:', 'Your dice:'),
               cards: cards, actions: acts, start: 'f' + start };
     if (G.opts.timer && G.endsAt) { v.timer = { seconds: Math.max(3, G.tkSecs || G.opts.timer) }; }
     return { view: v, kind: 'turn', sid: 't' + G.step.n + '-' + (G.tk || 0) + '-' + pid };
@@ -571,6 +584,57 @@
   /* an animation that started `at` ms after the step began, whatever the time now (so a repaint never restarts it) */
   function delay(at, s) { return ((at - (now() - s.t0)) / 1000).toFixed(2) + 's'; }
   function anim(node, at, s) { node.style.animationDelay = delay(at, s); return node; }
+  function spreadAt(s) { return s.spreadAt || s.countAt - 300; }    /* a reveal saved by 1.0 has no spreadAt */
+  /* a burst of little pieces flying out from the middle of `parent` at `at`: shards of a broken die or sparks */
+  function burst(parent, at, s, cls, n) {
+    var b = el('div', 'pr-burst ' + cls, null, parent), i;
+    for (i = 0; i < n; i++) {
+      var w = el('b', '', null, b);
+      w.style.transform = 'rotate(' + Math.round(i * 360 / n + (i % 2) * 19) + 'deg)';
+      anim(el('i', '', null, w), at + (i % 3) * 25, s);
+    }
+  }
+  /* The reveal of one cup's dice, in seat coordinates (a seat is 330 × 130; the row of dice is centred, PITCH apart,
+     its middle at RY; the dice sit under the cup at CUP_X, CUP_Y). Each die has four boxes, each with one movement:
+     .pr-dslot  from a heap beside the cup into its place in the row (spreadAt)       — inline start, CSS end
+     .pr-dtum   out from under the cup into the heap (the lift + TUMBLE_AT)           — inline start, CSS end
+     .pr-droll  the spin, the hop and the squash while it tumbles
+     .pr-die    the count: a hit pops and glows (a joker in its own colour), the others dim
+     The die a player loses cracks and flies off in shards; a die won back drops in with sparks. */
+  var PITCH = 52, RY = 88, CUP_X = 48, CUP_Y = 100;
+  function revealRow(row, s, p, ri, hitNo) {
+    var mine = s.tbl.filter(function (x) { return x.p === p; }), m = mine.length, r = s.r;
+    var gain = r.gain === p, lost = r.loser === p, cnt = m + (gain ? 1 : 0);
+    var rnd = TV.rng('rv' + s.n + ':' + ri), lift = CALL_MS + ri * LIFT_STAG, sp = spreadAt(s), lossAt = s.verdictAt + LOSS_AT;
+    mine.forEach(function (x, k) {
+      var fx = 165 + (k - (cnt - 1) / 2) * PITCH, hx = CUP_X + 62 + (k - (m - 1) / 2) * 30 + (rnd() - 0.5) * 24, hy = CUP_Y - 8 + (rnd() - 0.5) * 30;
+      var gone = lost && k === m - 1, ta = lift + TUMBLE_AT + k * DIE_STAG;
+      var slot = el('div', 'pr-dslot' + (gone ? ' is-lost' : ''), null, row);
+      slot.style.transform = 'translate3d(' + Math.round(hx - fx) + 'px,' + Math.round(hy - RY) + 'px,0) rotate(' + Math.round((rnd() - 0.5) * 80) + 'deg)';
+      slot.style.animationDelay = delay(sp + k * 30, s);
+      var tum = el('div', 'pr-dtum', null, slot);
+      tum.style.transform = 'translate3d(' + Math.round(CUP_X - hx) + 'px,' + Math.round(CUP_Y - hy) + 'px,0) scale(.45)';
+      tum.style.animationDelay = delay(ta, s) + (gone ? ', ' + delay(lossAt, s) : '');
+      var roll = anim(el('div', 'pr-droll' + (k % 2 ? ' is-alt' : ''), null, tum), ta, s);
+      var d = A.die(x.v, 'is-shown' + (x.hit ? ' is-hit' : ' is-miss') + (x.joker ? ' is-joker' : ''), roll);
+      if (x.hit) {
+        var at = s.countAt + hitNo * s.every;
+        anim(d, at, s);
+        anim(el('i', 'pr-glow', null, d), at, s);
+        if (x.joker) { var fl = anim(el('i', 'pr-flare', null, d), at, s); fl.innerHTML = A.starSVG(); }
+        hitNo++;
+      } else {
+        anim(d, s.countAt, s);
+      }
+      if (gone) { burst(slot, lossAt + 470, s, 'is-shards', 8); }
+    });
+    if (gain) {
+      var gs = el('div', 'pr-dslot is-gain', null, row);
+      anim(A.die(0, 'is-gold', gs), lossAt, s);
+      burst(gs, lossAt + 260, s, 'is-sparks', 8);
+    }
+    return hitNo;
+  }
 
   var GAME = {
     render: function (root) {
@@ -580,7 +644,10 @@
       this.chip = el('div', 'tv-chip pr-codechip', '', ui.right);
       var board = el('div', 'pr-board', null, ui.body);
       this.table = el('div', 'pr-table', null, board);
+      el('div', 'pr-rim', null, this.table);
       el('div', 'pr-felt', null, this.table);
+      A.candle(this.table, 'pr-candle--l');
+      A.candle(this.table, 'pr-candle--r');
       this.center = el('div', 'pr-center', null, this.table);
       this.seatsEl = el('div', 'pr-seats', null, this.table);
       var side = el('div', 'pr-side', null, board);
@@ -622,6 +689,9 @@
       var sub = this.ui.header.querySelector('.tv-title-sub');
       if (sub) { sub.textContent = L('Раунд ', 'Round ') + Ex.round + (Ex.palifico && s.k !== 'reveal' ? L(' · палифико', ' · palifico') : ''); }
       this.table.classList.toggle('is-palifico', !!Ex.palifico && s.k !== 'reveal');
+      /* the table jolts when the call is stamped and again with the verdict */
+      this.table.classList.toggle('is-thump', s.k === 'reveal');
+      this.table.style.animationDelay = s.k === 'reveal' ? delay(250, s) + ', ' + delay(s.verdictAt + 120, s) : '';
       this.paintSeats(s, Ex);
       this.paintCenter(s, Ex);
       this.paintSide(s, Ex);
@@ -636,34 +706,41 @@
     paintSeats: function (s, Ex) {
       var self = this, n = Ex.seats.length, rev = s.k === 'reveal', el0 = now() - s.t0, verdict = rev && el0 >= s.verdictAt;
       TV.clear(this.seatsEl);
-      var hitNo = 0, last = {};
+      var hitNo = 0, last = {}, ri = 0, rolled = 0;
       (Ex.hist || []).forEach(function (h) { last[h.by] = h; });
       Ex.seats.forEach(function (p, i) {
-        var pos = seatPos(i, n), count = rev && !verdict ? s.r.before[p] : Ex.count[p];
-        var out = !(count > 0) && !(rev && s.r.before[p] > 0);
-        var seat = el('div', 'pr-seat' + (out ? ' is-out' : '') + (rev && s.r.before[p] > 0 ? ' is-rev' : '') + (G.players[p] && !online(p) && !G.players[p].gone ? ' is-offline' : '') +
+        var pos = seatPos(i, n), had = rev && s.r.before[p] > 0, count = rev && !verdict ? s.r.before[p] : Ex.count[p];
+        var out = !(count > 0) && !had;
+        var seat = el('div', 'pr-seat' + (out ? ' is-out' : '') + (had ? ' is-rev' : '') + (G.players[p] && !online(p) && !G.players[p].gone ? ' is-offline' : '') +
           (s.k === 'turn' && Ex.turn === p ? ' is-turn' : '') + (Ex.palifico === p && s.k !== 'reveal' ? ' is-pali' : ''), null, self.seatsEl);
         seat.style.left = pos.x + '%'; seat.style.top = pos.y + '%';
         seat.setAttribute('data-seat', p);
         var cupBox = el('div', 'pr-cupbox', null, seat);
-        var cup = A.cup(cupBox, out ? 'is-down' : '');
-        if (s.k === 'roll' && !out) { cup.classList.add('is-shaking'); anim(cup, 0, s); }
-        if (rev && s.r.before[p] > 0) { cup.classList.add('is-lifted'); anim(cup, CALL_MS, s); }
+        var shadow = el('i', 'pr-cupshadow' + (out ? ' is-down' : ''), null, cupBox);
+        var cup = A.cup(cupBox, out ? 'is-down' : '', true);
+        if (s.k === 'roll' && !out) {
+          /* shake (the cup is up in the air, tilting), then slam down; one cup after another */
+          var at = rolled * ROLL_STAG, two = delay(at, s) + ', ' + delay(at + ROLL_SHAKE, s);
+          cup.classList.add('is-shaking'); cup.style.animationDelay = two;
+          shadow.classList.add('is-shaking'); shadow.style.animationDelay = two;
+          anim(el('i', 'pr-puff', null, cupBox), at + ROLL_SHAKE + 170, s);
+          rolled++;
+        }
+        if (had) {
+          var la = CALL_MS + ri * LIFT_STAG;
+          cup.classList.add('is-lifted'); anim(cup, la, s);
+          shadow.classList.add('is-lifted'); anim(shadow, la, s);
+        }
         if (!rev && last[p] && !out) { A.bidNode(last[p].q, last[p].f, 'pr-bubble' + (Ex.bid && Ex.bid.by === p ? ' is-top' : ''), seat); }
         var info = el('div', 'pr-info', null, seat);
         var plate = el('div', 'pr-plate', null, info);
         el('span', 'pr-plate-name', (p === hostId() ? '★ ' : '') + nm(p), plate);
         var row = el('div', 'pr-dice-row', null, info);
-        if (rev && s.r.before[p] > 0) {
-          s.tbl.filter(function (x) { return x.p === p; }).forEach(function (x) {
-            var d = A.die(x.v, 'is-shown' + (x.hit ? ' is-hit' : ' is-miss') + (x.joker ? ' is-joker' : ''), row);
-            /* two animations: the die appears as the cup lifts, then (a hit) lights up when the count reaches it */
-            d.style.animationDelay = delay(CALL_MS + 200, s) + (x.hit ? ', ' + delay(s.countAt + hitNo * s.every, s) : ', ' + delay(s.verdictAt, s));
-            if (x.hit) { hitNo++; }
-          });
+        if (had) {
+          hitNo = revealRow(row, s, p, ri, hitNo);
+          ri++;
           if (verdict && (s.r.loser === p || s.r.gain === p)) {
-            var dl = el('div', 'pr-delta ' + (s.r.gain === p ? 'is-gain' : 'is-loss'), s.r.gain === p ? '+1' : '−1', seat);
-            anim(dl, s.verdictAt, s);
+            anim(el('div', 'pr-delta ' + (s.r.gain === p ? 'is-gain' : 'is-loss'), s.r.gain === p ? '+1' : '−1', seat), s.verdictAt + LOSS_AT, s);
           }
         } else if (!out) {
           for (var k = 0; k < count; k++) { A.die(0, 'is-mini', row); }
@@ -689,7 +766,11 @@
       if (s.k === 'turn') {
         if (Ex.bid) {
           el('div', 'pr-center-kicker', L('Ставка ', 'The bid by ') + nm(Ex.bid.by) + (G.lastAuto === Ex.bid.by ? L(' (время вышло)', ' (time ran out)') : ''), c);
-          A.bidNode(Ex.bid.q, Ex.bid.f, 'is-big tv-anim-pop', c);
+          var st = A.stack(Ex.bid.q, Ex.bid.f, '', c);
+          /* the plaque comes up, then the dice drop onto the pile one by one (the step starts with the bid) */
+          anim(st.querySelector('.pr-stack-q'), 0, s);
+          var pd = st.querySelectorAll('.pr-pile-d');
+          for (var i = 0; i < pd.length; i++) { anim(pd[i], 60 + i * 90, s); }
           el('div', 'pr-center-words', P.bidText(Ex.bid.q, Ex.bid.f), c);
         } else {
           el('div', 'pr-center-kicker', L('Первая ставка раунда', 'The opening bid'), c);
@@ -703,7 +784,7 @@
       if (s.k === 'reveal') {
         var r = s.r, calza = r.kind === 'calza';
         if (el0 < CALL_MS) {
-          el('div', 'pr-stamp ' + (calza ? 'is-calza' : 'is-dudo'), calza ? L('Точно!', 'Spot on!') : L('Не верю!', 'I doubt it!'), c);
+          anim(el('div', 'pr-stamp ' + (calza ? 'is-calza' : 'is-dudo'), calza ? L('Точно!', 'Spot on!') : L('Не верю!', 'I doubt it!'), c), 0, s);
           el('div', 'pr-center-sub', nm(r.by) + (calza ? L(' говорит: ровно ', ' says: exactly ') : L(' не верит ставке ', ' doubts ')) + bidStr(r.bid) + (calza ? '' : L(' от ', ' by ') + nm(r.bid.by)), c);
           return;
         }
@@ -715,7 +796,7 @@
         var good = calza ? r.right : true, txt;
         if (calza) { txt = r.right ? L('Ровно! ', 'Exactly! ') + (r.gain ? nm(r.gain) + L(' возвращает кость', ' gets a die back') : L('Все при своих', 'Everyone keeps their dice')) : L('Не ровно — ', 'Not exact — ') + nm(r.loser) + L(' теряет кость', ' loses a die'); }
         else { txt = (r.right ? L('Блеф раскрыт! ', 'Caught bluffing! ') : L('Ставка верна! ', 'The bid holds! ')) + nm(r.loser) + L(' теряет кость', ' loses a die'); }
-        el('div', 'pr-verdict ' + (good ? 'pr-verdict--good' : 'pr-verdict--bad') + ' tv-anim-pop', txt, c);
+        anim(el('div', 'pr-verdict ' + (good ? 'pr-verdict--good' : 'pr-verdict--bad'), txt, c), s.verdictAt, s);
         var extra = '';
         if (r.out) { extra = nm(r.out) + L(' выбывает из игры.', ' is out of the game.') + ' '; }
         if (Ex.winner) { extra += L('Победитель — ', 'The winner: ') + nm(Ex.winner) + '!'; }
@@ -789,8 +870,16 @@
           var was = this.revStage;
           this.revStage = s.n + ':' + stage;
           if (was !== undefined) {
-            if (stage === 1) { A.cue('lift'); }
-            if (stage === 2) { A.cue(s.r.kind === 'calza' ? (s.r.right ? 'right' : 'wrong') : 'lose'); }
+            if (stage === 1) {
+              var cups = E().seats.filter(function (p) { return s.r.before[p] > 0; }).map(function (p) { return s.r.before[p]; });
+              A.cue('reveal', { cups: cups, stagger: LIFT_STAG, tumble: TUMBLE_AT, spread: spreadAt(s) - CALL_MS });
+            }
+            if (stage === 2) {
+              A.cue(s.r.kind === 'calza' ? (s.r.right ? 'right' : 'wrong') : 'lose');
+              A.cue('stamp', { at: 0.12 });
+              if (s.r.gain) { A.cue('sparkle', { at: (LOSS_AT + 260) / 1000 }); }
+              else if (s.r.loser) { A.cue('shatter', { at: (LOSS_AT + 470) / 1000 }); }
+            }
           }
           this.paint();
           return;
@@ -803,6 +892,7 @@
             this.counted = s.n + ':' + k;
             this.counter.textContent = String(k);
             this.counter.classList.toggle('is-over', k >= s.r.bid.q);
+            if (k > 0 && el0 < s.verdictAt && this.tickShown !== this.counted) { this.tickShown = this.counted; this.counter.classList.remove('is-tick'); void this.counter.offsetWidth; this.counter.classList.add('is-tick'); }
           }
         }
         if ((revealDone(s) || s.done) && this.ctrlKey && this.ctrlKey.indexOf(L('Пропустить', 'Skip')) >= 0) { this.paint(); }
