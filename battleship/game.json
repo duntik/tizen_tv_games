@@ -2,7 +2,7 @@
   "id": "BattleshTV",
   "name": "Морской бой",
   "name_en": "Battleship",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description_en": "Battleship for 2 players: place your fleet in secret on your phone, fire at the enemy sea, watch the shells, splashes and sinking ships on the TV.",
   "description": "«Морской бой» на двоих: флот тайно расставляется на телефоне, выстрелы — с телефона, полёт снарядов, всплески и тонущие корабли — на телевизоре.",
   "repo": "duntik/tizen_game_battleship"

@@ -271,7 +271,7 @@ def overflow(page):
       const root = TV.current().root, bad = [];
       root.querySelectorAll('*').forEach(el => {
         if (el.offsetParent === null || el.closest('.bs-scene') || el.closest('.bs-reacts') || el.closest('.bs-paused') || el.closest('.bs-fx')) return;
-        const sc = el.parentElement && el.parentElement.closest('.tv-scroll'); if (sc) return;   /* clipped by its scroll box */
+        const sc = el.parentElement && el.parentElement.closest('.tv-scroll, .bs-clip'); if (sc) return;   /* clipped by its scroll box (or a sea's moving light, clipped by the sea) */
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
         if (r.left < -1 || r.top < -1 || r.right > 1921 || r.bottom > 1081) bad.push(el.className + ' ' + Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.right) + ',' + Math.round(r.bottom));

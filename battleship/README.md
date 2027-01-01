@@ -1,8 +1,10 @@
 # Battleship
 
 The classic sea battle for Samsung Smart TVs (Tizen), for two players. Each player places their fleet in secret on
-their own phone and fires from it; the TV shows both seas the way the enemy sees them — and every shot: the shell
-flying across the screen, the splash of a miss, the explosion and the fire of a hit, the ship going down.
+their own phone and fires from it; the TV shows both seas the way the enemy sees them, as old sea charts — and every
+shot: the shell flying across the screen on its trail of smoke, the splash of a miss, the explosion and the fire of
+a hit, the ship going down and its wreck left on the sea. The ships are drawn from above, a battleship, cruisers,
+destroyers and patrol boats, the same on the TV and on the phones.
 
 ![Home screen](docs/screenshots/01-home-en.png)
 
@@ -32,8 +34,9 @@ flying across the screen, the splash of a miss, the explosion and the fire of a 
 | ![A hit: the explosion and «Hit! Fire again!»](docs/screenshots/02-play-en.png) | ![A ship sunk](docs/screenshots/07-sunk-en.png) |
 | ![The placement: one player ready](docs/screenshots/06-place-en.png) | ![The lobby with the QR code](docs/screenshots/05-lobby-en.png) |
 | ![The battle in Russian](docs/screenshots/10-battle-ru.png) | ![The final screen with the evening's score](docs/screenshots/08-final-en.png) |
+| ![Late in the battle: the wrecks of the sunk ships](docs/screenshots/12-wrecks-en.png) | |
 
-<img src="docs/screenshots/03-phone-en.png" width="270" alt="Aiming on the phone"> <img src="docs/screenshots/09-phone-place-en.png" width="270" alt="Placing the fleet on the phone"> <img src="docs/screenshots/11-phone-fleet-ru.png" width="270" alt="Your own fleet under fire">
+<img src="docs/screenshots/03-phone-en.png" width="270" alt="Aiming on the phone"> <img src="docs/screenshots/09-phone-place-en.png" width="270" alt="Placing the fleet on the phone"> <img src="docs/screenshots/11-phone-fleet-ru.png" width="270" alt="Your own fleet under fire"> <img src="docs/screenshots/13-phone-target-en.png" width="270" alt="A hit burning on the enemy sea, your fleet in the corner">
 
 ## Install
 

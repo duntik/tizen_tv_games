@@ -124,6 +124,17 @@ def main():
         check(page.evaluate("() => TV.lang") == other, "the language choice is remembered")
         check(page.evaluate("() => Bs.cfg.gap") is False, "the game rules survive a restart")
         check(page.evaluate("() => Sea.letters().join('')") == ("ABCDEFGHIJ" if other == "en" else "АБВГДЕЖЗИК"), "the column letters follow the language")
+        bad = page.evaluate("""() => new Promise(done => {
+          const list = [['sheet', Art.sheet()], ['side', Art.side()], ['compass', Art.compass()], ['caustic', Art.caustic(0)], ['fire', Art.fire()], ['splash', Art.splash()], ['smoke', Art.smoke()]];
+          for (let k = 1; k <= 4; k++) { list.push(['ship' + k, Art.ship(k)]); list.push(['wreck' + k, Art.ship(k, 'wreck')]); }
+          const bad = [], P = new DOMParser(); let left = list.length;
+          list.forEach(([n, svg]) => {
+            if (P.parseFromString(svg, 'image/svg+xml').querySelector('parsererror')) bad.push(n + ' (xml)');
+            const im = new Image(); im.onload = () => { if (!im.naturalWidth) bad.push(n + ' (empty)'); if (!--left) done(bad); };
+            im.onerror = () => { bad.push(n + ' (no image)'); if (!--left) done(bad); }; im.src = Art.uri(svg);
+          });
+        })""")
+        check(not bad, "every picture of art.js parses as SVG and loads as an image from its data: URI", bad)
         b.close()
     for name, text in errors:
         print("  console error [%s]: %s" % (name, text))

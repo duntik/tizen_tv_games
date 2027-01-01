@@ -46,10 +46,14 @@ def main():
     check(0 < BIGGEST[0] < 16 * 1024, "every message from the TV to the hub fits the hubs' 16 KB view limit",
           "%d bytes (%s)" % (BIGGEST[0], BIGGEST[1]))
     print("    biggest message from the TV: %d bytes (%s)" % (BIGGEST[0], BIGGEST[1]))
+    check(ART["grid"] > 20 and ART["sheet"] * 2 < ART["grid"], "the ship pictures go to a phone a few times; the other views send only their key",
+          "%d of %d grid views carried the pictures" % (ART["sheet"], ART["grid"]))
+    print("    grid views with the pictures: %d of %d" % (ART["sheet"], ART["grid"]))
     sys.exit(summary())
 
 
 BIGGEST = [0, ""]
+ART = {"grid": 0, "sheet": 0}
 
 
 def measure(page):
@@ -57,6 +61,10 @@ def measure(page):
         body = r.post_data_buffer
         if body and "/api/rooms/" in r.url and len(body) > BIGGEST[0]:
             BIGGEST[0], BIGGEST[1] = len(body), r.url.rsplit("/", 1)[-1]
+        if body and "/api/rooms/" in r.url and b'"type": "grid"' in body.replace(b'"type":"grid"', b'"type": "grid"'):
+            ART["grid"] += 1
+            if b'"sheet"' in body:
+                ART["sheet"] += 1
     page.on("request", on_request)
 
 
@@ -146,6 +154,13 @@ class Phone:
         """the ships on the phone's placement board: the local state of the view"""
         return self.ev("""() => { const sel = Array.from(document.querySelectorAll('#view .gd.big .gc.c-s')).map(c => +c.getAttribute('data-i')); return sel; }""")
 
+    def ships(self, sel="#view .gd.big"):
+        """the ship pictures drawn over a board: [[grid-row, grid-column, sunk], …]"""
+        return self.ev("""(s) => Array.from(document.querySelectorAll(s + ' .gs')).map(g => [g.style.gridRow, g.style.gridColumn, g.classList.contains('is-sunk')])""", sel)
+
+    def art_bg(self, sel):
+        return self.ev("(s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).backgroundImage.slice(0, 40) : ''; }", sel)
+
     def rect(self, sel):
         return self.ev("(s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, r.bottom]; }", sel)
 
@@ -202,7 +217,7 @@ def run(pw):
             check(not o and not s, "layout %s: nothing outside the stage, no text under 28px" % name, (o[:3], s[:3]))
             clip = t.evaluate("""() => { const root = TV.current().root, bad = [];
               const h = root.querySelector('.tv-hints'); if (!h) return bad; const limit = h.getBoundingClientRect().top;
-              root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.bs-fx') || (el.parentElement && el.parentElement.closest('.tv-scroll'))) return; const r = el.getBoundingClientRect();
+              root.querySelectorAll('.tv-body *').forEach(el => { if (el.offsetParent === null || el.closest('.bs-fx') || (el.parentElement && el.parentElement.closest('.tv-scroll, .bs-clip'))) return; const r = el.getBoundingClientRect();
                 if (r.height && r.bottom > limit + 1) bad.push(el.className + ' ' + Math.round(r.bottom) + '>' + Math.round(limit)); });
               return bad; }""")
             check(not clip, "layout %s: content does not run into the key hints" % name, clip[:3])
@@ -311,6 +326,9 @@ def run(pw):
     go = pa.rect("#view .gv-go .btn")
     check(go and go[4] <= pa.ev("() => innerHeight") + 1, "the placement fits the phone screen without scrolling", go)
     pa.page.screenshot(path=os.path.join(SHOTS, "p02-place-empty.png"))
+    check(pa.ev("() => !!document.querySelector('#view .gd.big.art') && document.querySelectorAll('#view .gv-tray .gt .gti').length === 4"),
+          "the placement board and the ships to place are drawn with the ship pictures")
+    check(pa.ev("() => /^data:image\\/svg/.test((JSON.parse(localStorage.getItem('party:art:bs-1.1.0')) || {}).sheet || '')"), "the phone keeps the pictures under their key")
     cur_dir = "h"
     for k, (rr, cc, d, n) in enumerate(FLEET):
         if d != cur_dir:
@@ -331,6 +349,9 @@ def run(pw):
         if k == 1:
             pa.page.screenshot(path=os.path.join(SHOTS, "p03-place-two.png"))
     check(sorted(pa.placed()) == sorted(x for s in FLEET for x in cells_of(*s)), "the whole fleet placed by taps (pick, rotate, tap)")
+    want = sorted(["%d / span %d|%d / span %d" % (rr + 2, n if d == "v" else 1, cc + 2, 1 if d == "v" else n) for rr, cc, d, n in FLEET])
+    got = sorted("%s|%s" % (g[0], g[1]) for g in pa.ships())
+    check(got == want, "each placed ship is one picture over its cells, turned for the ships going down", (got[:3], want[:3]))
     # tap the 1-decker at К10 twice: select, then turn (a 1-decker turns in place), then drag it to Ж10 (cell 96)
     pa.cell(99)
     check(pa.ev("() => document.querySelector(\"#view .gd.big .gc[data-i='99']\").className.indexOf('is-sel') >= 0"), "tapping a placed ship selects it")
@@ -418,6 +439,9 @@ def run(pw):
     check(skip_shot() and E()["turn"] == p2 and E()["marks"][p1][big[0]] == "x", "a hit (double tap fires too): the same player fires again")
     check(wait(lambda: ph1.kind() == "show" and ph1.cells()[big[0]] == "x", 5), "the hit player's phone shows the damage on its fleet")
     check(re.search(S_COORD(big[0]), ph1.text()), "... and the last shot's cell", ph1.text())
+    check(len(ph1.ships()) == 10 and "data:image/svg" in ph1.art_bg("#view .gd.big .gc[data-i='%d'] i" % big[0]),
+          "the phone draws its own fleet as ships, and fire in the hit cell", (len(ph1.ships()), ph1.art_bg("#view .gd.big .gc[data-i='%d'] i" % big[0])))
+    check(len(ph1.ships("#view .gv-mini .gd")) == 0 and len(ph2.ships("#view .gv-mini .gd")) == 10, "the small boards: no ships on the enemy sea, the own fleet as ships")
     ph1.page.screenshot(path=os.path.join(SHOTS, "p07-under-fire.png"))
     check(ph2.wait_kind("target"), "fire again: the target view")
     ph2.page.screenshot(path=os.path.join(SHOTS, "p08-fire-again.png"))
@@ -441,6 +465,8 @@ def run(pw):
     nA = tv.evaluate("(p) => TV.current().root.querySelectorAll('[data-board=\"' + p + '\"] .bs-cell.is-a').length", p1)
     check(nA == len(around) and tv.evaluate("(p) => TV.current().root.querySelectorAll('[data-board=\"' + p + '\"] .bs-cell.is-k').length", p1) == 1, "the TV marks them too", nA)
     check(wait(lambda: ph2.kind() == "target" and ph2.cells().count("*") == len(around), 5), "so does the shooter's phone")
+    check([g[2] for g in ph2.ships()] == [True], "the shooter's phone shows the sunk ship (only that one) as a wreck", ph2.ships())
+    check(tv.evaluate("(p) => TV.current().root.querySelectorAll('[data-board=\"' + p + '\"] .bs-hull.is-wreck').length", p1) == 1, "the TV leaves a wreck where the ship went down")
     check(tv.evaluate("(p) => TV.current().root.querySelectorAll('[data-seat=\"' + p + '\"] .bs-bar.is-sunk').length", p1) == 1, "the TV's counter: one ship sunk")
     # a spectator reaction floats on the TV
     spect.tap(T("Бабах", "Boom"))
@@ -469,6 +495,7 @@ def run(pw):
     tv.wait_for_timeout(400)
 
     # ------------------------------------------------------------------ to the end: p2 sinks everything
+    wrecks_shot = False
     for _ in range(40):
         if G()["phase"] == "end":
             break
@@ -476,6 +503,11 @@ def run(pw):
             wait(lambda: step() == "turn" or G()["phase"] == "end", 8)
             continue
         who = E()["turn"]
+        if wrecks_shot is False and sum(1 for sh in E()["fleet"][p1] if sh["hit"] >= sh["n"]) >= 6:
+            wrecks_shot = True
+            tv.wait_for_timeout(300)
+            check(tv.evaluate("(p) => TV.current().root.querySelectorAll('[data-board=\"' + p + '\"] .bs-hull.is-wreck').length", p1) >= 6, "every sunk ship stays on the TV as a wreck")
+            tvshot("11b-wrecks")
         target = S_other(E(), who)
         if who == p1:
             c = water(target)[0]
@@ -485,6 +517,12 @@ def run(pw):
             c = left[0]
         if not fire(who, c):
             break
+        if wrecks_shot == True and who == p2:
+            wrecks_shot = "done"
+            if wait(lambda: tv.evaluate("() => !!TV.current().root.querySelector('.bs-boom')"), 3):
+                tvshot("11c-late-hit", layout=False, pause=260)
+            skip_shot()
+            continue
         tv.wait_for_timeout(150)
         if fid(tv) == "next":
             tv.keyboard.press("Enter")                  # the remote skips the animation
@@ -581,6 +619,20 @@ def run(pw):
     check(wait(lambda: G()["phase"] == "end" and screen(tv) == "final", 8), "a player removed -> the other one wins", (G()["phase"], screen(tv)))
     check(E()["winner"] == E()["seats"][1], "the remaining player is the winner")
     check(wait(lambda: phones[name_of(kicked)].ev("() => !document.querySelector('#join').hidden")), "the removed phone is back at the join screen")
+    # the grid view without pictures is drawn as before; with a kept key it finds them; with an unknown key it falls back
+    winner = E()["winner"]
+    wp = phone_of(winner)
+    base = {"type": "grid", "mode": "show", "own": True, "cells": "SSSS" + "." * 96, "ships": ["00h4"]}
+    def api(extra, n):
+        v = dict(base, id="api-%d" % n, title="API %d" % n, **extra)
+        tv.evaluate("(a) => Bs.party.room().send(a[0], a[1])", [winner, v])
+        return wait(lambda: wp.kicker() == "API %d" % n, 6)
+    check(api({}, 1) and wp.ev("() => !document.querySelector('#view .gd.big.art') && !document.querySelector('#view .gs') && /gradient/.test(getComputedStyle(document.querySelector('#view .gc.c-s')).backgroundImage)"),
+          "grid API: without art the board is drawn as in 1.7.0 (grey ship cells, no pictures)")
+    check(api({"art": "bs-1.1.0"}, 2) and wp.ev("() => !!document.querySelector('#view .gd.big.art') && document.querySelectorAll('#view .gs').length === 1"), "grid API: art given by a kept key draws the ship")
+    check(api({"art": "nobody-knows"}, 3) and wp.ev("() => !document.querySelector('#view .gd.big.art') && !document.querySelector('#view .gs')"), "grid API: an unknown key falls back to the plain board")
+    check(api({"art": {"key": "x", "sheet": "javascript:alert(1)", "size": [1, 1], "ship": {}}}, 4) and wp.ev("() => !document.querySelector('#view .gd.big.art')"),
+          "grid API: a sheet that isn't a data:image URI is ignored")
     tv_press_id("menu")
     check(wait(lambda: screen(tv) == "home"), "Menu on the final screen -> home")
     st = tv.evaluate("() => TV.store.get('stats', {})")

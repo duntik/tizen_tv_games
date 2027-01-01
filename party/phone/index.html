@@ -462,6 +462,32 @@ input { -webkit-user-select: text; user-select: text; }
 .gd .gc.gh-ok { background: rgba(43, 208, 123, .55); }
 .gd .gc.gh-bad { background: rgba(255, 84, 104, .6); }
 .gd .gc.is-dim { opacity: .45; }
+/* grid art (optional, phone page of 1 January 2027): the ships drawn from an image sheet the TV sends, fire, smoke and
+   splashes in the cells, light moving on the water. Without `art` the board looks as above. */
+.gd.art { overflow: hidden; flex-shrink: 0; background: radial-gradient(130% 95% at 28% 18%, #1f6f93, #114466 58%, #0a2b47); }
+.gd.art:before { content: ""; position: absolute; left: -30px; top: -30px; right: -30px; bottom: -30px; pointer-events: none;
+  background: radial-gradient(38% 26% at 30% 30%, rgba(170, 225, 255, .15), rgba(170, 225, 255, 0) 70%), radial-gradient(30% 22% at 72% 68%, rgba(170, 225, 255, .12), rgba(170, 225, 255, 0) 70%);
+  animation: gv-sea 9s ease-in-out infinite alternate; }
+@keyframes gv-sea { from { transform: translate3d(-18px, -10px, 0); } to { transform: translate3d(18px, 12px, 0); } }
+.gd.art .gl { position: relative; color: #bfe0f5; }
+.gd.art .gc { box-shadow: inset 0 0 0 .5px rgba(190, 230, 255, .17); }
+.gd .gs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.gd .gs b { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; display: block; background-image: var(--gsheet); background-repeat: no-repeat; }
+.gd .gs.is-bob { animation: gv-bob 3.2s ease-in-out infinite alternate; }
+@keyframes gv-bob { from { transform: translate3d(0, -.6px, 0) rotate(-.5deg); } to { transform: translate3d(0, .8px, 0) rotate(.5deg); } }
+.gd .gs.is-sunk b { filter: grayscale(.75) brightness(.5); opacity: .8; }
+.gd .gs.is-sel:after { content: ""; position: absolute; left: -1px; top: -1px; right: -1px; bottom: -1px; border-radius: 9px; box-shadow: 0 0 0 2.5px #ffe14d, 0 0 12px rgba(255, 225, 77, .55); }
+.gd .gs.is-dim { opacity: .35; }
+.gd.art .gc.is-art, .gv-mini .gd.art .gc.is-art { background: transparent; border-width: 0; }
+.gd.art .gc.is-sel { background: rgba(255, 214, 80, .2); }
+.gd.art .gc.c-x:not(.is-art) { background: radial-gradient(circle at 50% 58%, rgba(70, 24, 10, .9), rgba(30, 12, 8, .55) 62%, rgba(0, 0, 0, 0) 72%); }
+.gd.art .gc.c-x i, .gd.art .gc.c-o i, .gd.art .gc.c-k i { width: 100%; height: 100%; opacity: 1; border-radius: 0; box-shadow: none; background-image: var(--gsheet); background-repeat: no-repeat; }
+.gd.art .gc.c-x i { background-size: var(--gx-s); background-position: var(--gx-p); transform-origin: 50% 85%; animation: gv-flame .9s ease-in-out infinite alternate; }
+@keyframes gv-flame { from { transform: scale(.9, .86); } to { transform: scale(1.04, 1.1); } }
+.gd.art .gc.c-o i { width: 86%; height: 86%; background-size: var(--go-s); background-position: var(--go-p); }
+.gd.art .gc.c-k i { background-size: var(--gk-s); background-position: var(--gk-p); }
+.gv-tray .gt .gti { display: block; height: 16px; background-image: var(--gsheet); background-repeat: no-repeat; }
+.gv-tray .gt .gti + b { margin-left: 3px; }
 .gv-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 36px; margin: 8px 2px 0; }
 .gd.plc, .gv-tray { touch-action: none; }
 .gv-tray .gt { display: flex; align-items: center; gap: 2px; padding: 5px 7px; border-radius: 9px; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); }
@@ -1916,7 +1942,13 @@ input { -webkit-user-select: text; user-select: text; }
      per cell, row by row: '.' water / unknown, 'o' a miss, '*' marked water, 'x' a hit, '#' a sunk ship, 'S' a ship.
      Also: size (default 10), cols / rows (labels), last (a ringed cell), mark (a cell that pops in), own (outline
      'S' 'x' '#' groups, else only '#'), mini: {title, cells, last, mark, own}, fleet + gap + layout (place),
-     button, labels {rotate, random, remove, clear}, pill {text, kind: miss|hit|sunk}, actions (up to 2), note. */
+     button, labels {rotate, random, remove, clear}, pill {text, kind: miss|hit|sunk}, actions (up to 2), note.
+     Pictures (optional, phone page of 1 January 2027): art {key, sheet: a data:image URI, size: [w, h],
+     ship: {1: [x, y, w, h], …}, x, o, k: [x, y, w, h]} — pieces of one image: a ship n cells long (drawn across, bow
+     to the right), a hit, a miss, a sunk cell; the phone keeps the sets it got by key, so later views may send just
+     the key (art: 'bs-1.1.0'). ships: ['RCdN', …] + 's' for a sunk one — where to draw them on the big board
+     (mini.ships: the small one); a placing phone draws its own. Without art (or with an unknown key) the board is
+     drawn as before. */
   var GD = null, gdLastDrag = 0;
   function gdN(v) { var n = parseInt(v.size, 10); return n >= 5 && n <= 10 ? n : 10; }
   function gdLab(list, n, def) {
@@ -2077,6 +2109,7 @@ input { -webkit-user-select: text; user-select: text; }
         add(box, b); nodes.push(b);
       }
     }
+    if (opts.art) gdShips(box, v, opts, nodes);
     box.cells = nodes;
     return box;
   }
@@ -2107,7 +2140,7 @@ input { -webkit-user-select: text; user-select: text; }
   function gdMini(v, m) {
     var wrap = el('div', 'gv-mini');
     if (m.title) add(wrap, el('div', 'mt', m.title));
-    add(wrap, gdBoard(v, str(m.cells), { mini: true, own: !!m.own, last: m.last, mark: m.mark }));
+    add(wrap, gdBoard(v, str(m.cells), { mini: true, own: !!m.own, last: m.last, mark: m.mark, art: gdArt(v), ships: gsList(m.ships) }));
     return wrap;
   }
   function gdActions(v, act, done, parent) {
@@ -2121,6 +2154,63 @@ input { -webkit-user-select: text; user-select: text; }
       add(parent, b);
     })(acts[i]);
     return acts.length;
+  }
+
+  /* grid art: the set of a view (or the one kept under its key), the background that shows one piece of the sheet */
+  var GA = {};
+  function gaOk(a) {
+    return !!(a && typeof a === 'object' && typeof a.sheet === 'string' && a.sheet.length < 15000 && a.ship && typeof a.ship === 'object' &&
+      /^data:image\/(svg\+xml|png|jpeg|webp)[;,][^"\\\r\n]*$/.test(a.sheet) && a.size instanceof Array && +a.size[0] > 0 && +a.size[1] > 0);
+  }
+  function gdArt(v) {
+    var a = v.art, key;
+    if (typeof a === 'string') {
+      if (!GA[a]) { var kept = store('party:art:' + a); if (gaOk(kept)) GA[a] = kept; }
+      return GA[a] || null;
+    }
+    if (!gaOk(a)) return null;
+    key = str(a.key);
+    if (key && (!GA[key] || GA[key].sheet !== a.sheet)) { GA[key] = a; store('party:art:' + key, a); }
+    return a;
+  }
+  function gaBg(a, p) {
+    if (!(p instanceof Array) || p.length !== 4 || !(+p[2] > 0) || !(+p[3] > 0)) return null;
+    var W = +a.size[0], H = +a.size[1];
+    return [(W / p[2] * 100) + '% ' + (H / p[3] * 100) + '%', (W > p[2] ? p[0] / (W - p[2]) * 100 : 0) + '% ' + (H > p[3] ? p[1] / (H - p[3]) * 100 : 0) + '%'];
+  }
+  function gaVars(node, a) {
+    node.style.setProperty('--gsheet', 'url("' + a.sheet + '")');
+    ['x', 'o', 'k'].forEach(function (m) { var bg = gaBg(a, a[m]); if (bg) { node.style.setProperty('--g' + m + '-s', bg[0]); node.style.setProperty('--g' + m + '-p', bg[1]); } });
+  }
+  /* ['00h4', '52v3s', …] -> [{r, c, d, n, sunk, k}] */
+  function gsList(list) {
+    var out = [];
+    (list instanceof Array ? list.slice(0, 40) : []).forEach(function (x, k) {
+      var m = /^([0-9])([0-9])([hv])([0-9]{1,2})(s?)$/.exec(str(x));
+      if (m) out.push({ r: +m[1], c: +m[2], d: m[3], n: +m[4], sunk: !!m[5], k: k });
+    });
+    return out;
+  }
+  /* the ships over the cells of a board: one box across the cells of each ship (turned for a ship going down) */
+  function gdShips(box, v, opts, nodes) {
+    var a = opts.art, n = gdN(v), off = opts.mini ? 1 : 2;
+    gaVars(box, a);
+    (opts.ships || []).forEach(function (s) {
+      var cs = gsCells(s, n), bg = cs && gaBg(a, a.ship[s.n]);
+      if (!bg) return;
+      for (var j = 0; j < cs.length; j++) nodes[cs[j]].className += ' is-art';
+      var o = el('div', 'gs' + (s.sunk ? ' is-sunk' : ' is-bob') + (opts.sel === s.k ? ' is-sel' : '')), pic = el('b'), v2 = s.d === 'v';
+      o.setAttribute('data-k', String(s.k));
+      o.style.gridRow = (s.r + off) + ' / span ' + (v2 ? s.n : 1);
+      o.style.gridColumn = (s.c + off) + ' / span ' + (v2 ? 1 : s.n);
+      o.style.animationDelay = (-((s.k * 0.77) % 3.2)).toFixed(2) + 's';
+      pic.style.backgroundSize = bg[0]; pic.style.backgroundPosition = bg[1];
+      if (v2) { pic.style.width = (s.n * 100) + '%'; pic.style.height = (100 / s.n) + '%'; }
+      pic.style.transform = 'translate(-50%, -50%)' + (v2 ? ' rotate(90deg)' : '');
+      add(o, pic);
+      box.insertBefore(o, box.firstChild);
+    });
+    box.className += ' art';
   }
 
   VIEWS.grid = function (v, root) {
@@ -2141,7 +2231,9 @@ input { -webkit-user-select: text; user-select: text; }
       }
       var chars = '';
       for (j = 0; j < n * n; j++) chars += owner[j] !== undefined ? 'S' : '.';
-      var board = gdBoard(v, chars, { own: true, cls: act ? 'plc' : 'plc off',
+      var art = gdArt(v);
+      var board = gdBoard(v, chars, { own: true, cls: act ? 'plc' : 'plc off', art: art, sel: l.sel,
+        ships: l.ships.map(function (s, k) { return { r: s.r, c: s.c, d: s.d, n: s.n, k: k, on: s.on }; }).filter(function (s) { return s.on; }),
         same: function (a, b) { return owner[a] === owner[b]; },
         extra: function (i) { return selCells[i] ? 'is-sel' : ''; } });
       add(root, board);
@@ -2154,11 +2246,14 @@ input { -webkit-user-select: text; user-select: text; }
         var sel = l.sel >= 0 && !l.ships[l.sel].on && l.ships[l.sel].n === len;
         var b = el('div', 'gt' + (sel ? ' is-sel' : ''));
         b.setAttribute('data-n', String(len));
-        for (var q = 0; q < len; q++) add(b, el('i'));
+        var bg = art && gaBg(art, art.ship[len]);
+        if (bg) { var pic = el('span', 'gti'); pic.style.width = (len * 16) + 'px'; pic.style.backgroundSize = bg[0]; pic.style.backgroundPosition = bg[1]; add(b, pic); }
+        else for (var q = 0; q < len; q++) add(b, el('i'));
         if (cnt > 1) add(b, el('b', null, '×' + cnt));
         add(tray, b);
       });
       if (!left) add(tray, el('span', 'gv-all', t('grid_all')));
+      if (art) gaVars(tray, art);
       add(root, tray);
       var tools = el('div', 'gv-tools');
       var selOn = l.sel >= 0 && l.ships[l.sel] && l.ships[l.sel].on;
@@ -2237,6 +2332,7 @@ input { -webkit-user-select: text; user-select: text; }
           var i = gdCellAt(board, n, ev.clientX, ev.clientY), p, cand = null, ok = 'bounds';
           for (p = 0; p < board.cells.length; p++) board.cells[p].className = board.cells[p].className.replace(/ gh-(ok|bad)| is-dim/g, '');
           if (s.on) { var own = gsCells(s, n) || []; for (p = 0; p < own.length; p++) board.cells[own[p]].className += ' is-dim'; }
+          var pic0 = board.querySelector('.gs[data-k="' + GD.k + '"]'); if (pic0 && pic0.className.indexOf('is-dim') < 0) pic0.className += ' is-dim';
           if (i >= 0) {
             cand = gsClamp(v, l, GD.k, Math.floor(i / n) - (GD.d === 'v' ? GD.grab : 0), i % n - (GD.d === 'h' ? GD.grab : 0), GD.d);
             ok = gsFits(cand, gsOthers(l, GD.k), n, v.gap !== false);
@@ -2267,7 +2363,8 @@ input { -webkit-user-select: text; user-select: text; }
     }
 
     var cellsStr = str(v.cells), aim = typeof l.aim === 'number' ? l.aim : (done && typeof done.value === 'string' && /^fire:\d+$/.test(done.value) ? +done.value.slice(5) : -1);
-    var big = gdBoard(v, cellsStr, { own: !!v.own, last: v.last, mark: v.mark, aim: mode === 'target' ? aim : -1, cls: mode === 'target' ? (act ? 'tgt' : 'tgt off') : 'shw' });
+    var big = gdBoard(v, cellsStr, { own: !!v.own, last: v.last, mark: v.mark, aim: mode === 'target' ? aim : -1, cls: mode === 'target' ? (act ? 'tgt' : 'tgt off') : 'shw',
+      art: gdArt(v), ships: gsList(v.ships) });
     add(root, big);
     var row = el('div', 'gv-row');
     if (v.mini && typeof v.mini === 'object') add(row, gdMini(v, v.mini));

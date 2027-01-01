@@ -7,7 +7,7 @@
   var A = Bs, S = Sea, el = TV.el;
   var room = null, G = null, hubStatus = 'connected', role = null;
   var SESSION = Math.random().toString(36).slice(2, 7);   /* view ids never repeat across TV restarts */
-  var cur = {}, seq = 0, reacts = [], reactAt = {};
+  var cur = {}, seq = 0, reacts = [], reactAt = {}, artSent = {};
   var START_MS = 2600, FLIGHT_MS = 950, SINK_MS = 1500, MIN = 2, MAX = 2;
 
   function now() { return Date.now(); }
@@ -216,6 +216,11 @@
     return { touch: L('Корабли касаются — так нельзя.', 'Ships are touching — not allowed.'), overlap: L('Корабли наложились.', 'Ships overlap.'),
              bounds: L('Корабль не помещается.', 'A ship doesn\'t fit.'), count: L('Не тот набор кораблей.', 'Not the right set of ships.') }[why] || '';
   }
+  /* where a player's ships are, for the pictures on the phone: all of them (the owner's own fleet) or only the sunk
+     ones (the enemy's sea); 'RCdN' + 's' when sunk */
+  function shipsOf(pid, all) {
+    return (E().fleet[pid] || []).filter(function (s) { return all || s.hit >= s.n; }).map(function (s) { return S.encode([s]) + (s.hit >= s.n ? 's' : ''); });
+  }
   function placeView(pid) {
     var Ex = E(), err = G.placeErr && G.placeErr[pid], other = S.other(Ex, pid);
     var text = (err ? whyText(err) + ' ' : '') + L('Нажми клетку — корабль встанет, нажми корабль — повернётся. ', 'Tap a cell to put a ship there, tap a ship to turn it, or drag it. ') +
@@ -226,7 +231,7 @@
   }
   function readyView(pid) {
     var Ex = E(), other = S.other(Ex, pid);
-    var v = grid('show', { own: true, cells: S.own(Ex, pid), title: L('Флот готов', 'Fleet ready'),
+    var v = grid('show', { own: true, cells: S.own(Ex, pid), ships: shipsOf(pid, true), title: L('Флот готов', 'Fleet ready'),
                            text: L('Ждём: ', 'Waiting for ') + nm(other) + L(' расставляет корабли.', ' to place their ships.'),
                            actions: [{ id: 'edit', text: L('Изменить расстановку', 'Change my fleet'), color: 'gray' }] });
     return { view: v, kind: 'ready' };
@@ -237,8 +242,8 @@
       title: again ? L('Попал — стреляй ещё!', 'A hit — fire again!') : L('Твой ход', 'Your turn'),
       pill: again ? { text: resWord(l.res) + ' · ' + coord(l.i), kind: l.res } : null,
       text: L('Поле: ', 'Sea of ') + nm(to) + L(' · кораблей на плаву: ', ' · ships afloat: ') + S.afloat(Ex, to),
-      cells: Ex.marks[to], last: mine ? mine.i : null, button: L('Огонь!', 'Fire!'),
-      mini: { title: L('Твой флот', 'Your fleet'), cells: S.own(Ex, pid), own: true, last: theirs ? theirs.i : null }
+      cells: Ex.marks[to], ships: shipsOf(to, false), last: mine ? mine.i : null, button: L('Огонь!', 'Fire!'),
+      mini: { title: L('Твой флот', 'Your fleet'), cells: S.own(Ex, pid), ships: shipsOf(pid, true), own: true, last: theirs ? theirs.i : null }
     });
     if (G.opts.timer && G.endsAt) { v.timer = { seconds: Math.max(3, G.tkSecs || G.opts.timer) }; }
     if (G.paused) { v.locked = true; v.lock_text = L('Пауза на телевизоре', 'Paused on the TV'); }
@@ -248,11 +253,11 @@
     var Ex = E(), other = S.other(Ex, pid), theirs = lastBy(other), mine = lastBy(pid), l = Ex.last;
     var fresh2 = l && l.by === other;
     var v = grid('show', {
-      own: true, cells: S.own(Ex, pid), last: theirs ? theirs.i : null,
+      own: true, cells: S.own(Ex, pid), ships: shipsOf(pid, true), last: theirs ? theirs.i : null,
       title: L('Стреляет ', 'Firing: ') + nm(other),
       pill: fresh2 ? { text: resWord(l.res) + ' · ' + coord(l.i), kind: l.res } : null,
       text: theirs ? L('Последний выстрел по тебе: ', 'Their last shot at you: ') + coord(theirs.i) + ' · ' + resWord(theirs.res).toLowerCase() + '.' : L('Ждём выстрела. Это твоё поле.', 'Waiting for the shot. This is your sea.'),
-      mini: { title: L('Твои выстрелы', 'Your shots'), cells: Ex.marks[other], last: mine ? mine.i : null }
+      mini: { title: L('Твои выстрелы', 'Your shots'), cells: Ex.marks[other], ships: shipsOf(other, false), last: mine ? mine.i : null }
     });
     return { view: v, kind: 'wait' };
   }
@@ -268,10 +273,10 @@
     else { nextT = mine ? L('Ход переходит к ', 'The turn passes to ') + nm(r.to) + '.' : L('Сейчас твой ход!', 'Your turn is next!'); }
     if (r.res === 'sunk') { word += ' · ' + S.shipName(r.size); }
     var v = grid('show', {
-      own: !mine, cells: mine ? Ex.marks[r.to] : S.own(Ex, pid), last: r.i, mark: r.i,
+      own: !mine, cells: mine ? Ex.marks[r.to] : S.own(Ex, pid), ships: shipsOf(mine ? r.to : pid, !mine), last: r.i, mark: r.i,
       title: mine ? L('Твой выстрел: ', 'Your shot: ') + coord(r.i) : nm(r.by) + L(' стреляет: ', ' fires: ') + coord(r.i),
       pill: { text: word, kind: r.res }, text: nextT,
-      mini: mine ? { title: L('Твой флот', 'Your fleet'), cells: S.own(Ex, pid), own: true } : { title: L('Твои выстрелы', 'Your shots'), cells: Ex.marks[r.by] }
+      mini: mine ? { title: L('Твой флот', 'Your fleet'), cells: S.own(Ex, pid), ships: shipsOf(pid, true), own: true } : { title: L('Твои выстрелы', 'Your shots'), cells: Ex.marks[r.by], ships: shipsOf(r.by, false) }
     });
     return { view: v, kind: 'shot' };
   }
@@ -325,6 +330,10 @@
     if (!room || !G || !G.players[id] || G.players[id].gone) { return; }
     var v = viewFor(id), c = cur[id];
     v.view.header = header();
+    /* the ship pictures: the whole set during the placement and the first time in a game (or after the phone came
+       back), then only its key — the phone keeps the set */
+    var full = false;
+    if (v.view.type === 'grid') { full = v.kind === 'place' || v.kind === 'ready' || artSent[id] !== G.games; v.view.art = full ? Art.phone() : Art.phone().key; }
     if (G.started && G.E && seated(id) && G.phase === 'game' && G.E.phase !== 'place') { var af = S.afloat(G.E, id); v.view.score = '⚓ ' + af; }
     var key = JSON.stringify(v.view);
     if (!force && c && c.key === key) { return; }
@@ -332,6 +341,7 @@
     v.view.id = v.sid ? 'p' + SESSION + '-' + v.sid : 'p' + SESSION + '-' + (++seq);
     cur[id] = { id: v.view.id, key: key, kind: v.kind, meta: v.meta || {} };
     room.send(id, v.view);
+    if (full) { artSent[id] = G.games; }
   }
   function pushAll() { var list = present(); for (var i = 0; i < list.length; i++) { push(list[i].id); } }
   function closeVote() { if (room && room.vote && room.vote()) { room.nextVote(null); cur = {}; } }
@@ -365,9 +375,9 @@
         changed();
         if (G.started && G.phase !== 'lobby') { var c = TV.current(); if (c && c.name === 'lobby') { TV.go(G.phase === 'end' ? 'final' : 'game'); } }
       },
-      onJoin: function (p) { if (!G) { return; } var isNew = !G.players[p.id]; ensure(p); if (isNew) { TV.sfx('ok'); } changed(); },
-      onRejoin: function () { if (G) { changed(); } },
-      onLeave: function (p) { if (!G || !G.players[p.id]) { return; } if (p.gone) { leave(p.id); return; } changed(); },
+      onJoin: function (p) { if (!G) { return; } var isNew = !G.players[p.id]; delete artSent[p.id]; ensure(p); if (isNew) { TV.sfx('ok'); } changed(); },
+      onRejoin: function (p) { if (p) { delete artSent[p.id]; } if (G) { changed(); } },
+      onLeave: function (p) { if (p) { delete artSent[p.id]; } if (!G || !G.players[p.id]) { return; } if (p.gone) { leave(p.id); return; } changed(); },
       onPlayers: function (list) {
         if (!G) { return; }
         var here = {}, i, all;
@@ -616,16 +626,49 @@
     }
     return m;
   }
+  /* the clock-based delay of an endless animation of `period` ms, so a repaint never makes it jump */
+  function loopDelay(node, period, shift) { node.style.animationDelay = (-((now() + (shift || 0)) % period) / 1000).toFixed(2) + 's'; return node; }
+  /* the ships a board draws: the sunk ones as wrecks and, on the owner's board after the battle, every ship. A ship
+     still afloat never gets here during the battle (the TV must not show where it is). */
+  function hullsOf(p, marks, own) {
+    var f = (G && G.E && G.E.fleet[p]) || [], out = [];
+    f.forEach(function (s) {
+      var sunk = s.hit >= s.n && s.cells.every(function (c) { return marks.charAt(c) === '#'; });
+      if (sunk || own) { out.push({ s: s, sunk: sunk }); }
+    });
+    return out;
+  }
+  /* a box over the cells of a ship (a grid area of the board) holding its picture, turned for a ship going down */
+  function shipBox(parent, s, cls, off, pic) {
+    var v = s.d === 'v', box = el('div', cls + (v ? ' is-v' : ''), null, parent);
+    box.style.gridRow = (s.r + off) + ' / span ' + (v ? s.n : 1);
+    box.style.gridColumn = (s.c + off) + ' / span ' + (v ? 1 : s.n);
+    var im = el('i', pic, null, box);
+    if (v) { im.style.width = (s.n * 100) + '%'; im.style.height = (100 / s.n) + '%'; }
+    return box;
+  }
+  /* a sea as an old chart: moving light on the water, a compass rose, coordinates on the margins; wrecks (and, after the
+     battle, the owner's ships) under the cells; misses, fire and smoke in the cells */
   function boardEl(parent, p, marks, opts) {
+    A.art();
+    var mini = (opts.cls || '').indexOf('is-mini') >= 0, off = mini ? 1 : 2;
     var b = el('div', 'bs-board' + (opts.cls ? ' ' + opts.cls : ''), null, parent), letters = S.letters(), i, r, c;
     b.setAttribute('data-board', p);
-    el('div', 'bs-lab', '', b);
-    for (c = 0; c < 10; c++) { el('div', 'bs-lab', letters[c], b); }
+    var sea = el('div', 'bs-water', null, b);
+    sea.style.gridRow = off + ' / span 10'; sea.style.gridColumn = off + ' / span 10';
+    if (!mini) { el('div', 'bs-rose bs-a-rose', null, sea); }
+    hullsOf(p, marks, opts.own).forEach(function (h, k) {
+      var box = shipBox(b, h.s, 'bs-hull' + (h.sunk ? ' is-wreck' : ' is-afloat'), off, 'bs-a-' + (h.sunk ? 'w' : 's') + h.s.n);
+      if (!h.sunk) { loopDelay(box, 3400, k * 900); }
+      else if (!mini) { loopDelay(el('b', 'bs-hull-smoke', null, box), 4200, k * 1300); }
+    });
+    el('div', 'bs-lab bs-lab--corner', '', b);
+    for (c = 0; c < 10; c++) { el('div', 'bs-lab bs-lab--top', letters[c], b); }
     var cells = [];
-    /* outlined groups: sunk ships, or (the owner's view after the battle) every ship */
-    function sunk(j) { var ch = marks.charAt(j); return ch === '#' || (opts.own && (ch === 'S' || ch === 'x')); }
+    /* outlined groups: sunk ships */
+    function sunk(j) { return marks.charAt(j) === '#'; }
     for (r = 0; r < 10; r++) {
-      el('div', 'bs-lab', String(r + 1), b);
+      el('div', 'bs-lab bs-lab--left', String(r + 1), b);
       for (c = 0; c < 10; c++) {
         i = r * 10 + c;
         var ch = marks.charAt(i), cell = el('div', 'bs-cell ' + A.cellClass(ch), null, b);
@@ -636,11 +679,16 @@
           if (c === 9 || !sunk(i + 1)) { cell.className += ' e-r'; }
         }
         if (opts.last === i) { cell.className += ' is-last'; }
-        var ic = el('i', '', null, cell);
-        if (ch === 'x') { ic.style.animationDelay = (-((i * 137) % 900) / 1000).toFixed(2) + 's'; }
+        var ic = el('i', ch === 'o' ? 'bs-a-splash' : '', null, cell);
+        if (ch === 'x') { loopDelay(ic, 900, i * 137); loopDelay(el('b', '', null, cell), 2400, i * 331); }
         cells.push(cell);
       }
     }
+    /* the moving light goes over everything else of the sea (faint lines, no clicks): the one layer of a sea that
+       moves, and with nothing drawn above it the TV has no other layers to make for the cells */
+    var glow = el('div', 'bs-glow bs-clip', null, b);
+    glow.style.gridRow = off + ' / span 10'; glow.style.gridColumn = off + ' / span 10';
+    loopDelay(el('div', 'bs-water-l', null, glow), 36000);
     b.cells = cells;
     return b;
   }
@@ -705,8 +753,14 @@
         var card = el('div', 'bs-panel bs-pcard' + (ready ? ' is-ready' : '') + (G.players[p] && !online(p) ? ' is-offline' : ''), null, wrap);
         card.setAttribute('data-seat', p);
         el('div', 'bs-pcard-name', (p === hostId() ? '★ ' : '') + nm(p), card);
-        var fog = el('div', 'bs-fog', null, card);
-        for (var i = 0; i < 100; i++) { el('i', '', null, fog); }
+        A.art();
+        var fog = el('div', 'bs-fog bs-clip', null, card);
+        var sea = el('div', 'bs-water', null, fog);
+        el('div', 'bs-rose bs-a-rose', null, sea);
+        el('div', 'bs-fog-grid', null, fog);
+        loopDelay(el('div', 'bs-water-l', null, el('div', 'bs-glow', null, fog)), 36000);
+        loopDelay(el('div', 'bs-mist bs-mist--1', null, fog), 14000, k * 5000);
+        loopDelay(el('div', 'bs-mist bs-mist--2', null, fog), 19000, k * 7000);
         A.ship(fog, 'bs-fog-ship' + (k ? ' is-flip' : ''));
         var st = el('div', 'bs-pcard-state', null, card);
         if (ready) { el('span', 'bs-stamp', L('Готов!', 'Ready!'), st); }
@@ -784,16 +838,29 @@
       var sp = spectators().length;
       if (sp) { el('div', 'bs-mid-line', L('Зрителей: ', 'Spectators: ') + sp, mid); }
     },
-    /* the shell's flight from the shooter's side to the cell, the splash / explosion, the sinking, the caption */
+    /* the shell's flight from the shooter's side to the cell (a muzzle flash, a parabola, a trail of smoke), the splash
+       (a water column, ripples, foam, drops) or the explosion (a flash, a fireball, a shock wave, sparks, debris, smoke),
+       a sunk ship burning and going down (leaving a wreck in an oil slick), the caption */
     paintShot: function (s, Ex, boards, stg) {
-      var r = s.r, tb = boards[r.to], cell = tb.cells[r.i], fx = el('div', 'bs-fx', null, this.arena);
+      var r = s.r, tb = boards[r.to], cell = tb.cells[r.i], fx = el('div', 'bs-fx', null, this.arena), k;
       var c = offsetIn(cell, this.arena), cx = c.x + cell.offsetWidth / 2, cy = c.y + cell.offsetHeight / 2;
       var sb = boards[r.by], o = offsetIn(sb, this.arena), sx = o.x + sb.offsetWidth / 2, sy = o.y + sb.offsetHeight * 0.55;
       if (stg === 0) {
+        var H = 300, dx = cx - sx, dy = cy - sy;
+        var mz = el('div', 'bs-muzzle', null, fx);
+        mz.style.left = sx + 'px'; mz.style.top = sy + 'px';
+        anim(mz, 0, s); anim(el('b', '', null, mz), 0, s);
+        /* the trail: puffs along the arc, each appearing as the shell passes */
+        for (k = 1; k <= 14; k++) {
+          var t = k / 15 * 0.94, pf = el('div', 'bs-trail', null, fx);
+          pf.style.left = (sx + dx * t) + 'px'; pf.style.top = (sy + dy * t - 4 * H * t * (1 - t)) + 'px';
+          anim(pf, t * FLIGHT_MS, s);
+        }
         var fly = el('div', 'bs-shell-x', null, fx);
         fly.style.left = sx + 'px'; fly.style.top = sy + 'px';
-        fly.style.setProperty('--dx', (cx - sx) + 'px'); fly.style.setProperty('--dy', (cy - sy) + 'px');
+        fly.style.setProperty('--dx', dx + 'px'); fly.style.setProperty('--dy', dy + 'px');
         var arc = el('div', 'bs-shell-y', null, fly);
+        arc.style.setProperty('--h', -H + 'px');
         el('div', 'bs-shell', null, arc);
         anim(fly, 0, s); anim(arc, 0, s); anim(arc.firstChild, 0, s);
         var aim = el('div', 'bs-aim', null, fx);
@@ -804,23 +871,33 @@
       var kind = r.res === 'miss' ? 'splash' : 'boom';
       var hit = el('div', 'bs-' + kind + (r.res === 'sunk' ? ' is-big' : ''), null, fx);
       hit.style.left = cx + 'px'; hit.style.top = cy + 'px';
-      for (var k = 0; k < 8; k++) { var sp = el('i', 'bs-bit bs-bit--' + k, null, hit); anim(sp, FLIGHT_MS, s); }
-      el('b', 'bs-core', null, hit);
-      anim(hit, FLIGHT_MS, s); anim(hit.lastChild, FLIGHT_MS, s);
+      var parts = kind === 'splash' ? ['bs-ripple', 'bs-ripple bs-ripple--2', 'bs-ripple bs-ripple--3', 'bs-foam', 'bs-col bs-col--l', 'bs-col bs-col--r'] :
+        ['bs-flash', 'bs-shock', 'bs-smk', 'bs-smk bs-smk--2', 'bs-smk bs-smk--3'];
+      parts.forEach(function (cls) { anim(el('b', cls, null, hit), FLIGHT_MS, s); });
+      for (k = 0; k < 8; k++) { anim(el('i', 'bs-bit bs-bit--' + k, null, hit), FLIGHT_MS, s); }
+      if (kind === 'boom') { for (k = 0; k < 6; k++) { anim(el('i', 'bs-debris bs-debris--' + k, null, hit), FLIGHT_MS, s); } }
+      anim(el('b', 'bs-core', null, hit), FLIGHT_MS, s);
+      anim(hit, FLIGHT_MS, s);
       if (r.res === 'sunk' && stg === 1) {
         var first = tb.cells[r.ship[0]], lastc = tb.cells[r.ship[r.ship.length - 1]], a = offsetIn(first, this.arena), z = offsetIn(lastc, this.arena);
-        var wreck = el('div', 'bs-wreck' + (r.ship.length > 1 && r.ship[1] - r.ship[0] === 10 ? ' is-v' : ''), null, fx);
+        var vert = r.ship.length > 1 && r.ship[1] - r.ship[0] === 10, n = r.ship.length;
+        var wreck = el('div', 'bs-wreck' + (vert ? ' is-v' : ''), null, fx);
         wreck.style.left = a.x + 'px'; wreck.style.top = a.y + 'px';
         wreck.style.width = (z.x + lastc.offsetWidth - a.x) + 'px'; wreck.style.height = (z.y + lastc.offsetHeight - a.y) + 'px';
-        var hull = A.ship(wreck, 'bs-wreck-ship', 'dark');
-        if (wreck.className.indexOf('is-v') >= 0) {
-          var W = z.x + lastc.offsetWidth - a.x, H = z.y + lastc.offsetHeight - a.y;
-          hull.style.width = Math.round(H * 1.16) + 'px'; hull.style.height = Math.round(W * 1.6) + 'px';
-          hull.style.marginLeft = -Math.round(H * 0.58) + 'px'; hull.style.marginTop = -Math.round(W * 0.8) + 'px';
-          hull.style.transform = 'rotate(90deg)';
+        anim(el('b', 'bs-oil', null, wreck), FLIGHT_MS + 500, s);
+        var hull = el('div', 'bs-wreck-ship', null, wreck);
+        ['bs-wreck-a bs-a-s' + n, 'bs-wreck-b bs-a-w' + n].forEach(function (x) {
+          var im = el('i', x, null, hull);
+          if (vert) { im.style.width = (n * 100) + '%'; im.style.height = (100 / n) + '%'; }
+          anim(im, FLIGHT_MS, s);
+        });
+        anim(hull, FLIGHT_MS, s);
+        for (k = 0; k < n; k++) {
+          var fl = el('b', 'bs-wreck-fire', null, wreck);
+          fl.style.left = (vert ? 50 : (k + 0.5) / n * 100) + '%'; fl.style.top = (vert ? (k + 0.5) / n * 100 : 50) + '%';
+          anim(fl, FLIGHT_MS + 80 * k, s);
         }
-        anim(hull.firstChild, FLIGHT_MS + 250, s);
-        for (var q = 0; q < 5; q++) { anim(el('i', 'bs-bubble bs-bubble--' + q, null, wreck), FLIGHT_MS + 500, s); }
+        for (var q = 0; q < 5; q++) { anim(el('i', 'bs-bubble bs-bubble--' + q, null, wreck), FLIGHT_MS + 600, s); }
       }
       var cap = el('div', 'bs-caption is-' + r.res + (r.winner ? ' is-win' : ''), null, fx);
       var tbo = offsetIn(tb, this.arena);

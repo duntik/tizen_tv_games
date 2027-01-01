@@ -20,6 +20,7 @@ run() {   # run <label> <command...>
 }
 run test_engine.js node tests/test_engine.js
 run test_es5.js node tests/test_es5.js
+run test_art.js node tests/test_art.js
 for l in en ru; do
   echo "== $l"
   for t in test_ui.py test_party.py; do

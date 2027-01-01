@@ -469,6 +469,18 @@ strip at the top.
   view, so a reload keeps it; the host should still check it. `labels: {rotate, random, remove, clear}` rename the
   tool buttons.
 
+**Pictures** (phone page of 1 January 2027; `party.js` and the hubs unchanged): `"art": {"key": "bs-1.1.0", "sheet":
+"data:image/svg+xml,…", "size": [400, 400], "ship": {"1": [x, y, w, h], …, "4": […]}, "x": […], "o": […], "k": […]}`
+— one image (a `data:image/svg+xml|png|jpeg|webp` URI, under 15 000 characters) and where its pieces are: a ship `n`
+cells long drawn across with the bow to the right, the mark of a hit, a miss and a sunk cell. `"ships": ["00h4",
+"52v3s", …]` (row, column, `h`/`v`, length, `s` if sunk) says where to draw ships on the big board, `mini.ships` on
+the small one; a placing phone draws its own ships (and the chips under the board as small ships). A ship is one
+picture over its cells, turned for `v`, rocking gently (a sunk one darkened, still); those cells turn transparent and
+hit / miss / sunk cells get their pieces (the flame flickers); the water gets moving light. The page keeps each set
+by `key` (memory and `localStorage`), so later views may send just `"art": "bs-1.1.0"`. Without `art`, with an
+unknown key or a sheet that isn't such a URI the board is drawn as before; an older page ignores both fields. Used by
+Battleship.
+
 ### `aim` — a crosshair on the TV (since 1.8.0)
 ```json
 {"type": "aim", "id": "r2", "repeat": true, "title": "Round 2 · Clay", "text": "Gold ×5 · don't hit the pigeons",

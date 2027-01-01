@@ -3,9 +3,10 @@
 `TEST_LANG=en python3 tests/test_party.py`, `TEST_LANG=ru python3 tests/test_party.py`).
 
     python3 tests/screenshots.py
-docs/screenshots/01-home-en.png  02-play-en.png (a hit)  03-phone-en.png (1080 wide, aiming on the phone)
+docs/screenshots/01-home-en.png  02-play-en.png (a hit late in the battle)  03-phone-en.png (1080 wide, aiming on the phone)
                  04-home-ru.png  05-lobby-en.png  06-place-en.png  07-sunk-en.png  08-final-en.png
-                 09-phone-place-en.png  10-battle-ru.png  11-phone-fleet-ru.png;  docs/preview.png (1280x720)
+                 09-phone-place-en.png  10-battle-ru.png  11-phone-fleet-ru.png  12-wrecks-en.png
+                 13-phone-target-en.png;  docs/preview.png (1280x720)
 With a folder argument the pictures are copied there too.
 """
 import os, shutil, sys
@@ -16,7 +17,7 @@ EN, RU = os.path.join(ROOT, "shots", "en"), os.path.join(ROOT, "shots", "ru")
 OUT = os.path.join(ROOT, "docs", "screenshots")
 PICK = [
     (EN, "01-home.png", "01-home-en.png"),
-    (EN, "09-hit.png", "02-play-en.png"),
+    (EN, "11c-late-hit.png", "02-play-en.png"),
     (EN, "p06-aim.png", "03-phone-en.png"),
     (RU, "01-home.png", "04-home-ru.png"),
     (EN, "02-lobby.png", "05-lobby-en.png"),
@@ -26,6 +27,8 @@ PICK = [
     (EN, "p04-place-full.png", "09-phone-place-en.png"),
     (RU, "10-burning.png", "10-battle-ru.png"),
     (RU, "p07-under-fire.png", "11-phone-fleet-ru.png"),
+    (EN, "11b-wrecks.png", "12-wrecks-en.png"),
+    (EN, "p08-fire-again.png", "13-phone-target-en.png"),
 ]
 
 
@@ -50,7 +53,7 @@ def main():
         if extra:
             shutil.copy(os.path.join(OUT, dst), os.path.join(extra, dst))
         print("  ok  " + dst)
-    prev = os.path.join(EN, "09-hit.png")
+    prev = os.path.join(EN, "11c-late-hit.png")
     if os.path.exists(prev):
         Image.open(prev).convert("RGB").resize((1280, 720), Image.LANCZOS).save(os.path.join(ROOT, "docs", "preview.png"), optimize=True)
         if extra:

@@ -65,30 +65,38 @@ var Bs = (function () {
   };
 
   /* ---------------------------------------------------------------- ships */
-  /* a warship silhouette as inline SVG (hull, superstructure, funnel, guns); each has its own gradient ids — a
-     gradient inside a hidden screen would not paint the others */
-  var shipN = 0;
-  A.shipSVG = function (kind) {
-    var n = ++shipN, h = 'bsHull' + n, d = 'bsDeck' + n;
-    return '<svg viewBox="0 0 320 110" aria-hidden="true"><defs>' +
-      '<linearGradient id="' + h + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (kind === 'dark' ? '#3a2a24' : '#5d6b7a') + '"/><stop offset="1" stop-color="' + (kind === 'dark' ? '#1a110d' : '#27313c') + '"/></linearGradient>' +
-      '<linearGradient id="' + d + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a15a"/><stop offset="1" stop-color="#7a5a26"/></linearGradient></defs>' +
-      '<path d="M6 62 H300 L318 62 L290 96 H36 Z" fill="url(#' + h + ')"/>' +
-      '<path d="M6 62 H318" stroke="url(#' + d + ')" stroke-width="5"/>' +
-      '<rect x="112" y="34" width="86" height="28" rx="4" fill="url(#' + h + ')"/>' +
-      '<rect x="134" y="16" width="40" height="20" rx="3" fill="url(#' + h + ')"/>' +
-      '<rect x="206" y="22" width="20" height="40" rx="3" fill="#2b2320"/><rect x="206" y="22" width="20" height="8" fill="#b8893a"/>' +
-      '<rect x="60" y="46" width="34" height="16" rx="6" fill="url(#' + h + ')"/><path d="M92 50 H132" stroke="#2a323c" stroke-width="6" stroke-linecap="round"/>' +
-      '<rect x="244" y="46" width="34" height="16" rx="6" fill="url(#' + h + ')"/><path d="M246 50 H206" stroke="#2a323c" stroke-width="6" stroke-linecap="round"/>' +
-      '<path d="M154 16 V2" stroke="#c9a15a" stroke-width="3"/><path d="M154 4 l22 6 -22 6z" fill="#d8572a"/>' +
-      '<g fill="#ffe3a0" opacity=".85"><circle cx="128" cy="47" r="3"/><circle cx="144" cy="47" r="3"/><circle cx="160" cy="47" r="3"/><circle cx="176" cy="47" r="3"/></g>' +
-      '</svg>';
+  /* the pictures of art.js as classes of one style sheet (built once): bs-a-s1…s4 the ships from above, bs-a-w1…w4
+     their wrecks, bs-a-side the battleship from the side, bs-a-rose a compass rose, bs-a-splash a miss; the light on
+     the water (two tiles in one layer) */
+  var artCss = false;
+  A.art = function () {
+    if (artCss) { return; }
+    artCss = true;
+    var r = [], k;
+    function rule(cls, svg) { r.push('.' + cls + '{background-image:url("' + Art.uri(svg) + '")}'); }
+    for (k = 1; k <= 4; k++) { rule('bs-a-s' + k, Art.ship(k)); rule('bs-a-w' + k, Art.ship(k, 'wreck')); }
+    rule('bs-a-side', Art.side());
+    rule('bs-a-far', Art.side().replace(/url\(#[a-z]\)|#[0-9a-f]{6}/g, '#0e1620'));
+    r.push('.bs-water-l{background-image:url("' + Art.uri(Art.caustic(0)) + '"),url("' + Art.uri(Art.caustic(1)) + '")}'); rule('bs-a-rose', Art.compass()); rule('bs-a-splash', Art.splash());
+    var st = document.createElement('style');
+    st.textContent = r.join('\n');
+    document.head.appendChild(st);
   };
-  A.ship = function (parent, cls, kind) { var s = el('div', 'bs-ship' + (cls ? ' ' + cls : ''), null, parent); s.innerHTML = A.shipSVG(kind); return s; };
-  /* a ship as n small squares (the fleet legend and the counters of ships left) */
+  /* the battleship from the side, with smoke from its funnels and a bow wave (menus, lobby, final) */
+  A.ship = function (parent, cls) {
+    A.art();
+    var s = el('div', 'bs-ship' + (cls ? ' ' + cls : ''), null, parent);
+    el('div', 'bs-ship-wake', null, s);
+    el('div', 'bs-ship-img bs-a-side', null, s);
+    for (var i = 0; i < 3; i++) { el('i', 'bs-puff bs-puff--' + i, null, s); }
+    return s;
+  };
+  /* a ship from above, n cells long, as a small picture (the fleet legend and the counters of ships left) */
   A.bar = function (n, cls, parent) {
+    A.art();
     var b = el('div', 'bs-bar' + (cls ? ' ' + cls : ''), null, parent);
-    for (var i = 0; i < n; i++) { el('i', '', null, b); }
+    b.style.setProperty('--n', n);
+    el('i', 'bs-a-' + (cls && cls.indexOf('is-sunk') >= 0 ? 'w' : 's') + n, null, b);
     return b;
   };
   /* the fleet legend: 1×4, 2×3, 3×2, 4×1 */
@@ -192,6 +200,12 @@ var Bs = (function () {
       el('div', 'bs-sky', null, scene);
       el('div', 'bs-sun', null, scene);
       el('div', 'bs-sea', null, scene);
+      A.art();
+      el('div', 'bs-far bs-far--1 bs-a-far', null, scene);
+      el('div', 'bs-far bs-far--2 bs-a-far', null, scene);
+      var lh = el('div', 'bs-light', null, scene);
+      el('div', 'bs-light-beam', null, lh);
+      el('div', 'bs-light-tower', null, lh);
       el('div', 'bs-wave bs-wave--1', null, scene);
       el('div', 'bs-wave bs-wave--2', null, scene);
       el('div', 'bs-vignette', null, scene);
@@ -375,7 +389,10 @@ var Bs = (function () {
         [['o', L('Мимо', 'Miss')], ['x', L('Ранил', 'Hit')], ['#', L('Убил', 'Sunk')], ['*', L('Отмечено', 'Marked')]].forEach(function (m) {
           var it = el('div', 'bs-howto-mark', null, ex);
           var c = el('div', 'bs-cell bs-cell--demo ' + A.cellClass(m[0]), null, it);
-          el('i', '', null, c);
+          A.art();
+          el('i', m[0] === 'o' ? 'bs-a-splash' : '', null, c);
+          if (m[0] === 'x') { el('b', '', null, c); }
+          if (m[0] === '#') { el('b', 'bs-demo-wreck bs-a-w1', null, c); }
           el('span', '', m[1], it);
         });
       }
