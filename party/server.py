@@ -37,6 +37,7 @@ import hashlib
 import hmac
 import importlib.util
 import json
+import math
 import os
 import queue
 import re
@@ -55,7 +56,7 @@ from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 # ----------------------------------------------------------------------------
 # Limits (overridable from the command line where it matters)
@@ -85,7 +86,13 @@ EVENT_LOG = 500            # events kept per room for host replay after a reconn
 PING_EVERY = 10.0          # seconds between keep-alives on an SSE stream
 SEND_TIMEOUT = 20.0        # seconds a stalled SSE write may block before we drop it
 TIMER_GRACE_MS = 1000      # an answer may arrive this late after view.timer ran out
-EVENT_TYPES = ("answer", "press", "submit", "action", "draw")
+EVENT_TYPES = ("answer", "press", "submit", "action", "draw", "aim")
+
+# Aiming (view type "aim", since hub 1.4.0 / party 1.8.0). A phone sends where its crosshair is, up to ~60 times
+# a second: {x, y, ...} with x, y numbers. An aim event is relayed to the host at once as {"t": "aim"} and is
+# nothing else: no seq, no log, no replay, no "done", no state-file write. Only the latest position matters, so a
+# lost one is simply replaced by the next. Shots are ordinary "action" events.
+MAX_AIM_VALUE = 256           # bytes, one aim position
 
 # Drawing (view type "draw", since 1.2.0). Phones send batches of stroke ops;
 # the hub keeps the drawing of each player's current draw view (so a reloaded
@@ -1078,6 +1085,9 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "PartyHub/" + VERSION
     timeout = 75                 # idle keep-alive connections are dropped
+    # headers and body go out as separate writes: without TCP_NODELAY, Nagle + the client's delayed ACK add ~40 ms
+    # to every answer on a kept-alive connection (aim positions of the "aim" view come ~30 a second)
+    disable_nagle_algorithm = True
 
     def log_message(self, fmt, *args):
         if VERBOSE:
@@ -1399,11 +1409,13 @@ class Handler(BaseHTTPRequestHandler):
         if etype not in EVENT_TYPES:
             raise ApiError(400, "bad_type", "Неизвестный тип события")
         value = data.get("value")
-        cap = MAX_DRAW_VALUE if etype == "draw" else MAX_VALUE
+        cap = MAX_DRAW_VALUE if etype == "draw" else (MAX_AIM_VALUE if etype == "aim" else MAX_VALUE)
         if len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > cap:
             raise ApiError(413, "too_large", "Слишком длинный ответ")
         view_id = data.get("view_id")
         cid = data.get("cid")
+        if etype == "aim":
+            return self.aim(code, data, value, view_id)
         with HUB.lock:
             at = now_ms()       # stamped under the lock: order of `at` == order of `seq`
             r = self.room(code)
@@ -1464,6 +1476,28 @@ class Handler(BaseHTTPRequestHandler):
             HUB.dirty = True
             out = {"ok": True, "at": at, "done": p.done}
         self.reply(200, out)
+
+    def aim(self, code, data, value, view_id):
+        """A crosshair position from an "aim" view: checked, relayed at once, never stored."""
+        if not (isinstance(value, dict) and all(
+                isinstance(value.get(k), (int, float)) and not isinstance(value.get(k), bool)
+                and math.isfinite(value.get(k)) and abs(value.get(k)) < 100000 for k in ("x", "y"))):
+            raise ApiError(400, "bad_aim", "Нужны координаты x и y")
+        with HUB.lock:
+            at = now_ms()
+            r = self.room(code)
+            p = self.need_player(r, data.get("id"), data.get("key"))
+            r.touch()
+            v = p.view or {}
+            if not view_id or v.get("id") != view_id:
+                raise ApiError(409, "stale", "Этот экран уже сменился")
+            if v.get("type") != "aim":
+                raise ApiError(400, "bad_type", "Этот экран не для прицеливания")
+            if v.get("locked"):
+                raise ApiError(409, "locked", "Сейчас отвечать нельзя")
+            r.to_host({"t": "aim", "event": {"player": p.id, "view_id": view_id, "type": "aim",
+                                             "value": value, "at": at}})
+        self.reply(200, {"ok": True, "at": at})
 
     def send(self, code, data):
         view, patch = data.get("view"), data.get("patch")

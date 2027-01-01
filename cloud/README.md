@@ -67,7 +67,7 @@
 1. Откройте завершившийся запуск **cloud-deploy** (или **cloud-packs → deploy**). Внизу страницы в
    **Summary** написано «Hub address for the TV games: **https://party-hub….workers.dev**».
 2. Откройте в браузере `https://party-hub.ВАШЕ-ИМЯ.workers.dev/health`. Должно быть что-то вроде
-   `{"ok":true,"name":"party-hub","version":"1.2.0-cloud.1",…,"packs":["countries",…]}`.
+   `{"ok":true,"name":"party-hub","version":"1.2.0-cloud.2",…,"packs":["countries",…]}`.
 3. `https://party-hub.ВАШЕ-ИМЯ.workers.dev/` — это страница для телефонов («Войти в игру»).
 
 Совет: добавьте адрес в **Variables** как `CLOUD_HUB_URL` — тогда workflow сможет взять

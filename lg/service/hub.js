@@ -8,7 +8,7 @@
 var crypto = require('crypto');
 var fs = require('fs');
 
-var VERSION = '1.3.0';
+var VERSION = '1.4.0';
 var DEFAULT_LANG = 'ru';
 var CODE_ALPHABET = 'ACEHKMPTX2345679';
 var CODE_LEN = 4, MAX_ROOMS = 50, MAX_PLAYERS = 30, MAX_NAME = 16, MAX_TITLE = 40, EVENT_LOG = 500;
@@ -16,7 +16,8 @@ var MAX_VIEW = 16 * 1024, MAX_VALUE = 2 * 1024, MAX_DRAW_VALUE = 16 * 1024, MAX_
 var MAX_SKETCH_POINTS = 12000, DEFAULT_SKETCH_POINTS = 6000, MAX_SKETCH_STROKES = 2000;
 var TIMER_GRACE_MS = 1000, DRAW_GRACE_MS = 3000;
 var ROOM_TTL_MS = 2 * 3600 * 1000;
-var EVENT_TYPES = { answer: 1, press: 1, submit: 1, action: 1, draw: 1 };
+var EVENT_TYPES = { answer: 1, press: 1, submit: 1, action: 1, draw: 1, aim: 1 };
+var MAX_AIM_VALUE = 256;   /* bytes, one crosshair position of an "aim" view (1.4.0) */
 var CYR_FOLD = { '\u0410': 'A', '\u0421': 'C', '\u0415': 'E', '\u041d': 'H', '\u041a': 'K', '\u041c': 'M', '\u0420': 'P', '\u0422': 'T', '\u0425': 'X' };
 var PTS_RE = /^(?:[0-9A-F][0-9A-Za-z_-][0-9A-F][0-9A-Za-z_-])*$/;
 var COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -355,9 +356,10 @@ Hub.prototype.event = function (code, data) {
   var etype = str(data.type);
   if (etype === null || !EVENT_TYPES[etype]) { throw new ApiError(400, 'bad_type', 'Неизвестный тип события'); }
   var value = data.value === undefined ? null : data.value;
-  var cap = etype === 'draw' ? MAX_DRAW_VALUE : MAX_VALUE;
+  var cap = etype === 'draw' ? MAX_DRAW_VALUE : (etype === 'aim' ? MAX_AIM_VALUE : MAX_VALUE);
   if (jsonBytes(value) > cap) { throw new ApiError(413, 'too_large', 'Слишком длинный ответ'); }
   var viewId = str(data.view_id), cid = str(data.cid);
+  if (etype === 'aim') { return this.aim(code, data, value, viewId); }
   var at = nowMs();
   var r = this.getRoom(code), p = needPlayer(r, data.id, data.key);
   r.touch();
@@ -402,6 +404,23 @@ Hub.prototype.event = function (code, data) {
   r.toHost(clone(msg));
   this.dirty();
   return { ok: true, at: at, done: clone(p.done) };
+};
+
+/* A crosshair position from an "aim" view (1.4.0): checked and relayed to the host at once as {t: 'aim'}; no seq,
+   no log, no replay, no "done", nothing saved. Shots are ordinary "action" events. */
+function aimNum(v) { return isNum(v) && Math.abs(v) < 100000; }
+Hub.prototype.aim = function (code, data, value, viewId) {
+  if (!isObj(value) || !aimNum(value.x) || !aimNum(value.y)) { throw new ApiError(400, 'bad_aim', 'Нужны координаты x и y'); }
+  var at = nowMs();
+  var r = this.getRoom(code), p = needPlayer(r, data.id, data.key);
+  r.touch();
+  if (!r.aimHumanAt || at - r.aimHumanAt >= 2000) { r.aimHumanAt = at; this.onHuman('phone: aim'); }   /* at most every 2 s */
+  var v = p.view || {};
+  if (!viewId || str(v.id) !== viewId) { throw new ApiError(409, 'stale', 'Этот экран уже сменился'); }
+  if (str(v.type) !== 'aim') { throw new ApiError(400, 'bad_type', 'Этот экран не для прицеливания'); }
+  if (truthy(v.locked)) { throw new ApiError(409, 'locked', 'Сейчас отвечать нельзя'); }
+  r.toHost({ t: 'aim', event: { player: p.id, view_id: viewId, type: 'aim', value: clone(value), at: at } });
+  return { ok: true, at: at };
 };
 
 Hub.prototype.send = function (code, data) {

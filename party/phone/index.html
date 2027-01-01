@@ -450,6 +450,82 @@ input { -webkit-user-select: text; user-select: text; }
 .gv-place .gd.big { margin: 0 calc(16px - var(--pad)); }
 .gv-note { font-size: 14.5px; font-weight: 700; color: var(--dim); line-height: 1.25; }
 
+/* aim (1.8.0): a crosshair on the TV moved from the phone — a touch pad or the gyroscope, a big trigger */
+#view.av-root { overflow: hidden; padding-bottom: calc(var(--safe-b) + 10px); }
+.av { --av: #ffcc33; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.av-head .result { margin-bottom: 6px; }
+.av-prompt .kicker { color: var(--av); font-size: 13.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 2px; }
+.av-prompt .q { font-size: 17px; font-weight: 750; line-height: 1.2; color: #dfe3f7; white-space: pre-line; }
+.av-modes { display: flex; gap: 6px; align-items: stretch; }
+.av-seg { display: flex; flex: 1.5; padding: 3px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
+.av-m { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 11px; font-size: 14px; font-weight: 800; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-m.on { background: var(--av); color: #15120a; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22); }
+.av-m.no { text-decoration: line-through; opacity: .6; }
+.av-b { flex: 1; min-height: 44px; padding: 0 6px; border-radius: 14px; background: var(--surface-2); font-size: 14px; font-weight: 800;
+  color: #dfe3f7; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); white-space: nowrap; }
+.av-b:active { transform: translateY(2px); }
+.av-pad { position: relative; flex: 1; min-height: 150px; border-radius: 22px; overflow: hidden; touch-action: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .06) 0 1.5px, transparent 2px) 0 0 / 22px 22px,
+    linear-gradient(165deg, #1d2340, #111427);
+  box-shadow: inset 0 0 0 1.5px var(--line), inset 0 0 40px rgba(0, 0, 0, .35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; }
+.av-pad.is-gyro { background: radial-gradient(120% 90% at 50% 35%, rgba(255, 255, 255, .07), transparent 60%), linear-gradient(165deg, #2a1f3f, #15112a); }
+.av-pad.is-gyro:active { box-shadow: inset 0 0 0 3px var(--av), inset 0 0 40px rgba(0, 0, 0, .35); }
+.av-pad.is-shot:after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 230, 160, .35), transparent 65%);
+  animation: av-flash .22s ease-out forwards; pointer-events: none; }
+@keyframes av-flash { from { opacity: 1; } to { opacity: 0; } }
+.av-pad.is-off .av-screen { opacity: .45; }
+.av-screen { position: relative; width: 72%; max-width: 280px; border-radius: 8px; pointer-events: none;
+  background: linear-gradient(160deg, #0c2a1e, #06170f); box-shadow: 0 0 0 4px #2b3052, 0 0 0 6px #0b0d17, 0 10px 24px rgba(0, 0, 0, .45); }
+.av-screen:before, .av-screen:after { content: ""; position: absolute; background: rgba(255, 255, 255, .08); }
+.av-screen:before { left: 50%; top: 0; bottom: 0; width: 1px; }
+.av-screen:after { top: 50%; left: 0; right: 0; height: 1px; }
+.av-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--av);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, .35), 0 0 14px var(--av); z-index: 1; }
+.av-dot:before, .av-dot:after { content: ""; position: absolute; background: rgba(255, 255, 255, .85); }
+.av-dot:before { left: 8px; top: -7px; width: 2px; height: 32px; }
+.av-dot:after { top: 8px; left: -7px; height: 2px; width: 32px; }
+.av-hint { color: var(--dim); font-size: 15px; font-weight: 700; text-align: center; line-height: 1.25; max-width: 300px; pointer-events: none; }
+.av-over { position: absolute; inset: 0; display: flex; pointer-events: none; }
+.av-over > * { pointer-events: auto; }
+.av-lock { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px;
+  background: rgba(11, 13, 23, .78); font-size: 22px; font-weight: 850; color: #dfe3f7; }
+.av-cal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 18px;
+  background: rgba(21, 17, 42, .92); text-align: center; }
+.av-cal-t { font-size: 21px; font-weight: 850; line-height: 1.2; }
+.av-cal .btn { min-height: 60px; font-size: 19px; }
+.av-askbox { width: 100%; display: flex; justify-content: center; }
+.av-askbox:empty { display: none; }
+.av-ask { width: auto; min-height: 42px; padding: 6px 18px; font-size: 15px; background: rgba(255, 255, 255, .1); }
+#view.av-root.av-more { overflow-y: auto; }
+#view.av-more .av { flex: none; height: min(640px, calc(100dvh - 120px)); }
+#view.av-more .av + * { margin-top: 14px; }
+.av-pops { position: absolute; inset: 0; pointer-events: none; }
+.av-pop { position: absolute; left: 0; right: 0; top: 38%; text-align: center; font-size: 40px; font-weight: 950; letter-spacing: .5px;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .45); animation: av-pop .9s ease-out forwards; }
+.av-pop.k-hit { color: #ffe27a; } .av-pop.k-gold { color: #ffd23f; font-size: 48px; } .av-pop.k-bad { color: #ff6b7d; } .av-pop.k-miss { color: #8d94bd; font-size: 30px; }
+@keyframes av-pop { 0% { transform: scale(.5); opacity: 0; } 15% { transform: scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-50px); opacity: 0; } }
+.av-foot { display: flex; flex-direction: column; gap: 8px; }
+.av-note { font-size: 15px; font-weight: 750; color: #c9cdea; text-align: center; }
+.av-row { display: flex; gap: 10px; align-items: center; }
+.av-ammo { flex: 1; display: flex; gap: 5px; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border-radius: 14px; background: var(--surface); }
+.av-ammo i { width: 11px; height: 30px; border-radius: 6px 6px 3px 3px; background: #3a4066; }
+.av-ammo i.on { background: linear-gradient(#ffe8a3, #d7a23a 45%, #9b6b1c); box-shadow: 0 2px 0 #5a3c0c; }
+.av-ammo.is-rl i { animation: av-rl .5s ease-in-out infinite alternate; }
+@keyframes av-rl { from { opacity: .3; } to { opacity: 1; } }
+.av-rl { width: auto; flex: 1; min-height: 44px; font-size: 16px; }
+.av-rl.is-hot { background: #e5484d; color: #fff; animation: av-hot .6s ease-in-out infinite alternate; }
+@keyframes av-hot { from { filter: brightness(.9); } to { filter: brightness(1.25); } }
+.av-shake { font-size: 13px; font-weight: 700; color: var(--dim); text-align: center; margin-top: -4px; }
+.av-fire { min-height: 96px; font-size: 30px; font-weight: 950; letter-spacing: 1px; text-transform: uppercase; touch-action: none;
+  background: var(--av); color: #15120a; box-shadow: inset 0 -7px 0 rgba(0, 0, 0, .28), 0 10px 26px rgba(0, 0, 0, .35); }
+.av-fire.is-empty { background: #3a2a2e; color: #ff9aa6; font-size: 22px; }
+.av-fire.is-safe { background: #2a2f4d; color: #aab1d6; font-size: 22px; opacity: 1; filter: none; }
+.av-acts { display: flex; gap: 8px; }
+.av-acts .btn { min-height: 44px; font-size: 15px; padding: 6px 10px; }
+@media (max-height: 640px) { .av-fire { min-height: 76px; font-size: 26px; } .av-pad { min-height: 120px; } .av-prompt .q { font-size: 15.5px; } }
+
 /* order */
 .rows { display: flex; flex-direction: column; gap: 9px; position: relative; }
 .row {
@@ -653,7 +729,13 @@ input { -webkit-user-select: text; user-select: text; }
       grid_rotate: 'Повернуть', grid_random: 'Случайно', grid_remove: 'Убрать', grid_clear: 'Сбросить', grid_ready: 'Готов!',
       grid_fire: 'Огонь!', grid_aim: 'Нажми на клетку — и ещё раз или «Огонь!»', grid_taken: 'Сюда уже стреляли', grid_fired: 'Выстрел сделан',
       grid_pick_ship: 'Выбери корабль', grid_all: 'Все корабли на месте', grid_sent: 'Флот отправлен',
-      grid_touch: 'Корабли не должны касаться', grid_overlap: 'Тут уже стоит корабль', grid_bounds: 'Не помещается'
+      grid_touch: 'Корабли не должны касаться', grid_overlap: 'Тут уже стоит корабль', grid_bounds: 'Не помещается',
+      aim_pad: 'Тачпад', aim_gyro: 'Гироскоп', aim_safe: 'Приготовься…', aim_center: 'Центр', aim_speed: 'Скорость', aim_fire: 'Огонь!',
+      aim_reload: 'Перезарядка', aim_reloading: 'Заряжаем…', aim_empty: 'Пусто! Перезаряди', aim_shake: 'или встряхни телефон',
+      aim_pad_hint: 'Води пальцем — прицел двигается. Тап — выстрел', aim_gyro_hint: 'Наводи телефоном. Нажми в любом месте — выстрел',
+      aim_cal_title: 'Наведи телефон на середину экрана телевизора', aim_cal_btn: 'Готово — прицел в центр',
+      aim_gyro_ask: 'Включить гироскоп', aim_gyro_insecure: 'Гироскоп браузер даёт только по https (облачный хаб). Здесь — тачпад.',
+      aim_gyro_none: 'Браузер этого телефона не даёт гироскоп', aim_gyro_wait: 'Проверяем датчики…', aim_gyro_denied: 'Доступ к датчикам движения запрещён (Настройки → Safari)'
     },
     en: {
       brand: 'Player remote', brand_sub: 'Your phone is the controller', code_label: 'Code from the TV screen',
@@ -695,7 +777,13 @@ input { -webkit-user-select: text; user-select: text; }
       grid_rotate: 'Rotate', grid_random: 'Random', grid_remove: 'Remove', grid_clear: 'Clear', grid_ready: 'Ready!',
       grid_fire: 'Fire!', grid_aim: 'Tap a cell — then tap it again or “Fire!”', grid_taken: 'Already fired there', grid_fired: 'Shot fired',
       grid_pick_ship: 'Pick a ship', grid_all: 'All ships placed', grid_sent: 'Fleet sent',
-      grid_touch: 'Ships may not touch', grid_overlap: 'There\u2019s a ship there already', grid_bounds: 'It doesn\u2019t fit'
+      grid_touch: 'Ships may not touch', grid_overlap: 'There\u2019s a ship there already', grid_bounds: 'It doesn\u2019t fit',
+      aim_pad: 'Touchpad', aim_gyro: 'Gyro', aim_safe: 'Get ready…', aim_center: 'Centre', aim_speed: 'Speed', aim_fire: 'Fire!',
+      aim_reload: 'Reload', aim_reloading: 'Reloading…', aim_empty: 'Empty! Reload', aim_shake: 'or shake the phone',
+      aim_pad_hint: 'Slide a finger to aim. Tap to shoot', aim_gyro_hint: 'Point the phone to aim. Tap anywhere to shoot',
+      aim_cal_title: 'Point the phone at the middle of the TV', aim_cal_btn: 'Done \u2014 centre the crosshair',
+      aim_gyro_ask: 'Turn on the gyro', aim_gyro_insecure: 'Browsers give the gyro only over https (the cloud hub). Use the touchpad here.',
+      aim_gyro_none: 'This phone\u2019s browser gives no gyro', aim_gyro_wait: 'Checking the sensors…', aim_gyro_denied: 'Motion access is denied (Settings \u2192 Safari)'
     }
   };
   function validLang(l) { l = String(l || '').toLowerCase(); return l === 'en' || l === 'ru' ? l : null; }
@@ -2075,6 +2163,518 @@ input { -webkit-user-select: text; user-select: text; }
     if (st2) add(root, st2);
   };
 
+  /* ------------------------------------------------------------ aim view (1.8.0) */
+  /* A crosshair on the TV, moved from the phone: a touch pad (relative movement with acceleration, like a laptop
+     trackpad) or the phone's gyroscope (an "air mouse": the turn rate around the vertical and the horizontal axes
+     moves the crosshair; «Centre» puts it back in the middle). The position goes to the hub as "aim" events — at
+     most `rate` a second, one request in flight, only when it moved; the hub relays them and keeps nothing. Shots
+     are "action" events "fire:x,y" (in order, retried), a reload is "reload", a change of the mode "mode:pad" /
+     "mode:gyro". Coordinates: x 0..1000, y 0..1000/aspect. The controller survives re-renders of the same view
+     (score, flashes, lock), so a drag or a gyro sweep is never interrupted. Browsers give motion sensors to https
+     pages only (and iOS after a tap on a permission button): over plain http the pad is the only mode. */
+
+  /* pure maths (also reachable as window.__partyAim for the tests) */
+  var AIMX = (function () {
+    var R = Math.PI / 180;
+    function up(beta, gamma) {                 // world "up" in device axes, from deviceorientation beta / gamma
+      var b = (+beta || 0) * R, g = (+gamma || 0) * R, cb = Math.cos(b);
+      return [-cb * Math.sin(g), Math.sin(b), cb * Math.cos(g)];
+    }
+    function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    /* the screen's "right" in device axes (the page may be turned by screen.orientation.angle), made horizontal */
+    function right(u, angle) {
+      var a = (+angle || 0) * R, r = [Math.cos(a), -Math.sin(a), 0], k = dot(r, u);
+      r = [r[0] - k * u[0], r[1] - k * u[1], r[2] - k * u[2]];
+      var n = Math.sqrt(dot(r, r));
+      return n < 0.2 ? null : [r[0] / n, r[1] / n, r[2] / n];
+    }
+    /* turn rates (deg/s) about the vertical (yaw, + = to the left) and the horizontal right axis (pitch, + = up) */
+    function rates(w, u, r) { return [dot(w, u), r ? dot(w, r) : w[0]]; }
+    function mul(a, b) {
+      var o = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], i, j;
+      for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) o[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
+      return o;
+    }
+    /* device -> earth rotation of a deviceorientation event: R = Rz(alpha) Rx(beta) Ry(gamma) */
+    function rotm(al, be, ga) {
+      var a = (+al || 0) * R, b = (+be || 0) * R, g = (+ga || 0) * R;
+      var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+      return mul(mul([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]], [[1, 0, 0], [0, cb, -sb], [0, sb, cb]]), [[cg, 0, sg], [0, 1, 0], [-sg, 0, cg]]);
+    }
+    /* the angular velocity (deg/s, device axes x y z) that turns orientation R0 into R1 in dt seconds — for phones
+       that report an orientation but no rotationRate */
+    function omega(R0, R1, dt) {
+      var d = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], i, j;
+      for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) d[i][j] = R0[0][i] * R1[0][j] + R0[1][i] * R1[1][j] + R0[2][i] * R1[2][j];
+      var k = 1 / (2 * Math.max(dt, 1e-3) * R);
+      return [(d[2][1] - d[1][2]) * k, (d[0][2] - d[2][0]) * k, (d[1][0] - d[0][1]) * k];
+    }
+    /* touch pad: px/ms -> gain factor (slow = precise, a fast flick crosses the screen) */
+    function accel(v) { return Math.min(3.2, 1 + 2.4 * Math.max(0, v - 0.12)); }
+    function dead(x, z) { return Math.abs(x) <= z ? 0 : x - (x > 0 ? z : -z); }
+    /* One Euro filter (Casiez et al. 2012): little smoothing when fast (no lag), more when slow (no jitter) */
+    function Euro(minCut, beta, dCut) { this.mc = minCut; this.b = beta; this.dc = dCut; this.x = null; this.dx = 0; this.t = 0; }
+    function alpha(cut, dt) { var tau = 1 / (2 * Math.PI * cut); return 1 / (1 + tau / dt); }
+    Euro.prototype.reset = function (x) { this.x = x === undefined ? null : x; this.dx = 0; this.t = 0; };
+    Euro.prototype.filter = function (x, t) {
+      if (this.x === null || !this.t) { this.x = x; this.t = t; this.dx = 0; return x; }
+      var dt = Math.max(1e-3, Math.min(0.2, t - this.t));
+      this.t = t;
+      var dx = (x - this.x) / dt, ad = alpha(this.dc, dt);
+      this.dx = ad * dx + (1 - ad) * this.dx;
+      var a = alpha(this.mc + this.b * Math.abs(this.dx), dt);
+      this.x = a * x + (1 - a) * this.x;
+      return this.x;
+    };
+    return { up: up, right: right, rates: rates, rotm: rotm, omega: omega, accel: accel, dead: dead, Euro: Euro,
+             GAIN: 22, PAD: 1.35, SENS: [0.6, 1, 1.6] };
+  })();
+  window.__partyAim = { math: AIMX, ctl: function () { return AM; }, gyro: function () { return GY; },
+    /* for tests and tools: put the crosshair at (x, y) the way a finger or the gyro does (the same sending path) */
+    moveTo: function (x, y) { if (AM && S.view && S.view.id === AM.id) { AM.rx = x; AM.ry = y; AM.fx.reset(x); AM.fy.reset(y); aMoveTo(AM, x, y); } },
+    fire: function () { if (AM) aFire(AM); } };
+
+  /* the phone's motion sensors, shared by every aim view of the page */
+  var GY = { state: 'unknown', on: false, up: null, lastR: null, lastT: 0, gotMotion: false, gotOrient: false, probe: null, shakeAt: [] };
+  function gyStart(cb) {
+    if (!window.isSecureContext) { GY.state = 'insecure'; if (cb) cb(); return; }
+    if (!('DeviceMotionEvent' in window) && !('DeviceOrientationEvent' in window)) { GY.state = 'none'; if (cb) cb(); return; }
+    if (!GY.on) {
+      GY.on = true;
+      window.addEventListener('devicemotion', gyMotion);
+      window.addEventListener('deviceorientation', gyOrient);
+    }
+    if (GY.state === 'on') { if (cb) cb(); return; }
+    GY.state = 'probing';
+    clearTimeout(GY.probe);
+    GY.probe = setTimeout(function () {
+      /* nothing came: on iOS the sensors wait for a tap on a permission button; elsewhere there are none */
+      if (GY.state === 'probing') { GY.state = gyNeedsPermission() && !GY.asked ? 'ask' : 'none'; }
+      if (cb) cb(); aRepaint();
+    }, 1600);
+    GY.cb = cb;
+  }
+  function gyNeedsPermission() {
+    var M = window.DeviceMotionEvent;
+    return !!(M && typeof M.requestPermission === 'function');
+  }
+  function gyAsk(cb) {             // iOS 13+: only from a tap
+    var M = window.DeviceMotionEvent, O = window.DeviceOrientationEvent, jobs = [];
+    try {
+      if (M && typeof M.requestPermission === 'function') jobs.push(M.requestPermission());
+      if (O && typeof O.requestPermission === 'function') jobs.push(O.requestPermission());
+    } catch (e) { GY.state = 'denied'; cb(); return; }
+    if (!jobs.length || !window.Promise) { gyStart(cb); return; }
+    Promise.all(jobs).then(function (res) {
+      for (var i = 0; i < res.length; i++) if (res[i] !== 'granted') { GY.state = 'denied'; cb(); return; }
+      GY.asked = true;
+      gyStart(cb);
+    }, function () { GY.state = 'denied'; cb(); });
+  }
+  function gyLive() {
+    if (GY.state !== 'probing' && GY.state !== 'ask' && GY.state !== 'none') return;
+    GY.state = 'on'; clearTimeout(GY.probe);
+    var cb = GY.cb; GY.cb = null;
+    if (cb) cb();
+    aRepaint();
+  }
+  function gyAngle() {
+    try { if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle; } catch (e) {}
+    return +window.orientation || 0;
+  }
+  function gyOrient(e) {
+    if (e.beta === null || e.beta === undefined) return;
+    GY.gotOrient = true; gyLive();
+    GY.up = AIMX.up(e.beta, e.gamma);
+    var t = (e.timeStamp || Date.now()) / 1000;
+    if (!GY.gotRate && e.alpha !== null && e.alpha !== undefined) {
+      /* no rotationRate from this phone: the turn comes from the change of orientation */
+      var R1 = AIMX.rotm(e.alpha, e.beta, e.gamma);
+      if (GY.lastR && t > GY.lastT) aTurn(AIMX.omega(GY.lastR, R1, t - GY.lastT), t - GY.lastT, t);
+      GY.lastR = R1; GY.lastT = t;
+    }
+  }
+  function gyMotion(e) {
+    var rr = e.rotationRate, t = (e.timeStamp || Date.now()) / 1000;
+    if (rr && typeof rr.alpha === 'number' && typeof rr.beta === 'number') {
+      GY.gotRate = true; gyLive();
+      var dt = GY.mt ? t - GY.mt : 0;
+      GY.mt = t;
+      if (dt > 0 && dt < 0.25) aTurn([rr.beta, rr.gamma || 0, rr.alpha], dt, t);
+    }
+    /* a shake (two strong jolts within 0.7 s) reloads */
+    var a = e.acceleration, g = e.accelerationIncludingGravity, m = 0;
+    if (a && typeof a.x === 'number') m = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    else if (g && typeof g.x === 'number') m = Math.abs(Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z) - 9.81);
+    if (m > 19) {
+      var list = GY.shakeAt, tm = Date.now();
+      if (!list.length || tm - list[list.length - 1] > 120) list.push(tm);
+      while (list.length && tm - list[0] > 700) list.shift();
+      if (list.length >= 2) { GY.shakeAt = []; if (AM) aReload(AM, true); }
+    }
+  }
+  /* a turn of the phone (deg/s in device axes) moves the crosshair of the aim view in gyro mode */
+  function aTurn(w, dt, t) {
+    var A = AM;
+    if (!A || A.mode !== 'gyro' || A.cal) return;
+    var u = GY.up || [0, 0, 1], r = AIMX.right(u, gyAngle()), rt = AIMX.rates(w, u, r);
+    var k = AIMX.GAIN * A.sens * dt;
+    A.rx -= AIMX.dead(rt[0], 0.7) * k;
+    A.ry -= AIMX.dead(rt[1], 0.7) * k;
+    A.rx = Math.max(0, Math.min(1000, A.rx)); A.ry = Math.max(0, Math.min(A.h, A.ry));
+    aMoveTo(A, A.fx.filter(A.rx, t), A.fy.filter(A.ry, t));
+  }
+
+  var AM = null;
+  function aimCtl(v) {
+    var A = { id: v.id, h: 562, x: 500, y: 281, rx: 500, ry: 281, sx: null, sy: null, n: 0, sentAt: 0, inflight: false, timer: null,
+              legacy: false, shots: [], shotIn: null, lastShot: 0, ammo: 0, clip: 0, reloading: 0,
+              mode: null, sens: 1, pid: null, dead: false, flashN: null, cal: false, rtt: 0, sent: 0, acks: 0 };
+    A.fx = new AIMX.Euro(1.2, 0.012, 1); A.fy = new AIMX.Euro(1.2, 0.012, 1);
+    A.update = function (nv) { aUpdate(A, nv); };
+    return A;
+  }
+  function aAspect(v) { var a = +v.aspect || 16 / 9; return Math.max(1, Math.min(2.5, a)); }
+  function aCan(v) {
+    var A = AM;
+    if (!A || A.id !== v.id || !S.inGame || v.locked || v.reveal || v.next || A.dead) return false;
+    return !(loc(v.id).timeUp || expired(v));
+  }
+  function aPref() { var m = store('party:aim:mode'); return m === 'pad' || m === 'gyro' ? m : ''; }
+  function aWantMode(v) {
+    var p = aPref(), want = v.mode === 'pad' || v.mode === 'gyro' ? v.mode : '';
+    if (want === 'pad') return 'pad';
+    if ((p === 'gyro' || want === 'gyro' || !p) && GY.state === 'on') return 'gyro';
+    return 'pad';
+  }
+  function aSetMode(A, m, user, quiet) {
+    if (A.mode === m) return;
+    A.mode = m;
+    if (user) { store('party:aim:mode', m); A.userMode = true; }
+    if (m === 'gyro') {
+      if (!GY.calDone) A.cal = true;
+      A.rx = A.x; A.ry = A.y; A.fx.reset(); A.fy.reset();
+    }
+    aQueue(A, 'mode:' + m);
+    if (!quiet) aRepaint();
+  }
+  function aMoveTo(A, x, y) {
+    x = Math.max(0, Math.min(1000, x)); y = Math.max(0, Math.min(A.h, y));
+    if (x === A.x && y === A.y) return;
+    A.x = x; A.y = y;
+    aDot(A);
+    if (aCan(S.view)) aSchedule(A);
+  }
+  function aCenter(A) {
+    A.x = A.rx = 500; A.y = A.ry = Math.round(A.h / 2);
+    A.fx.reset(); A.fy.reset();
+    aDot(A); buzzPhone(12);
+    if (aCan(S.view)) aSchedule(A);
+  }
+  function aDot(A) {
+    if (!A.dotEl) return;
+    A.dotEl.style.left = (A.x / 10).toFixed(2) + '%';
+    A.dotEl.style.top = (100 * A.y / A.h).toFixed(2) + '%';
+  }
+  /* --- sending: positions (latest only), shots and other actions (in order) */
+  function aSchedule(A) {
+    if (A.inflight || A.dead || !S.inGame) return;
+    if (A.sx === A.x && A.sy === A.y) return;
+    var wait = A.interval - (Date.now() - A.sentAt);
+    if (wait > 0) { if (!A.timer) A.timer = setTimeout(function () { A.timer = null; aSchedule(A); }, wait); return; }
+    aSend(A);
+  }
+  function aSend(A) {
+    var x = Math.round(A.x), y = Math.round(A.y), t0 = Date.now();
+    A.sx = A.x; A.sy = A.y; A.sentAt = t0; A.inflight = true; A.n = (A.n + 1) % 100000; A.sent++;
+    var body = A.legacy ? { id: S.me.id, key: S.me.key, view_id: A.id, type: 'action', value: 'aim:' + x + ',' + y, cid: rid() }
+                        : { id: S.me.id, key: S.me.key, view_id: A.id, type: 'aim', value: { x: x, y: y, n: A.n } };
+    http('POST', '/api/rooms/' + S.code + '/event', body, function (st, j) {
+      if (AM !== A) return;
+      A.inflight = false;
+      if (st === 200 && j && j.ok) {
+        A.acks++; var d = Date.now() - t0; A.rtt = A.rtt ? A.rtt * 0.8 + d * 0.2 : d;
+        aSchedule(A); return;
+      }
+      if (st === 400 && j && j.error === 'bad_type' && !A.legacy) {
+        A.legacy = true; A.interval = 125; A.sx = null; aSchedule(A); return;   // an older hub: slower, as actions
+      }
+      if (st === 0 || st >= 500) { A.sx = null; setTimeout(function () { if (AM === A) aSchedule(A); }, 400); return; }
+      if (st === 410 || st === 403) return leaveLocally(t('not_in'));
+      if (st === 404) return leaveLocally(t('over'));
+      A.sx = null;                                      // 409 stale / locked: wait for the next view update
+    }, 4000);
+  }
+  function aQueue(A, value) {
+    if (!S.inGame || A.dead) return;
+    A.shots.push({ value: value, cid: rid(), tries: 0 });
+    if (A.shots.length > 40) A.shots.shift();
+    aPump(A);
+  }
+  function aPump(A) {
+    if (A.shotIn || !A.shots.length || A.dead) return;
+    var s = A.shotIn = A.shots[0];
+    http('POST', '/api/rooms/' + S.code + '/event', { id: S.me.id, key: S.me.key, view_id: A.id, type: 'action', value: s.value, cid: s.cid }, function (st, j) {
+      if (AM !== A || A.shotIn !== s) return;
+      if (st === 0 || st >= 500) {
+        s.tries++;
+        setTimeout(function () { if (AM === A && A.shotIn === s) { A.shotIn = null; aPump(A); } }, Math.min(2000, 250 * s.tries));
+        return;
+      }
+      A.shotIn = null; A.shots.shift();
+      if (st === 410 || st === 403) return leaveLocally(t('not_in'));
+      if (st === 404) return leaveLocally(t('over'));
+      if (st === 409) { A.shots = []; return; }          // the round is over / paused: those shots are void
+      aPump(A);
+    }, 5000);
+  }
+  function aFire(A) {
+    var v = S.view;
+    if (!v || !aCan(v) || A.cal) return;
+    if (v.safe) { buzzPhone(6); return; }                 // the safety catch: aim, don't shoot yet
+    var tm = Date.now();
+    if (tm - A.lastShot < A.fireMs) return;
+    if (A.clip && (A.reloading || A.ammo <= 0)) { if (!A.reloading) aReload(A); else buzzPhone(6); return; }
+    A.lastShot = tm;
+    if (A.clip) A.ammo--;
+    if (A.sx !== A.x || A.sy !== A.y) { clearTimeout(A.timer); A.timer = null; }
+    aQueue(A, 'fire:' + Math.round(A.x) + ',' + Math.round(A.y));
+    A.sx = A.x; A.sy = A.y;                              // the shot carries the position
+    buzzPhone(14);
+    if (A.padEl) { A.padEl.className = A.padEl.className.replace(/ ?is-shot/g, ''); void A.padEl.offsetWidth; A.padEl.className += ' is-shot'; }
+    aFoot(A, v);
+  }
+  function aReload(A, shaken) {
+    var v = S.view;
+    if (!v || !A.clip || A.reloading || A.ammo >= A.clip || !aCan(v)) return;
+    A.reloading = Date.now();
+    aQueue(A, 'reload');
+    buzzPhone(shaken ? [30, 60, 30] : 25);
+    aFoot(A, v);
+    setTimeout(function () {
+      if (AM !== A || !A.reloading) return;
+      A.reloading = 0; A.ammo = A.clip; buzzPhone(10);
+      if (S.view && S.view.id === A.id) aFoot(A, S.view);
+    }, A.reloadMs);
+  }
+  var AM_LAST = null;             // where the last aim view left the crosshair (the next round starts there)
+  function aStop(A) { if (!A) return; A.dead = true; clearTimeout(A.timer); A.timer = null; AM_LAST = { x: A.x, y: A.y, h: A.h, mode: A.mode, userMode: A.userMode }; }
+  function aRepaint() { if (AM && S.view && S.view.id === AM.id && S.view.type === 'aim') aUpdate(AM, S.view); }
+
+  /* --- touch pad */
+  function aPadDown(e) {
+    var A = AM, v = S.view;
+    if (!A || !v || v.id !== A.id) return;
+    if (e.preventDefault) e.preventDefault();
+    if (A.mode === 'gyro') { aFire(A); return; }         // gyro: the whole pad is the trigger
+    if (A.pid !== null) { if (e.pointerId !== A.pid) aFire(A); return; }   // a second finger: a shot
+    A.pid = e.pointerId; A.px = e.clientX; A.py = e.clientY; A.pt = e.timeStamp || Date.now(); A.down = A.pt; A.moved = 0;
+    try { A.padEl.setPointerCapture(e.pointerId); } catch (x) {}
+  }
+  function aPadMove(e) {
+    var A = AM;
+    if (!A || A.pid === null || e.pointerId !== A.pid || A.mode === 'gyro') return;
+    if (e.preventDefault) e.preventDefault();
+    var list = e.getCoalescedEvents ? e.getCoalescedEvents() : null, i, x = A.x, y = A.y;
+    if (!list || !list.length) list = [e];
+    for (i = 0; i < list.length; i++) {
+      var ev = list[i], tm = ev.timeStamp || Date.now(), dx = ev.clientX - A.px, dy = ev.clientY - A.py;
+      var dt = Math.max(1, tm - A.pt), d = Math.sqrt(dx * dx + dy * dy), f = AIMX.accel(d / dt) * AIMX.PAD * A.sens;
+      A.px = ev.clientX; A.py = ev.clientY; A.pt = tm; A.moved += d;
+      x += dx * f; y += dy * f;
+    }
+    if (aCan(S.view)) aMoveTo(A, x, y);
+  }
+  function aPadUp(e) {
+    var A = AM;
+    if (!A || A.pid === null || e.pointerId !== A.pid) return;
+    try { A.padEl.releasePointerCapture(A.pid); } catch (x) {}
+    A.pid = null;
+    var dur = (e.timeStamp || Date.now()) - A.down;
+    if (e.type === 'pointerup' && A.moved < 10 && dur < 260) aFire(A);    // a tap shoots, as on a trackpad
+  }
+
+  /* --- the parts rebuilt on every update: head, the mode bar, the pad's hint and overlays, the foot */
+  function aHead(A, v) {
+    var h = A.headEl;
+    while (h.firstChild) h.removeChild(h.firstChild);
+    var res = resultBlock(v, null, null);
+    if (res) add(h, res);
+    if (v.title || v.text) {
+      var box = el('div', 'av-prompt');
+      if (v.title) add(box, el('div', 'kicker', v.title));
+      if (v.text) add(box, el('div', 'q', v.text));
+      add(h, box);
+    }
+  }
+  function aModes(A, v) {
+    var m = A.modesEl;
+    while (m.firstChild) m.removeChild(m.firstChild);
+    var seg = el('div', 'av-seg');
+    var bp = el('button', 'av-m' + (A.mode === 'pad' ? ' on' : ''), t('aim_pad'));
+    var bg = el('button', 'av-m' + (A.mode === 'gyro' ? ' on' : '') + (GY.state === 'insecure' || GY.state === 'none' || GY.state === 'denied' ? ' no' : ''), t('aim_gyro'));
+    bp.type = bg.type = 'button';
+    bp.onclick = function () { aSetMode(A, 'pad', true); };
+    bg.onclick = function () {
+      if (GY.state === 'on') { aSetMode(A, 'gyro', true); return; }
+      if (GY.state === 'probing') { toast(t('aim_gyro_wait')); return; }
+      if (GY.state === 'insecure') { toast(t('aim_gyro_insecure')); return; }
+      if (GY.state === 'none') { toast(t('aim_gyro_none')); return; }
+      if (GY.state === 'denied') { toast(t('aim_gyro_denied')); return; }
+      var go = function () { if (GY.state === 'on') aSetMode(A, 'gyro', true); else { aRepaint(); toast(t(GY.state === 'denied' ? 'aim_gyro_denied' : GY.state === 'insecure' ? 'aim_gyro_insecure' : 'aim_gyro_none')); } };
+      if (GY.state === 'ask' || (gyNeedsPermission() && !GY.asked)) gyAsk(go); else gyStart(go);
+    };
+    add(seg, bp, bg);
+    var bc = el('button', 'av-b', '⊕ ' + t('aim_center')); bc.type = 'button';
+    bc.onclick = function () { aCenter(A); };
+    var dots = ['●○○', '●●○', '●●●'][AIMX.SENS.indexOf(A.sens) >= 0 ? AIMX.SENS.indexOf(A.sens) : 1];
+    var bs = el('button', 'av-b', t('aim_speed') + ' ' + dots); bs.type = 'button';
+    bs.onclick = function () {
+      var i = AIMX.SENS.indexOf(A.sens); A.sens = AIMX.SENS[(i + 1) % AIMX.SENS.length];
+      store('party:aim:sens', A.sens); buzzPhone(6); aModes(A, S.view);
+    };
+    add(m, seg, bc, bs);
+  }
+  function aPadParts(A, v) {
+    var o = A.overEl;
+    while (o.firstChild) o.removeChild(o.firstChild);
+    A.padEl.className = 'av-pad' + (A.mode === 'gyro' ? ' is-gyro' : '') + (aCan(v) ? '' : ' is-off');
+    A.hintEl.textContent = A.mode === 'gyro' ? t('aim_gyro_hint') : t('aim_pad_hint');
+    if (A.color) { A.dotEl.style.background = A.color; A.dotEl.style.boxShadow = '0 0 0 3px rgba(0,0,0,.35), 0 0 14px ' + A.color; }
+    var l = loc(v.id), lockText = null;
+    if (!S.inGame) lockText = null;
+    else if (l.timeUp || expired(v)) lockText = t('time_up');
+    else if (v.locked) lockText = v.lock_text || t('wait');
+    if (lockText && !v.reveal) { var lk = el('div', 'av-lock'); add(lk, el('div', null, lockText)); add(o, lk); }
+    else if (A.mode === 'gyro' && A.cal) {
+      var cal = el('div', 'av-cal');
+      add(cal, el('div', 'av-cal-t', t('aim_cal_title')));
+      var cb = el('button', 'btn primary', t('aim_cal_btn')); cb.type = 'button';
+      cb.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); A.cal = false; GY.calDone = true; aCenter(A); aRepaint(); };
+      cb.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      add(cal, cb); add(o, cal);
+    }
+    var ak = A.askEl;
+    while (ak.firstChild) ak.removeChild(ak.firstChild);
+    if (A.mode === 'pad' && GY.state === 'ask' && !lockText && S.inGame) {
+      var ask = el('button', 'btn av-ask', t('aim_gyro_ask')); ask.type = 'button';
+      ask.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      ask.onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        gyAsk(function () { if (GY.state === 'on') aSetMode(A, 'gyro', true); else { aRepaint(); toast(t('aim_gyro_denied')); } });
+      };
+      add(ak, ask);
+    }
+    var f = v.flash;
+    if (f && typeof f === 'object' && f.n !== undefined && f.n !== A.flashN) {
+      A.flashN = f.n;
+      if (f.text) {
+        var p = el('div', 'av-pop k-' + (f.kind || 'hit'), str(f.text));
+        add(A.popsEl, p);
+        setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 900);
+        if (f.kind === 'gold') buzzPhone([25, 40, 25, 40, 25]); else if (f.kind === 'bad') buzzPhone(160); else if (f.kind !== 'miss') buzzPhone([18, 30, 18]);
+      }
+    }
+  }
+  function aFoot(A, v) {
+    var f = A.footEl, can = aCan(v);
+    while (f.firstChild) f.removeChild(f.firstChild);
+    if (v.note) add(f, el('div', 'av-note', str(v.note)));
+    var row = el('div', 'av-row');
+    if (A.clip) {
+      var am = el('div', 'av-ammo' + (A.reloading ? ' is-rl' : ''));
+      for (var i = 0; i < A.clip; i++) add(am, el('i', i < A.ammo && !A.reloading ? 'on' : ''));
+      var rb = el('button', 'btn av-rl' + (A.ammo <= 0 && !A.reloading ? ' is-hot' : ''), A.reloading ? t('aim_reloading') : t('aim_reload'));
+      rb.type = 'button'; rb.disabled = !can || !!A.reloading || A.ammo >= A.clip;
+      rb.addEventListener('pointerdown', function (e) { e.preventDefault(); aReload(A); });
+      add(row, am, rb);
+      if (GY.state === 'on') add(f, row, el('div', 'av-shake', t('aim_shake'))); else add(f, row);
+    }
+    var empty = A.clip && (A.ammo <= 0 || A.reloading), safe = !!v.safe;
+    var fb = el('button', 'btn av-fire' + (can && !safe ? '' : ' is-off') + (empty && !safe ? ' is-empty' : '') + (safe ? ' is-safe' : ''),
+      safe ? (v.safe_text || t('aim_safe')) : empty ? (A.reloading ? t('aim_reloading') : t('aim_empty')) : (v.button || t('aim_fire')));
+    fb.type = 'button';
+    if (A.color && !empty && !safe) { fb.style.background = A.color; fb.style.color = '#fff'; }
+    fb.addEventListener('pointerdown', function (e) { e.preventDefault(); aFire(A); });
+    fb.addEventListener('click', function (e) { if (!window.PointerEvent) aFire(A); });
+    add(f, fb);
+    /* up to 2 small buttons under the trigger: "action" events with their ids */
+    var acts = v.actions instanceof Array ? v.actions.slice(0, 2) : [];
+    if (acts.length) {
+      var ar = el('div', 'av-acts');
+      for (var k = 0; k < acts.length; k++) (function (a) {
+        var id = typeof a === 'object' && a ? (a.id !== undefined ? str(a.id) : str(a.text)) : str(a);
+        var b = el('button', 'btn ghost' + colorClass(a && a.color), typeof a === 'object' && a ? str(a.text) : str(a));
+        b.type = 'button'; b.disabled = !S.inGame || !!v.locked;
+        b.onclick = function () { buzzPhone(10); aQueue(A, id); };
+        add(ar, b);
+      })(acts[k]);
+      add(f, ar);
+    }
+  }
+  function aUpdate(A, v) {
+    A.color = /^#[0-9a-fA-F]{6}$/.test(str(v.color)) ? v.color : null;
+    if (A.boxEl) A.boxEl.style.setProperty('--av', A.color || '#ffcc33');
+    var c = parseInt(v.clip, 10) || 0;
+    if (c !== A.clip) { A.clip = Math.max(0, Math.min(12, c)); A.ammo = A.clip; A.reloading = 0; }
+    A.reloadMs = Math.max(200, Math.min(4000, parseInt(v.reload_ms, 10) || 900));
+    A.fireMs = Math.max(60, Math.min(2000, parseInt(v.fire_ms, 10) || 150));
+    var rate = Math.max(5, Math.min(60, parseInt(v.rate, 10) || 30));
+    if (window.__partyWs) rate = Math.min(rate, 20);                   // the cloud's WebSocket: ~20 a second is plenty
+    if (!A.legacy) A.interval = Math.round(1000 / rate);
+    if (!v.locked && A.wasLocked) { A.sx = null; }
+    A.wasLocked = !!v.locked;
+    if (A.mode === null || (A.mode === 'gyro' && GY.state !== 'on')) aSetMode(A, aWantMode(v), false, true);
+    else if (A.mode === 'pad' && !A.userMode && !A.autoGyro && GY.state === 'on' && aWantMode(v) === 'gyro') { A.autoGyro = true; aSetMode(A, 'gyro', false, true); }
+    if (!aCan(v) && A.pid !== null) { A.pid = null; }
+    aHead(A, v); aModes(A, v); aPadParts(A, v); aFoot(A, v);
+    aDot(A);
+    if (aCan(v)) aSchedule(A);
+  }
+
+  VIEWS.aim = function (v, root) {
+    if (!AM || AM.id !== v.id) {
+      aStop(AM);
+      var prev = AM_LAST;
+      AM = aimCtl(v);
+      var sv = +store('party:aim:sens') || 1;
+      AM.sens = AIMX.SENS.indexOf(sv) >= 0 ? sv : 1;
+      AM.h = Math.round(1000 / aAspect(v));
+      var st = v.start && typeof v.start === 'object' ? v.start : (prev && prev.h === AM.h ? { x: prev.x, y: prev.y } : null);
+      AM.x = AM.rx = st && isFinite(+st.x) ? Math.max(0, Math.min(1000, +st.x)) : 500;
+      AM.y = AM.ry = st && isFinite(+st.y) ? Math.max(0, Math.min(AM.h, +st.y)) : Math.round(AM.h / 2);
+      if (prev && prev.mode) { AM.mode = prev.mode; AM.userMode = prev.userMode; }
+      AM.flashN = v.flash && typeof v.flash === 'object' ? v.flash.n : null;   // a flash already there (a reload) is not shown again
+      if (AM.mode) aQueue(AM, 'mode:' + AM.mode);
+    }
+    var A = AM;
+    var box = el('div', 'av');
+    A.boxEl = box; A.box = box;
+    A.headEl = el('div', 'av-head');
+    A.modesEl = el('div', 'av-modes');
+    A.padEl = el('div', 'av-pad');
+    var scr = el('div', 'av-screen'); scr.style.aspectRatio = String(1000 / A.h);
+    A.dotEl = el('i', 'av-dot'); add(scr, A.dotEl);
+    A.hintEl = el('div', 'av-hint');
+    A.overEl = el('div', 'av-over');
+    A.popsEl = el('div', 'av-pops');
+    A.askEl = el('div', 'av-askbox');
+    add(A.padEl, scr, A.hintEl, A.askEl, A.popsEl, A.overEl);
+    A.footEl = el('div', 'av-foot');
+    add(box, A.headEl, A.modesEl, A.padEl, A.footEl);
+    add(root, box);
+    root.className = 'av-root' + (v.host || v.next ? ' av-more' : '');   /* a host box or «Next» under it: scroll */
+    if (window.PointerEvent) {
+      A.padEl.addEventListener('pointerdown', aPadDown);
+      A.padEl.addEventListener('pointermove', aPadMove);
+      A.padEl.addEventListener('pointerup', aPadUp);
+      A.padEl.addEventListener('pointercancel', aPadUp);
+    }
+    A.padEl.addEventListener('touchstart', function (e) { if (!(e.target.closest && e.target.closest('button'))) e.preventDefault(); }, { passive: false });
+    if (GY.state === 'unknown') gyStart(null);     // listen for the sensors (the probe repaints when it knows)
+    A.update(v);
+  };
+
   VIEWS.order = function (v, root) {
     var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), i;
     var items = [], byId = {};
@@ -2597,6 +3197,11 @@ input { -webkit-user-select: text; user-select: text; }
       DR.update(v); tick();                          // keep the canvas (and a stroke in progress)
       return;
     }
+    if (v.type === 'aim' && AM && AM.id === v.id && AM.box && AM.box.parentNode === root && !v.next && !v.host) {
+      AM.update(v); tick();                          // keep the pad (and a drag in progress)
+      return;
+    }
+    if (AM && (v.type !== 'aim' || AM.id !== v.id)) { aStop(AM); AM = null; }
     while (root.firstChild) root.removeChild(root.firstChild);
     root.className = '';
     var fn = VIEWS[v.type];

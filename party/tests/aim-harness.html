@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>aim harness</title></head>
+<body style="background:#111;color:#eee;font:24px sans-serif">
+<div id="code"></div><pre id="log"></pre>
+<script>
+  var m = /[?&]hub=([^&#]+)/.exec(location.search);
+  if (m) window.PARTY_URL = decodeURIComponent(m[1]);
+</script>
+<script src="../party.js"></script>
+<script>
+  /* the TV side of aim_test.py: every aim position (onAim) with the TV's own arrival time, every other event */
+  var H = { aims: [], events: [], joins: [], ready: [], errors: [] };
+  var lm = /[?&]lang=([^&#]+)/.exec(location.search), nm = /[?&]noaim=1/.test(location.search);
+  if (lm) Party.configure({ lang: lm[1] });
+  var cbs = {
+    onReady: function (i) { H.ready.push(i); document.getElementById('code').textContent = i.code; },
+    onJoin: function (p) { H.joins.push(p.name); },
+    onEvent: function (p, e) { H.events.push({ name: p.name, id: p.id, view_id: e.view_id, type: e.type, value: e.value, at: e.at, got: Date.now() }); },
+    onError: function (e) { H.errors.push(e.code); }
+  };
+  if (!nm) cbs.onAim = function (p, e) { H.aims.push({ name: p.name, id: p.id, view_id: e.view_id, value: e.value, at: e.at, got: Date.now() }); };
+  H.room = Party.host({ game: 'aimtest', title: 'Aim', resume: false }, cbs);
+  function byName(n) { var l = H.room.players(); for (var i = 0; i < l.length; i++) if (l[i].name === n) return l[i].id; return null; }
+</script>
+</body></html>

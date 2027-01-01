@@ -3265,6 +3265,10 @@ var qrcode = function() {
         // live strokes from a draw view: not numbered, not replayed (see room.sketch)
         p = players[msg.event.player];
         if (p) call(typeof cb.onDraw === 'function' ? 'onDraw' : 'onEvent', p, msg.event);
+      } else if (msg.t === 'aim') {
+        // a crosshair position from an aim view (1.8.0): not numbered, not replayed, only the latest one matters
+        p = players[msg.event.player];
+        if (p) call(typeof cb.onAim === 'function' ? 'onAim' : 'onEvent', p, msg.event);
       } else if (msg.t === 'replaced') {
         // the same room was opened by another host page; this one steps aside
         shutdown();
@@ -3481,7 +3485,7 @@ var qrcode = function() {
   }
 
   window.Party = {
-    version: '1.7.0',
+    version: '1.8.0',
     /* «Next» vote (1.4.0): how many of n players must press «Next» — ceil(n / 2): 1→1, 2→1, 3→2, 4→2, 5→3 */
     nextNeed: function (n) { n = Math.max(0, Math.floor(Number(n) || 0)); return n ? Math.ceil(n / 2) : 0; },
     /* Colours of choice buttons on the phone, so the TV can paint the same ones. */

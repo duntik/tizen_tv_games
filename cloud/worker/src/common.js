@@ -1,7 +1,7 @@
 // Shared constants and helpers of the cloud Party Hub.
 // The limits mirror party/server.py (VERSION 1.2.0) unless a comment says otherwise.
 
-export const VERSION = "1.2.0-cloud.1";   // speaks party/server.py 1.2.0
+export const VERSION = "1.2.0-cloud.2";   // speaks party/server.py 1.2.0, plus the "aim" events of hub 1.4.0 (cloud.2)
 
 // Room codes: same alphabet as the LAN hub. No 0/O/1/I, and every letter has
 // an identical-looking Cyrillic twin, so a code typed on a Russian keyboard works.
@@ -27,6 +27,8 @@ export const L = {
   MAX_SKETCH_STROKES: 2000,
   MAX_DRAWING: 96 * 1024,      // bytes, a finished drawing attached to a view
   DRAW_GRACE_MS: 3000,
+  // aiming ("aim" view, LAN hub 1.4.0): positions are relayed, never stored
+  MAX_AIM_VALUE: 256,          // bytes, one crosshair position
   // streams
   PING_EVERY_MS: 10000,        // SSE: a ping message after 10 s of silence (same as the LAN hub)
   SSE_TICK_MS: 2000,           // SSE: a 3-byte comment every 2 s, so a vanished client is noticed quickly
@@ -41,7 +43,7 @@ export const L = {
   JOIN_RATE: 1, JOIN_BURST: 40,          // new players per room (per second, burst)
 };
 
-export const EVENT_TYPES = ["answer", "press", "submit", "action", "draw"];
+export const EVENT_TYPES = ["answer", "press", "submit", "action", "draw", "aim"];
 
 export function foldCode(raw) {
   let s = String(raw == null ? "" : raw).trim().toUpperCase();

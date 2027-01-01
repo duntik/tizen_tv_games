@@ -7,6 +7,17 @@ One small server on the home LAN that every TV game shares. It does two independ
 
 Adding a game needs zero changes here. Adding a data set means dropping one file into `packs/`.
 
+**Version 1.8.0** (1 January 2027) adds the **`aim` view** and, for it, the hub's first new event type since 1.2:
+**`aim`** (hub 1.4.0 — the Python hub, the C# hub of the Samsung shell, the LG service hub and the cloud hub all have
+it). The phone moves a crosshair on the TV with a touch pad (relative, with acceleration) or with its gyroscope
+(relative "air mouse", a «Centre» button to calibrate), and shoots with a big trigger. Positions go to the TV up to
+~30 times a second as `aim` events that the hub relays at once and never stores (no `seq`, no log, no replay, no
+state-file write); shots are ordinary `action` events. On the TV `onAim(player, ev)`; a game without `onAim` gets
+them in `onEvent`. Backward compatible: older views, events and clients are untouched; a phone page older than 1.8
+shows the view's `title` and `text`; a 1.8 phone page on an older hub falls back to sending the positions as
+`action` events (`"aim:x,y"`, ~8 a second). The Python hub also sets `TCP_NODELAY` now: its answers on a kept-alive
+connection no longer wait ~40 ms for Nagle's algorithm.
+
 **Version 1.7.0** (1 January 2027) adds the **`grid` view** on the phone page — a square board of cells with letters
 and numbers around it, for a sea battle: the player places a fleet on the phone (tap, turn, drag, «Random», «Ready»;
 the layout is checked on the phone and sent as one event), aims at a cell and fires, or just looks at a board, with
@@ -36,7 +47,7 @@ party.js             TV-side library, global `Party` (ES5, includes the QR encod
 example-host.html    complete minimal game: room, QR, players, choice, reveal, score, pack
 packs/               content packs, one .py per pack (example_countries.py)
 vendor/qrcode.js     qrcode-generator 2.0.4 (MIT), the copy embedded in party.js
-tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view, next_test.py: «Next», host_test.py: the host role)
+tests/               Playwright end-to-end tests and the pack tests (draw_test.py: the draw view, next_test.py: «Next», host_test.py: the host role, aim_test.py: the aim view and aim events)
 shots/               screenshots of every phone view and the example host
 ```
 
@@ -148,6 +159,7 @@ Callbacks (all optional):
 | `onPlayers(players)` | the full list, after every (re)connect of the host stream |
 | `onEvent(player, event)` | a player did something |
 | `onDraw(player, event)` | live strokes from a `draw` view (since 1.2.0): `event.type === 'draw'`, `event.value = {ops, rev}`. Without `onDraw` these go to `onEvent`. Not replayed after a reconnect — see `room.sketch`. |
+| `onAim(player, event)` | a crosshair position from an `aim` view (since 1.8.0): `event.type === 'aim'`, `event.value = {x, y, n}`, `event.at` (hub clock). Up to ~30 a second per phone; only the latest matters (not numbered, not replayed). Without `onAim` these go to `onEvent`. |
 | `onStatus(s)` | `'connected'`, `'reconnecting'` (stream lost, retrying), `'offline'` (10 s or 4 attempts without the hub; it keeps retrying every 5 s) |
 | `onError({code, message})` | `unreachable`, `room_lost`, `replaced`, `busy`, or a hub error code from a failed `send` without its own callback |
 
@@ -449,6 +461,40 @@ strip at the top.
   view, so a reload keeps it; the host should still check it. `labels: {rotate, random, remove, clear}` rename the
   tool buttons.
 
+### `aim` — a crosshair on the TV (since 1.8.0)
+```json
+{"type": "aim", "id": "r2", "repeat": true, "title": "Round 2 · Clay", "text": "Gold ×5 · don't hit the pigeons",
+ "color": "#e5484d", "aspect": 1.7778, "clip": 6, "reload_ms": 900, "fire_ms": 150, "button": "Fire!",
+ "score": "1 250", "note": "Combo ×3", "flash": {"n": 14, "kind": "hit", "text": "+300"}}
+```
+The phone keeps a crosshair on a field `x` 0..1000, `y` 0..1000/`aspect` (default 16/9) and moves it with
+- **the touch pad** (always there): drag a finger — relative movement with acceleration (a slow stroke is precise, a
+  fast one crosses the screen); a tap on the pad, or a second finger, shoots;
+- **the gyroscope**: turning the phone left / right and tilting it up / down moves the crosshair (the turn rate about
+  the vertical axis and the screen's horizontal axis, so it works held flat like a remote or upright like a camera,
+  with a One Euro filter and a small dead zone). First «Point the phone at the middle of the TV» + «Done»; the
+  «Centre» button re-centres at any time. A tap anywhere on the pad shoots.
+
+Which one: the player's last choice (kept on the phone), else the gyro when the phone gives one, else the pad; the
+switch is always at the top (`mode: 'pad'` in the view forces the pad). **Browsers give motion sensors to https
+pages only** — over the LAN hub's plain http the gyro is crossed out and the pad is used (the cloud hub is https); on
+iOS 13+ a «Turn on the gyro» button asks for the permission (only a tap may ask). A speed button (3 steps) is kept
+on the phone too.
+
+`clip` (1..12, default none = unlimited) shows the rounds; an empty clip turns the trigger into «Reload», the «Reload»
+button or a shake of the phone (when the sensors work) reloads in `reload_ms`. `fire_ms` is the least time between
+two shots. `safe: true` is the safety catch: the crosshair moves, the trigger says `safe_text` (default «Приготовься…» /
+“Get ready…”) and shoots nothing — for a countdown before a round. `flash: {n, kind: 'hit' | 'gold' | 'bad' | 'miss',
+text}` pops `text` over the pad (and buzzes) each time `n` changes — send it after each shot. `actions` (up to 2
+`{id, text, color}`) are small buttons under the trigger that send `{type: "action", value: "<id>"}`. `note` is a line under the pad, `score` / `timer` /
+`locked` / `lock_text` as in any view. Updates of the same view never interrupt a drag.
+
+Events (send the view with `repeat: true`):
+- `aim` — `{x, y, n}` (integers; `n` counts up) whenever the crosshair moved, at most `rate` a second (default 30,
+  5–60; 20 on the cloud's WebSocket), one request in flight. Relayed at once, never stored (see §5).
+- `action` `"fire:<x>,<y>"` — a shot at the crosshair (shots are queued and sent in order); `"reload"`;
+  `"mode:pad"` / `"mode:gyro"` — the phone's mode (once per view and on every change).
+
 ### `next` — the «Next» button under any view (since 1.4.0)
 Set by `room.nextVote` (see §3), not by hand: `next: {v, votes, need, text?, options?: [{id, text, votes}]}` and
 `next_done: true | <option id>` for a player who has pressed. The phone shows, under the view, one big «Дальше» /
@@ -488,7 +534,7 @@ Only needed to write a client other than `party.js` / the phone page. All respon
 | `POST /api/rooms/CODE/join` | – / player | `{name}` → `{ok, id, key, name, rejoined: false, room, now}`. With `{id, key}` of an existing player → same player back (`rejoined: true`). With `{id, key, rejoin: true}` and no such player → 410 `gone` instead of creating one. Errors: 400 `bad_name`, 409 `full`. A taken name gets a suffix («Аня 2»). |
 | `GET /api/rooms/CODE/stream?id=P&key=K` | player | SSE stream for the phone |
 | `GET /api/rooms/CODE/sketch?token=T&player=P` | host | → `{ok, player, sketch: {view_id, strokes, rev, points} \| null, view_id, done}` — the drawing of the player's latest draw view (1.2.0) |
-| `POST /api/rooms/CODE/event` | player | `{id, key, view_id, type, value, cid}` → `{ok, at, done}` (`draw`: `{ok, at, rev, done: null}`). `type`: `answer|press|submit|action`, and `draw` on a draw view only (else 400 `bad_type`). `cid`: optional client-generated id; a retry with the same `cid` is not relayed twice. Errors: 409 `stale` / `locked` / `late`, 413 `too_large`, 410 `gone`, 403. A second event on a non-`repeat` view → `{ok, duplicate: true, done}` and nothing is relayed. |
+| `POST /api/rooms/CODE/event` | player | `{id, key, view_id, type, value, cid}` → `{ok, at, done}` (`draw`: `{ok, at, rev, done: null}`; `aim`: `{ok, at}`). `type`: `answer|press|submit|action`, `draw` on a draw view only and `aim` on an aim view only (else 400 `bad_type`). `aim` (hub 1.4.0): `value` `{x, y, …}` with x, y numbers (else 400 `bad_aim`), at most 256 bytes; checked for `stale` / `locked`, then relayed and forgotten — no `done`, no `cid`, no timer check, no log. `cid`: optional client-generated id; a retry with the same `cid` is not relayed twice. Errors: 409 `stale` / `locked` / `late`, 413 `too_large`, 410 `gone`, 403. A second event on a non-`repeat` view → `{ok, duplicate: true, done}` and nothing is relayed. |
 | `POST /api/rooms/CODE/leave` | player | `{id, key}` → `{ok}`; the player is removed |
 
 Host actions require the host token; player actions require that player's own key. Ids alone authorise nothing. Tokens are compared in constant time.
@@ -503,6 +549,7 @@ Host stream messages:
 {"t":"leave","player":{…}}       (+ "gone": true when the player left for good)
 {"t":"event","seq":13,"event":{"player","view_id","type","value","at","ms"}}     (also carries an SSE `id:` line)
 {"t":"draw","event":{"player","view_id","type":"draw","value":{"ops","rev"},"at","ms"}}   live strokes (1.2.0): no seq, not replayed
+{"t":"aim","event":{"player","view_id","type":"aim","value":{"x","y","n"},"at"}}         a crosshair position (hub 1.4.0): no seq, not replayed
 {"t":"replaced"}                 another host connection took over this room
 {"t":"closed","reason":"closed"|"expired"}
 ```
@@ -619,6 +666,7 @@ python3 tests/e2e.py             # relay: TV page from file:// + 3 emulated phon
 python3 tests/packs_test.py      # content packs against a local fake SPARQL/MediaWiki endpoint
 python3 tests/pack_client_test.py  # Party.pack / Party.available in a browser
 python3 tests/draw_test.py       # the draw view: touch strokes, batching, limits, reloads, drawing field (62 checks)
+python3 tests/aim_test.py        # aim events on the wire, the aim view: pad, rate, latency, shots, clip, gyro (89 checks)
 ```
 `e2e.py` and `draw_test.py` also run against the C# hub of the TV shell: `cd shell/test && dotnet build -c Release`, then
 `PARTY_SERVER_CMD="dotnet <repo>/shell/test/bin/Release/net8.0/HubTest.dll {port} <repo>/party {state}" python3 tests/e2e.py`.

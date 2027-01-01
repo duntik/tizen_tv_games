@@ -56,6 +56,7 @@ namespace TvShell
         public readonly List<Player> Players = new List<Player>();   // insertion order
         public Conn Host;
         public long Seq;
+        public long AimHumanAt;           // aim events count as a person at the phone at most every 2 s
         public readonly LinkedList<JsonObject> Log = new LinkedList<JsonObject>();
         public void Touch() => Active = DateTime.UtcNow;
         public Player Find(string id) => id == null ? null : Players.FirstOrDefault(p => p.Id == id);
@@ -74,7 +75,7 @@ namespace TvShell
 
     public static class Hub
     {
-        public const string Version = "1.3.0";
+        public const string Version = "1.4.0";
         public const string DefaultLang = "ru";   // rooms of 1.2 clients (no "lang") are Russian, as before
         public static string CleanLang(string v, string def)
         {
@@ -87,7 +88,8 @@ namespace TvShell
         const int MaxSketchPoints = 12000, DefaultSketchPoints = 6000, MaxSketchStrokes = 2000;
         const int TimerGraceMs = 1000, DrawGraceMs = 3000;
         static readonly TimeSpan RoomTtl = TimeSpan.FromHours(2);
-        static readonly string[] EventTypes = { "answer", "press", "submit", "action", "draw" };
+        static readonly string[] EventTypes = { "answer", "press", "submit", "action", "draw", "aim" };
+        const int MaxAimValue = 256;   // bytes, one crosshair position of an "aim" view (1.4.0)
         static readonly Dictionary<char, char> CyrFold = new Dictionary<char, char>
             { ['А'] = 'A', ['С'] = 'C', ['Е'] = 'E', ['Н'] = 'H', ['К'] = 'K', ['М'] = 'M', ['Р'] = 'P', ['Т'] = 'T', ['Х'] = 'X' };
         static readonly Regex PtsRe = new Regex("^(?:[0-9A-F][0-9A-Za-z_-][0-9A-F][0-9A-Za-z_-])*$");
@@ -434,9 +436,10 @@ namespace TvShell
             var etype = Str(data["type"]);
             if (etype == null || !EventTypes.Contains(etype)) throw new ApiError(400, "bad_type", "Неизвестный тип события");
             var value = data["value"];
-            int cap = etype == "draw" ? MaxDrawValue : MaxValue;
+            int cap = etype == "draw" ? MaxDrawValue : etype == "aim" ? MaxAimValue : MaxValue;
             if (JsonBytes(value) > cap) throw new ApiError(413, "too_large", "Слишком длинный ответ");
             string viewId = Str(data["view_id"]), cid = Str(data["cid"]);
+            if (etype == "aim") return Aim(code, data, value, viewId);
             lock (Lock)
             {
                 long at = NowMs();
@@ -494,6 +497,29 @@ namespace TvShell
                 return new JsonObject { ["ok"] = true, ["at"] = at, ["done"] = Clone(p.Done) };
             }
         }
+
+        /// <summary>A crosshair position from an "aim" view (1.4.0): checked and relayed to the host at once as
+        /// {"t":"aim"}; no seq, no log, no replay, no "done", nothing saved. Shots are ordinary "action" events.</summary>
+        static JsonObject Aim(string code, JsonObject data, JsonNode value, string viewId)
+        {
+            if (!(value is JsonObject o) || !AimNum(o["x"]) || !AimNum(o["y"])) throw new ApiError(400, "bad_aim", "Нужны координаты x и y");
+            lock (Lock)
+            {
+                long at = NowMs();
+                var r = GetRoom(code);
+                var p = NeedPlayer(r, data["id"], data["key"]);
+                r.Touch();
+                if (at - r.AimHumanAt >= 2000) { r.AimHumanAt = at; Awake.Human("phone: aim"); }
+                var v = p.View ?? new JsonObject();
+                if (string.IsNullOrEmpty(viewId) || Str(v["id"]) != viewId) throw new ApiError(409, "stale", "Этот экран уже сменился");
+                if (Str(v["type"]) != "aim") throw new ApiError(400, "bad_type", "Этот экран не для прицеливания");
+                if (Truthy(v["locked"])) throw new ApiError(409, "locked", "Сейчас отвечать нельзя");
+                r.ToHost(new JsonObject { ["t"] = "aim", ["event"] = new JsonObject {
+                    ["player"] = p.Id, ["view_id"] = viewId, ["type"] = "aim", ["value"] = CloneNode(value), ["at"] = at } });
+                return new JsonObject { ["ok"] = true, ["at"] = at };
+            }
+        }
+        static bool AimNum(JsonNode n) => TryNum(n, out var d) && !double.IsNaN(d) && !double.IsInfinity(d) && Math.Abs(d) < 100000;
 
         public static JsonObject Send(string code, JsonObject data)
         {

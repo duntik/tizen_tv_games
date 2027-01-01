@@ -6,6 +6,8 @@ and no server. The TV apps only need a different hub address (`kit/build.py --hu
 "Build integration" below). Owner's step-by-step guide (Russian): [README.md](README.md).
 
 Protocol version: **party/server.py 1.2.0** (incl. `draw`, `/sketch`, the 1.2.0 limits).
+`1.2.0-cloud.2` adds the `aim` events of hub 1.4.0 (party 1.8 `aim` view): a crosshair position `{x, y}` on an aim
+view, checked for `stale` / `locked`, relayed to the host as `{t: "aim"}` and never stored or logged. Needs a deploy.
 Snapshot taken 2026-12-22; when party/ changes its protocol, port the change to `worker/src/`.
 
 ```

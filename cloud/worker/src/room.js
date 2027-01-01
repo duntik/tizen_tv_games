@@ -487,10 +487,11 @@ export class PartyRoom extends DurableObject {
     const etype = data.type;
     if (!EVENT_TYPES.includes(etype)) throw new ApiError(400, "bad_type", "Неизвестный тип события");
     const value = data.value === undefined ? null : data.value;
-    const cap = etype === "draw" ? L.MAX_DRAW_VALUE : L.MAX_VALUE;
+    const cap = etype === "draw" ? L.MAX_DRAW_VALUE : etype === "aim" ? L.MAX_AIM_VALUE : L.MAX_VALUE;
     if (byteLen(value) > cap) throw new ApiError(413, "too_large", "Слишком длинный ответ");
     const viewId = data.view_id;
     const cid = data.cid;
+    if (etype === "aim") return this.aim(data, value, viewId);
     const at = this.now();
     const p = this.needPlayer(data.id, data.key);
     this.touch();
@@ -549,6 +550,24 @@ export class PartyRoom extends DurableObject {
     this.markLog();
     this.markPlayer(p);
     return { ok: true, at, done: p.done || null };
+  }
+
+  // A crosshair position from an "aim" view (LAN hub 1.4.0): checked and relayed to the host at once as
+  // {t: "aim"}; no seq, no log, no replay, no "done", nothing written. Shots are ordinary "action" events.
+  aim(data, value, viewId) {
+    const num = (n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) < 100000;
+    if (!value || typeof value !== "object" || Array.isArray(value) || !num(value.x) || !num(value.y)) {
+      throw new ApiError(400, "bad_aim", "Нужны координаты x и y");
+    }
+    const at = this.now();
+    const p = this.needPlayer(data.id, data.key);
+    this.touch();
+    const v = p.view || {};
+    if (!viewId || v.id !== viewId) throw new ApiError(409, "stale", "Этот экран уже сменился");
+    if (v.type !== "aim") throw new ApiError(400, "bad_type", "Этот экран не для прицеливания");
+    if (v.locked) throw new ApiError(409, "locked", "Сейчас отвечать нельзя");
+    this.toHost({ t: "aim", event: { player: p.id, view_id: viewId, type: "aim", value, at } });
+    return { ok: true, at };
   }
 
   trimLog() {
