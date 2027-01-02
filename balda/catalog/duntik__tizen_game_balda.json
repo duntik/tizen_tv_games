@@ -1,0 +1,12 @@
+{
+  "name": "Balda",
+  "description": "Balda, the Russian word game, for 2-4: add one letter and trace a word through it on a board of wooden tiles. Phones, the remote or the computer (3 levels); Russian and English words. English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_balda",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "BaldaWords.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_balda/main/balda/docs/preview.png"
+}
