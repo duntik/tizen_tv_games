@@ -1,0 +1,91 @@
+# Subjects of the Russian Federation for the «Россия» region of the game (hand-checked, January 2027).
+# code | Natural Earth admin-1 iso_3166_2 | Russian name | English name | administrative centre (RU) | centre (EN) | tier (0 well known, 1, 2)
+# Centre "-" = a federal city or no settled centre: no centre question. The list follows the owner's border decision
+# (Crimea and Sevastopol as part of Russia, see NOTES.md); the four regions annexed in 2022 are NOT included — ask the owner.
+# Leningrad Oblast (Gatchina since 2021, government in St Petersburg) and Moscow Oblast (Krasnogorsk, not in the charter)
+# have no centre question on purpose.
+RU-AD|RU-AD|Адыгея|Adygea|Майкоп|Maykop|2
+RU-AL|RU-AL|Республика Алтай|Altai Republic|Горно-Алтайск|Gorno-Altaysk|1
+RU-ALT|RU-ALT|Алтайский край|Altai Krai|Барнаул|Barnaul|1
+RU-AMU|RU-AMU|Амурская область|Amur Oblast|Благовещенск|Blagoveshchensk|1
+RU-ARK|RU-ARK|Архангельская область|Arkhangelsk Oblast|Архангельск|Arkhangelsk|1
+RU-AST|RU-AST|Астраханская область|Astrakhan Oblast|Астрахань|Astrakhan|1
+RU-BA|RU-BA|Башкортостан|Bashkortostan|Уфа|Ufa|0
+RU-BEL|RU-BEL|Белгородская область|Belgorod Oblast|Белгород|Belgorod|2
+RU-BRY|RU-BRY|Брянская область|Bryansk Oblast|Брянск|Bryansk|2
+RU-BU|RU-BU|Бурятия|Buryatia|Улан-Удэ|Ulan-Ude|1
+RU-CE|RU-CE|Чечня|Chechnya|Грозный|Grozny|0
+RU-CHE|RU-CHE|Челябинская область|Chelyabinsk Oblast|Челябинск|Chelyabinsk|1
+RU-CHU|RU-CHU|Чукотка|Chukotka|Анадырь|Anadyr|0
+RU-CU|RU-CU|Чувашия|Chuvashia|Чебоксары|Cheboksary|1
+RU-DA|RU-DA|Дагестан|Dagestan|Махачкала|Makhachkala|0
+RU-IN|RU-IN|Ингушетия|Ingushetia|Магас|Magas|2
+RU-IRK|RU-IRK|Иркутская область|Irkutsk Oblast|Иркутск|Irkutsk|0
+RU-IVA|RU-IVA|Ивановская область|Ivanovo Oblast|Иваново|Ivanovo|2
+RU-KAM|RU-KAM|Камчатский край|Kamchatka Krai|Петропавловск-Камчатский|Petropavlovsk-Kamchatsky|0
+RU-KB|RU-KB|Кабардино-Балкария|Kabardino-Balkaria|Нальчик|Nalchik|1
+RU-KC|RU-KC|Карачаево-Черкесия|Karachay-Cherkessia|Черкесск|Cherkessk|2
+RU-KDA|RU-KDA|Краснодарский край|Krasnodar Krai|Краснодар|Krasnodar|0
+RU-KEM|RU-KEM|Кемеровская область|Kemerovo Oblast|Кемерово|Kemerovo|1
+RU-KGD|RU-KGD|Калининградская область|Kaliningrad Oblast|Калининград|Kaliningrad|0
+RU-KGN|RU-KGN|Курганская область|Kurgan Oblast|Курган|Kurgan|2
+RU-KHA|RU-KHA|Хабаровский край|Khabarovsk Krai|Хабаровск|Khabarovsk|1
+RU-KHM|RU-KHM|Ханты-Мансийский округ — Югра|Khanty-Mansi Okrug|Ханты-Мансийск|Khanty-Mansiysk|1
+RU-KIR|RU-KIR|Кировская область|Kirov Oblast|Киров|Kirov|2
+RU-KK|RU-KK|Хакасия|Khakassia|Абакан|Abakan|2
+RU-KL|RU-KL|Калмыкия|Kalmykia|Элиста|Elista|1
+RU-KLU|RU-KLU|Калужская область|Kaluga Oblast|Калуга|Kaluga|2
+RU-KO|RU-KO|Республика Коми|Komi Republic|Сыктывкар|Syktyvkar|1
+RU-KOS|RU-KOS|Костромская область|Kostroma Oblast|Кострома|Kostroma|2
+RU-KR|RU-KR|Карелия|Karelia|Петрозаводск|Petrozavodsk|0
+RU-KRS|RU-KRS|Курская область|Kursk Oblast|Курск|Kursk|2
+RU-KYA|RU-KYA|Красноярский край|Krasnoyarsk Krai|Красноярск|Krasnoyarsk|0
+RU-LEN|RU-LEN|Ленинградская область|Leningrad Oblast|-|-|1
+RU-LIP|RU-LIP|Липецкая область|Lipetsk Oblast|Липецк|Lipetsk|2
+RU-MAG|RU-MAG|Магаданская область|Magadan Oblast|Магадан|Magadan|1
+RU-ME|RU-ME|Марий Эл|Mari El|Йошкар-Ола|Yoshkar-Ola|2
+RU-MO|RU-MO|Мордовия|Mordovia|Саранск|Saransk|2
+RU-MOS|*Московская область|Московская область|Moscow Oblast|-|-|0
+RU-MOW|*Москва|Москва|Moscow|-|-|0
+RU-MUR|RU-MUR|Мурманская область|Murmansk Oblast|Мурманск|Murmansk|0
+RU-NEN|RU-NEN|Ненецкий округ|Nenets Okrug|Нарьян-Мар|Naryan-Mar|2
+RU-NGR|RU-NGR|Новгородская область|Novgorod Oblast|Великий Новгород|Veliky Novgorod|2
+RU-NIZ|RU-NIZ|Нижегородская область|Nizhny Novgorod Oblast|Нижний Новгород|Nizhny Novgorod|1
+RU-NVS|RU-NVS|Новосибирская область|Novosibirsk Oblast|Новосибирск|Novosibirsk|0
+RU-OMS|RU-OMS|Омская область|Omsk Oblast|Омск|Omsk|1
+RU-ORE|RU-ORE|Оренбургская область|Orenburg Oblast|Оренбург|Orenburg|1
+RU-ORL|RU-ORL|Орловская область|Oryol Oblast|Орёл|Oryol|2
+RU-PER|RU-PER|Пермский край|Perm Krai|Пермь|Perm|1
+RU-PNZ|RU-PNZ|Пензенская область|Penza Oblast|Пенза|Penza|2
+RU-PRI|RU-PRI|Приморский край|Primorsky Krai|Владивосток|Vladivostok|0
+RU-PSK|RU-PSK|Псковская область|Pskov Oblast|Псков|Pskov|2
+RU-ROS|RU-ROS|Ростовская область|Rostov Oblast|Ростов-на-Дону|Rostov-on-Don|1
+RU-RYA|RU-RYA|Рязанская область|Ryazan Oblast|Рязань|Ryazan|2
+RU-SA|RU-SA|Якутия|Yakutia|Якутск|Yakutsk|0
+RU-SAK|RU-SAK|Сахалинская область|Sakhalin Oblast|Южно-Сахалинск|Yuzhno-Sakhalinsk|0
+RU-SAM|RU-SAM|Самарская область|Samara Oblast|Самара|Samara|1
+RU-SAR|RU-SAR|Саратовская область|Saratov Oblast|Саратов|Saratov|1
+RU-SE|RU-SE|Северная Осетия|North Ossetia|Владикавказ|Vladikavkaz|1
+RU-SMO|RU-SMO|Смоленская область|Smolensk Oblast|Смоленск|Smolensk|2
+RU-SPE|RU-SPE|Санкт-Петербург|Saint Petersburg|-|-|0
+RU-STA|RU-STA|Ставропольский край|Stavropol Krai|Ставрополь|Stavropol|1
+RU-SVE|RU-SVE|Свердловская область|Sverdlovsk Oblast|Екатеринбург|Yekaterinburg|0
+RU-TA|RU-TA|Татарстан|Tatarstan|Казань|Kazan|0
+RU-TAM|RU-TAM|Тамбовская область|Tambov Oblast|Тамбов|Tambov|2
+RU-TOM|RU-TOM|Томская область|Tomsk Oblast|Томск|Tomsk|1
+RU-TUL|RU-TUL|Тульская область|Tula Oblast|Тула|Tula|2
+RU-TVE|RU-TVE|Тверская область|Tver Oblast|Тверь|Tver|2
+RU-TY|RU-TY|Тыва|Tuva|Кызыл|Kyzyl|1
+RU-TYU|RU-TYU|Тюменская область|Tyumen Oblast|Тюмень|Tyumen|1
+RU-UD|RU-UD|Удмуртия|Udmurtia|Ижевск|Izhevsk|1
+RU-ULY|RU-ULY|Ульяновская область|Ulyanovsk Oblast|Ульяновск|Ulyanovsk|2
+RU-VGG|RU-VGG|Волгоградская область|Volgograd Oblast|Волгоград|Volgograd|1
+RU-VLA|RU-VLA|Владимирская область|Vladimir Oblast|Владимир|Vladimir|2
+RU-VLG|RU-VLG|Вологодская область|Vologda Oblast|Вологда|Vologda|2
+RU-VOR|RU-VOR|Воронежская область|Voronezh Oblast|Воронеж|Voronezh|1
+RU-YAN|RU-YAN|Ямало-Ненецкий округ|Yamalo-Nenets Okrug|Салехард|Salekhard|1
+RU-YAR|RU-YAR|Ярославская область|Yaroslavl Oblast|Ярославль|Yaroslavl|2
+RU-YEV|RU-YEV|Еврейская автономная область|Jewish Autonomous Oblast|Биробиджан|Birobidzhan|1
+RU-ZAB|RU-ZAB|Забайкальский край|Zabaykalsky Krai|Чита|Chita|1
+RU-CR|UA-43|Крым|Crimea|Симферополь|Simferopol|0
+RU-SEV|UA-40|Севастополь|Sevastopol|-|-|1

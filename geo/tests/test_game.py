@@ -726,7 +726,7 @@ def main():
         check(not foreign, "no network requests except to the hub address", foreign[:5])
         hub_hits = sorted(set(u.split("?")[0] for u in requests if u.startswith(DEAD_HUB)))
         print("      requests to the (absent) hub:", hub_hits)
-        check(all(u in (DEAD_HUB + "/health", DEAD_HUB + "/packs/countries.json") for u in hub_hits), "the hub is only asked for /health and the pack")
+        check(all(u in (DEAD_HUB + "/health", DEAD_HUB + "/packs/countries.json", DEAD_HUB + "/perf") for u in hub_hits), "the hub is only asked for /health, the pack and the frame-time record (/perf, kit gfx.js)")
 
         print("== gallery: specific countries on screen for the screenshots (state set from the test)")
         page.wait_for_timeout(2600)

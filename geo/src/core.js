@@ -6,17 +6,26 @@ var GeoCore = (function () {
   var PACK_VERSION = 1;
   /* the TV language (kit 1.3 TV.lang); fixed for the life of the page */
   var EN = typeof TV !== 'undefined' && TV.lang === 'en';
-  var REGIONS = ['world', 'europe', 'asia', 'africa', 'america', 'oceania'];
-  var REGION_NAME = EN ? { world: 'Whole world', europe: 'Europe', asia: 'Asia', africa: 'Africa', america: 'Americas', oceania: 'Oceania' } :
-    { world: 'Весь мир', europe: 'Европа', asia: 'Азия', africa: 'Африка', america: 'Америка', oceania: 'Океания' };
+  var REGIONS = ['world', 'europe', 'asia', 'africa', 'america', 'oceania', 'russia', 'usa'];
+  var REGION_NAME = EN ? { world: 'Whole world', europe: 'Europe', asia: 'Asia', africa: 'Africa', america: 'Americas', oceania: 'Oceania', russia: 'Russia', usa: 'USA' } :
+    { world: 'Весь мир', europe: 'Европа', asia: 'Азия', africa: 'Африка', america: 'Америка', oceania: 'Океания', russia: 'Россия', usa: 'США' };
+  /* Russia and USA are not parts of the world: their questions are about the regions / states (GeoPlaces.SETS) */
+  var ADM_REGIONS = { russia: 'ru', usa: 'us' };
   var DIFFS = ['easy', 'medium', 'hard'];
   var DIFF_NAME = EN ? { easy: 'Easy', medium: 'Medium', hard: 'Hard' } : { easy: 'Легко', medium: 'Средне', hard: 'Сложно' };
   var DIFF_MULT = { easy: 1, medium: 1.5, hard: 2 };
-  /* a "type" is what the player picks; a "kind" is one concrete question form */
-  var TYPES = ['mix', 'flag', 'shape', 'capital', 'map'];
-  var TYPE_NAME = EN ? { mix: 'Mix', flag: 'Flags', shape: 'Outlines', capital: 'Capitals', map: 'On the map' } :
-    { mix: 'Микс', flag: 'Флаги', shape: 'Силуэты', capital: 'Столицы', map: 'На карте' };
-  var TYPE_KINDS = { mix: ['flag', 'shape', 'cap', 'capr', 'map'], flag: ['flag'], shape: ['shape'], capital: ['cap', 'capr'], map: ['map'] };
+  /* a "type" (topic) is what the player picks; a "kind" is one concrete question form */
+  var TYPES = ['mix', 'flag', 'shape', 'capital', 'map', 'places', 'money'];
+  var TYPE_NAME = EN ? { mix: 'Mix', flag: 'Flags', shape: 'Outlines', capital: 'Capitals', map: 'On the map', places: 'Cities and sights', money: 'Money and languages' } :
+    { mix: 'Микс', flag: 'Флаги', shape: 'Силуэты', capital: 'Столицы', map: 'На карте', places: 'Города и места', money: 'Валюты и языки' };
+  var TYPE_KINDS = { mix: ['flag', 'shape', 'cap', 'capr', 'map', 'city', 'sight'], flag: ['flag', 'terr'], shape: ['shape'], capital: ['cap', 'capr'], map: ['map'],
+    places: ['city', 'sight', 'nature', 'river'], money: ['cur', 'curr', 'lang'] };
+  /* the same topics for Russia and the USA (no flags, no money there) */
+  var ADM_KINDS = { mix: ['ashape', 'acap', 'acapr', 'amap', 'acity'], shape: ['ashape'], capital: ['acap', 'acapr'], map: ['amap'], places: ['acity', 'asight'] };
+  function kindsFor(type, region) {
+    if (ADM_REGIONS[region]) { return ADM_KINDS[type] || null; }
+    return TYPE_KINDS[type] || null;
+  }
   var KIND_LABEL = EN ? { flag: 'Flag', shape: 'Outline', cap: 'Capital', capr: 'Capital', map: 'Map' } :
     { flag: 'Флаг', shape: 'Силуэт', cap: 'Столица', capr: 'Столица', map: 'Карта' };
   var KIND_PROMPT = EN ? {
@@ -317,28 +326,73 @@ var GeoCore = (function () {
     return { kind: kind, iso: iso, ids: ids, options: opts, correct: ids.indexOf(iso), diff: diff };
   }
 
-  /* ---------------------------------------------------------------- a round */
-  /* opts: {type, region, diff, count, rng, weak:{iso:n}, daily:bool} -> array of questions.
-   * Daily rounds use only the bundled ranking, so everybody gets the same ten. */
-  function makeRound(opts) {
-    var rng = opts.rng, set = opts.daily ? base : live, kinds = TYPE_KINDS[opts.type] || TYPE_KINDS.mix;
-    var count = opts.count || 10, diff = opts.diff || 'medium', region = opts.region || 'world', weak = opts.weak || {};
-    var maxTier = diff === 'easy' ? 0 : (diff === 'medium' ? 1 : 2), used = {}, out = [], q, kindSeq = [], i, k, kind, pool, iso, tries;
+  /* ---------------------------------------------------------------- kinds (1.2.0)
+   * The five country kinds are built in; modes.js adds the others (cities, sights, regions…) with addKind(kind, spec):
+   *   spec.pool(region, set, tierLimit) -> subject ids      spec.make(subject, diff, rng, set, region) -> question
+   *   spec.hk(subject) -> history key (what must not repeat)  spec.country(subject) -> ISO shown / used once per round */
+  var EXTRA = {};
+  function addKind(kind, spec) { EXTRA[kind] = spec; }
+  var FAMILY = { flag: 'flag', shape: 'shape', cap: 'cap', capr: 'cap', map: 'map' };
+  function countryPool(kind, region, set, tierLimit) {
+    var res = [], j, c;
+    for (j = 0; j < order.length; j++) {
+      c = order[j];
+      if (!eligible(kind, c, set)) { continue; }
+      if (region !== 'world' && set[c].region !== region) { continue; }
+      if (set[c].tier > tierLimit) { continue; }
+      res.push(c);
+    }
+    return res;
+  }
+  function spec(kind) {
+    if (EXTRA[kind]) { return EXTRA[kind]; }
+    if (!FAMILY[kind]) { return null; }
+    return {
+      pool: function (region, set, tierLimit) { return ADM_REGIONS[region] ? [] : countryPool(kind, region, set || live, tierLimit); },
+      make: function (iso, diff, rng, set, region) { return makeQuestion(kind, iso, diff, rng, set || live, region); },
+      hk: function (iso) { return FAMILY[kind] + ':' + iso; },
+      country: function (iso) { return iso; }
+    };
+  }
+  function hkOf(q) { var sp = spec(q.kind); return q.hk || (sp ? sp.hk(q.subject || q.iso) : q.kind + ':' + q.iso); }
 
+  /* ---------------------------------------------------------------- a round */
+  /* opts: {type, region, diff, count, rng, weak:{iso:n}, daily:bool, hist: bucket name or null, kinds: override} -> array of questions.
+   * Daily rounds use only the bundled ranking, so everybody gets the same ten, and never look at the history.
+   * With a history bucket, a round takes subjects nobody has been asked yet (GeoHistory). */
+  function makeRound(opts) {
+    var rng = opts.rng, set = opts.daily ? base : live, region = opts.region || 'world';
+    var kinds = opts.kinds || kindsFor(opts.type, region) || TYPE_KINDS.mix;
+    var count = opts.count || 10, diff = opts.diff || 'medium', weak = opts.weak || {};
+    var maxTier = diff === 'easy' ? 0 : (diff === 'medium' ? 1 : 2), used = {}, usedIso = {}, out = [], q, kindSeq = [], i, k, kind, pool, subj, tries, sp;
+    var hist = !opts.daily && opts.hist && typeof GeoHistory !== 'undefined' ? opts.hist : null, freshOf = {}, planned = {};
+
+    var relaxed = false;          /* a small region ran out of countries: the same country may come twice */
     function poolFor(kd, tierLimit) {
-      var res = [], j, c;
-      for (j = 0; j < order.length; j++) {
-        c = order[j];
-        if (used[c] || !eligible(kd, c, set)) { continue; }
-        if (region !== 'world' && set[c].region !== region) { continue; }
-        if (set[c].tier > tierLimit) { continue; }
+      var s = spec(kd), res = [], j, c, all, fr, iso;
+      if (!s) { return res; }
+      all = s.pool(region, set, tierLimit, diff) || [];
+      if (hist) {
+        if (!freshOf[kd + tierLimit]) {
+          var keys = [], map = {};
+          for (j = 0; j < all.length; j++) { keys.push(s.hk(all[j])); }
+          fr = GeoHistory.fresh(hist, keys, planned[kd] || 1);
+          for (j = 0; j < fr.length; j++) { map[fr[j]] = 1; }
+          freshOf[kd + tierLimit] = map;
+        }
+      }
+      for (j = 0; j < all.length; j++) {
+        c = all[j];
+        iso = s.country(c);
+        if (used[kd + ':' + c] || (iso && usedIso[iso] && !relaxed)) { continue; }
+        if (hist && !freshOf[kd + tierLimit][s.hk(c)] && !(iso && weak[iso])) { continue; }
         res.push(c);
       }
       return res;
     }
-    function weighted(list) {
-      var total = 0, j, w = [], x;
-      for (j = 0; j < list.length; j++) { w[j] = 1 + 2 * Math.min(weak[list[j]] || 0, 3); total += w[j]; }
+    function weighted(kd, list) {
+      var total = 0, j, w = [], x, s = spec(kd), iso;
+      for (j = 0; j < list.length; j++) { iso = s.country(list[j]); w[j] = 1 + 2 * Math.min((iso && weak[iso]) || 0, 3); total += w[j]; }
       x = rng() * total;
       for (j = 0; j < list.length; j++) { x -= w[j]; if (x < 0) { return list[j]; } }
       return list[list.length - 1];
@@ -346,6 +400,7 @@ var GeoCore = (function () {
     /* an even spread of question kinds, in random order */
     while (kindSeq.length < count) { kindSeq = kindSeq.concat(shuffle(kinds, rng)); }
     kindSeq = kindSeq.slice(0, count);
+    for (i = 0; i < kindSeq.length; i++) { planned[kindSeq[i]] = (planned[kindSeq[i]] || 0) + 1; }
 
     for (i = 0; i < count; i++) {
       kind = null; pool = [];
@@ -354,11 +409,23 @@ var GeoCore = (function () {
         kind = k === 0 ? kindSeq[i] : kinds[(kinds.indexOf(kindSeq[i]) + k) % kinds.length];
         for (tries = maxTier; tries <= 2 && !pool.length; tries++) { pool = poolFor(kind, tries); }
       }
+      if (!pool.length && !relaxed && !opts.daily) {
+        relaxed = true;
+        for (k = 0; k < kinds.length && !pool.length; k++) {
+          kind = k === 0 ? kindSeq[i] : kinds[(kinds.indexOf(kindSeq[i]) + k) % kinds.length];
+          for (tries = maxTier; tries <= 2 && !pool.length; tries++) { pool = poolFor(kind, tries); }
+        }
+      }
       if (!pool.length) { break; }
-      iso = opts.daily ? pool[Math.floor(rng() * pool.length)] : weighted(pool);
-      used[iso] = 1;
-      q = makeQuestion(kind, iso, diff, rng, set, region);
-      if (opts.daily) {
+      subj = opts.daily ? pool[Math.floor(rng() * pool.length)] : weighted(kind, pool);
+      sp = spec(kind);
+      used[kind + ':' + subj] = 1;
+      if (sp.country(subj)) { usedIso[sp.country(subj)] = 1; }
+      q = sp.make(subj, diff, rng, set, region);
+      if (!q) { continue; }
+      q.subject = subj;
+      q.hk = sp.hk(subj);
+      if (opts.daily && FAMILY[kind]) {
         /* same countries for everybody, but show the texts that are current on this TV */
         q.options = [];
         for (k = 0; k < q.ids.length; k++) { q.options.push(kind === 'cap' ? (live[q.ids[k]].capital || base[q.ids[k]].capital) : live[q.ids[k]].name); }
@@ -368,14 +435,54 @@ var GeoCore = (function () {
     return out;
   }
 
-  /* how many different countries a setup can ask about (for the setup screen) */
-  function poolSize(type, region) {
-    var kinds = TYPE_KINDS[type] || [], seen = {}, n = 0, i, k;
-    for (i = 0; i < order.length; i++) {
-      if (region !== 'world' && live[order[i]].region !== region) { continue; }
-      for (k = 0; k < kinds.length; k++) { if (eligible(kinds[k], order[i]) && !seen[order[i]]) { seen[order[i]] = 1; n++; } }
+  /* how many different subjects a setup can ask about (for the setup screen) */
+  function poolSize(type, region, diff) {
+    var kinds = kindsFor(type, region) || [], seen = {}, n = 0, i, k, s, list, t = 2;
+    if (diff === 'easy') { t = 2; }
+    for (k = 0; k < kinds.length; k++) {
+      s = spec(kinds[k]);
+      if (!s) { continue; }
+      list = s.pool(region, live, t, diff || 'hard') || [];
+      for (i = 0; i < list.length; i++) {
+        var key = s.country(list[i]) && FAMILY[kinds[k]] ? s.country(list[i]) : kinds[k] + ':' + list[i];
+        if (!seen[key]) { seen[key] = 1; n++; }
+      }
     }
     return n;
+  }
+  /* number of questions (subject × kind) a setup can ask before anything repeats */
+  function questionCount(type, region, diff) {
+    var kinds = kindsFor(type, region) || [], n = 0, k, s, t = diff === 'easy' ? 0 : (diff === 'medium' ? 1 : 2);
+    for (k = 0; k < kinds.length; k++) { s = spec(kinds[k]); if (s) { n += (s.pool(region, live, t, diff || 'hard') || []).length; } }
+    return n;
+  }
+
+  /* Wrong answers among the countries, for the kinds of modes.js: `forbid(iso)` = may not be offered (it would be right,
+   * or unfair). Same rules as the country kinds: hard = neighbours first, medium = same part of the world, easy = well
+   * known and far away. */
+  function pickOthers(iso, diff, rng, regionFilter, forbid, n) {
+    var r = live[iso], g = GEO.info[iso], all = [], i, d, pools = [], picked = [], near = g ? g.nb.concat(g.near) : [], p, k;
+    for (i = 0; i < order.length; i++) { d = order[i]; if (d !== iso && !(forbid && forbid(d)) && (!r || norm(live[d].name) !== norm(r.name))) { all.push(d); } }
+    function isNear(x) { return near.indexOf(x) >= 0; }
+    var reg = r ? r.region : null;
+    if (diff === 'hard') {
+      pools.push(shuffle(all.filter(function (x) { return near.indexOf(x) >= 0; }).slice(0, 8), rng));
+      pools.push(shuffle(all.filter(function (x) { return live[x].region === reg; }), rng));
+    } else if (diff === 'medium') {
+      pools.push(shuffle(all.filter(function (x) { return live[x].region === reg && live[x].tier <= Math.max(1, r ? r.tier : 1); }), rng));
+      pools.push(shuffle(all.filter(function (x) { return live[x].region === reg; }), rng));
+    } else {
+      pools.push(shuffle(all.filter(function (x) { return live[x].tier === 0 && !isNear(x) && (regionFilter && regionFilter !== 'world' ? live[x].region === reg : live[x].region !== reg); }), rng));
+      pools.push(shuffle(all.filter(function (x) { return live[x].tier <= 1 && !isNear(x); }), rng));
+    }
+    pools.push(shuffle(all, rng));
+    for (p = 0; p < pools.length && picked.length < n; p++) {
+      for (k = 0; k < pools[p].length && picked.length < n; k++) {
+        d = pools[p][k];
+        if (picked.indexOf(d) < 0) { picked.push(d); }
+      }
+    }
+    return picked;
   }
 
   function points(correct, fraction, diff) {
@@ -391,6 +498,8 @@ var GeoCore = (function () {
     PACK_VERSION: PACK_VERSION, REGIONS: REGIONS, REGION_NAME: REGION_NAME, DIFFS: DIFFS, DIFF_NAME: DIFF_NAME, DIFF_MULT: DIFF_MULT,
     TYPES: TYPES, TYPE_NAME: TYPE_NAME, TYPE_KINDS: TYPE_KINDS, KIND_LABEL: KIND_LABEL, KIND_PROMPT: KIND_PROMPT,
     WINDOW_LABEL: WINDOW_LABEL, MAP_PANEL: MAP_PANEL, SAME_FLAG: SAME_FLAG, NO_SHAPE: NO_SHAPE,
+    ADM_REGIONS: ADM_REGIONS, ADM_KINDS: ADM_KINDS, kindsFor: kindsFor, addKind: addKind, spec: spec, hkOf: hkOf, pickOthers: pickOthers,
+    questionCount: questionCount, FAMILY: FAMILY,
     init: init, applyPack: applyPack, country: function (iso) { return live[iso] || null; }, baseCountry: function (iso) { return base[iso] || null; },
     all: function () { return order.slice(); }, source: function () { return source; }, packCount: function () { return packCount; },
     eligible: eligible, mapView: mapView, makeQuestion: makeQuestion, makeRound: makeRound, poolSize: poolSize, points: points,

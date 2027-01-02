@@ -1,26 +1,44 @@
 # Geo
 
-A geography quiz for Samsung TVs: name the country from its flag, its outline, its place on the map or its capital,
-alone with the remote or with the whole family on their phones.
+Geography games for Samsung TVs: flags, outlines, capitals, cities, sights, pins on the map, neighbours, clues, higher or
+lower and a blitz — alone with the remote or with the whole family on their phones.
 
 ![Home screen](docs/screenshots/01-home-en.png)
 
 ## How to play
 
-- Every question has four answers. Pick one with the arrows and press OK, or press 1–4 on the remote.
-- A right answer is worth 100 points, plus up to 50 for answering quickly. "Hard" counts double.
+Six modes, each with its rules on the screen (free play and the phone lobby):
+
+- **Quiz** — four answers, pick one with the arrows and OK or press 1–4. 100 points plus up to 50 for speed, ×1.5 on
+  Medium, ×2 on Hard. Topics: mix, flags (on Hard also 32 territories: Scotland, Greenland, Hong Kong…), outlines,
+  capitals, the map, cities and sights (cities, sights, mountains, lakes, deserts, rivers), money and languages.
+- **Where is it?** — a city, a sight or a mountain is named: move the cross with the arrows (hold to go faster) and
+  press OK to drop the pin; on the world map the first OK zooms in. Up to 1000 points, the closer the more. On phones
+  each player gets a map to pinch, zoom and tap; the TV then shows everyone's pins and distances.
+- **Higher or lower** — two countries: which has more people, or more land? ◀ or ▶.
+- **Clue by clue** — a new clue every five seconds (part of the world, population, language, currency, neighbours,
+  the flag); the earlier you answer, the more points.
+- **Neighbours** — mark every land neighbour of a country (or of a Russian region / US state) among seven names.
+- **Blitz** — one minute, as many answers as you can, with a streak bonus. With phones everyone plays their own
+  questions at once.
+- **Regions**: the whole world, Europe, Asia, Africa, the Americas, Oceania — and **Russia** (85 regions and their
+  centres) and the **USA** (50 states and their capitals).
 - **Daily game**: ten mixed questions, the same on every TV that day. Only your first try counts.
-- **Free play**: choose the topic (flags, outlines, capitals, the map or a mix), a region and a level.
-  Countries you get wrong come back more often.
-- **With phones**: everyone answers on their own phone; the TV shows the question, who has answered and the scores.
-- All 193 UN member states are in the game.
+- **No repeats**: the game remembers the questions it has asked (per mode, region and language) and goes through all of
+  them before any comes back; countries you get wrong still come back more often.
+- **Teams** (phones): two teams, the team score is the average of its players.
+- Content: 193 UN member states, 531 cities, 106 sights, 120 mountains, lakes, rivers, deserts and waterfalls,
+  32 territories' flags, currencies and languages of every country — about 3 700 different questions (1.1.0: 890).
 
 ## Screenshots
 
 | | |
 |---|---|
 | ![A flag question](docs/screenshots/02-play-en.png) | ![A map question](docs/screenshots/05-map-en.png) |
-| ![The phone controller](docs/screenshots/03-phone-en.png) | ![Home screen in Russian](docs/screenshots/04-home-ru.png) |
+| ![Free play: the modes](docs/screenshots/06-modes-en.png) | ![Where is it?](docs/screenshots/08-pin-answer-en.png) |
+| ![Neighbours](docs/screenshots/09-neighbours-en.png) | ![Higher or lower](docs/screenshots/10-higher-lower-en.png) |
+| ![Russia: a region on the map](docs/screenshots/11-russia-map-ru.png) | ![Where is it? with phones](docs/screenshots/13-party-pin-en.png) |
+| ![The phone controller](docs/screenshots/03-phone-en.png) | ![The phone's map](docs/screenshots/12-phone-pin-en.png) |
 
 ## Install
 
@@ -68,6 +86,12 @@ Tests: `geo/tests/run_all.sh` (Python Playwright with Chromium, and Node). How t
 - Country shapes and the world map: [Natural Earth](https://www.naturalearthdata.com/) (public domain), via the
   npm package [world-atlas](https://github.com/topojson/world-atlas) (ISC, © Mike Bostock).
 - Flags: [flag-icons](https://github.com/lipis/flag-icons) (MIT, © Panayiotis Lipiridis), unmodified.
+- Cities, Russian regions and US states: [Natural Earth](https://www.naturalearthdata.com/) populated places and
+  admin-1 (public domain); the choice of cities, the regions' centres and the states' capitals, sights and nature are
+  hand-checked tables in `geo/tools/tables/` (every position is checked against the map by the build). Population:
+  Natural Earth (public domain). Currencies and languages: checked by hand from
+  [countries-list](https://github.com/annexare/Countries) (MIT); language names from [CLDR](https://cldr.unicode.org/)
+  (Unicode licence).
 - Country names and capitals: a hand-checked table in `geo/tools/`, compared against
   [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries) (MIT). With a Party Hub the game can
   also load them from [Wikidata](https://www.wikidata.org/) (CC0).
@@ -85,27 +109,44 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_geo/issues
 
 ## Русский
 
-**Гео** — викторина по географии для телевизоров Samsung: узнай страну по флагу, по очертаниям, по месту на карте или по
-столице — одному с пультом или всей семьёй с телефонов.
+**Гео** — игры по географии для телевизоров Samsung: флаги, силуэты, столицы, города, достопримечательности, булавки на
+карте, соседи, подсказки, «больше или меньше» и блиц — одному с пультом или всей семьёй с телефонов.
 
 ![Главный экран](docs/screenshots/04-home-ru.png)
 
 ## Как играть
 
-- В каждом вопросе четыре ответа. Выбери стрелками и нажми OK — или сразу цифру 1–4 на пульте.
-- Верный ответ — 100 очков и до 50 сверху за скорость. На «Сложно» очки удваиваются.
+Шесть режимов, правила каждого — на экране (в свободной игре и в лобби с телефонами):
+
+- **Викторина** — четыре ответа, выбор стрелками и OK или цифрами 1–4. 100 очков и до 50 за скорость, на «Средне» ×1,5,
+  на «Сложно» ×2. Темы: микс, флаги (на «Сложно» ещё 32 территории: Шотландия, Гренландия, Гонконг…), силуэты,
+  столицы, карта, города и места (города, достопримечательности, горы, озёра, пустыни, реки), валюты и языки.
+- **Где это?** — названо место: город, достопримечательность, гора. Двигай крестик стрелками (если держать — быстрее) и
+  ставь булавку кнопкой OK; на карте мира первое OK приближает. До 1000 очков: чем ближе, тем больше. С телефонами у
+  каждого своя карта (раздвинуть пальцами, коснуться), а телевизор потом показывает все булавки и расстояния.
+- **Больше или меньше** — две страны: где больше жителей или площадь? ◀ или ▶.
+- **По подсказкам** — каждые пять секунд новая подсказка (часть света, население, язык, валюта, соседи, флаг); чем раньше
+  ответишь, тем больше очков.
+- **Соседи** — отметь среди семи названий всех соседей страны (или региона России, штата США) по суше.
+- **Блиц** — одна минута, сколько успеешь, с бонусом за серию. С телефонами каждый отвечает на свои вопросы одновременно.
+- **Регионы**: весь мир, Европа, Азия, Африка, Америка, Океания — и **Россия** (85 регионов и их центры), и **США**
+  (50 штатов и их столицы).
 - **Игра дня** — десять вопросов вперемешку, в этот день одинаковые на всех телевизорах. Засчитывается первая попытка.
-- **Свободная игра** — выбираешь тему (флаги, силуэты, столицы, карта или всё сразу), регион и сложность.
-  Страны, в которых ошибаешься, попадаются чаще.
-- **С телефонами** — каждый отвечает со своего телефона, на телевизоре вопрос, кто уже ответил, и счёт.
-- В игре все 193 страны — члены ООН.
+- **Без повторов**: игра помнит заданные вопросы (отдельно для режима, региона и языка) и не повторяет их, пока не
+  пройдёт все; страны, в которых ошибаешься, по-прежнему попадаются чаще.
+- **Команды** (с телефонами): две команды, очки команды — среднее её игроков.
+- Содержимое: 193 страны — члены ООН, 531 город, 106 достопримечательностей, 120 гор, озёр, рек, пустынь и водопадов,
+  флаги 32 территорий, валюты и языки всех стран — около 3 700 разных вопросов (в 1.1.0 — 890).
 
 ## Скриншоты
 
 | | |
 |---|---|
 | ![Вопрос по флагу](docs/screenshots/02-play-en.png) | ![Вопрос по карте](docs/screenshots/05-map-en.png) |
-| ![Телефон-пульт](docs/screenshots/03-phone-en.png) | ![Главный экран по-английски](docs/screenshots/01-home-en.png) |
+| ![Свободная игра: режимы](docs/screenshots/06-modes-en.png) | ![Где это?](docs/screenshots/08-pin-answer-en.png) |
+| ![Соседи](docs/screenshots/09-neighbours-en.png) | ![Больше или меньше](docs/screenshots/10-higher-lower-en.png) |
+| ![Россия: регион на карте](docs/screenshots/11-russia-map-ru.png) | ![Где это? с телефонами](docs/screenshots/13-party-pin-en.png) |
+| ![Телефон-пульт](docs/screenshots/03-phone-en.png) | ![Карта на телефоне](docs/screenshots/12-phone-pin-en.png) |
 
 ## Установка
 
@@ -153,6 +194,11 @@ GitHub Actions делает то же самое при каждом push и п�
 - Очертания стран и карта мира — [Natural Earth](https://www.naturalearthdata.com/) (общественное достояние), через
   npm-пакет [world-atlas](https://github.com/topojson/world-atlas) (ISC, © Mike Bostock).
 - Флаги — [flag-icons](https://github.com/lipis/flag-icons) (MIT, © Panayiotis Lipiridis), без изменений.
+- Города, регионы России и штаты США — [Natural Earth](https://www.naturalearthdata.com/) (населённые пункты и
+  admin-1, общественное достояние); выбор городов, центры регионов, столицы штатов, достопримечательности и природа —
+  таблицы, проверенные вручную (`geo/tools/tables/`; сборка сверяет каждую точку с картой). Население — Natural Earth.
+  Валюты и языки — проверены вручную по [countries-list](https://github.com/annexare/Countries) (MIT); названия языков —
+  [CLDR](https://cldr.unicode.org/) (лицензия Unicode).
 - Названия стран и столиц — таблица, проверенная вручную (`geo/tools/`), сверена с
   [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries) (MIT). С Party Hub игра может брать их
   и из [Викиданных](https://www.wikidata.org/) (CC0).

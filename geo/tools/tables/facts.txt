@@ -1,0 +1,197 @@
+# Currencies and official languages of the 193 countries. Drafted from npm countries-list 3.4.1 (MIT), then checked
+# and corrected by hand (January 2027). ISO | currencies (ISO 4217; the first is the one asked about, "-" = no currency
+# question) | languages (ISO 639; the first is the one asked about, "-" = no language question). Every code listed
+# counts as right, so none of them is ever offered as a wrong answer for that country.
+AL|ALL|sq  # Албания
+AD|EUR|ca  # Андорра
+AT|EUR|de  # Австрия
+BY|BYN|be,ru  # Беларусь
+BE|EUR|nl,fr,de  # Бельгия
+BA|BAM|bs,hr,sr  # Босния и Герцеговина
+BG|EUR|bg  # Болгария
+HR|EUR|hr  # Хорватия
+CZ|CZK|cs  # Чехия
+DK|DKK|da  # Дания
+EE|EUR|et  # Эстония
+FI|EUR|fi,sv  # Финляндия
+FR|EUR|fr  # Франция
+DE|EUR|de  # Германия
+GR|EUR|el  # Греция
+HU|HUF|hu  # Венгрия
+IS|ISK|is  # Исландия
+IE|EUR|ga,en  # Ирландия
+IT|EUR|it  # Италия
+LV|EUR|lv  # Латвия
+LI|CHF|de  # Лихтенштейн
+LT|EUR|lt  # Литва
+LU|EUR|lb,fr,de  # Люксембург
+MT|EUR|mt,en  # Мальта
+MD|MDL|ro  # Молдова
+MC|EUR|fr  # Монако
+ME|EUR|-,sr,bs,sq,hr  # Черногория
+NL|EUR|nl  # Нидерланды
+MK|MKD|mk,sq  # Северная Македония
+NO|NOK|no  # Норвегия
+PL|PLN|pl  # Польша
+PT|EUR|pt  # Португалия
+RO|RON|ro  # Румыния
+RU|RUB|ru  # Россия
+SM|EUR|it  # Сан-Марино
+RS|RSD|sr  # Сербия
+SK|EUR|sk  # Словакия
+SI|EUR|sl  # Словения
+ES|EUR|es,ca,eu,gl  # Испания
+SE|SEK|sv  # Швеция
+CH|CHF|de,fr,it  # Швейцария
+UA|UAH|uk  # Украина
+GB|GBP|en  # Великобритания
+AF|AFN|ps,fa  # Афганистан
+AM|AMD|hy  # Армения
+AZ|AZN|az  # Азербайджан
+BH|BHD|ar  # Бахрейн
+BD|BDT|bn  # Бангладеш
+BT|BTN,INR|dz  # Бутан
+BN|BND|ms  # Бруней
+KH|KHR|km  # Камбоджа
+CN|CNY|zh  # Китай
+CY|EUR|el,tr  # Кипр
+GE|GEL|ka  # Грузия
+IN|INR|hi,en  # Индия
+ID|IDR|id  # Индонезия
+IR|IRR|fa  # Иран
+IQ|IQD|ar,ku  # Ирак
+IL|ILS|he,ar  # Израиль
+JP|JPY|ja  # Япония
+JO|JOD|ar  # Иордания
+KZ|KZT|kk,ru  # Казахстан
+KW|KWD|ar  # Кувейт
+KG|KGS|ky,ru  # Киргизия
+LA|LAK|lo  # Лаос
+LB|LBP|ar  # Ливан
+MY|MYR|ms  # Малайзия
+MV|MVR|dv  # Мальдивы
+MN|MNT|mn  # Монголия
+MM|MMK|my  # Мьянма
+NP|NPR|ne  # Непал
+KP|KPW|ko  # Северная Корея
+OM|OMR|ar  # Оман
+PK|PKR|en,ur  # Пакистан
+PH|PHP|fil,en  # Филиппины
+QA|QAR|ar  # Катар
+SA|SAR|ar  # Саудовская Аравия
+SG|SGD|-,en,ms,ta,zh  # Сингапур
+KR|KRW|ko  # Южная Корея
+LK|LKR|si,ta  # Шри-Ланка
+SY|SYP|ar  # Сирия
+TJ|TJS|tg,ru  # Таджикистан
+TH|THB|th  # Таиланд
+TL|USD|pt  # Восточный Тимор
+TR|TRY|tr  # Турция
+TM|TMT|tk  # Туркменистан
+AE|AED|ar  # ОАЭ
+UZ|UZS|uz  # Узбекистан
+VN|VND|vi  # Вьетнам
+YE|YER|ar  # Йемен
+DZ|DZD|ar  # Алжир
+AO|AOA|pt  # Ангола
+BJ|XOF|fr  # Бенин
+BW|BWP|en,tn  # Ботсвана
+BF|XOF|-,fr,ff  # Буркина-Фасо
+BI|BIF|rn,fr,en  # Бурунди
+CV|CVE|pt  # Кабо-Верде
+CM|XAF|fr,en  # Камерун
+CF|XAF|fr,sg  # Центральноафриканская Республика
+TD|XAF|fr,ar  # Чад
+KM|KMF|ar,fr  # Коморы
+CD|CDF|fr,ln,kg,sw,lu  # ДР Конго
+CG|XAF|fr,ln  # Республика Конго
+CI|XOF|fr  # Кот-д’Ивуар
+DJ|DJF|fr,ar  # Джибути
+EG|EGP|ar  # Египет
+GQ|XAF|es,fr,pt  # Экваториальная Гвинея
+ER|ERN|ti,ar,en  # Эритрея
+SZ|SZL|ss,en  # Эсватини
+ET|ETB|am  # Эфиопия
+GA|XAF|fr  # Габон
+GM|GMD|en  # Гамбия
+GH|GHS|en  # Гана
+GN|GNF|fr  # Гвинея
+GW|XOF|pt  # Гвинея-Бисау
+KE|KES|sw,en  # Кения
+LS|LSL,ZAR|st,en  # Лесото
+LR|LRD|en  # Либерия
+LY|LYD|ar  # Ливия
+MG|MGA|mg,fr  # Мадагаскар
+MW|MWK|en,ny  # Малави
+ML|XOF|-,fr,bm  # Мали
+MR|MRU|ar  # Мавритания
+MU|MUR|en,fr  # Маврикий
+MA|MAD|ar  # Марокко
+MZ|MZN|pt  # Мозамбик
+NA|NAD,ZAR|en,af,de  # Намибия
+NE|XOF|-,fr,ha  # Нигер
+NG|NGN|en  # Нигерия
+RW|RWF|rw,fr,en,sw  # Руанда
+ST|STN|pt  # Сан-Томе и Принсипи
+SN|XOF|fr  # Сенегал
+SC|SCR|fr,en  # Сейшелы
+SL|SLE|en  # Сьерра-Леоне
+SO|SOS|so,ar  # Сомали
+ZA|ZAR|-,af,en,nr,st,ss,tn,ts,ve,xh,zu  # ЮАР
+SS|SSP|en  # Южный Судан
+SD|SDG|ar,en  # Судан
+TZ|TZS|sw,en  # Танзания
+TG|XOF|fr  # Того
+TN|TND|ar  # Тунис
+UG|UGX|en,sw  # Уганда
+ZM|ZMW|en  # Замбия
+ZW|-,ZWG,USD,ZAR,BWP,GBP,AUD,CNY,INR,JPY|en,sn,nd  # Зимбабве
+AG|XCD|en  # Антигуа и Барбуда
+AR|ARS|es  # Аргентина
+BS|BSD|en  # Багамы
+BB|BBD|en  # Барбадос
+BZ|BZD|en  # Белиз
+BO|BOB|es,ay,qu  # Боливия
+BR|BRL|pt  # Бразилия
+CA|CAD|en,fr  # Канада
+CL|CLP|es  # Чили
+CO|COP|es  # Колумбия
+CR|CRC|es  # Коста-Рика
+CU|CUP|es  # Куба
+DM|XCD|en  # Доминика
+DO|DOP|es  # Доминиканская Республика
+EC|USD|es  # Эквадор
+SV|USD|es  # Сальвадор
+GD|XCD|en  # Гренада
+GT|GTQ|es  # Гватемала
+GY|GYD|en  # Гайана
+HT|HTG,USD|fr,ht  # Гаити
+HN|HNL|es  # Гондурас
+JM|JMD|en  # Ямайка
+MX|MXN|es  # Мексика
+NI|NIO|es  # Никарагуа
+PA|PAB,USD|es  # Панама
+PY|PYG|es,gn  # Парагвай
+PE|PEN|es,qu,ay  # Перу
+KN|XCD|en  # Сент-Китс и Невис
+LC|XCD|en  # Сент-Люсия
+VC|XCD|en  # Сент-Винсент и Гренадины
+SR|SRD|nl  # Суринам
+TT|TTD|en  # Тринидад и Тобаго
+US|USD|en  # США
+UY|UYU|es  # Уругвай
+VE|VES|es  # Венесуэла
+AU|AUD|en  # Австралия
+FJ|FJD|en,fj,hi,ur  # Фиджи
+KI|AUD|en  # Кирибати
+MH|USD|en,mh  # Маршалловы Острова
+FM|USD|en  # Микронезия
+NR|AUD|en,na  # Науру
+NZ|NZD|en,mi  # Новая Зеландия
+PW|USD|en  # Палау
+PG|PGK|en  # Папуа — Новая Гвинея
+WS|WST|sm,en  # Самоа
+SB|SBD|en  # Соломоновы Острова
+TO|TOP|en,to  # Тонга
+TV|AUD|en  # Тувалу
+VU|VUV|bi,en,fr  # Вануату

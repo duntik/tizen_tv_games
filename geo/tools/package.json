@@ -9,10 +9,14 @@
   "license": "ISC",
   "dependencies": {
     "acorn": "^8.19.2",
+    "cldr-localenames-modern": "^45.0.0",
+    "cldr-numbers-modern": "^45.0.0",
+    "countries-list": "^3.4.1",
     "d3-geo": "^3.1.2",
     "flag-icons": "^7.9.0",
     "i18n-iso-countries": "^7.14.0",
     "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3",
     "world-atlas": "^2.0.2",
     "world-countries": "^5.1.0"

@@ -1,0 +1,68 @@
+# Big and well-known cities that are not capitals (the capitals come from countries.src.txt). Hand-picked, January
+# 2027; looked up by their English name in Natural Earth's populated places (public domain) for the position, the
+# Russian name and the population. "name=Русское" overrides Natural Earth's Russian name. A leading * marks a city
+# everybody knows (tier 0). ISO: city; city; …
+US: *New York City; *Los Angeles; *Chicago; Houston; *Miami; Philadelphia; *San Francisco; Seattle; Boston; Dallas; Atlanta; *Las Vegas; Detroit; San Diego; Denver; New Orleans; Phoenix; Honolulu; Anchorage; Minneapolis; Orlando; Nashville; Salt Lake City; Portland; Austin; San Antonio; Pittsburgh; Baltimore; St. Louis; Cleveland
+CA: *Toronto; *Vancouver; *Montreal; Calgary; Quebec; Edmonton; Winnipeg
+MX: Guadalajara; Monterrey; Cancún; Tijuana; Acapulco
+BR: *Rio de Janeiro; *São Paulo; Salvador; Recife; Manaus; Belo Horizonte; Porto Alegre; Fortaleza
+AR: Córdoba; Rosario; Mendoza; Ushuaia
+CL: Valparaíso; Punta Arenas
+CO: Medellín; Cali; Cartagena
+PE: Cusco; Arequipa
+EC: Guayaquil
+VE: Maracaibo
+BO: Santa Cruz de la Sierra
+GB: *Manchester; *Liverpool; Birmingham; *Edinburgh; Glasgow; Belfast; Cardiff; Inverness; Leeds; Bristol; Aberdeen
+IE: Cork
+FR: *Marseille; Lyon; *Nice; Toulouse; Bordeaux; Strasbourg; Lille; Nantes
+DE: *Munich; *Hamburg; Frankfurt; Cologne; Dresden; Leipzig; Stuttgart; Düsseldorf
+IT: *Milan; *Venice; *Naples; Florence; Turin; Palermo; Genoa; Bologna
+ES: *Barcelona; Seville; Valencia; Málaga; Bilbao; Palma
+PT: Porto
+NL: Rotterdam
+BE: Antwerp
+CH: Zürich; Geneva; Basel
+AT: Salzburg; Innsbruck
+PL: Kraków; Gdańsk; Wrocław
+CZ: Brno
+SE: Gothenburg
+NO: Bergen
+DK: Aarhus
+FI: Turku
+TR: *Istanbul; Izmir; Antalya
+GR: Thessaloniki
+UA: Kharkiv; Odesa; Lviv; Dnipro
+BY: Brest; Gomel
+KZ: *Almaty; Karaganda
+UZ: Samarkand; Bukhara
+GE: Batumi
+AZ: Ganja
+EG: Alexandria; Luxor
+MA: Casablanca; Marrakesh
+ZA: *Johannesburg; *Cape Town; Durban
+NG: Lagos; Kano
+KE: Mombasa
+TZ: Dar es Salaam; Zanzibar
+ET: Dire Dawa
+IL: Haifa
+SA: Jeddah; Mecca
+AE: *Dubai
+IR: Isfahan; Mashhad
+IQ: Basra
+SY: Aleppo
+PK: Karachi; Lahore
+IN: *Mumbai; Kolkata; Chennai; Bengaluru; Hyderabad; Agra; Panaji
+BD: Chattogram
+LK: Kandy
+TH: Phuket; Chiang Mai
+VN: *Ho Chi Minh City
+ID: Surabaya; Denpasar
+PH: Cebu
+MY: George Town
+CN: *Shanghai; *Hong Kong; Guangzhou; Shenzhen; Chongqing; Wuhan; Chengdu; Xi'an; Harbin; Tianjin; Lhasa; Ürümqi; Macau
+JP: *Osaka; Kyoto; Yokohama; Sapporo; Hiroshima; Nagoya; Fukuoka
+KR: Busan
+AU: *Sydney; *Melbourne; Brisbane; Perth; Adelaide; Darwin
+NZ: Auckland; Christchurch; Queenstown
+RU: *Saint Petersburg; *Novosibirsk; *Yekaterinburg; *Kazan; *Vladivostok; *Sochi; Nizhny Novgorod; Samara; Omsk; Chelyabinsk; Rostov; Ufa; Krasnoyarsk; Perm; Voronezh; Volgograd; Krasnodar; Saratov; Tyumen; Izhevsk; Barnaul; Irkutsk; Khabarovsk; Yaroslavl; Tomsk; Orenburg; Kemerovo; Novokuznetsk; Ryazan; Astrakhan; Penza; Lipetsk; Tula; Kirov; Cheboksary; Kaliningrad; Bryansk; Kursk; Ivanovo; Magnitogorsk; Tver; Stavropol; Belgorod; Arkhangelsk; Vladimir; Kaluga; Smolensk; Murmansk; Vologda; Yakutsk; Petropavlovsk-Kamchatsky; Norilsk; Magadan; Petrozavodsk; Syktyvkar; Chita; Ulan-Ude; Surgut; Tolyatti; Naberezhnye Chelny; Simferopol; Sevastopol; Makhachkala; Grozny; Vladikavkaz; Yuzhno-Sakhalinsk; Pskov; Veliky Novgorod; Kostroma; Tambov; Kurgan; Salekhard; Anadyr; Blagoveshchensk; Abakan; Kyzyl; Elista; Nalchik; Maykop; Saransk; Yoshkar-Ola; Orel; Ulyanovsk; Khanty-Mansiysk; Naryan-Mar; Gorno-Altaysk; Cherkessk; Birobidzhan

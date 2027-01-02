@@ -4,8 +4,30 @@
 (function () {
   'use strict';
 
-  var U = GeoUI, G = U.G, L = TV.L;
+  var U = GeoUI, G = U.G, L = TV.L, M = GeoModes, P = GeoPlaces;
   var SECONDS = 20;            /* time to answer on the phone */
+  /* 1.2.0: the time of the other modes on the phones */
+  var MODE_SECONDS = { quiz: 20, hilo: 15, clues: 30, nb: 30, pin: 30 };
+  var CLUE_MS = 5000;
+  var TEAM_COLORS = ['#5fb0ff', '#ffd166'];
+  var TEAM_NAME = TV.lang === 'en' ? ['Blue team', 'Gold team'] : ['Синие', 'Золотые'];
+  var PIN_COLORS = ['#e5484d', '#3b82f6', '#1fa85c', '#f6b90b', '#8b5cf6', '#f97316', '#ec4899', '#12a594', '#e2e8f0', '#a3e635'];
+  /* the short rules in the lobby */
+  var PARTY_RULES = TV.lang === 'en' ? {
+    quiz: 'Ten questions, four answers on every phone. The faster the right answer, the more points.',
+    pin: 'Ten places: each phone shows a map — pinch to zoom, tap to put the pin, then «Here». The closer, the more points (up to 1000).',
+    hilo: 'Ten pairs of countries: which has more people or more land? Tap one of the two.',
+    clues: 'A clue every 5 seconds on the TV. Answer on the phone when you are sure: the fewer clues, the more points.',
+    nb: 'A country is shown: tap every neighbour among the names on your phone, then «Done». +100 for each right one, −50 for a wrong one.',
+    blitz: 'One minute, everyone on their own: the next question comes as soon as you answer. Questions are on the phones.'
+  } : {
+    quiz: 'Десять вопросов, на каждом телефоне четыре ответа. Чем быстрее верный ответ, тем больше очков.',
+    pin: 'Десять мест: на телефоне карта — раздвинь пальцами, коснись, где поставить булавку, и «Здесь». Чем ближе, тем больше очков (до 1000).',
+    hilo: 'Десять пар стран: где больше жителей или площадь? Нажми одну из двух.',
+    clues: 'Каждые 5 секунд на телевизоре новая подсказка. Отвечай на телефоне, как только уверен: чем меньше подсказок, тем больше очков.',
+    nb: 'Показана страна: отметь на телефоне всех её соседей и нажми «Готово». +100 за верного соседа, −50 за ошибку.',
+    blitz: 'Одна минута, каждый сам за себя: следующий вопрос приходит сразу после ответа. Вопросы — на телефонах.'
+  };
   var GRACE_MS = 700;          /* the TV waits a little longer than the phones, so a last-moment tap still counts */
   /* how long the reveal and the scoreboard stay comes from the «После ответа» setting (GeoUI.partyPace) */
   var COLORS = ['red', 'blue', 'yellow', 'green'];
@@ -16,11 +38,23 @@
     return n + (a >= 11 && a <= 13 ? 'th' : (b === 1 ? 'st' : (b === 2 ? 'nd' : (b === 3 ? 'rd' : 'th'))));
   }
   function fresh(code) {
-    return { code: code || null, phase: 'lobby', qi: 0, qs: null, scores: {}, gameNo: 1,
-      cfg: { type: 'mix', region: 'world', diff: 'medium' } };
+    return { code: code || null, phase: 'lobby', qi: 0, qs: null, scores: {}, gameNo: 1, teams: {},
+      cfg: { mode: 'quiz', type: 'mix', region: 'world', diff: 'medium', teams: 0 } };
+  }
+  function cfgFromSettings() {
+    var st = U.settings, mode = M.MODES.indexOf(st.partyMode) >= 0 ? st.partyMode : 'quiz', types = st.partyTypes || {};
+    var type = M.typesOf(mode).indexOf(types[mode]) >= 0 ? types[mode] : (mode === 'quiz' && st.partyType ? st.partyType : M.typesOf(mode)[0]);
+    var region = M.regionsOf(mode).indexOf(st.partyRegion) >= 0 ? st.partyRegion : 'world';
+    if (!M.typeOk(mode, type, region)) { type = M.typesOf(mode)[0]; }
+    return { mode: mode, type: type, region: region, diff: st.partyDiff || 'medium', teams: st.partyTeams ? 2 : 0 };
   }
   function phoneText(q) {
-    var c = G.country(q.iso);
+    var c = q.iso ? G.country(q.iso) : null;
+    if (q.kind === 'hilo') { return M.prompt(q); }
+    if (q.kind === 'clues') { return L('Подсказки — на экране телевизора. Отвечай, как только догадаешься', 'The clues are on the TV. Answer as soon as you know'); }
+    if (q.kind === 'nb') { return M.subjectText(q) + L(': отметь всех соседей и нажми «Готово»', ': tap every neighbour, then «Done»'); }
+    if (['city', 'sight', 'nature', 'river', 'curr', 'cur', 'lang', 'acap', 'acapr', 'acity', 'asight'].indexOf(q.kind) >= 0) { return M.subjectText(q) + ' — ' + M.prompt(q).toLowerCase(); }
+    if (['terr', 'ashape', 'amap'].indexOf(q.kind) >= 0) { return M.prompt(q) + L(' Смотри на экран телевизора', ' Look at the TV'); }
     if (q.kind === 'flag') { return L('Чей это флаг? Смотри на экран телевизора', 'Whose flag is it? Look at the TV'); }
     if (q.kind === 'shape') { return L('Что это за страна? Силуэт — на экране телевизора', 'Which country is it? The outline is on the TV'); }
     if (q.kind === 'map') { return L('Какая страна отмечена на карте? Смотри на экран телевизора', 'Which country is marked on the map? Look at the TV'); }
@@ -37,6 +71,8 @@
       self.root = root;
       self.S = saved && saved.code ? saved : fresh(null);
       if (!self.S.cfg) { self.S.cfg = fresh().cfg; }
+      if (!self.S.cfg.mode) { self.S.cfg.mode = 'quiz'; }
+      if (!self.S.teams) { self.S.teams = {}; }
       if (!self.S.scores) { self.S.scores = {}; }
       self.room = null; self.ready = false; self.view = ''; self.answers = {}; self.asked = {}; self.vid = null;
       self.qStartAt = 0; self.timer = null; self.resumeOffer = false; self.nextT = null; self.clue = null;
@@ -87,7 +123,7 @@
       TV.back();
     },
     askQuit: function () {
-      var self = this, mid = self.S.phase === 'question' || self.S.phase === 'reveal';
+      var self = this, mid = self.S.phase === 'question' || self.S.phase === 'reveal' || self.S.phase === 'blitz';
       if (!self.ready) { self.quit(false); return; }
       TV.dialog({
         title: mid ? L('Завершить игру?', 'End the game?') : L('Закрыть комнату?', 'Close the room?'),
@@ -101,6 +137,7 @@
       var self = this;
       if (key === TV.KEY.BACK) { self.askQuit(); return true; }
       if (self.view === 'lobby') { self.lobbyMoved = true; }
+      if (self.view === 'blitz') { return true; }
       if (self.view === 'question') {
         /* nothing to choose on the TV while the phones answer; OK after the reveal shows the scores at once */
         if (key === TV.KEY.OK && self.S.phase === 'reveal' && !self.boardShown) { self.showBoard(); }
@@ -115,10 +152,11 @@
       self.ready = true;
       self.badge.className = 'tv-chip hub-badge is-hidden';
       mid = info.resumed && S.code === info.code && S.qs && (S.phase === 'question' || S.phase === 'reveal');
+      if (S.phase === 'blitz') { S.phase = 'lobby'; }
       if (!info.resumed || S.code !== info.code) {
         if (S.code && S.code !== info.code && S.qs) { TV.toast(L('Комната создана заново — подключитесь по новому коду', 'A new room was created — join with the new code'), 5000); }
         S = self.S = fresh(info.code);
-        S.cfg = { type: U.settings.partyType || 'mix', region: U.settings.partyRegion || 'world', diff: U.settings.partyDiff || 'medium' };
+        S.cfg = cfgFromSettings();
       }
       self.resumeOffer = !!mid;
       if (!mid) { S.phase = 'lobby'; S.qs = null; S.qi = 0; }
@@ -131,7 +169,12 @@
       var self = this, S = self.S, left;
       if (!S.scores[p.id]) { S.scores[p.id] = { name: p.name, pts: 0, right: 0 }; }
       S.scores[p.id].name = p.name;
+      if (S.cfg.teams && S.teams[p.id] === undefined) { S.teams[p.id] = self.smallerTeam(); }
       self.save();
+      if (S.cfg.mode === 'blitz' && self.view === 'blitz') {
+        if (self.blitzLeft() >= 5) { self.blitzSend(p.id, ''); } else { self.room.send(p.id, { type: 'message', header: HEADER, title: L('Игра уже идёт', 'The game is on'), text: L('Блиц почти закончился — до следующего раунда!', 'The blitz is nearly over — see you next round!') }); }
+        TV.sfx('ok'); self.paintPlayers(); return;
+      }
       if (self.view === 'question' && S.phase === 'question' && !self.started) {
         /* the picture is still loading on the TV: the question goes to everybody in a moment */
         self.room.send(p.id, { type: 'message', header: HEADER, title: L('Сейчас будет вопрос', 'A question is coming'), text: L('Смотри на телевизор', 'Look at the TV') });
@@ -152,13 +195,79 @@
     },
 
     onEvent: function (p, ev) {
-      var self = this;
+      var self = this, mode = self.S.cfg.mode, v;
+      if (mode === 'blitz') { self.blitzEvent(p, ev); return; }
       if (self.S.phase !== 'question' || !self.vid || ev.view_id !== self.vid || ev.type !== 'answer') { return; }
+      if (mode === 'nb') { self.nbEvent(p, ev); return; }
       if (self.answers[p.id]) { return; }
-      self.answers[p.id] = { value: String(ev.value), at: ev.at, ms: ev.ms };
+      v = String(ev.value);
+      if (mode === 'pin' && !/^pin:-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(v)) { return; }
+      self.answers[p.id] = { value: v, at: ev.at, ms: ev.ms, shown: self.clue && self.clue.cluesShown ? self.clue.cluesShown : 0 };
       TV.sfx('move');
       self.paintPlayers();
       self.checkAll();
+    },
+    /* Neighbours: every tap toggles a name; «Done» hands in (the phone's view is repeatable) */
+    nbEvent: function (p, ev) {
+      var self = this, q = self.S.qs[self.S.qi], a = self.answers[p.id], v = String(ev.value), k, list;
+      if (a) { return; }                                             /* already handed in */
+      list = self.picks[p.id] = self.picks[p.id] || [];
+      if (v === 'done') {
+        self.answers[p.id] = { value: 'done', picked: list.slice(), at: ev.at };
+        self.room.update(p.id, { options: self.nbOptions(q, list, true), locked: true, lock_text: L('Принято! Ждём остальных', 'Handed in! Waiting for the others') });
+        TV.sfx('move'); self.paintPlayers(); self.checkAll();
+        return;
+      }
+      k = Number(v.slice(1));
+      if (!(k >= 0 && k < q.options.length)) { return; }
+      if (list.indexOf(k) >= 0) { list.splice(list.indexOf(k), 1); } else { list.push(k); }
+      self.room.update(p.id, { options: self.nbOptions(q, list, false) });
+    },
+    /* after the reveal: the neighbours green, the names marked by mistake red */
+    nbResult: function (q, picked) {
+      var out = [], i, r;
+      for (i = 0; i < q.options.length; i++) {
+        r = q.right.indexOf(i) >= 0;
+        out.push({ id: 'o' + i, text: (picked.indexOf(i) >= 0 ? '✓ ' : '') + q.options[i], color: r ? 'green' : (picked.indexOf(i) >= 0 ? 'red' : 'gray') });
+      }
+      return out;
+    },
+    nbOptions: function (q, picked, done) {
+      var out = [], i;
+      for (i = 0; i < q.options.length; i++) {
+        out.push({ id: 'o' + i, text: (picked.indexOf(i) >= 0 ? '✓ ' : '') + q.options[i], color: picked.indexOf(i) >= 0 ? 'green' : 'gray' });
+      }
+      if (!done) { out.push({ id: 'done', text: L('Готово', 'Done') + (picked.length ? ' (' + picked.length + ')' : ''), color: 'blue' }); }
+      return out;
+    },
+    /* teams (1.2.0): 0 = everyone for themselves, 2 = two teams, the score of a team is the average of its players */
+    smallerTeam: function () {
+      var n = [0, 0], k;
+      for (k in this.S.teams) { if (Object.prototype.hasOwnProperty.call(this.S.teams, k)) { n[this.S.teams[k]]++; } }
+      return n[1] < n[0] ? 1 : 0;
+    },
+    assignTeams: function () {
+      var S = this.S, list = this.room.players(), i;
+      S.teams = {};
+      if (!S.cfg.teams) { return; }
+      for (i = 0; i < list.length; i++) { S.teams[list[i].id] = i % 2; }
+    },
+    teamScores: function () {
+      var S = this.S, r = this.ranking(), sum = [0, 0], n = [0, 0], i, t;
+      for (i = 0; i < r.length; i++) { t = S.teams[r[i].id]; if (t === 0 || t === 1) { sum[t] += r[i].pts; n[t]++; } }
+      return [{ t: 0, pts: n[0] ? Math.round(sum[0] / n[0]) : 0, n: n[0] }, { t: 1, pts: n[1] ? Math.round(sum[1] / n[1]) : 0, n: n[1] }];
+    },
+    teamHeader: function (id) {
+      var t = this.S.cfg.teams ? this.S.teams[id] : undefined;
+      return t === 0 || t === 1 ? HEADER + ' · ' + TEAM_NAME[t] : HEADER;
+    },
+    teamChips: function (parent) {
+      var ts = this.teamScores(), box = TV.el('div', 'board-team', null, parent), i;
+      for (i = 0; i < 2; i++) {
+        var c = TV.el('div', 'team-chip', TEAM_NAME[i] + ' · ' + U.fmt(ts[i].pts), box);
+        c.style.background = TEAM_COLORS[i];
+      }
+      return box;
     },
 
     online: function () {
@@ -227,8 +336,27 @@
         TV.el('p', 'tv-lead', L('Телевизор перезапускался посреди игры. Счёт сохранён: остановились на вопросе ', 'The TV restarted in the middle of the game. The scores are kept: we stopped at question ') +
           U.outOf(Math.min(S.qi + 1, S.qs.length), S.qs.length) + '.', main);
       } else {
-        set(main, L('Тема', 'Topic'), G.TYPES, G.TYPE_NAME, S.cfg.type, 'ptype', function (v) { S.cfg.type = v; U.settings.partyType = v; U.saveSettings(); self.save(); });
-        set(main, L('Регион', 'Region'), G.REGIONS, G.REGION_NAME, S.cfg.region, 'pregion', function (v) { S.cfg.region = v; U.settings.partyRegion = v; U.saveSettings(); self.save(); });
+        set(main, L('Режим', 'Mode'), M.MODES, M.MODE_NAME, S.cfg.mode, 'pmode', function (v) {
+          S.cfg.mode = v; U.settings.partyMode = v;
+          if (M.typesOf(v).indexOf(S.cfg.type) < 0 || !M.typeOk(v, S.cfg.type, S.cfg.region)) { S.cfg.type = (U.settings.partyTypes || {})[v] || M.typesOf(v)[0]; }
+          if (M.regionsOf(v).indexOf(S.cfg.region) < 0) { S.cfg.region = 'world'; }
+          if (!M.typeOk(v, S.cfg.type, S.cfg.region)) { S.cfg.type = M.typesOf(v)[0]; }
+          U.saveSettings(); self.save(); self.showLobby(); TV.focus('[data-id="pmode-' + v + '"]', true);
+        });
+        if (M.typesOf(S.cfg.mode).length > 1) {
+          var types = M.typesOf(S.cfg.mode).filter(function (t) { return M.typeOk(S.cfg.mode, t, S.cfg.region); }), names = {};
+          types.forEach(function (t) { names[t] = M.typeName(S.cfg.mode, t); });
+          set(main, L('Тема', 'Topic'), types, names, S.cfg.type, 'ptype', function (v) {
+            S.cfg.type = v; if (!U.settings.partyTypes) { U.settings.partyTypes = {}; } U.settings.partyTypes[S.cfg.mode] = v;
+            if (S.cfg.mode === 'quiz') { U.settings.partyType = v; }
+            U.saveSettings(); self.save();
+          });
+        }
+        set(main, L('Регион', 'Region'), M.regionsOf(S.cfg.mode), G.REGION_NAME, S.cfg.region, 'pregion', function (v) {
+          S.cfg.region = v; U.settings.partyRegion = v; U.saveSettings();
+          if (!M.typeOk(S.cfg.mode, S.cfg.type, v)) { S.cfg.type = M.typesOf(S.cfg.mode)[0]; self.save(); self.showLobby(); TV.focus('[data-id="pregion-' + v + '"]', true); return; }
+          self.save();
+        });
       }
       pair = TV.el('div', 'lobby-pair', null, main);
       if (!self.resumeOffer) {
@@ -236,6 +364,11 @@
       }
       /* the same setting as «После ответа» in the settings screen */
       set(pair, L('После ответа', 'After an answer'), U.AFTER, U.AFTER_SHORT, U.settings.after, 'pafter', function (v) { U.settings.after = v; U.saveSettings(); });
+      if (!self.resumeOffer) {
+        set(pair, L('Команды', 'Teams'), ['0', '2'], { 0: L('нет', 'off'), 2: L('две', 'two') }, String(S.cfg.teams || 0), 'pteams', function (v) {
+          S.cfg.teams = Number(v); U.settings.partyTeams = !!S.cfg.teams; U.saveSettings(); self.save(); self.paintPlayers();
+        });
+      }
       foot = TV.el('div', 'lobby-foot', null, main);
       if (self.resumeOffer) {
         self.startBtn = TV.button(L('Продолжить', 'Continue'), function () { self.resumeGame(); }, 'tv-btn--primary', { id: 'start' });
@@ -245,8 +378,8 @@
       } else {
         self.startBtn = TV.button(L('Начать игру', 'Start the game'), function () { self.startGame(); }, 'tv-btn--primary', { id: 'start' });
         foot.appendChild(self.startBtn);
-        note = TV.el('div', 'tv-small', L('Десять вопросов, ' + SECONDS + ' секунд на каждый. Чем быстрее верный ответ, тем больше очков.',
-          'Ten questions, ' + SECONDS + ' seconds each. The faster the right answer, the more points.'), foot);
+        note = TV.el('div', 'tv-small', S.cfg.mode === 'quiz' ? L('Десять вопросов, ' + SECONDS + ' секунд на каждый. Чем быстрее верный ответ, тем больше очков.',
+          'Ten questions, ' + SECONDS + ' seconds each. The faster the right answer, the more points.') : PARTY_RULES[S.cfg.mode], foot);
       }
       self.hints([['◀ ▶ ▲ ▼', L('выбор', 'choose')], ['OK', L('отметить или начать', 'select or start')], [L('Назад', 'Back'), L('закрыть комнату', 'close the room')]]);
       self.lobbyHadStart = false; self.lobbyMoved = false;
@@ -287,6 +420,7 @@
         if (!list.length) { TV.el('p', 'tv-lead', L('Пока никого. Сканируйте код — имена появятся здесь.', 'Nobody yet. Scan the code — names will appear here.'), box); }
         for (i = 0; i < list.length; i++) {
           chip = TV.el('div', 'pchip' + (list[i].online ? '' : ' is-away'), [TV.el('i'), list[i].name], box);
+          if (self.S.cfg.teams) { chip.style.boxShadow = 'inset 0 0 0 4px ' + TEAM_COLORS[i % 2]; }
         }
         if (self.startBtn) {
           if (on > 0) { self.startBtn.classList.remove('is-disabled'); self.startBtn.removeAttribute('data-disabled'); }
@@ -311,28 +445,41 @@
 
     /* ------------------------------------------------------------ game flow */
     startGame: function () {
-      var self = this, S = self.S;
+      var self = this, S = self.S, c = S.cfg;
       if (!self.online().length) { TV.toast(L('Нужен хотя бы один игрок с телефоном', 'At least one player with a phone is needed')); return; }
-      S.qs = G.makeRound({ type: S.cfg.type, region: S.cfg.region, diff: S.cfg.diff, count: U.ROUND, rng: Math.random });
-      if (!S.qs.length) { TV.toast(L('Для такого выбора не хватает стран', 'Not enough countries for this choice')); return; }
+      if (!M.typeOk(c.mode, c.type, c.region)) { c.type = M.typesOf(c.mode)[0]; }
+      S.qs = M.round({ mode: c.mode, type: c.type, region: c.region, diff: c.diff, count: c.mode === 'blitz' ? 80 : U.ROUND, rng: Math.random,
+        hist: U.histName(c.mode, c.region), textOnly: true });
+      if (!S.qs.length) { TV.toast(L('Для такого выбора не хватает вопросов', 'Not enough questions for this choice')); return; }
       S.qi = 0; S.gameNo = (S.gameNo || 0) + 1;
       self.resetScores();
+      self.assignTeams();
+      if (c.mode === 'blitz') { self.startBlitz(); return; }
       self.ask();
     },
     resumeGame: function () {
       var self = this, S = self.S;
       self.resumeOffer = false;
+      if (S.cfg.mode === 'blitz') { self.showFinal(); return; }
       if (S.phase === 'reveal') { S.qi++; }
       if (S.qi >= S.qs.length) { self.showFinal(); } else { self.ask(); }
     },
 
     buildQuestion: function () {
-      var self = this, q, left, right, top;
+      var self = this, q, left, right, top, mode = self.S.cfg.mode;
       self.view = 'question';
       TV.clear(self.body);
-      q = TV.el('div', 'q', null, self.body);
+      q = TV.el('div', 'q q--' + mode, null, self.body);
       left = TV.el('div', 'q-left', null, q);
-      self.clue = new U.Clue(left, true);
+      if (mode === 'pin') {
+        self.clue = null;
+        self.pinMap = TV.el('div', 'p-map', null, left);
+        self.map = new U.MapView(G.ADM_REGIONS[self.S.cfg.region] || null);
+        self.pinMap.appendChild(self.map.svg);
+        self.map.box(P.WINDOWS[self.S.cfg.region] || P.WINDOWS.world);
+      } else {
+        self.clue = new U.Clue(left, true);
+      }
       self.strip = TV.el('div', 'p-strip', null, left);
       right = TV.el('div', 'q-right', null, q);
       top = TV.el('div', 'q-top', null, right);
@@ -340,28 +487,41 @@
       self.num = TV.el('div', 'tv-num', '', top);
       self.prompt = TV.el('div', 'q-prompt', '', right);
       self.bar = TV.el('div', 'tv-progress q-bar', [TV.el('div', 'tv-progress-bar')], right);
-      self.side = TV.el('div', 'popts', null, right);
+      self.side = TV.el('div', mode === 'pin' ? 'p-pins' : 'popts', null, right);
       self.codeChip.classList.remove('is-hidden');
     },
+    seconds: function () { return MODE_SECONDS[this.S.cfg.mode] || SECONDS; },
 
     ask: function () {
-      var self = this, S = self.S, q = S.qs[S.qi], i, o, pc, vid;
+      var self = this, S = self.S, q = S.qs[S.qi], i, o, pc, vid, n, mode = S.cfg.mode;
       S.phase = 'question';
       self.save();
       self.buildQuestion();
       self.boardShown = false; self.started = false;
-      self.answers = {}; self.asked = {}; self.qStartAt = 0;
+      self.answers = {}; self.asked = {}; self.qStartAt = 0; self.picks = {};
       self.askedAt = Date.now();
       vid = self.vid = 'g' + S.gameNo + 'q' + S.qi + 'x' + (Date.now() % 100000);
       self.eyebrow.textContent = L('Вопрос ', 'Question ') + U.outOf(S.qi + 1, S.qs.length);
-      self.prompt.textContent = U.promptFor(q);
-      self.clue.show(q, S.qi + 1, S.qs.length);
+      Gfx.scene(mode === 'pin' ? 'pin' : 'question');
       self.optEls = [];
-      for (i = 0; i < q.options.length; i++) {
-        pc = Party.colors[COLORS[i]];
-        o = TV.el('div', 'popt' + (q.options[i].length > 19 ? ' is-long' : ''), [TV.el('div', 'popt-mark'), TV.el('div', 'popt-text', q.options[i])], self.side);
-        o.style.setProperty('--pc', pc);
-        self.optEls.push(o);
+      if (mode === 'pin') {
+        self.prompt.textContent = '';
+        TV.el('div', 'tv-eyebrow', M.pinWhat(q), self.prompt);
+        var nm = M.subjectText(q);
+        TV.el('div', 'p-place' + (nm.length > 18 ? ' is-long' : ''), nm, self.prompt);
+        TV.el('div', 'tv-small tv-dim', L('Где это? Поставь булавку на телефоне', 'Where is it? Drop the pin on your phone'), self.side);
+      } else {
+        self.prompt.textContent = q.kind === 'nb' ? M.prompt(q) : U.promptFor(q);
+        if (q.kind === 'nb') { self.showNbSubject(q); } else { self.clue.show(q, S.qi + 1, S.qs.length); }
+        n = q.options.length;
+        self.side.className = 'popts popts--' + n;
+        for (i = 0; i < n; i++) {
+          pc = Party.colors[COLORS[i % 4]] || Party.colors.gray;
+          if (n > 4) { pc = PIN_COLORS[i % PIN_COLORS.length]; }
+          o = TV.el('div', 'popt' + (q.options[i].length > 19 ? ' is-long' : ''), [TV.el('div', 'popt-mark'), TV.el('div', 'popt-text', q.options[i])], self.side);
+          o.style.setProperty('--pc', q.kind === 'nb' ? Party.colors.gray : pc);
+          self.optEls.push(o);
+        }
       }
       self.countEl = TV.el('span', 'hint-count', '');
       self.hints([[L('Телефон', 'Phone'), L('ответить', 'answer')], [L('Назад', 'Back'), L('завершить игру', 'end the game')]]);
@@ -370,87 +530,146 @@
 
       self.bar.classList.add('is-reset'); self.bar.style.setProperty('--p', '1'); void self.bar.offsetWidth; self.bar.classList.remove('is-reset');
       self.num.classList.remove('is-urgent'); self.bar.classList.remove('is-urgent');
-      self.num.textContent = String(SECONDS);
+      self.num.textContent = String(self.seconds());
       if (self.timer) { self.timer.stop(); self.timer = null; }
+      if (self.clueT) { self.clueT.stop(); self.clueT = null; }
+      GeoHistory.mark(U.histName(mode, S.cfg.region), q.hk);
       self.paintPlayers();
       /* phones get the question (and both clocks start) only when the picture is on the TV */
-      U.whenPainted(self.clue.body, function () {
+      U.whenPainted(self.clue ? self.clue.body : self.pinMap, function () {
         if (self.alive && self.vid === vid && self.S.phase === 'question' && self.view === 'question') { self.startQuestion(); }
       });
     },
+    showNbSubject: function (q) {
+      var c = this.clue, b = c.body, st = q.adm ? P.SETS[q.adm] : null, shape = st ? st.shapes[q.id] : GEO.shapes[q.id];
+      c.q = q;
+      TV.clear(b);
+      c.answer.className = 'clue-answer is-snap'; TV.clear(c.answer);
+      c.tag.textContent = M.label(q);
+      c.no.textContent = '№ ' + (this.S.qi + 1 < 10 ? '0' : '') + (this.S.qi + 1) + ' / ' + this.S.qs.length;
+      if (shape) { b.appendChild(U.shapeSvg(q.id, 'clue-shape nb-shape', shape)); }
+      TV.el('div', 'nb-name', M.subjectText(q), b);
+      if (!st) { b.appendChild(U.flagImg(q.id, 'clue-word-flag nb-flag')); }
+    },
 
     startQuestion: function () {
-      var self = this, list, i, imgs, n = 0;
+      var self = this, list, i, imgs, n = 0, sec = self.seconds();
       if (self.started) { return; }
       self.started = true; self.startedAt = Date.now();
-      imgs = self.clue.body.getElementsByTagName('img');
+      imgs = (self.clue ? self.clue.body : self.pinMap).getElementsByTagName('img');
       for (i = 0; i < imgs.length; i++) { if (!imgs[i].complete) { n++; } }
       self.liveImgs = n;
       list = self.room.players();
-      for (i = 0; i < list.length; i++) { self.sendQuestion(list[i], SECONDS); }
-      self.timer = TV.countdown(SECONDS, function (left) {
+      for (i = 0; i < list.length; i++) { self.sendQuestion(list[i], sec); }
+      if (self.S.cfg.mode === 'clues') { self.clueT = TV.every(CLUE_MS, function () { if (self.S.phase === 'question') { self.clue.nextClue(); } }); }
+      self.timer = TV.countdown(sec, function (left) {
         self.num.textContent = String(left);
-        self.bar.style.setProperty('--p', String(Math.max(0, (left - 1) / SECONDS)));
+        self.bar.style.setProperty('--p', String(Math.max(0, (left - 1) / sec)));
         if (left <= 5) { self.num.classList.add('is-urgent'); self.bar.classList.add('is-urgent'); if (left > 0) { TV.sfx('tick'); } }
       }, function () { TV.after(GRACE_MS, function () { self.reveal(); }); });
       self.paintPlayers();
     },
 
     sendQuestion: function (p, seconds) {
-      var self = this, S = self.S, q = S.qs[S.qi], opts = [], i, sc = S.scores[p.id];
-      for (i = 0; i < q.options.length; i++) { opts.push({ id: 'o' + i, text: q.options[i], color: COLORS[i] }); }
+      var self = this, S = self.S, q = S.qs[S.qi], opts = [], i, sc = S.scores[p.id], mode = S.cfg.mode, view, w, st;
       self.asked[p.id] = true;
-      self.room.send(p.id, {
-        type: 'choice', id: self.vid, header: L('Вопрос ', 'Question ') + U.outOf(S.qi + 1, S.qs.length), score: U.fmt(sc ? sc.pts : 0),
-        title: G.KIND_LABEL[q.kind], text: phoneText(q), options: opts, timer: { seconds: seconds }
-      }, function (err, res) {
-        if (!err && res && res.at && !self.qStartAt && seconds === SECONDS) { self.qStartAt = res.at; }
+      if (mode === 'pin') {
+        st = G.ADM_REGIONS[S.cfg.region] || null;
+        w = P.WINDOWS[S.cfg.region] || P.WINDOWS.world;
+        view = { type: 'map', id: self.vid, header: L('Вопрос ', 'Question ') + U.outOf(S.qi + 1, S.qs.length), score: U.fmt(sc ? sc.pts : 0),
+          title: M.pinWhat(q), text: M.subjectText(q), map: { window: w, set: st, lang: TV.lang }, button: L('Здесь', 'Here'), timer: { seconds: seconds } };
+      } else if (mode === 'nb') {
+        view = { type: 'choice', id: self.vid, header: L('Вопрос ', 'Question ') + U.outOf(S.qi + 1, S.qs.length), score: U.fmt(sc ? sc.pts : 0),
+          title: M.label(q), text: phoneText(q), options: self.nbOptions(q, [], false), repeat: true, timer: { seconds: seconds } };
+      } else {
+        for (i = 0; i < q.options.length; i++) { opts.push({ id: 'o' + i, text: q.options[i], color: q.options.length > 4 ? ['red', 'blue', 'yellow', 'green', 'purple', 'orange'][i] : COLORS[i] }); }
+        view = { type: 'choice', id: self.vid, header: L('Вопрос ', 'Question ') + U.outOf(S.qi + 1, S.qs.length), score: U.fmt(sc ? sc.pts : 0),
+          title: M.label(q), text: phoneText(q), options: opts, timer: { seconds: seconds } };
+      }
+      if (S.cfg.teams) { view.header = self.teamHeader(p.id) + ' · ' + view.header; }
+      self.room.send(p.id, view, function (err, res) {
+        if (!err && res && res.at && !self.qStartAt && seconds === self.seconds()) { self.qStartAt = res.at; }
       });
     },
 
     reveal: function () {
-      var self = this, S = self.S, q, counts = [0, 0, 0, 0], id, a, ok, idx, elapsed, gained, list, i, sc, right = 'o', text, pace;
+      var self = this, S = self.S, q, counts = [0, 0, 0, 0, 0, 0, 0, 0], id, a, ok, idx, elapsed, gained, list, i, sc, right = 'o', text, pace, sec = self.seconds(), mode = S.cfg.mode, r;
       if (S.phase !== 'question' || self.view !== 'question') { return; }
       q = S.qs[S.qi];
       S.phase = 'reveal';
       if (self.timer) { self.timer.stop(); self.timer = null; }
+      if (self.clueT) { self.clueT.stop(); self.clueT = null; }
       right = 'o' + q.correct;
-      self.deltas = {};
+      self.deltas = {}; self.notes = {};
+      if (mode === 'nb') {
+        /* the names handed in, or what was marked when the time ran out */
+        for (id in self.picks) { if (Object.prototype.hasOwnProperty.call(self.picks, id) && !self.answers[id] && self.picks[id].length) { self.answers[id] = { value: 'done', picked: self.picks[id].slice() }; } }
+      }
       for (id in self.answers) {
         if (!Object.prototype.hasOwnProperty.call(self.answers, id)) { continue; }
         a = self.answers[id];
-        idx = Number(a.value.slice(1));
-        if (idx >= 0 && idx < 4) { counts[idx]++; }
-        ok = a.value === right;
-        elapsed = self.qStartAt && a.at ? a.at - self.qStartAt : (a.ms || 0);
-        gained = ok ? 100 + Math.round(100 * Math.max(0, Math.min(1, 1 - elapsed / (SECONDS * 1000)))) : 0;
         sc = S.scores[id] || (S.scores[id] = { name: '?', pts: 0, right: 0 });
+        if (mode === 'pin') {
+          var xy = a.value.slice(4).split(','), ll = P.unproject(Number(xy[0]), Number(xy[1])), d = P.dist(ll[1], ll[0], q.lat, q.lon);
+          gained = P.pinPoints(d, S.cfg.region); ok = gained >= 500;
+          a.km = d; a.xy = [Number(xy[0]), Number(xy[1])];
+          self.notes[id] = P.km(d);
+        } else if (mode === 'nb') {
+          r = M.nbPoints(q, a.picked || []);
+          gained = r.pts; ok = r.perfect;
+          for (i = 0; i < (a.picked || []).length; i++) { counts[a.picked[i]]++; }
+          self.notes[id] = L('верно ', 'right ') + r.good + L(' из ', ' of ') + q.right.length + (r.bad ? L(', ошибок ', ', mistakes ') + r.bad : '');
+        } else {
+          idx = Number(a.value.slice(1));
+          if (idx >= 0 && idx < 8) { counts[idx]++; }
+          ok = a.value === right;
+          elapsed = self.qStartAt && a.at ? a.at - self.qStartAt : (a.ms || 0);
+          if (mode === 'clues') { gained = M.cluePoints(ok, Math.max(1, a.shown || 1), S.cfg.diff); }
+          else { gained = ok ? 100 + Math.round(100 * Math.max(0, Math.min(1, 1 - elapsed / (sec * 1000)))) : 0; }
+        }
         sc.pts += gained; if (ok) { sc.right++; }
         self.deltas[id] = gained;
       }
       self.save();
-      for (i = 0; i < self.optEls.length; i++) {
-        self.optEls[i].classList.add(i === q.correct ? 'is-good' : 'is-dim');
-        TV.el('div', 'popt-n', String(counts[i]), self.optEls[i]);
+      if (mode === 'pin') { self.revealPin(q); }
+      else if (mode === 'nb') { self.revealNb(q, counts); }
+      else {
+        for (i = 0; i < self.optEls.length; i++) {
+          self.optEls[i].classList.add(i === q.correct ? 'is-good' : 'is-dim');
+          TV.el('div', 'popt-n', String(counts[i]), self.optEls[i]);
+        }
+        self.clue.reveal(null);
+        self.prompt.textContent = counts[q.correct] ? L('Верно ответили: ', 'Right answers: ') + counts[q.correct] : L('Никто не угадал', 'Nobody got it');
       }
-      self.clue.reveal(null);
-      self.prompt.textContent = counts[q.correct] ? L('Верно ответили: ', 'Right answers: ') + counts[q.correct] : L('Никто не угадал', 'Nobody got it');
       self.num.textContent = '';
       self.bar.classList.add('is-hidden');
-      TV.sfx(counts[q.correct] ? 'good' : 'bad');
+      TV.sfx(self.anyPoints() ? 'good' : 'bad');
 
       list = self.room.players();
       for (i = 0; i < list.length; i++) {
         id = list[i].id;
         if (!self.asked[id]) { continue; }
         sc = S.scores[id];
-        text = self.deltas[id] ? '+' + self.deltas[id] + ' ' + U.plural(self.deltas[id], 'очко', 'очка', 'очков', 'point', 'points') : L('Правильный ответ: ', 'The right answer: ') + q.options[q.correct];
+        text = self.deltas[id] ? '+' + self.deltas[id] + ' ' + U.plural(self.deltas[id], 'очко', 'очка', 'очков', 'point', 'points') : '';
+        if (mode === 'pin') {
+          text = (self.answers[id] ? L('Мимо на ', 'Off by ') + self.notes[id] + (text ? ' · ' + text : '') : L('Булавки нет', 'No pin')) + '. ' + M.subjectText(q) + ' — ' + M.pinAnswer(q);
+          var tp = P.project(q.lon, q.lat);
+          self.room.update(id, { reveal: { text: text, target: [Math.round(tp[0] * 10) / 10, Math.round(tp[1] * 10) / 10], result: self.deltas[id] >= 500 ? 'good' : (self.answers[id] ? 'neutral' : 'bad') }, score: U.fmt(sc ? sc.pts : 0) });
+          continue;
+        }
+        if (mode === 'nb') {
+          var mine = (self.answers[id] && self.answers[id].picked) || [], res = !self.answers[id] ? 'bad' : (self.deltas[id] && M.nbPoints(q, mine).perfect ? 'good' : (self.deltas[id] ? 'neutral' : 'bad'));
+          text = (self.notes[id] ? self.notes[id] : L('Ничего не отмечено', 'Nothing marked')) + (text ? ' · ' + text : '') + '. ' + L('Соседи: ', 'Neighbours: ') + q.right.map(function (k) { return q.options[k]; }).join(', ');
+          self.room.update(id, { reveal: { result: res, text: text }, options: self.nbResult(q, mine), score: U.fmt(sc ? sc.pts : 0) });
+          continue;
+        }
+        if (!text) { text = L('Правильный ответ: ', 'The right answer: ') + q.options[q.correct]; }
         self.room.update(id, { reveal: { correct: right, text: text }, score: U.fmt(sc ? sc.pts : 0) });
       }
       self.hints([['OK', L('счёт', 'scores')], [L('Назад', 'Back'), L('завершить игру', 'end the game')]]);
       self.revealAt = Date.now();
       pace = U.partyPace();
-      if (pace.reveal) { self.nextT = TV.after(pace.reveal, function () { self.showBoard(); }); }
+      if (pace.reveal) { self.nextT = TV.after(pace.reveal + (mode === 'pin' || mode === 'nb' ? 1500 : 0), function () { self.showBoard(); }); }
       else {
         TV.el('span', 'q-prompt-next', L('OK — счёт', 'OK — scores'), self.prompt);
         /* 1.1.0: «по кнопке OK» — or «Дальше» on most of the phones */
@@ -462,6 +681,122 @@
       var out = [], id;
       for (id in this.asked) { if (Object.prototype.hasOwnProperty.call(this.asked, id)) { out.push(id); } }
       return out;
+    },
+    anyPoints: function () { var k; for (k in this.deltas) { if (Object.prototype.hasOwnProperty.call(this.deltas, k) && this.deltas[k] > 0) { return true; } } return false; },
+    /* Where is it: every player's pin on the TV map, the right place in gold, a list of distances */
+    revealPin: function (q) {
+      var self = this, g = self.map.pins, ns = U.SVGNS, tp = P.project(q.lon, q.lat), w = self.map.vb, u = (w[2] - w[0]) / 1000, list = self.ranking(), i, a, el, rows = [], c;
+      while (g.firstChild) { g.removeChild(g.firstChild); }
+      for (i = 0; i < list.length; i++) {
+        a = self.answers[list[i].id];
+        if (!a || !a.xy) { continue; }
+        c = PIN_COLORS[i % PIN_COLORS.length];
+        el = document.createElementNS(ns, 'line'); el.setAttribute('class', 'pin-line'); el.setAttribute('x1', a.xy[0]); el.setAttribute('y1', a.xy[1]); el.setAttribute('x2', tp[0]); el.setAttribute('y2', tp[1]); g.appendChild(el);
+        el = document.createElementNS(ns, 'circle'); el.setAttribute('class', 'pin-other'); el.setAttribute('cx', a.xy[0]); el.setAttribute('cy', a.xy[1]); el.setAttribute('r', 7 * u); el.setAttribute('fill', c); g.appendChild(el);
+        el = document.createElementNS(ns, 'text'); el.setAttribute('class', 'pin-label'); el.setAttribute('x', a.xy[0] + 9 * u); el.setAttribute('y', a.xy[1] - 6 * u); el.style.fontSize = (15 * u) + 'px';
+        el.textContent = list[i].name; g.appendChild(el);
+        rows.push({ id: list[i].id, name: list[i].name, c: c, km: a.km, pts: self.deltas[list[i].id] || 0 });
+      }
+      el = document.createElementNS(ns, 'circle'); el.setAttribute('class', 'pin-target'); el.setAttribute('cx', tp[0]); el.setAttribute('cy', tp[1]); el.setAttribute('r', 9 * u); g.appendChild(el);
+      el = document.createElementNS(ns, 'circle'); el.setAttribute('class', 'pin-target2'); el.setAttribute('cx', tp[0]); el.setAttribute('cy', tp[1]); el.setAttribute('r', 20 * u); g.appendChild(el);
+      rows.sort(function (x, y) { return x.km - y.km; });
+      TV.clear(self.side);
+      TV.el('div', 'tv-eyebrow', M.subjectText(q) + ' — ' + M.pinAnswer(q), self.side);
+      for (i = 0; i < rows.length && i < 8; i++) {
+        var row = TV.el('div', 'p-pin-row', [TV.el('i'), TV.el('span', '', rows[i].name), TV.el('small', '', P.km(rows[i].km)), TV.el('b', '', '+' + rows[i].pts)], self.side);
+        row.style.setProperty('--pc', rows[i].c);
+      }
+      if (!rows.length) { TV.el('p', 'tv-lead', L('Никто не поставил булавку', 'Nobody dropped a pin'), self.side); }
+      self.prompt.firstChild.textContent = rows.length ? L('Ближе всех: ', 'Closest: ') + rows[0].name : L('Вот где это', 'Here it is');
+    },
+    /* Neighbours: the map with the country and its neighbours, how many marked each name */
+    revealNb: function (q, counts) {
+      var self = this, c = self.clue, st = q.adm ? P.SETS[q.adm] : null, map, i, right = [], wrong = [];
+      for (i = 0; i < self.optEls.length; i++) {
+        var isR = q.right.indexOf(i) >= 0;
+        self.optEls[i].classList.add(isR ? 'is-good' : 'is-dim');
+        TV.el('div', 'popt-n', String(counts[i]), self.optEls[i]);
+        (isR ? right : wrong).push(q.ids[i]);
+      }
+      TV.clear(c.body);
+      map = c.mapFor(st ? st.key : null);
+      c.body.appendChild(map.svg);
+      map.show(q.id, c.el.clientWidth, c.el.clientHeight);
+      map.paint(right, 'is-good');
+      if (!st) { map.box(U.nbBox(q.id)); }
+      self.prompt.textContent = L('Соседи: ', 'Neighbours: ') + q.right.map(function (k2) { return q.options[k2]; }).join(', ');
+    },
+
+    /* ------------------------------------------------------------ Blitz: everyone on their own stream of questions */
+    startBlitz: function () {
+      var self = this, S = self.S, list = self.room.players(), i;
+      S.phase = 'blitz'; self.save();
+      self.view = 'blitz';
+      self.bq = {};                  /* player id -> {i, vid, streak} */
+      self.blitzEnd = Date.now() + M.BLITZ_SECONDS * 1000;
+      Gfx.scene('blitz');
+      TV.clear(self.body);
+      var q = TV.el('div', 'q q--blitz', null, self.body), left = TV.el('div', 'q-left', null, q), right = TV.el('div', 'q-right', null, q);
+      var c = TV.el('div', 'clue', null, left), b = TV.el('div', 'clue-body', null, c);
+      TV.el('div', 'clue-word-eyebrow', M.MODE_NAME.blitz + ' · ' + M.typeName('blitz', S.cfg.type) + ' · ' + G.REGION_NAME[S.cfg.region], b);
+      self.bigNum = TV.el('div', 'clue-word', String(M.BLITZ_SECONDS), b);
+      TV.el('div', 'clue-word-sub', L('Вопросы — на телефонах. Отвечайте быстрее!', 'The questions are on the phones. Be quick!'), b);
+      var top = TV.el('div', 'q-top', null, right);
+      TV.el('div', 'tv-eyebrow', L('Счёт', 'Scores'), top);
+      self.num = TV.el('div', 'tv-num', '', top);
+      self.side = TV.el('div', 'board blitz-board', null, right);
+      self.codeChip.classList.remove('is-hidden');
+      self.hints([[L('Телефон', 'Phone'), L('ответить', 'answer')], [L('Назад', 'Back'), L('завершить игру', 'end the game')]]);
+      for (i = 0; i < list.length; i++) { self.blitzSend(list[i].id, ''); }
+      self.paintBlitz();
+      self.timer = TV.countdown(M.BLITZ_SECONDS, function (left2) {
+        self.bigNum.textContent = String(left2);
+        if (left2 <= 5 && left2 > 0) { TV.sfx('tick'); }
+      }, function () { TV.after(GRACE_MS, function () { self.endBlitz(); }); });
+      self.blitzT = TV.every(1000, function () { self.paintBlitz(); });
+    },
+    blitzLeft: function () { return Math.max(0, (this.blitzEnd - Date.now()) / 1000); },
+    blitzSend: function (pid, note) {
+      var self = this, S = self.S, b = self.bq[pid] || (self.bq[pid] = { i: 0, streak: 0, n: 0 }), q = S.qs[b.i % S.qs.length], opts = [], k, sc = S.scores[pid], left = Math.floor(self.blitzLeft());
+      if (left < 1) { return; }
+      b.vid = 'b' + S.gameNo + ':' + pid + ':' + b.i;
+      for (k = 0; k < q.options.length; k++) { opts.push({ id: 'o' + k, text: q.options[k], color: COLORS[k] }); }
+      self.room.send(pid, { type: 'choice', id: b.vid, header: self.teamHeader(pid) + ' · ' + M.MODE_NAME.blitz, score: U.fmt(sc ? sc.pts : 0),
+        title: note || M.label(q), text: M.subjectText(q) + ' — ' + M.prompt(q).toLowerCase(), options: opts, timer: { seconds: left } });
+    },
+    blitzEvent: function (p, ev) {
+      var self = this, S = self.S, b = self.bq && self.bq[p.id], q, ok, gained, sc, note;
+      if (S.phase !== 'blitz' || !b || ev.view_id !== b.vid || ev.type !== 'answer' || self.blitzLeft() <= 0) { return; }
+      q = S.qs[b.i % S.qs.length];
+      ok = String(ev.value) === 'o' + q.correct;
+      b.streak = ok ? b.streak + 1 : 0;
+      gained = M.blitzPoints(ok, b.streak);
+      sc = S.scores[p.id] || (S.scores[p.id] = { name: p.name, pts: 0, right: 0 });
+      sc.pts += gained; if (ok) { sc.right++; }
+      b.n++; b.i++;
+      note = ok ? L('Верно! +', 'Right! +') + gained : L('Было: ', 'It was: ') + q.options[q.correct];
+      self.blitzSend(p.id, note);
+      self.paintBlitz();
+    },
+    paintBlitz: function () {
+      var self = this, rank = self.ranking(), i, d;
+      if (self.view !== 'blitz') { return; }
+      self.num.textContent = String(Math.ceil(self.blitzLeft()));
+      TV.clear(self.side);
+      if (self.S.cfg.teams) { self.teamChips(self.side); }
+      for (i = 0; i < rank.length && i < 8; i++) {
+        d = self.bq[rank[i].id];
+        TV.el('div', 'board-row' + (i === 0 ? ' is-top' : '') + (rank[i].online ? '' : ' is-away'), [
+          TV.el('div', 'board-rank', String(i + 1)), TV.el('div', 'board-name', rank[i].name),
+          TV.el('div', 'board-delta', rank[i].right + '/' + (d ? d.n : 0)), TV.el('div', 'board-pts', U.fmt(rank[i].pts))
+        ], self.side);
+      }
+    },
+    endBlitz: function () {
+      var self = this;
+      if (self.S.phase !== 'blitz') { return; }
+      if (self.blitzT) { self.blitzT.stop(); self.blitzT = null; }
+      self.showFinal();
     },
 
     ranking: function () {
@@ -485,7 +820,8 @@
       self.side.className = 'board' + (rank.length > 6 ? ' board--dense' : '');
       TV.clear(self.side);
       self.prompt.textContent = L('Счёт после вопроса ', 'Scores after question ') + (S.qi + 1);
-      max = rank.length > 6 ? 9 : 6;
+      if (S.cfg.teams) { self.teamChips(self.side); }
+      max = rank.length > 6 ? (S.cfg.teams ? 8 : 9) : 6;
       for (i = 0; i < rank.length && i < max; i++) {
         d = self.deltas[rank[i].id];
         row = TV.el('div', 'board-row tv-anim-rise' + (i === 0 ? ' is-top' : '') + (rank[i].online ? '' : ' is-away'), [
@@ -533,15 +869,18 @@
       self.codeChip.classList.remove('is-hidden');
       TV.clear(self.body);
       pod = TV.el('div', 'podium', null, self.body);
-      TV.el('div', 'tv-eyebrow', L('Итоги · ', 'Results · ') + G.TYPE_NAME[S.cfg.type] + ' · ' + G.DIFF_NAME[S.cfg.diff], pod);
-      TV.el('div', 'tv-h1 tv-mt-1', rank.length ? (rank.length > 1 && rank[0].pts === rank[1].pts ? L('Ничья на вершине!', 'A tie at the top!') : L('Победа: ', 'Winner: ') + rank[0].name) : L('Игра окончена', 'Game over'), pod);
+      var blitz = S.cfg.mode === 'blitz', total = blitz ? 0 : S.qs.length, ts = S.cfg.teams ? self.teamScores() : null, head;
+      TV.el('div', 'tv-eyebrow', L('Итоги · ', 'Results · ') + M.MODE_NAME[S.cfg.mode] + (M.typesOf(S.cfg.mode).length > 1 ? ' · ' + M.typeName(S.cfg.mode, S.cfg.type) : '') + ' · ' + G.DIFF_NAME[S.cfg.diff], pod);
+      head = rank.length ? (rank.length > 1 && rank[0].pts === rank[1].pts ? L('Ничья на вершине!', 'A tie at the top!') : L('Победа: ', 'Winner: ') + rank[0].name) : L('Игра окончена', 'Game over');
+      if (ts && ts[0].n && ts[1].n) { head = ts[0].pts === ts[1].pts ? L('Команды сыграли вничью!', 'The teams are level!') : L('Победили ', 'The winners: ') + TEAM_NAME[ts[0].pts > ts[1].pts ? 0 : 1] + ' · ' + U.fmt(Math.max(ts[0].pts, ts[1].pts)) + L(' : ', ' to ') + U.fmt(Math.min(ts[0].pts, ts[1].pts)); }
+      TV.el('div', 'tv-h1 tv-mt-1', head, pod);
       row = TV.el('div', 'podium-row tv-mt-2 tv-stagger', null, pod);
       order = [1, 0, 2];
       for (i = 0; i < order.length; i++) {
         r = rank[order[i]];
         if (!r) { continue; }
         TV.el('div', 'pod pod--' + (order[i] + 1) + ' tv-anim-rise', [
-          TV.el('div', 'pod-name', r.name), TV.el('div', 'pod-pts', U.pts(r.pts) + ' · ' + U.outOf(r.right, S.qs.length)),
+          TV.el('div', 'pod-name', r.name), TV.el('div', 'pod-pts', U.pts(r.pts) + ' · ' + (total ? U.outOf(r.right, total) : r.right + L(' верно', ' right'))),
           TV.el('div', 'pod-block', String(order[i] + 1))
         ], row);
       }
@@ -567,7 +906,8 @@
         self.room.send(rank[i].id, {
           type: 'message', header: L('Итоги', 'Results'), state: place === 1 ? 'good' : 'neutral', icon: String(place),
           title: place === 1 ? L('Победа!', 'You won!') : L(place + '-е место', ordinal(place) + ' place'),
-          text: U.pts(rank[i].pts) + L('\nВерных ответов: ', '\nRight answers: ') + U.outOf(rank[i].right, S.qs.length)
+          text: U.pts(rank[i].pts) + L('\nВерных ответов: ', '\nRight answers: ') + (total ? U.outOf(rank[i].right, total) : String(rank[i].right)) +
+            (ts && S.teams[rank[i].id] !== undefined ? '\n' + TEAM_NAME[S.teams[rank[i].id]] + ': ' + U.fmt(ts[S.teams[rank[i].id]].pts) : '')
         });
       }
     }

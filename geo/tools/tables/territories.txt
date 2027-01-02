@@ -1,0 +1,35 @@
+# Flags of places that are not UN member states, for "Flags" at Hard (hand-written, January 2027).
+# Only places whose status is not disputed between two countries; flags from flag-icons (MIT).
+# code | flag file | Russian | English | belongs to (ISO) | region of the game
+VA|va|Ватикан|Vatican City|-|europe
+GB-SCT|gb-sct|Шотландия|Scotland|GB|europe
+GB-ENG|gb-eng|Англия|England|GB|europe
+GB-WLS|gb-wls|Уэльс|Wales|GB|europe
+GL|gl|Гренландия|Greenland|DK|america
+FO|fo|Фарерские острова|Faroe Islands|DK|europe
+AX|ax|Аландские острова|Åland Islands|FI|europe
+GI|gi|Гибралтар|Gibraltar|GB|europe
+IM|im|Остров Мэн|Isle of Man|GB|europe
+JE|je|Джерси|Jersey|GB|europe
+GG|gg|Гернси|Guernsey|GB|europe
+PR|pr|Пуэрто-Рико|Puerto Rico|US|america
+BM|bm|Бермудские острова|Bermuda|GB|america
+KY|ky|Каймановы острова|Cayman Islands|GB|america
+VG|vg|Британские Виргинские острова|British Virgin Islands|GB|america
+VI|vi|Виргинские острова США|US Virgin Islands|US|america
+AW|aw|Аруба|Aruba|NL|america
+CW|cw|Кюрасао|Curaçao|NL|america
+SX|sx|Синт-Мартен|Sint Maarten|NL|america
+TC|tc|Тёркс и Кайкос|Turks and Caicos Islands|GB|america
+AI|ai|Ангилья|Anguilla|GB|america
+MS|ms|Монтсеррат|Montserrat|GB|america
+HK|hk|Гонконг|Hong Kong|CN|asia
+MO|mo|Макао|Macau|CN|asia
+GU|gu|Гуам|Guam|US|oceania
+MP|mp|Северные Марианские острова|Northern Mariana Islands|US|oceania
+AS|as|Американское Самоа|American Samoa|US|oceania
+NC|nc|Новая Каледония|New Caledonia|FR|oceania
+PF|pf|Французская Полинезия|French Polynesia|FR|oceania
+CK|ck|Острова Кука|Cook Islands|NZ|oceania
+NU|nu|Ниуэ|Niue|NZ|oceania
+NF|nf|Остров Норфолк|Norfolk Island|AU|oceania

@@ -2,8 +2,8 @@
   "id": "GeoGuessTV",
   "name": "Гео",
   "name_en": "Geo",
-  "version": "1.1.0",
-  "description_en": "Geography quiz: flags, outlines, capitals and the world map, with the remote or with phones.",
-  "description": "Викторина по географии: флаги, силуэты, столицы и карта мира — с пультом или с телефонами.",
+  "version": "1.2.0",
+  "description_en": "Geography for the family: flags, outlines, capitals, pins on the map, neighbours, clues, higher or lower and a blitz — with the remote or with phones.",
+  "description": "География для всей семьи: флаги, силуэты, столицы, булавки на карте, соседи, подсказки, «больше или меньше» и блиц — с пультом или с телефонами.",
   "repo": "duntik/tizen_game_geo"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Screenshots for the README and the catalog card:  python3 tests/screenshots.py
 
-Writes docs/screenshots/01-home-en.png … 05-map-en.png (1920x1080; the phone 1080x1920) and docs/preview.png
+Writes docs/screenshots/01-home-en.png … 12-phone-pin-en.png (1920x1080; the phones 1080x1920) and docs/preview.png
 (1280x720). Runs a local Party Hub on 127.0.0.1:8951 (temporary state, no content packs) so the phone tile is
 available and three emulated phones can join; the hub is stopped at the end. Questions on the TV are put in
 place with evaluate() so the pictures show chosen countries; everything else is the real game.
@@ -111,6 +111,71 @@ def main():
 
             ctx, tv = tv_page(browser, "ru")
             tv.screenshot(path=str(OUT / "04-home-ru.png"))
+            ctx.close()
+
+            # 1.2.0: the modes
+            ctx, tv = tv_page(browser, "en")
+            tv.evaluate("() => { GeoUI.settings.mode = 'pin'; GeoUI.settings.region = 'europe'; TV.go('setup'); }")
+            tv.wait_for_timeout(700)
+            tv.screenshot(path=str(OUT / "06-modes-en.png"))
+            tv.evaluate("() => TV.replace('pin', {mode: 'pin', type: 'all', region: 'europe', diff: 'medium'})")
+            tv.wait_for_function("() => GeoUI.screens.pin.st && !GeoUI.screens.pin.st.locked")
+            tv.evaluate("""() => { const P = GeoUI.screens.pin, st = P.st; st.qs[st.i] = GeoModes.pinRound({type: 'sights', region: 'europe', diff: 'easy', count: 30, rng: TV.rng('docs')})
+                .filter(q => q.key === 's:eiffel')[0] || st.qs[st.i]; P.ask(); const t = GeoPlaces.project(2.2945, 48.8584); P.cur = [t[0] + 9, t[1] + 6]; P.drawCross(); }""")
+            tv.wait_for_timeout(600)
+            tv.screenshot(path=str(OUT / "07-pin-en.png"))
+            tv.evaluate("() => GeoUI.screens.pin.drop(false)")
+            tv.wait_for_timeout(900)
+            tv.screenshot(path=str(OUT / "08-pin-answer-en.png"))
+            tv.evaluate("() => { const s = GeoUI.screens.pin.st; if (s.nextT) { s.nextT.stop(); } s.done = true; TV.replace('nb', {mode: 'nb', type: 'mix', region: 'europe', diff: 'medium'}); }")
+            tv.wait_for_function("() => GeoUI.screens.nb.st && GeoUI.screens.nb.st.live")
+            tv.evaluate("""() => { const N = GeoUI.screens.nb, st = N.st, q = GeoModes.nbRound({region: 'europe', diff: 'medium', count: 40, rng: TV.rng('docs')}).filter(x => x.id === 'DE')[0];
+                if (q) { st.qs[st.i] = q; N.ask(); } }""")
+            tv.wait_for_function("() => GeoUI.screens.nb.st.live")
+            tv.wait_for_timeout(500)
+            tv.evaluate("() => { const N = GeoUI.screens.nb, q = N.st.qs[N.st.i]; N.st.shownAt = 0; q.right.slice(1).forEach(k => N.toggle(k)); N.toggle([0,1,2,3,4,5,6].filter(k => q.right.indexOf(k) < 0)[0]); N.finish(false); }")
+            tv.wait_for_timeout(900)
+            tv.screenshot(path=str(OUT / "09-neighbours-en.png"))
+            tv.evaluate("() => { const s = GeoUI.screens.nb.st; if (s.nextT) { s.nextT.stop(); } s.done = true; TV.replace('game', {mode: 'hilo', type: 'pop', region: 'world', diff: 'medium'}); }")
+            tv.wait_for_function("() => GeoUI.screens.game.canAnswer()", timeout=8000)
+            tv.keyboard.press("ArrowLeft")
+            tv.wait_for_timeout(900)
+            tv.screenshot(path=str(OUT / "10-higher-lower-en.png"))
+            tv.evaluate("() => { const s = GeoUI.screens.game.st; if (s.nextT) { s.nextT.stop(); } s.done = true; TV.home(); }")
+            ctx.close()
+
+            ctx, tv = tv_page(browser, "ru")
+            tv.evaluate("() => TV.go('game', {mode: 'free', type: 'map', region: 'russia', diff: 'medium'})")
+            tv.wait_for_function("() => GeoUI.screens.game.canAnswer()", timeout=8000)
+            tv.evaluate("""() => { const g = GeoUI.screens.game, s = g.st; s.qs[s.i] = GeoCore.spec('amap').make('RU-KR', 'medium', TV.rng('docs'), null, 'russia'); s.qs[s.i].hk = 'amap:RU-KR'; g.ask(); }""")
+            tv.wait_for_function("() => GeoUI.screens.game.canAnswer()", timeout=8000)
+            tv.wait_for_timeout(600)
+            tv.screenshot(path=str(OUT / "11-russia-map-ru.png"))
+            tv.evaluate("() => { const s = GeoUI.screens.game.st; s.done = true; if (s.timer) { s.timer.stop(); } TV.home(); }")
+            ctx.close()
+
+            # a phone with the map of «Where is it?»
+            ctx, tv = tv_page(browser, "en")
+            tv.evaluate("() => { GeoUI.settings.partyMode = 'pin'; GeoUI.settings.partyRegion = 'europe'; GeoUI.saveSettings(); TV.go('party'); }")
+            tv.wait_for_function("() => GeoUI.screens.party.view === 'lobby' && GeoUI.screens.party.room && GeoUI.screens.party.room.code")
+            code = tv.evaluate("() => GeoUI.screens.party.room.code")
+            pc = browser.new_context(**PHONE)
+            ph = pc.new_page()
+            ph.goto("%s/?r=%s&l=en" % (HUB, code))
+            wait(lambda: ph.input_value("#code") == code)
+            ph.fill("#name", "Anna")
+            ph.tap("#go")
+            wait(lambda: tv.locator(".lobby-players .pchip").count() == 1)
+            tv.evaluate("() => TV.focus(TV.current().root.querySelector('[data-id=start]'))")
+            tv.keyboard.press("Enter")
+            wait(lambda: ph.locator(".mv-box svg").count() == 1, 15)
+            box = ph.locator(".mv-box").bounding_box()
+            ph.touchscreen.tap(box["x"] + box["width"] * 0.45, box["y"] + box["height"] * 0.55)
+            ph.wait_for_timeout(500)
+            ph.screenshot(path=str(OUT / "12-phone-pin-en.png"))
+            tv.wait_for_timeout(300)
+            tv.screenshot(path=str(OUT / "13-party-pin-en.png"))
+            tv.evaluate("() => { const P = GeoUI.screens.party; if (P.room) { P.room.close(); } }")
             ctx.close()
             browser.close()
     finally:

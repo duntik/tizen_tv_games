@@ -1,0 +1,52 @@
+# The 50 US states for the «США» region (hand-checked, January 2027). Washington, D.C. is not a state: no question.
+# postal code | Russian name | English name | capital (RU) | capital (EN) | tier (0 well known, 1, 2)
+AL|Алабама|Alabama|Монтгомери|Montgomery|1
+AK|Аляска|Alaska|Джуно|Juneau|0
+AZ|Аризона|Arizona|Финикс|Phoenix|1
+AR|Арканзас|Arkansas|Литл-Рок|Little Rock|2
+CA|Калифорния|California|Сакраменто|Sacramento|0
+CO|Колорадо|Colorado|Денвер|Denver|1
+CT|Коннектикут|Connecticut|Хартфорд|Hartford|2
+DE|Делавэр|Delaware|Довер|Dover|2
+FL|Флорида|Florida|Таллахасси|Tallahassee|0
+GA|Джорджия|Georgia|Атланта|Atlanta|1
+HI|Гавайи|Hawaii|Гонолулу|Honolulu|0
+ID|Айдахо|Idaho|Бойсе|Boise|2
+IL|Иллинойс|Illinois|Спрингфилд|Springfield|1
+IN|Индиана|Indiana|Индианаполис|Indianapolis|2
+IA|Айова|Iowa|Де-Мойн|Des Moines|2
+KS|Канзас|Kansas|Топика|Topeka|2
+KY|Кентукки|Kentucky|Франкфорт|Frankfort|2
+LA|Луизиана|Louisiana|Батон-Руж|Baton Rouge|1
+ME|Мэн|Maine|Огаста|Augusta|2
+MD|Мэриленд|Maryland|Аннаполис|Annapolis|2
+MA|Массачусетс|Massachusetts|Бостон|Boston|1
+MI|Мичиган|Michigan|Лансинг|Lansing|1
+MN|Миннесота|Minnesota|Сент-Пол|Saint Paul|2
+MS|Миссисипи|Mississippi|Джэксон|Jackson|2
+MO|Миссури|Missouri|Джефферсон-Сити|Jefferson City|2
+MT|Монтана|Montana|Хелена|Helena|2
+NE|Небраска|Nebraska|Линкольн|Lincoln|2
+NV|Невада|Nevada|Карсон-Сити|Carson City|0
+NH|Нью-Гэмпшир|New Hampshire|Конкорд|Concord|2
+NJ|Нью-Джерси|New Jersey|Трентон|Trenton|1
+NM|Нью-Мексико|New Mexico|Санта-Фе|Santa Fe|2
+NY|Нью-Йорк|New York|Олбани|Albany|0
+NC|Северная Каролина|North Carolina|Роли|Raleigh|2
+ND|Северная Дакота|North Dakota|Бисмарк|Bismarck|2
+OH|Огайо|Ohio|Колумбус|Columbus|1
+OK|Оклахома|Oklahoma|Оклахома-Сити|Oklahoma City|2
+OR|Орегон|Oregon|Сейлем|Salem|2
+PA|Пенсильвания|Pennsylvania|Гаррисберг|Harrisburg|1
+RI|Род-Айленд|Rhode Island|Провиденс|Providence|2
+SC|Южная Каролина|South Carolina|Колумбия|Columbia|2
+SD|Южная Дакота|South Dakota|Пирр|Pierre|2
+TN|Теннесси|Tennessee|Нашвилл|Nashville|1
+TX|Техас|Texas|Остин|Austin|0
+UT|Юта|Utah|Солт-Лейк-Сити|Salt Lake City|1
+VT|Вермонт|Vermont|Монтпилиер|Montpelier|2
+VA|Виргиния|Virginia|Ричмонд|Richmond|1
+WA|Вашингтон|Washington|Олимпия|Olympia|0
+WV|Западная Виргиния|West Virginia|Чарлстон|Charleston|2
+WI|Висконсин|Wisconsin|Мэдисон|Madison|2
+WY|Вайоминг|Wyoming|Шайенн|Cheyenne|2

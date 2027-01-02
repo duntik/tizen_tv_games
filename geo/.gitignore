@@ -2,3 +2,4 @@ tools/node_modules/
 src/tvkit.css
 src/tvkit.js
 __pycache__/
+tools/cache/

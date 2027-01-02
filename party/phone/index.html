@@ -3144,6 +3144,26 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     A.update(v);
   };
 
+  /* 1.10: `map` view — a world map to drop a pin on (the game «Гео»). Its code (map.js) and map (map-world.js) are
+     separate files next to this page, loaded the first time such a view comes; an older hub without them shows the
+     view's text. See map.js for the view's fields. */
+  var MAPJS = 0;
+  VIEWS.map = function (v, root) {
+    if (window.PartyMapView) {
+      window.PartyMapView(v, root, { el: el, add: add, emit: emit, done: effectiveDone, canAct: canAct, result: resultBlock, prompt: promptBlock,
+        status: statusBlock, render: render, lang: LANG, view: function () { return S.view; } });
+      return;
+    }
+    add(root, promptBlock(v), el('div', 'status', t('wait')));
+    if (MAPJS) return;
+    MAPJS = 1;
+    var sc = document.createElement('script');
+    sc.src = 'map.js';
+    sc.onload = function () { MAPJS = 2; if (S.view && S.view.type === 'map') render(); };
+    sc.onerror = function () { MAPJS = 0; if (S.view && S.view.type === 'map') { VIEWS.map = VIEWS.message; render(); } };
+    document.head.appendChild(sc);
+  };
+
   VIEWS.order = function (v, root) {
     var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), i;
     var items = [], byId = {};

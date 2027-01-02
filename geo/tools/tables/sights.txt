@@ -1,0 +1,109 @@
+# Famous sights (hand-written, January 2027). Coordinates are those of the sight itself (WGS84, decimal degrees);
+# the build checks that every point lies inside (or within 25 km of the coast of) the country given.
+# id | Russian | English | country (ISO) | lat | lon | tier (0 famous, 1, 2)
+eiffel|Эйфелева башня|Eiffel Tower|FR|48.8584|2.2945|0
+colosseum|Колизей|Colosseum|IT|41.8902|12.4922|0
+bigben|Биг-Бен|Big Ben|GB|51.5007|-0.1246|0
+liberty|Статуя Свободы|Statue of Liberty|US|40.6892|-74.0445|0
+tajmahal|Тадж-Махал|Taj Mahal|IN|27.1751|78.0421|0
+greatwall|Великая Китайская стена|Great Wall of China|CN|40.3588|116.0200|0
+giza|Пирамиды Гизы|Pyramids of Giza|EG|29.9792|31.1342|0
+machupicchu|Мачу-Пикчу|Machu Picchu|PE|-13.1631|-72.5450|0
+redeemer|Статуя Христа-Искупителя|Christ the Redeemer|BR|-22.9519|-43.2105|0
+sydneyopera|Сиднейский оперный театр|Sydney Opera House|AU|-33.8568|151.2153|0
+petra|Петра|Petra|JO|30.3285|35.4444|1
+angkor|Ангкор-Ват|Angkor Wat|KH|13.4125|103.8670|1
+chichen|Чичен-Ица|Chichén Itzá|MX|20.6843|-88.5678|1
+acropolis|Акрополь|Acropolis of Athens|GR|37.9715|23.7257|0
+sagrada|Саграда Фамилия|Sagrada Família|ES|41.4036|2.1744|1
+pisa|Пизанская башня|Leaning Tower of Pisa|IT|43.7230|10.3966|0
+stonehenge|Стоунхендж|Stonehenge|GB|51.1789|-1.8262|1
+kremlin|Московский Кремль|Moscow Kremlin|RU|55.7520|37.6175|0
+hermitage|Эрмитаж|Hermitage Museum|RU|59.9398|30.3146|0
+peterhof|Петергоф|Peterhof Palace|RU|59.8853|29.9086|1
+burj|Бурдж-Халифа|Burj Khalifa|AE|25.1972|55.2744|0
+goldengate|Мост Золотые Ворота|Golden Gate Bridge|US|37.8199|-122.4783|0
+rushmore|Гора Рашмор|Mount Rushmore|US|43.8791|-103.4591|1
+neuschwanstein|Замок Нойшванштайн|Neuschwanstein Castle|DE|47.5576|10.7498|1
+brandenburg|Бранденбургские ворота|Brandenburg Gate|DE|52.5163|13.3777|0
+cologne|Кёльнский собор|Cologne Cathedral|DE|50.9413|6.9583|1
+montstmichel|Мон-Сен-Мишель|Mont-Saint-Michel|FR|48.6361|-1.5115|1
+versailles|Версальский дворец|Palace of Versailles|FR|48.8049|2.1204|1
+alhambra|Альгамбра|Alhambra|ES|37.1761|-3.5881|1
+hagiasophia|Собор Святой Софии в Стамбуле|Hagia Sophia|TR|41.0086|28.9802|1
+cappadocia|Каппадокия|Cappadocia|TR|38.6431|34.8289|2
+towerbridge|Тауэрский мост|Tower Bridge|GB|51.5055|-0.0754|0
+edinburgh|Эдинбургский замок|Edinburgh Castle|GB|55.9486|-3.1999|1
+atomium|Атомиум|Atomium|BE|50.8949|4.3415|2
+charlesbridge|Карлов мост|Charles Bridge|CZ|50.0865|14.4114|1
+schonbrunn|Дворец Шёнбрунн|Schönbrunn Palace|AT|48.1845|16.3122|2
+budaparl|Здание Парламента в Будапеште|Hungarian Parliament Building|HU|47.5071|19.0456|2
+mermaid|Русалочка|The Little Mermaid|DK|55.6929|12.5993|1
+kinderdijk|Мельницы Киндердейка|Kinderdijk windmills|NL|51.8845|4.6394|2
+belem|Башня Белен|Belém Tower|PT|38.6916|-9.2160|2
+meteora|Метеоры|Meteora|GR|39.7217|21.6306|2
+plitvice|Плитвицкие озёра|Plitvice Lakes|HR|44.8654|15.5820|2
+geysir|Гейсир|Geysir|IS|64.3104|-20.3024|2
+motherland|«Родина-мать зовёт!»|The Motherland Calls|RU|48.7425|44.5371|1
+kazankremlin|Казанский кремль|Kazan Kremlin|RU|55.7986|49.1060|1
+kizhi|Кижи|Kizhi Pogost|RU|62.0676|35.2240|2
+geysers|Долина гейзеров|Valley of Geysers|RU|54.4300|160.1400|2
+forbidden|Запретный город|Forbidden City|CN|39.9163|116.3972|1
+terracotta|Терракотовая армия|Terracotta Army|CN|34.3853|109.2786|1
+potala|Дворец Потала|Potala Palace|CN|29.6578|91.1169|2
+kinkakuji|Кинкаку-дзи|Kinkaku-ji|JP|35.0394|135.7292|2
+skytree|Токио Скайтри|Tokyo Skytree|JP|35.7101|139.8107|2
+petronas|Башни Петронас|Petronas Towers|MY|3.1579|101.7116|1
+marinabay|Марина Бэй Сэндс|Marina Bay Sands|SG|1.2834|103.8607|2
+borobudur|Боробудур|Borobudur|ID|-7.6079|110.2038|2
+bagan|Баган|Bagan|MM|21.1717|94.8585|2
+goldentemple|Золотой храм в Амритсаре|Golden Temple|IN|31.6200|74.8765|2
+shwedagon|Пагода Шведагон|Shwedagon Pagoda|MM|16.7984|96.1495|2
+zayed|Мечеть шейха Зайда|Sheikh Zayed Grand Mosque|AE|24.4128|54.4750|2
+kaaba|Кааба|Kaaba|SA|21.4225|39.8262|1
+persepolis|Персеполь|Persepolis|IR|29.9342|52.8914|2
+registan|Регистан|Registan|UZ|39.6548|66.9757|2
+abusimbel|Абу-Симбел|Abu Simbel|EG|22.3372|31.6258|2
+tablemountain|Столовая гора|Table Mountain|ZA|-33.9628|18.4098|1
+uluru|Улуру|Uluru|AU|-25.3444|131.0369|1
+grandcanyon|Гранд-Каньон|Grand Canyon|US|36.1069|-112.1129|0
+yellowstone|Йеллоустонский парк|Yellowstone National Park|US|44.4280|-110.5885|1
+hollywood|Надпись «Голливуд»|Hollywood Sign|US|34.1341|-118.3215|0
+whitehouse|Белый дом|White House|US|38.8977|-77.0365|0
+empirestate|Эмпайр-стейт-билдинг|Empire State Building|US|40.7484|-73.9857|1
+cntower|Си-Эн Тауэр|CN Tower|CA|43.6426|-79.3871|1
+frontenac|Шато Фронтенак|Château Frontenac|CA|46.8119|-71.2047|2
+teotihuacan|Теотиуакан|Teotihuacan|MX|19.6925|-98.8438|2
+panamacanal|Панамский канал|Panama Canal|PA|9.0800|-79.6800|1
+moai|Статуи моаи острова Пасхи|Moai of Easter Island|CL|-27.1127|-109.3497|1
+tikal|Тикаль|Tikal|GT|17.2220|-89.6237|2
+hobbiton|Хоббитон|Hobbiton|NZ|-37.8721|175.6829|2
+orientalpearl|Телебашня «Восточная жемчужина»|Oriental Pearl Tower|CN|31.2397|121.4998|2
+stpeters|Собор Святого Петра|St. Peter’s Basilica|VA|41.9022|12.4539|1
+preikestolen|Скала Прекестулен|Preikestolen|NO|58.9863|6.1904|2
+stockholmhall|Стокгольмская ратуша|Stockholm City Hall|SE|59.3275|18.0543|2
+suomenlinna|Крепость Суоменлинна|Suomenlinna|FI|60.1454|24.9881|2
+wawel|Вавельский замок|Wawel Castle|PL|50.0540|19.9354|2
+bran|Замок Бран|Bran Castle|RO|45.5149|25.3672|2
+rila|Рильский монастырь|Rila Monastery|BG|42.1335|23.3403|2
+starimost|Старый мост в Мостаре|Stari Most|BA|43.3373|17.8150|2
+santiagocathedral|Собор в Сантьяго-де-Компостела|Santiago de Compostela Cathedral|ES|42.8806|-8.5446|2
+pompeii|Помпеи|Pompeii|IT|40.7489|14.4848|1
+rialto|Мост Риальто|Rialto Bridge|IT|45.4380|12.3358|1
+causeway|Дорога гигантов|Giant’s Causeway|GB|55.2408|-6.5116|2
+moher|Скалы Мохер|Cliffs of Moher|IE|52.9715|-9.4309|2
+lavra|Троице-Сергиева лавра|Trinity Lavra of St. Sergius|RU|56.3103|38.1301|2
+solovki|Соловецкий монастырь|Solovetsky Monastery|RU|65.0245|35.7109|2
+swallowsnest|Ласточкино гнездо|Swallow’s Nest|RU|44.4303|34.1283|1
+manpupuner|Столбы выветривания Маньпупунёр|Manpupuner rock formations|RU|62.2217|59.3056|2
+russkybridge|Русский мост|Russky Bridge|RU|43.0626|131.9156|2
+spaceneedle|Спейс-Нидл|Space Needle|US|47.6205|-122.3493|2
+gatewayarch|Арка «Ворота на Запад»|Gateway Arch|US|38.6247|-90.1848|2
+lasvegasstrip|Лас-Вегас-Стрип|Las Vegas Strip|US|36.1147|-115.1728|1
+kennedy|Космический центр Кеннеди|Kennedy Space Center|US|28.5729|-80.6490|1
+libertybell|Колокол Свободы|Liberty Bell|US|39.9496|-75.1503|2
+alamo|Аламо|The Alamo|US|29.4260|-98.4861|2
+disneyworld|Диснейуорлд|Walt Disney World|US|28.3852|-81.5639|2
+baikonur|Космодром Байконур|Baikonur Cosmodrome|KZ|45.9650|63.3050|1
+sheikhlotfollah|Площадь Имама в Исфахане|Naqsh-e Jahan Square|IR|32.6575|51.6773|2
+stbasil|Собор Василия Блаженного|Saint Basil’s Cathedral|RU|55.7525|37.6231|0
