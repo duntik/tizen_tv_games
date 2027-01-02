@@ -1,0 +1,12 @@
+{
+  "name": "Bulls and Cows",
+  "description": "Bulls and Cows, the code-breaking duel, for 1-4: set a secret code of digits, a word or colour pegs and crack your rival's; the TV counts bulls and cows. A duel, a race, the computer (3 levels), practice and a code of the day; phones or the remote. English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_bulls",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "BullsCows1.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_bulls/main/bulls/docs/preview.png"
+}
