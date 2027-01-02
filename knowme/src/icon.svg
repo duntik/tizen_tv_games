@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="18%" r="95%"><stop offset="0" stop-color="#6a3440"/><stop offset=".55" stop-color="#3a2027"/><stop offset="1" stop-color="#221418"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc46b" stop-opacity=".55"/><stop offset="1" stop-color="#ffc46b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="250" r="230" fill="url(#glow)"/>
+  <path d="M40 74 Q256 150 472 74" fill="none" stroke="#2a1812" stroke-width="5"/>
+  <g fill="#ffd58a"><circle cx="96" cy="96" r="11"/><circle cx="176" cy="116" r="11" fill="#ffb3a1"/><circle cx="256" cy="122" r="11"/><circle cx="336" cy="116" r="11" fill="#ffb3a1"/><circle cx="416" cy="96" r="11"/></g>
+  <g transform="translate(70 170) rotate(-10)">
+    <rect width="190" height="226" rx="8" fill="#fdf6ea"/>
+    <rect x="16" y="16" width="158" height="150" rx="4" fill="#ef7b6a"/>
+    <text x="95" y="120" font-family="Arial, sans-serif" font-size="100" font-weight="900" text-anchor="middle" fill="#fff">?</text>
+  </g>
+  <g transform="translate(246 176) rotate(8)">
+    <rect width="190" height="226" rx="8" fill="#fdf6ea" stroke="#ffd27a" stroke-width="10"/>
+    <rect x="16" y="16" width="158" height="150" rx="4" fill="#5fa8d3"/>
+    <text x="95" y="122" font-family="Arial, sans-serif" font-size="100" font-weight="900" text-anchor="middle" fill="#fff">!</text>
+  </g>
+  <path d="M256 470 C150 400 196 330 256 372 C316 330 362 400 256 470 Z" fill="#ff5f7e" stroke="#fdf6ea" stroke-width="10" stroke-linejoin="round"/>
+</svg>

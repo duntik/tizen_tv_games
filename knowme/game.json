@@ -1,0 +1,9 @@
+{
+  "id": "KnowMeWell",
+  "name": "Насколько ты меня знаешь",
+  "name_en": "How Well Do You Know Me",
+  "version": "1.0.0",
+  "description_en": "A party game about each other for 2 to 8 players: one of you answers a question about themselves in secret on the phone, the others guess the answer; the TV flips the cards and the matches glow. Couple, party, “who said it?” and 1–10 scale modes.",
+  "description": "«Насколько ты меня знаешь» на 2–8 игроков: один тайно отвечает о себе на телефоне, остальные угадывают его ответ; телевизор переворачивает карточки, совпадения светятся. Режимы «Пара», «Компания», «Кто это сказал?» и «Шкала».",
+  "repo": "duntik/tizen_game_knowme"
+}

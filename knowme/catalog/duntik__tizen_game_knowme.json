@@ -1,0 +1,12 @@
+{
+  "name": "How Well Do You Know Me",
+  "description": "A cosy party game about each other for 2-8 players: one answers a question about themselves on the phone, the others guess; couple, party, who-said-it and 1-10 scale modes. English/Russian UI.",
+  "category": "games",
+  "repo": "duntik/tizen_game_knowme",
+  "source": "release",
+  "branch": "main",
+  "assets": [
+    { "match": "\\.tpk$", "output_name": "KnowMeWell.tpk" }
+  ],
+  "preview_image": "https://raw.githubusercontent.com/duntik/tizen_game_knowme/main/knowme/docs/preview.png"
+}
