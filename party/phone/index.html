@@ -693,6 +693,22 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
 .pad .btn.del { color: var(--dim); font-size: 25px; }
 .pad .btn.go { font-size: 22px; }
 
+/* scale (phone page of 2 January 2027): a 1..10 slider */
+.scale { flex: none; margin: 4px 0 8px; }
+.scale .sval { height: 92px; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--accent); }
+.scale .sval.empty { color: #454c7a; }
+.scale .strack { position: relative; height: 64px; margin: 0 6px; touch-action: none; -ms-touch-action: none; }
+.scale .sbar { position: absolute; left: 0; right: 0; top: 26px; height: 12px; border-radius: 6px; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--line); }
+.scale .sfill { position: absolute; left: 0; top: 26px; height: 12px; border-radius: 6px; background: var(--accent); }
+.scale .sknob { position: absolute; top: 6px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; background: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .45), inset 0 0 0 4px var(--accent); }
+.scale .strack.off .sknob { opacity: .5; }
+.scale .sticks { display: flex; justify-content: space-between; margin: 4px 0 0; }
+.scale .sticks button { flex: 1; height: 44px; border-radius: 12px; font-weight: 800; font-size: 18px; color: var(--dim); }
+.scale .sticks button.on { background: var(--accent); color: var(--accent-ink); }
+.scale .sends { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--dim); font-size: 14.5px; font-weight: 700; }
+.scale .sends span:last-child { text-align: right; }
+.scale + .btn { margin-top: 10px; }
+
 /* a finished drawing shown in a message / text / choice view ("drawing" field) */
 .inkshow { flex: none; align-self: center; width: 100%; max-width: 46vh; margin: 2px auto 12px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 0 0 1.5px rgba(0, 0, 0, .06); }
 .inkshow svg { display: block; width: 100%; height: auto; }
@@ -3270,6 +3286,71 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     paint();
   };
 
+  /* scale (phone page of 2 January 2027): `{type: "scale", min: 1, max: 10, value, lo, hi, button}` — a slider with a
+     big number and a row of the values to tap, the two ends labelled (`lo`, `hi`). Event `{type: "submit", value: n}`.
+     While a finger is on the slider an update of the view waits (like a ship being dragged), so the drag is not cut. */
+  var SC = null;
+  VIEWS.scale = function (v, root) {
+    var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id);
+    var min = typeof v.min === 'number' ? Math.round(v.min) : 1, max = typeof v.max === 'number' ? Math.round(v.max) : 10;
+    if (max - min < 1 || max - min > 20) { min = 1; max = 10; }
+    if (l.sv === undefined) l.sv = typeof v.value === 'number' ? Math.max(min, Math.min(max, Math.round(v.value))) : null;
+    var val = done ? Number(done.value) : l.sv;
+    var auto = null;
+    if (v.reveal && v.reveal.correct !== undefined) auto = !!done && Number(done.value) === Number(v.reveal.correct);
+    add(root, resultBlock(v, done, auto), promptBlock(v));
+    var box = el('div', 'scale'), show = el('div', 'sval' + (val === null ? ' empty' : ''), val === null ? '?' : String(val));
+    var track = el('div', 'strack' + (act ? '' : ' off')), fill = el('div', 'sfill'), knob = el('div', 'sknob'), ticks = el('div', 'sticks'), tb = [];
+    add(track, el('div', 'sbar'), fill, knob);
+    add(box, show, track, ticks);
+    if (v.lo || v.hi) { var ends = el('div', 'sends'); add(ends, el('span', null, str(v.lo)), el('span', null, str(v.hi))); add(box, ends); }
+    var goBtn = null;
+    function paint() {
+      var x = l.sv === null ? null : (l.sv - min) / (max - min);
+      show.className = 'sval' + (l.sv === null && !done ? ' empty' : '');
+      show.textContent = done ? str(done.value) : (l.sv === null ? '?' : String(l.sv));
+      knob.style.left = (x === null ? 50 : x * 100) + '%'; knob.style.display = x === null && !done ? 'none' : '';
+      if (done) knob.style.left = ((Number(done.value) - min) / (max - min) * 100) + '%';
+      fill.style.width = (done ? (Number(done.value) - min) / (max - min) * 100 : (x === null ? 0 : x * 100)) + '%';
+      for (var i = 0; i < tb.length; i++) tb[i].className = (done ? Number(done.value) : l.sv) === min + i ? 'on' : '';
+      if (goBtn) { goBtn.disabled = l.sv === null; goBtn.className = 'btn primary' + (l.sv === null ? ' is-off' : ''); }
+    }
+    function setX(cx) {
+      var r = track.getBoundingClientRect(); if (!r.width) return;
+      var n = Math.round(min + Math.max(0, Math.min(1, (cx - r.left) / r.width)) * (max - min));
+      if (n !== l.sv) { l.sv = n; buzzPhone(6); }
+      paint();
+    }
+    for (var i = min; i <= max; i++) (function (n) {
+      var b = el('button', null, String(n)); b.type = 'button'; b.disabled = !act;
+      b.onclick = function () { if (!act) return; l.sv = n; paint(); };
+      tb.push(b); add(ticks, b);
+    })(i);
+    if (act) {
+      SC = { id: v.id, drag: false, stale: false };
+      var sc = SC;
+      var up = function () { if (!sc.drag) return; sc.drag = false; if (sc.stale && SC === sc) { sc.stale = false; setTimeout(render, 0); } };
+      if (window.PointerEvent) {
+        track.addEventListener('pointerdown', function (e) { sc.drag = true; try { track.setPointerCapture(e.pointerId); } catch (x) {} setX(e.clientX); e.preventDefault(); });
+        track.addEventListener('pointermove', function (e) { if (sc.drag) setX(e.clientX); });
+        track.addEventListener('pointerup', up); track.addEventListener('pointercancel', up);
+      } else {
+        track.addEventListener('touchstart', function (e) { sc.drag = true; setX(e.touches[0].clientX); e.preventDefault(); });
+        track.addEventListener('touchmove', function (e) { if (sc.drag) { setX(e.touches[0].clientX); e.preventDefault(); } });
+        track.addEventListener('touchend', up); track.addEventListener('touchcancel', up);
+        track.addEventListener('mousedown', function (e) { setX(e.clientX); });
+      }
+    }
+    add(root, box);
+    var st = statusBlock(v, done);
+    if (!act) { add(root, st, el('div', 'grow')); paint(); return; }
+    goBtn = el('button', 'btn primary', v.button || t('send'));
+    goBtn.type = 'button';
+    goBtn.onclick = function () { if (l.sv === null) return; emit('submit', l.sv); };
+    add(root, goBtn);
+    paint();
+  };
+
   /* ------------------------------------------------------------------ ink */
   /* Drawings: strokes {id, c, w, p}; c = '#rrggbb' or 'E' (eraser = paper colour),
      w and the points in units of 1/1000 of the canvas width; each coordinate is
@@ -3726,6 +3807,7 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     if (!v.id) v.id = '_noid';
     paintChrome();
     if (v.type === 'grid' && GD && GD.id === v.id && GD.drag) { GD.stale = true; return; }   // a ship is being dragged
+    if (v.type === 'scale' && SC && SC.id === v.id && SC.drag) { SC.stale = true; return; }  // the slider is being dragged
     if (v.type === 'draw' && DR && DR.id === v.id && DR.root === root && DR.box && DR.box.parentNode === root) {
       DR.update(v); tick();                          // keep the canvas (and a stroke in progress)
       return;

@@ -453,6 +453,19 @@ Up to 10 items, moved with up/down arrows. Shuffle them yourself — they are sh
 ```
 Non-negative integers. Event: `{type: "submit", value: 1968}`. `min`/`max` are checked on the phone (the display shakes), `max_digits` (default: digits of `max`, else 6), `placeholder`, `unit`, `button` (default «ОК»). Reveal: `{reveal: {correct: 1968}}` shows «Правильный ответ: 1968»; for "closest wins" pass `reveal.result` per player.
 
+### `scale` — a slider from 1 to 10 (phone page of 2 January 2027)
+```json
+{"type": "scale", "id": "s3", "title": "You're the hero", "text": "How much do you love horror films?",
+ "min": 1, "max": 10, "value": 5, "lo": "not at all", "hi": "love them", "button": "Send", "timer": {"seconds": 30}}
+```
+A big number, a slider (drag it, or tap a value in the row of numbers under it) and the two ends labelled with `lo`
+and `hi`. `min` / `max` (default 1 / 10, at most 20 values), `value` (the starting point; without it nothing is
+chosen until the player touches the slider), `button` (default «Отправить» / “Send”). Event: `{type: "submit", value:
+7}`. While a finger is on the slider an update of the view waits until it lifts (like a ship being dragged in
+`grid`). Reveal: `{reveal: {correct: 7}}` marks the phone's own answer right or wrong. `party.js` and the hubs are
+unchanged; an older page shows the view's `title` and `text` only. Used by «Насколько ты меня знаешь» (the «Шкала»
+mode).
+
 ### `draw` — finger drawing (since 1.2.0)
 ```json
 {"type": "draw", "id": "d4", "header": "Ход 3 из 8", "title": "Нарисуй", "word": "Снеговик",
