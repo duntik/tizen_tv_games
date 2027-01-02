@@ -527,6 +527,50 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
 .gv-ttt .gv-side .btn.fire { min-height: 56px; }
 .gv-ttt .gv-acts { display: flex; gap: 8px; }
 .gv-ttt .gv-acts .btn { flex: 1; min-height: 46px; font-size: 17px; }
+/* grid skin «balda» (phone page of 2 January 2027, the evening; party.js and the hubs unchanged): the word game — wooden tiles on
+   green baize. Mode "word": tap an empty square next to the letters, pick the letter on the keyboard, then slide a
+   finger over the word's letters (or tap them in turn) and press the button. */
+.gv-bd .gv-prompt .q { font-size: 16.5px; }
+.gd.bd { display: grid; gap: 4px; padding: 8px; margin: 0 calc(8px - var(--pad)); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(circle at 42% 38%, #267a50 0%, #1d5a3c 46%, #154630 100%); box-shadow: 0 0 0 6px #6b4324, 0 8px 18px rgba(0, 0, 0, .45); }
+.gd.bd .gc { border-radius: 14%; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35); background: rgba(0, 0, 0, .16); }
+.gd.bd .gc b { position: absolute; left: 4%; top: 4%; right: 4%; bottom: 4%; border-radius: 16%; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  font-weight: 900; color: #3a2412; font-size: calc(var(--bdc, 52px) * .56); line-height: 1;
+  background: linear-gradient(150deg, #fbe7bb 0%, #ecc884 52%, #d9aa62 100%); box-shadow: inset 0 -3px 0 rgba(110, 62, 18, .35), inset 0 2px 0 rgba(255, 255, 255, .55), 0 3px 5px rgba(0, 0, 0, .35); }
+.gd.bd .gc.is-start b { background: linear-gradient(150deg, #e2b679 0%, #c8915a 55%, #a9743f 100%); }
+.gd.bd .gc.c-w { background: rgba(255, 214, 90, .14); box-shadow: inset 0 0 0 2px rgba(255, 214, 90, .5); }
+.gd.bd.off .gc.c-w, .gd.bd.shw .gc.c-w { background: rgba(0, 0, 0, .16); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35); }
+.gd.bd .gc.is-pick { background: rgba(79, 209, 139, .3); box-shadow: inset 0 0 0 3px #4fd18b; }
+.gd.bd .gc.is-pick::before { content: "?"; font-size: calc(var(--bdc, 52px) * .5); font-weight: 900; color: #d9ffe9; }
+.gd.bd .gc.is-new b { background: linear-gradient(150deg, #fff6dc, #f2d9a6); box-shadow: 0 0 0 3px #4fd18b, 0 3px 5px rgba(0, 0, 0, .35); }
+.gd.bd .gc.is-path b { box-shadow: 0 0 0 3px var(--me, #ffcc33), 0 3px 5px rgba(0, 0, 0, .35); filter: brightness(1.06); }
+.gd.bd .gc.is-new.is-path b { box-shadow: 0 0 0 3px var(--me, #ffcc33), 0 0 0 6px #4fd18b; }
+.gd.bd .gc.is-end b { transform: scale(1.06); }
+.gd.bd .gc .bn { position: absolute; right: 2px; bottom: 1px; font-style: normal; font-size: 11px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; z-index: 1; pointer-events: none; }
+.gd.bd .gc.is-last b { box-shadow: 0 0 0 2.5px var(--lc, #ffe14d), 0 3px 5px rgba(0, 0, 0, .35); }
+.gd.bd .gc.is-hint::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 16%; border: 2.5px dashed #ffe39a; pointer-events: none; }
+.gd.bd .gc.is-hintl b { opacity: .55; }
+.gd.bd .gc.is-bad { animation: bd-shake .35s; }
+@keyframes bd-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.gd.bd .gc:active { transform: none; }
+.bd-wline { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 12px 2px 0; }
+.bd-word { flex: 1; min-width: 0; font-size: 26px; font-weight: 900; letter-spacing: 2px; color: #fff3d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-word.hint { font-size: 15.5px; font-weight: 700; letter-spacing: 0; color: #c9d0ea; white-space: normal; }
+.bd-word .pts { font-size: 15px; letter-spacing: 0; color: var(--accent); margin-left: 8px; font-weight: 800; }
+.bd-wline .btn.bd-let { flex: none; width: auto; min-height: 44px; padding: 6px 14px; font-size: 18px; }
+.bd-err { margin: 8px 2px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 84, 104, .16); border: 1.5px solid rgba(255, 84, 104, .55); color: #ffc7cf; font-size: 15.5px; font-weight: 700; line-height: 1.25; }
+.bd-kb { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-top: 10px; }
+.bd-kb.en { grid-template-columns: repeat(7, 1fr); }
+.bd-kb .btn { min-height: 46px; padding: 0; font-size: 21px; font-weight: 900; border-radius: 10px; }
+.bd-kb .btn.is-on { background: #4fd18b; color: #06250f; }
+.bd-go { display: flex; gap: 8px; margin-top: 10px; }
+.bd-go .btn { min-height: 56px; font-size: 20px; }
+.bd-go .btn.go { flex: 2; }
+.bd-go .btn.rs { flex: 1; }
+.bd-acts { display: flex; gap: 8px; margin-top: 8px; }
+.bd-acts .btn { flex: 1; min-height: 44px; font-size: 16px; padding: 8px 6px; }
+.bd-last { margin: 10px 2px 0; font-size: 15px; color: #c9d0ea; }
+.bd-last b { color: #fff3d6; letter-spacing: 1px; }
 /* grid art (optional, phone page of 1 January 2027): the ships drawn from an image sheet the TV sends, fire, smoke and
    splashes in the cells, light moving on the water. Without `art` the board looks as above. */
 .gd.art { overflow: hidden; flex-shrink: 0; background: radial-gradient(130% 95% at 28% 18%, #1f6f93, #114466 58%, #0a2b47); }
@@ -2461,12 +2505,227 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     return { list: out, free: false };
   }
 
+  /* grid skin «balda» (phone page of 2 January 2027, the evening; party.js and the hubs unchanged): the word game Balda. size 4–8;
+     cells row by row: a letter (lower case), '.' an empty square next to a letter (a new letter may go there), '*'
+     another empty square. alpha: the letters of the keyboard; start: the row of the starting word (its tiles are
+     darker); me: the player's colour (the traced word); last: {c, path, w, color} — the last move, ringed; hint: {c, l,
+     path, w} — a word shown dashed; flash: {n, text} — why the last word sent was refused (shown until the player
+     changes the word); labels: {pick, letter, trace, far, first, adj, twice, empty, nonew, short, reset, change, pts,
+     last}. Mode "word": the player picks the square, the letter and the path on the phone (kept across updates of the
+     same view) and sends {type: "action", value: "w:<square>:<letter>:<i.j.k…>"}; actions (up to 3) under it; "show":
+     the board only (actions under it). An older page shows the view's title and text (and a plain board). */
+  var BW = null;
+  function bdLab(v, k, ru, en) { var lab = v.labels && typeof v.labels === 'object' ? v.labels : {}; return lab[k] ? str(lab[k]) : (LANG === 'en' ? en : ru); }
+  function bdAdj(n, a, b) { var d = Math.abs(a - b); return d === n || (d === 1 && Math.floor(a / n) === Math.floor(b / n)); }
+  function bdView(v, root, mode, done, act, l) {
+    var n = parseInt(v.size, 10); n = n >= 4 && n <= 8 ? n : 5;
+    var cells = str(v.cells), alpha = str(v.alpha) || 'абвгдежзийклмнопрстуфхцчшщъыьэюя', word = mode === 'word';
+    if (typeof l.c !== 'number') { l.c = -1; l.ch = ''; l.p = []; l.kb = false; }
+    if (l.c >= 0 && cells.charAt(l.c) !== '.') { l.c = -1; l.ch = ''; l.p = []; }
+    l.p = l.p.filter(function (i) { return i === l.c || /[^.*]/.test(cells.charAt(i) || '.'); });
+    if (v.flash && typeof v.flash === 'object' && v.flash.n !== l.fseen) { l.fseen = v.flash.n; l.err = str(v.flash.text); }
+    root.className += ' gv-bd';
+    var last = v.last && typeof v.last === 'object' && v.last.path instanceof Array ? v.last : null, lset = {};
+    if (last) last.path.forEach(function (i) { lset[+i] = 1; });
+    var hint = v.hint && typeof v.hint === 'object' && v.hint.path instanceof Array ? v.hint : null, hset = {};
+    if (hint) hint.path.forEach(function (i) { hset[+i] = 1; });
+    var box = el('div', 'gd big bd n' + n + (word ? (act ? ' wrd' : ' wrd off') : ' shw'));
+    box.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+    if (v.me) box.style.setProperty('--me', str(v.me));
+    if (last && last.color) box.style.setProperty('--lc', str(last.color));
+    var nodes = [];
+    for (var i = 0; i < n * n; i++) {
+      var b = el('button', 'gc');
+      b.type = 'button';
+      b.setAttribute('data-i', String(i));
+      nodes.push(b); add(box, b);
+    }
+    box.cells = nodes;
+    add(root, box);
+    var wl = el('div', 'bd-wline'), wtext = el('div', 'bd-word'), bLet = null;
+    add(wl, wtext);
+    if (word) {
+      bLet = el('button', 'btn c-gray bd-let', '');
+      bLet.type = 'button';
+      bLet.onclick = function () { if (!canAct(v, effectiveDone(v)) || l.c < 0) return; l.kb = !l.kb; render(); };
+      add(wl, bLet);
+    }
+    add(root, wl);
+    var errBox = el('div', 'bd-err');
+    add(root, errBox);
+    var kb = null;
+    if (word && act && l.c >= 0 && (!l.ch || l.kb)) {
+      kb = el('div', 'bd-kb' + (alpha.length <= 26 ? ' en' : ''));
+      for (var k = 0; k < alpha.length; k++) (function (ch) {
+        var kbtn = el('button', 'btn c-gray' + (ch === l.ch ? ' is-on' : ''), ch.toUpperCase());
+        kbtn.type = 'button';
+        kbtn.onclick = function () { if (!canAct(v, effectiveDone(v))) return; l.ch = ch; l.kb = false; l.err = ''; buzzPhone(8); render(); };
+        add(kb, kbtn);
+      })(alpha.charAt(k));
+      add(root, kb);
+      if (l.kbShown !== l.c) { l.kbShown = l.c; setTimeout(function () { try { kb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 30); }
+    }
+    var bGo = null, bRs = null;
+    if (word) {
+      var go = el('div', 'bd-go');
+      bRs = el('button', 'btn c-gray rs', bdLab(v, 'reset', 'Сброс', 'Reset'));
+      bGo = el('button', 'btn go', v.button || (LANG === 'en' ? 'Done' : 'Готово'));
+      bRs.type = 'button'; bGo.type = 'button';
+      bRs.onclick = function () { if (!canAct(v, effectiveDone(v))) return; if (l.p.length) l.p = []; else { l.c = -1; l.ch = ''; l.kb = false; } l.err = ''; render(); };
+      bGo.onclick = function () {
+        if (!canAct(v, effectiveDone(v))) return;
+        var why = !l.ch ? (l.c < 0 ? 'first' : 'letter') : (l.p.length && l.p.indexOf(l.c) < 0 ? 'nonew' : (l.p.length < 2 ? 'short' : ''));
+        if (why) { l.err = bdLab(v, why, '', ''); if (!l.err) l.err = bdLab(v, 'trace', 'Проведи по буквам слова', 'Slide over the letters of the word'); buzzPhone(30); paint(); return; }
+        l.err = '';
+        emit('action', 'w:' + l.c + ':' + l.ch + ':' + l.p.join('.'));
+      };
+      add(go, bRs, bGo); add(root, go);
+    }
+    var acts = v.actions instanceof Array ? v.actions.slice(0, 3) : [];
+    if (acts.length) {
+      var ab = el('div', 'bd-acts');
+      acts.forEach(function (a) {
+        if (a === null || typeof a !== 'object') a = { id: a, text: str(a) };
+        var x = el('button', 'btn' + colorClass(a.color || 'gray'), a.text);
+        x.type = 'button'; x.disabled = !canAct(v, done) || !!a.off;
+        if (x.disabled) x.className += ' is-off';
+        x.onclick = function () { emit('action', a.id !== undefined ? a.id : str(a.text)); };
+        add(ab, x);
+      });
+      add(root, ab);
+    }
+    if (last && last.w && !word) add(root, add(el('div', 'bd-last'), document.createTextNode(bdLab(v, 'last', 'Последний ход', 'Last move') + ': '), el('b', null, str(last.w))));
+    if (v.note) add(root, el('div', 'gv-note', v.note));
+    var stb = statusBlock(v, done, null);
+    if (stb && !(done && !done.pending)) add(root, stb);
+    /* paint the board and the word line from l (also during a drag, without a new render) */
+    function paint() {
+      var p = l.p, pos = {};
+      for (var q = 0; q < p.length; q++) pos[p[q]] = q + 1;
+      var hot = word && !p.length && l.c < 0 && hint;
+      for (var j = 0; j < nodes.length; j++) {
+        var ch = cells.charAt(j) || '*', letter = ch !== '.' && ch !== '*' ? ch : (j === l.c && l.ch ? l.ch : (hot && hint.c === j ? str(hint.l) : ''));
+        var cls = 'gc ' + (ch === '.' ? 'c-w' : (ch === '*' ? 'c-a' : 'c-l')) + (v.start >= 0 && Math.floor(j / n) === +v.start && ch !== '.' && ch !== '*' ? ' is-start' : '') +
+          (j === l.c ? (l.ch ? ' is-new' : ' is-pick') : '') + (pos[j] ? ' is-path' : '') + (pos[j] && pos[j] === p.length ? ' is-end' : '') +
+          (!word || (!p.length && l.c < 0) ? (lset[j] && last.c === j ? ' is-last' : '') : '') + (hot && hset[j] ? ' is-hint' : '') + (hot && hint.c === j && ch === '.' ? ' is-hintl' : '');
+        var nd = nodes[j];
+        if (nd.className !== cls) nd.className = cls;
+        var bt = nd.querySelector('b');
+        if (letter) { if (!bt) { bt = el('b'); nd.appendChild(bt); } if (bt.textContent !== letter.toUpperCase()) bt.textContent = letter.toUpperCase(); }
+        else if (bt) nd.removeChild(bt);
+        var num = nd.querySelector('.bn');
+        if (pos[j] && p.length > 1) { if (!num) { num = el('i', 'bn'); nd.appendChild(num); } num.textContent = String(pos[j]); } else if (num) nd.removeChild(num);
+      }
+      var w = '';
+      for (q = 0; q < p.length; q++) w += p[q] === l.c ? l.ch : cells.charAt(p[q]);
+      TVClear(wtext);
+      wtext.className = 'bd-word';
+      if (w) { wtext.appendChild(document.createTextNode(w.toUpperCase())); add(wtext, el('span', 'pts', p.length + ' ' + bdLab(v, 'pts', 'очк.', 'pts'))); }
+      else if (word && act) { wtext.className += ' hint'; wtext.textContent = l.c < 0 ? bdLab(v, 'pick', 'Нажми пустую клетку рядом с буквами', 'Tap an empty square next to the letters') : (!l.ch ? bdLab(v, 'letter', 'Какую букву поставить?', 'Which letter goes there?') : bdLab(v, 'trace', 'Проведи по буквам слова — через новую', 'Slide over the letters of the word — through the new one')); }
+      else if (hint && hint.w) { wtext.className += ' hint'; wtext.textContent = str(hint.w); }
+      if (bLet) { bLet.hidden = !(l.c >= 0 && l.ch && act); bLet.textContent = bdLab(v, 'change', 'Буква', 'Letter') + ' ' + (l.ch || '').toUpperCase() + ' ✎'; }
+      errBox.hidden = !l.err; errBox.textContent = l.err || '';
+      if (bGo) {
+        var ready = act && l.ch && p.length >= 2 && p.indexOf(l.c) >= 0;
+        bGo.className = 'btn go ' + (ready ? 'c-green' : 'c-gray') + (act ? '' : ' is-off') + (done && !done.pending ? ' is-picked' : '');
+        bGo.disabled = !act;
+        bRs.disabled = !act || (l.c < 0 && !p.length);
+        bRs.className = 'btn c-gray rs' + (bRs.disabled ? ' is-off' : '');
+      }
+      var cw = nodes[0] ? nodes[0].getBoundingClientRect().width : 0;
+      if (cw) box.style.setProperty('--bdc', Math.round(cw) + 'px');
+    }
+    function TVClear(x) { while (x.firstChild) x.removeChild(x.firstChild); }
+    function bad(i, text) { l.err = text; buzzPhone(30); if (nodes[i]) { nodes[i].className += ' is-bad'; } paint(); }
+    /* a tap on square i */
+    function tap(i) {
+      var ch = cells.charAt(i), p = l.p, isL = ch !== '.' && ch !== '*';
+      l.err = '';
+      if (l.c < 0 || !l.ch) {
+        if (ch === '.') { l.c = i; l.ch = l.c === i && l.ch ? l.ch : ''; l.kb = true; l.p = []; buzzPhone(8); render(); return; }
+        if (ch === '*') { bad(i, bdLab(v, 'far', 'Новая буква — только рядом с другими буквами', 'The new letter must touch another letter')); return; }
+        bad(i, bdLab(v, 'first', 'Сначала выбери пустую клетку для новой буквы', 'First pick an empty square for the new letter')); return;
+      }
+      if (!isL && i !== l.c) {
+        if (!p.length && ch === '.') { l.c = i; buzzPhone(8); paint(); return; }
+        bad(i, bdLab(v, 'empty', 'Слово не идёт через пустые клетки', 'A word can\u2019t cross empty squares')); return;
+      }
+      if (p.length && p[p.length - 1] === i) { p.pop(); buzzPhone(5); paint(); return; }
+      if (p.indexOf(i) >= 0) { bad(i, bdLab(v, 'twice', 'Эта клетка уже в слове', 'That square is already in the word')); return; }
+      if (p.length && !bdAdj(n, p[p.length - 1], i)) { bad(i, bdLab(v, 'adj', 'Следующая буква — в соседней клетке (не по диагонали)', 'The next letter must be in a neighbouring square (not diagonal)')); return; }
+      p.push(i); buzzPhone(6); paint();
+    }
+    /* the square under a point, only well inside it (so a slide along a row doesn't catch the corner of the next) */
+    function at(x, y) {
+      for (var j = 0; j < nodes.length; j++) {
+        var r = nodes[j].getBoundingClientRect(), mx = r.width * 0.18, my = r.height * 0.18;
+        if (x >= r.left + mx && x <= r.right - mx && y >= r.top + my && y <= r.bottom - my) return j;
+      }
+      return -1;
+    }
+    paint();
+    if (!word) return;
+    box.addEventListener('pointerdown', function (e) {
+      if (!canAct(v, effectiveDone(v)) || (e.button !== undefined && e.button > 0)) return;
+      var i = gdIndex(e);
+      if (i < 0) return;
+      if (e.cancelable) e.preventDefault();
+      BW = { id: v.id, down: true, drag: false, start: i, last: i, at: Date.now(), x: e.clientX, y: e.clientY };
+      function move(ev) {
+        if (!BW || BW.id !== v.id) return;
+        if (!BW.drag && Math.abs(ev.clientX - BW.x) + Math.abs(ev.clientY - BW.y) < 10) return;
+        if (ev.cancelable) ev.preventDefault();
+        if (!l.ch) return;
+        var j = at(ev.clientX, ev.clientY);
+        if (!BW.drag) {
+          BW.drag = true;
+          var s0 = BW.start, c0 = cells.charAt(s0);
+          if (c0 !== '.' && c0 !== '*' || s0 === l.c) { if (l.p.indexOf(s0) < 0 || l.p[l.p.length - 1] !== s0) { l.p = [s0]; l.err = ''; } }
+          else { BW.dead = true; }
+        }
+        if (BW.dead || j < 0 || j === BW.last) return;
+        BW.last = j;
+        var p = l.p, cj = cells.charAt(j);
+        if (!p.length) return;
+        if (p.length > 1 && p[p.length - 2] === j) { p.pop(); buzzPhone(4); paint(); return; }
+        if (p.indexOf(j) >= 0) return;
+        if ((cj === '.' || cj === '*') && j !== l.c) return;
+        if (!bdAdj(n, p[p.length - 1], j)) return;
+        p.push(j); buzzPhone(5); paint();
+      }
+      function up(ev) {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        var g = BW; BW = null;
+        if (!g) return;
+        if (!g.drag && ev && ev.type === 'pointerup') tap(g.start);
+        if (g.stale) render();
+      }
+      window.addEventListener('pointermove', move, { passive: false });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    box.addEventListener('touchstart', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    /* a finger on the keyboard or a button: an update waits until it lifts (the listeners are on this render's own
+       elements, so a hold always belongs to the view on screen) */
+    function hold(e) {
+      if (BW && BW.id === v.id && Date.now() - BW.at < 2500) return;
+      BW = { id: v.id, down: true, drag: false, key: true, at: Date.now() };
+      function up2() { window.removeEventListener('pointerup', up2); window.removeEventListener('pointercancel', up2); var g = BW; if (g && g.key) { BW = null; if (g.stale) setTimeout(function () { if (!BW) render(); }, 350); } }   // after the tap's click
+      window.addEventListener('pointerup', up2);
+      window.addEventListener('pointercancel', up2);
+    }
+    [kb, wl, bGo && bGo.parentNode, root.querySelector('.bd-acts')].forEach(function (x) { if (x) x.addEventListener('pointerdown', hold, true); });
+  }
+
   VIEWS.grid = function (v, root) {
     var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), n = gdN(v);
-    var mode = v.mode === 'place' || v.mode === 'target' ? v.mode : 'show';
+    var mode = v.mode === 'place' || v.mode === 'target' ? v.mode : (v.mode === 'word' && v.skin === 'balda' ? 'word' : 'show');
     root.className = 'gv gv-' + mode;
     if (v.warn) { var w = el('div', 'secret'); add(w, el('span', 'eye'), el('span', null, v.warn)); add(root, w); }
     gdPrompt(v, root);
+    if (v.skin === 'balda') { bdView(v, root, mode, done, act, l); return; }
     var lab = v.labels && typeof v.labels === 'object' ? v.labels : {};
 
     if (mode === 'place') {
@@ -3807,6 +4066,7 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     if (!v.id) v.id = '_noid';
     paintChrome();
     if (v.type === 'grid' && GD && GD.id === v.id && GD.drag) { GD.stale = true; return; }   // a ship is being dragged
+    if (v.type === 'grid' && BW && BW.id === v.id && (BW.drag || BW.down) && Date.now() - BW.at < 2500) { BW.stale = true; return; }   // a word is being traced / a key held
     if (v.type === 'scale' && SC && SC.id === v.id && SC.drag) { SC.stale = true; return; }  // the slider is being dragged
     if (v.type === 'draw' && DR && DR.id === v.id && DR.root === root && DR.box && DR.box.parentNode === root) {
       DR.update(v); tick();                          // keep the canvas (and a stroke in progress)

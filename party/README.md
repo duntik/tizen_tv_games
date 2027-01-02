@@ -566,6 +566,24 @@ this player's move: faded, in a blinking dashed frame), `fade2` (the other side'
 (`[[index, "x" | "o"], …]`: marks that vanished with the last move, faded out where they were). Used by Ultimate
 Tic-Tac-Toe.
 
+**Skin «balda»** (phone page of 2 January 2027, the evening; `party.js` and the hubs unchanged) — the word game Balda: wooden
+letter tiles on green baize. `size` 4–8; `cells` row by row: a letter (lower case), `.` an empty square next to a
+letter (a new letter may go there), `*` another empty square. `alpha` — the letters of the on-screen keyboard (default
+the Russian alphabet); `start` — the row of the starting word (darker tiles); `me` — the player's colour (the traced
+word); `last: {c, path, w, color}` — the last move, ringed; `hint: {c, l, path, w}` — a word shown dashed; `flash: {n,
+text}` — why the word sent last was refused (shown under the board until the player changes the word; a new `n` shows
+it again); `labels` (`pick`, `letter`, `trace`, `far`, `first`, `adj`, `twice`, `empty`, `nonew`, `short`, `reset`,
+`change`, `pts`, `last`) — the texts in the game's language. Mode **`word`**: tap a `.` square, pick the letter on the
+keyboard, then slide a finger over the letters of the word (or tap them in turn; a tap on the last one takes it back)
+and press the button (`button`, default «Готово» / “Done”) → `{type: "action", value: "w:<square>:<letter>:<i.j.k…>"}`.
+The phone refuses on the spot, with the reason, a square far from the letters, a jump, a square twice, a path
+through an empty square, a word that misses the new letter; the dictionary is the game's (send the view again under
+the same `id` with a new `flash`: the square, the letter and the path stay). «Сброс» / “Reset” clears the word, a
+second one the new letter. `actions` (up to 3) under it; with `repeat: true`. While a finger slides over the board, or
+is down on a key or a button, an update of the view waits until it lifts (as for a ship being dragged). Mode `show`:
+the board only (`actions` under it). An older page draws a plain board and the view's `title` and `text`. Used by
+«Балда» / Balda.
+
 ### `aim` — a crosshair on the TV (since 1.8.0)
 ```json
 {"type": "aim", "id": "r2", "repeat": true, "title": "Round 2 · Clay", "text": "Gold ×5 · don't hit the pigeons",
