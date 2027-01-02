@@ -68,6 +68,29 @@ with sync_playwright() as p:
                 pg.evaluate("() => { Ut.cfg.X = 'remote'; Ut.cfg.O = 'easy'; Ut.saveCfg(); Ut.party.changed(); Ut.party.start() && TV.go('game'); }"); time.sleep(2)
                 pg.keyboard.press("Enter"); time.sleep(2)
                 check(pg.evaluate("() => Ut.party.state().E.moves.length") >= 2, "%s: the remote moves, the computer answers" % app_id, pg.evaluate("() => Ut.party.state().E.moves"))
+            if app_id.endswith(".balda"):
+                # the TV's own hub makes the room; a phone over the hub's API plays a word against the computer
+                pg.evaluate("() => { TV.home(); TV.go('lobby'); }"); time.sleep(2)
+                code = pg.evaluate("() => Bd.party.state() && Bd.party.state().code")
+                check(bool(code) and pg.evaluate("() => !!TV.current().root.querySelector('.bd-qr svg')"), "%s: the lobby has a room on the TV hub and a QR code" % app_id)
+                sys.path.insert(0, os.path.join(ROOT, "tools"))
+                from perfkit import HubPhone
+                hp = HubPhone(port, code, "Anna")
+                for _ in range(50):
+                    if pg.evaluate("() => Object.keys(Bd.party.state().players).length") == 1:
+                        break
+                    time.sleep(0.1)
+                pg.evaluate("() => { Bd.cfg.seats[0] = 'phone'; Bd.cfg.seats[1] = 'easy'; Bd.saveCfg(); Bd.party.changed(); }"); time.sleep(0.5)
+                for _ in range(50):
+                    if pg.evaluate("() => Bd.ready(Bd.cfg.dict)"):
+                        break
+                    time.sleep(0.1)
+                pg.evaluate("() => { Bd.party.start() && TV.go('game'); }"); time.sleep(2.5)
+                mv = pg.evaluate("() => Balda.pick(Bd.party.state().E, 'hard', {seed: 1})")
+                vid = pg.evaluate("(p) => (Bd.party.cur()[p] || {}).id", hp.id)
+                hp.event("action", "w:%d:%s:%s" % (mv["c"], mv["l"], ".".join(map(str, mv["path"]))), vid); time.sleep(4)
+                st = pg.evaluate("() => { const E = Bd.party.state().E; return [E.moves.length, E.scores]; }")
+                check(st[0] >= 2 and st[1][0] == len(mv["w"]), "%s: a phone's word through the TV's hub, the computer answers" % app_id, st)
             if app_id.endswith(".knowme"):
                 # the TV's own hub makes the room; two phones over the hub's API play a question of «Party» to its reveal
                 pg.evaluate("() => { TV.home(); TV.go('lobby'); }"); time.sleep(2)
