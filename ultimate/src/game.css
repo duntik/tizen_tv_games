@@ -126,7 +126,7 @@ body.ut-hero.ut-play .ut-sheet, body.ut-play .ut-pencil { display: none; }
 .ut-nohub-title { font-size: 44px; font-weight: 900; color: #ffb0a0; }
 .ut-nohub-text { font-size: 32px; line-height: 1.4; color: #efdfc4; margin: 16px 0 0; }
 .ut-lobby-right { display: flex; flex-direction: column; min-height: 0; }
-.ut-duel { display: grid; grid-template-columns: 1fr 110px 1fr; align-items: center; }
+.ut-duel { display: grid; grid-template-columns: 1fr 130px 1fr; align-items: center; }
 .ut-seat { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 28px; height: 240px; padding: 24px 30px; border-radius: 24px; --focus-scale: 1.03;
   background: linear-gradient(160deg, #4a3322, #33231a); border: 3px solid rgba(255, 228, 190, .2); min-width: 0; }
 .ut-seat.is-focus { border-color: var(--accent); background: linear-gradient(160deg, #5c3f29, #402c1f); }
@@ -162,7 +162,7 @@ body.ut-hero.ut-play .ut-sheet, body.ut-play .ut-pencil { display: none; }
 .ut-plate-mark { width: 96px; height: 96px; border-radius: 20px; }
 .ut-plate-text { min-width: 0; flex: 1; }
 .ut-plate-name { font-size: 36px; font-weight: 900; color: #fff4dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ut-plate-sub { font-size: 28px; color: var(--text-dim); margin-top: 2px; }
+.ut-plate-sub { font-size: 28px; color: var(--text-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ut-plate.is-turn .ut-plate-sub { color: #f4e2c0; }
 .ut-plate-wins { flex: none; min-width: 62px; height: 62px; padding: 0 12px; border-radius: 31px; background: rgba(255, 244, 220, .1); font-size: 40px; font-weight: 900; display: flex; align-items: center; justify-content: center; color: var(--accent); }
 .ut-status-title { font-size: 38px; font-weight: 900; color: #fff4dc; line-height: 1.2; }

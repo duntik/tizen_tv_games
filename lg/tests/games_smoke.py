@@ -61,6 +61,13 @@ with sync_playwright() as p:
                 r = pg2.goto("http://127.0.0.1:%d/story/abcdef" % port)
                 check(r.status == 200 and "/api/stories/" in pg2.content(), "%s: the TV hub serves the story page" % app_id, r.status)
                 pg2.close()
+            if app_id.endswith(".ultimate"):
+                # the TV's own hub makes the room (phones can join), and the remote can play the computer at once
+                pg.evaluate("() => { TV.home(); TV.go('lobby'); }"); time.sleep(2)
+                check(pg.evaluate("() => !!(Ut.party.state() && Ut.party.state().code) && !!TV.current().root.querySelector('.ut-qr svg')"), "%s: the lobby has a room on the TV hub and a QR code" % app_id)
+                pg.evaluate("() => { Ut.cfg.X = 'remote'; Ut.cfg.O = 'easy'; Ut.saveCfg(); Ut.party.changed(); Ut.party.start() && TV.go('game'); }"); time.sleep(2)
+                pg.keyboard.press("Enter"); time.sleep(2)
+                check(pg.evaluate("() => Ut.party.state().E.moves.length") >= 2, "%s: the remote moves, the computer answers" % app_id, pg.evaluate("() => Ut.party.state().E.moves"))
             if app_id.endswith(".quiz"):
                 pg.goto("file://" + os.path.join(a, "app", "index.html")); time.sleep(3)
                 pg.keyboard.press("ArrowRight"); time.sleep(0.2); pg.keyboard.press("ArrowLeft"); time.sleep(0.2)
