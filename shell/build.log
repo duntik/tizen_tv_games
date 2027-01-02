@@ -1,6 +1,6 @@
 ===== five-letters
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj (in 1.37 sec).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj (in 829 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/five-letters/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/duel.js
@@ -32,6 +32,8 @@
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -47,10 +49,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:06.89
+Time Elapsed 00:00:07.42
 ===== hat
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj (in 55 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj (in 53 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/hat/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -76,6 +78,8 @@ Time Elapsed 00:00:06.89
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -91,10 +95,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.63
+Time Elapsed 00:00:00.64
 ===== higher-lower
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 70 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj (in 79 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/higher-lower/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/data-en.js
@@ -120,6 +124,8 @@ Time Elapsed 00:00:00.63
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -135,10 +141,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.66
+Time Elapsed 00:00:00.67
 ===== quiz
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj (in 24 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj (in 49 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/quiz/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/cats.js
@@ -237,6 +243,8 @@ Time Elapsed 00:00:00.66
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -252,10 +260,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.57
+Time Elapsed 00:00:00.65
 ===== timeline
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj (in 22 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj (in 31 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/timeline/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/boot.js
@@ -284,6 +292,8 @@ Time Elapsed 00:00:00.57
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -299,26 +309,32 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.42
+Time Elapsed 00:00:00.50
 ===== geo
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj (in 58 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj (in 63 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/boot.js
   TizenTpkFiles : res/game/core.js
+  TizenTpkFiles : res/game/data-adm.js
   TizenTpkFiles : res/game/data-countries.js
   TizenTpkFiles : res/game/data-geo.js
+  TizenTpkFiles : res/game/data-places.js
   TizenTpkFiles : res/game/flags/ad.svg
   TizenTpkFiles : res/game/flags/ae.svg
   TizenTpkFiles : res/game/flags/af.svg
   TizenTpkFiles : res/game/flags/ag.svg
+  TizenTpkFiles : res/game/flags/ai.svg
   TizenTpkFiles : res/game/flags/al.svg
   TizenTpkFiles : res/game/flags/am.svg
   TizenTpkFiles : res/game/flags/ao.svg
   TizenTpkFiles : res/game/flags/ar.svg
+  TizenTpkFiles : res/game/flags/as.svg
   TizenTpkFiles : res/game/flags/at.svg
   TizenTpkFiles : res/game/flags/au.svg
+  TizenTpkFiles : res/game/flags/aw.svg
+  TizenTpkFiles : res/game/flags/ax.svg
   TizenTpkFiles : res/game/flags/az.svg
   TizenTpkFiles : res/game/flags/ba.svg
   TizenTpkFiles : res/game/flags/bb.svg
@@ -329,6 +345,7 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/bh.svg
   TizenTpkFiles : res/game/flags/bi.svg
   TizenTpkFiles : res/game/flags/bj.svg
+  TizenTpkFiles : res/game/flags/bm.svg
   TizenTpkFiles : res/game/flags/bn.svg
   TizenTpkFiles : res/game/flags/bo.svg
   TizenTpkFiles : res/game/flags/br.svg
@@ -343,6 +360,7 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/cg.svg
   TizenTpkFiles : res/game/flags/ch.svg
   TizenTpkFiles : res/game/flags/ci.svg
+  TizenTpkFiles : res/game/flags/ck.svg
   TizenTpkFiles : res/game/flags/cl.svg
   TizenTpkFiles : res/game/flags/cm.svg
   TizenTpkFiles : res/game/flags/cn.svg
@@ -350,6 +368,7 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/cr.svg
   TizenTpkFiles : res/game/flags/cu.svg
   TizenTpkFiles : res/game/flags/cv.svg
+  TizenTpkFiles : res/game/flags/cw.svg
   TizenTpkFiles : res/game/flags/cy.svg
   TizenTpkFiles : res/game/flags/cz.svg
   TizenTpkFiles : res/game/flags/de.svg
@@ -367,19 +386,28 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/fi.svg
   TizenTpkFiles : res/game/flags/fj.svg
   TizenTpkFiles : res/game/flags/fm.svg
+  TizenTpkFiles : res/game/flags/fo.svg
   TizenTpkFiles : res/game/flags/fr.svg
   TizenTpkFiles : res/game/flags/ga.svg
+  TizenTpkFiles : res/game/flags/gb-eng.svg
+  TizenTpkFiles : res/game/flags/gb-sct.svg
+  TizenTpkFiles : res/game/flags/gb-wls.svg
   TizenTpkFiles : res/game/flags/gb.svg
   TizenTpkFiles : res/game/flags/gd.svg
   TizenTpkFiles : res/game/flags/ge.svg
+  TizenTpkFiles : res/game/flags/gg.svg
   TizenTpkFiles : res/game/flags/gh.svg
+  TizenTpkFiles : res/game/flags/gi.svg
+  TizenTpkFiles : res/game/flags/gl.svg
   TizenTpkFiles : res/game/flags/gm.svg
   TizenTpkFiles : res/game/flags/gn.svg
   TizenTpkFiles : res/game/flags/gq.svg
   TizenTpkFiles : res/game/flags/gr.svg
   TizenTpkFiles : res/game/flags/gt.svg
+  TizenTpkFiles : res/game/flags/gu.svg
   TizenTpkFiles : res/game/flags/gw.svg
   TizenTpkFiles : res/game/flags/gy.svg
+  TizenTpkFiles : res/game/flags/hk.svg
   TizenTpkFiles : res/game/flags/hn.svg
   TizenTpkFiles : res/game/flags/hr.svg
   TizenTpkFiles : res/game/flags/ht.svg
@@ -387,11 +415,13 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/id.svg
   TizenTpkFiles : res/game/flags/ie.svg
   TizenTpkFiles : res/game/flags/il.svg
+  TizenTpkFiles : res/game/flags/im.svg
   TizenTpkFiles : res/game/flags/in.svg
   TizenTpkFiles : res/game/flags/iq.svg
   TizenTpkFiles : res/game/flags/ir.svg
   TizenTpkFiles : res/game/flags/is.svg
   TizenTpkFiles : res/game/flags/it.svg
+  TizenTpkFiles : res/game/flags/je.svg
   TizenTpkFiles : res/game/flags/jm.svg
   TizenTpkFiles : res/game/flags/jo.svg
   TizenTpkFiles : res/game/flags/jp.svg
@@ -404,6 +434,7 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/kp.svg
   TizenTpkFiles : res/game/flags/kr.svg
   TizenTpkFiles : res/game/flags/kw.svg
+  TizenTpkFiles : res/game/flags/ky.svg
   TizenTpkFiles : res/game/flags/kz.svg
   TizenTpkFiles : res/game/flags/la.svg
   TizenTpkFiles : res/game/flags/lb.svg
@@ -427,7 +458,10 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/ml.svg
   TizenTpkFiles : res/game/flags/mm.svg
   TizenTpkFiles : res/game/flags/mn.svg
+  TizenTpkFiles : res/game/flags/mo.svg
+  TizenTpkFiles : res/game/flags/mp.svg
   TizenTpkFiles : res/game/flags/mr.svg
+  TizenTpkFiles : res/game/flags/ms.svg
   TizenTpkFiles : res/game/flags/mt.svg
   TizenTpkFiles : res/game/flags/mu.svg
   TizenTpkFiles : res/game/flags/mv.svg
@@ -436,21 +470,26 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/my.svg
   TizenTpkFiles : res/game/flags/mz.svg
   TizenTpkFiles : res/game/flags/na.svg
+  TizenTpkFiles : res/game/flags/nc.svg
   TizenTpkFiles : res/game/flags/ne.svg
+  TizenTpkFiles : res/game/flags/nf.svg
   TizenTpkFiles : res/game/flags/ng.svg
   TizenTpkFiles : res/game/flags/ni.svg
   TizenTpkFiles : res/game/flags/nl.svg
   TizenTpkFiles : res/game/flags/no.svg
   TizenTpkFiles : res/game/flags/np.svg
   TizenTpkFiles : res/game/flags/nr.svg
+  TizenTpkFiles : res/game/flags/nu.svg
   TizenTpkFiles : res/game/flags/nz.svg
   TizenTpkFiles : res/game/flags/om.svg
   TizenTpkFiles : res/game/flags/pa.svg
   TizenTpkFiles : res/game/flags/pe.svg
+  TizenTpkFiles : res/game/flags/pf.svg
   TizenTpkFiles : res/game/flags/pg.svg
   TizenTpkFiles : res/game/flags/ph.svg
   TizenTpkFiles : res/game/flags/pk.svg
   TizenTpkFiles : res/game/flags/pl.svg
+  TizenTpkFiles : res/game/flags/pr.svg
   TizenTpkFiles : res/game/flags/pt.svg
   TizenTpkFiles : res/game/flags/pw.svg
   TizenTpkFiles : res/game/flags/py.svg
@@ -475,8 +514,10 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/ss.svg
   TizenTpkFiles : res/game/flags/st.svg
   TizenTpkFiles : res/game/flags/sv.svg
+  TizenTpkFiles : res/game/flags/sx.svg
   TizenTpkFiles : res/game/flags/sy.svg
   TizenTpkFiles : res/game/flags/sz.svg
+  TizenTpkFiles : res/game/flags/tc.svg
   TizenTpkFiles : res/game/flags/td.svg
   TizenTpkFiles : res/game/flags/tg.svg
   TizenTpkFiles : res/game/flags/th.svg
@@ -494,8 +535,11 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/us.svg
   TizenTpkFiles : res/game/flags/uy.svg
   TizenTpkFiles : res/game/flags/uz.svg
+  TizenTpkFiles : res/game/flags/va.svg
   TizenTpkFiles : res/game/flags/vc.svg
   TizenTpkFiles : res/game/flags/ve.svg
+  TizenTpkFiles : res/game/flags/vg.svg
+  TizenTpkFiles : res/game/flags/vi.svg
   TizenTpkFiles : res/game/flags/vn.svg
   TizenTpkFiles : res/game/flags/vu.svg
   TizenTpkFiles : res/game/flags/ws.svg
@@ -505,12 +549,17 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/game/flags/zw.svg
   TizenTpkFiles : res/game/game.css
   TizenTpkFiles : res/game/game.js
+  TizenTpkFiles : res/game/gfx.js
+  TizenTpkFiles : res/game/history.js
   TizenTpkFiles : res/game/icon.png
   TizenTpkFiles : res/game/icon.svg
   TizenTpkFiles : res/game/index.html
   TizenTpkFiles : res/game/LICENSE-world-atlas.txt
+  TizenTpkFiles : res/game/modes.js
   TizenTpkFiles : res/game/party-mode.js
   TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/places.js
+  TizenTpkFiles : res/game/screens.js
   TizenTpkFiles : res/game/start.js
   TizenTpkFiles : res/game/tvkit.css
   TizenTpkFiles : res/game/tvkit.js
@@ -526,6 +575,8 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -533,7 +584,7 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : shared/res/tvgeo.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/org.duntik.tvgeo-1.1.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/geo/bin/Release/tizen10.0/org.duntik.tvgeo-1.2.0.tpk
 
 Build succeeded.
 
@@ -541,10 +592,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.42
+Time Elapsed 00:00:00.53
 ===== spy
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj (in 17 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj (in 18 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/spy/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -571,6 +622,8 @@ Time Elapsed 00:00:00.42
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -586,10 +639,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.35
+Time Elapsed 00:00:00.41
 ===== whoami
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj (in 16 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj (in 12 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/whoami/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/cards.js
@@ -614,6 +667,8 @@ Time Elapsed 00:00:00.35
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -632,7 +687,7 @@ Build succeeded.
 Time Elapsed 00:00:00.28
 ===== codenames
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj (in 54 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj (in 43 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/codenames/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -659,6 +714,8 @@ Time Elapsed 00:00:00.28
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -674,7 +731,7 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.28
+Time Elapsed 00:00:00.27
 ===== svoya
   Determining projects to restore...
   Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/svoya/TvShell.csproj (in 13 ms).
@@ -706,6 +763,8 @@ Time Elapsed 00:00:00.28
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -721,10 +780,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.25
+Time Elapsed 00:00:00.29
 ===== mafia
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj (in 17 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj (in 13 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/mafia/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -752,6 +811,8 @@ Time Elapsed 00:00:00.25
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -767,10 +828,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.24
+Time Elapsed 00:00:00.23
 ===== wavelength
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj (in 11 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj (in 12 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/wavelength/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/cards-en.js
@@ -797,6 +858,8 @@ Time Elapsed 00:00:00.24
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -815,7 +878,7 @@ Build succeeded.
 Time Elapsed 00:00:00.27
 ===== brekhnya
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj (in 11 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj (in 14 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/brekhnya/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/core.js
@@ -845,6 +908,8 @@ Time Elapsed 00:00:00.27
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -860,7 +925,7 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.24
+Time Elapsed 00:00:00.22
 ===== risovalka
   Determining projects to restore...
   Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/risovalka/TvShell.csproj (in 11 ms).
@@ -889,6 +954,8 @@ Time Elapsed 00:00:00.24
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -904,7 +971,7 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.23
+Time Elapsed 00:00:00.24
 ===== kadr
   Determining projects to restore...
   Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/kadr/TvShell.csproj (in 11 ms).
@@ -934,6 +1001,8 @@ Time Elapsed 00:00:00.23
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -949,7 +1018,7 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.24
+Time Elapsed 00:00:00.28
 ===== bunker
   Determining projects to restore...
   Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/bunker/TvShell.csproj (in 11 ms).
@@ -989,6 +1058,8 @@ Time Elapsed 00:00:00.24
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -1004,10 +1075,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.25
+Time Elapsed 00:00:00.22
 ===== perudo
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/perudo/TvShell.csproj (in 11 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/perudo/TvShell.csproj (in 55 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/perudo/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/perudo/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -1034,6 +1105,8 @@ Time Elapsed 00:00:00.25
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -1049,10 +1122,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.29
+Time Elapsed 00:00:00.28
 ===== battleship
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/battleship/TvShell.csproj (in 10 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/battleship/TvShell.csproj (in 11 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/battleship/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/battleship/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/art.js
@@ -1081,6 +1154,8 @@ Time Elapsed 00:00:00.29
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -1096,10 +1171,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.21
+Time Elapsed 00:00:00.26
 ===== tir
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/tir/TvShell.csproj (in 10 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/tir/TvShell.csproj (in 12 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/tir/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/tir/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/art.js
@@ -1129,6 +1204,8 @@ Time Elapsed 00:00:00.21
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -1144,10 +1221,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.28
+Time Elapsed 00:00:00.25
 ===== sync
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/sync/TvShell.csproj (in 13 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/sync/TvShell.csproj (in 10 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/sync/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/sync/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -1183,6 +1260,8 @@ Time Elapsed 00:00:00.28
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -1198,10 +1277,10 @@ Build succeeded.
     1 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:00.24
+Time Elapsed 00:00:00.26
 ===== oneword
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/oneword/TvShell.csproj (in 11 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/oneword/TvShell.csproj (in 16 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/oneword/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/oneword/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/engine.js
@@ -1237,6 +1316,8 @@ Time Elapsed 00:00:00.24
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -1255,7 +1336,7 @@ Build succeeded.
 Time Elapsed 00:00:00.24
 ===== ultimate
   Determining projects to restore...
-  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/ultimate/TvShell.csproj (in 42 ms).
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/ultimate/TvShell.csproj (in 10 ms).
 /home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/ultimate/TvShell.csproj]
   TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/ultimate/bin/Release/tizen10.0/TvShell.dll
   TizenTpkFiles : res/game/art.js
@@ -1284,6 +1365,8 @@ Time Elapsed 00:00:00.24
   TizenTpkFiles : res/packs/timeline_events.json
   TizenTpkFiles : res/party.js
   TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
   TizenTpkFiles : res/phone/story.html
   TizenTpkFiles : res/shell.js
   TizenTpkFiles : res/shell.json
@@ -1291,7 +1374,7 @@ Time Elapsed 00:00:00.24
   TizenTpkFiles : shared/res/tvultimate.png
   TizenTpkFiles : tizen-manifest.xml
   TvShell is signed with Default Certificates!
-  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/ultimate/bin/Release/tizen10.0/org.duntik.tvultimate-1.0.0.tpk
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/ultimate/bin/Release/tizen10.0/org.duntik.tvultimate-1.1.0.tpk
 
 Build succeeded.
 
@@ -1300,3 +1383,64 @@ Build succeeded.
     0 Error(s)
 
 Time Elapsed 00:00:00.26
+===== knowme
+  Determining projects to restore...
+  Restored /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/knowme/TvShell.csproj (in 11 ms).
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/knowme/TvShell.csproj]
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/knowme/bin/Release/tizen10.0/TvShell.dll
+  TizenTpkFiles : res/game/engine.js
+  TizenTpkFiles : res/game/game.css
+  TizenTpkFiles : res/game/gfx.js
+  TizenTpkFiles : res/game/icon.png
+  TizenTpkFiles : res/game/icon.svg
+  TizenTpkFiles : res/game/index.html
+  TizenTpkFiles : res/game/lang.js
+  TizenTpkFiles : res/game/main.js
+  TizenTpkFiles : res/game/party.js
+  TizenTpkFiles : res/game/play.js
+  TizenTpkFiles : res/game/questions/childhood.js
+  TizenTpkFiles : res/game/questions/couple.js
+  TizenTpkFiles : res/game/questions/dreams.js
+  TizenTpkFiles : res/game/questions/family.js
+  TizenTpkFiles : res/game/questions/food.js
+  TizenTpkFiles : res/game/questions/friends.js
+  TizenTpkFiles : res/game/questions/funny.js
+  TizenTpkFiles : res/game/questions/movies.js
+  TizenTpkFiles : res/game/questions/newyear.js
+  TizenTpkFiles : res/game/questions/synonyms.js
+  TizenTpkFiles : res/game/questions/travel.js
+  TizenTpkFiles : res/game/questions/whatif.js
+  TizenTpkFiles : res/game/questions/work.js
+  TizenTpkFiles : res/game/tvkit.css
+  TizenTpkFiles : res/game/tvkit.js
+  TizenTpkFiles : res/game/ui.js
+  TizenTpkFiles : res/packs/brekhnya_facts.json
+  TizenTpkFiles : res/packs/codenames_words.json
+  TizenTpkFiles : res/packs/countries.json
+  TizenTpkFiles : res/packs/hat_words.json
+  TizenTpkFiles : res/packs/hl_facts.json
+  TizenTpkFiles : res/packs/quiz_images.json
+  TizenTpkFiles : res/packs/quiz_questions.json
+  TizenTpkFiles : res/packs/spy_locations.json
+  TizenTpkFiles : res/packs/svoya_wikidata.json
+  TizenTpkFiles : res/packs/timeline_events.json
+  TizenTpkFiles : res/party.js
+  TizenTpkFiles : res/phone/index.html
+  TizenTpkFiles : res/phone/map-world.js
+  TizenTpkFiles : res/phone/map.js
+  TizenTpkFiles : res/phone/story.html
+  TizenTpkFiles : res/shell.js
+  TizenTpkFiles : res/shell.json
+  TizenTpkFiles : shared/res/splash.png
+  TizenTpkFiles : shared/res/tvknowme.png
+  TizenTpkFiles : tizen-manifest.xml
+  TvShell is signed with Default Certificates!
+  TvShell -> /home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/knowme/bin/Release/tizen10.0/org.duntik.tvknowme-1.0.0.tpk
+
+Build succeeded.
+
+/home/runner/.nuget/packages/tizen.net.api10/10.0.0.17508/buildTransitive/Tizen.NUI.XamlBuild.targets(46,3): warning : Assembly is obj/Release/tizen10.0/TvShell.dll [/home/runner/work/tizen_tv_games/tizen_tv_games/build/shell/knowme/TvShell.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.31
