@@ -1,0 +1,9 @@
+{
+  "id": "BullsCows1",
+  "name": "Быки и коровы",
+  "name_en": "Bulls and Cows",
+  "version": "1.0.0",
+  "description_en": "Bulls and Cows, the code-breaking duel, for 1 to 4: set a secret code of digits, a word or colour pegs, and crack your rival's — the TV counts bulls and cows. A duel, a race, the computer (three levels), practice and a code of the day; phones or the remote.",
+  "description": "«Быки и коровы» на 1–4 игроков: загадай код из цифр, слово или цветные фишки и вскрой код соперника — быков и коров считает телевизор. Дуэль, гонка, компьютер (три уровня), тренировка и задание дня; с телефонов или с пульта.",
+  "repo": "duntik/tizen_game_bulls"
+}
