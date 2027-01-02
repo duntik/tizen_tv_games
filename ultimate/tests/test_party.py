@@ -14,6 +14,9 @@ as in the shell, driven ONLY with the keyboard, emulated phones (iPhone 13, touc
     line, the final screen, the evening's score, the phones · «Rematch» from a phone: the other side moves first
   Game 2 · phone against the hard computer: the TV sets the side, the second phone watches, the computer thinks and
     answers (every move legal), undo against the computer at once, the computer wins
+  Game 4 · infinite 3 × 3, phone against phone: the oldest mark of the side to move blinks (faded, framed) on its
+    phone and the TV, the 4th mark takes it off (it fades out on the TV and the other phone), a line made after the
+    removal wins
   Game 3 · classic 3 × 3, the remote against a phone with a 15 s timer: the spectator takes the free side, the remote
     moves with arrows and OK, the phone's countdown keeps its first seconds when the view is sent again, the time
     runs out -> the TV moves for the phone, undo asked on the remote and agreed on the phone, the pause locks the
@@ -381,7 +384,7 @@ def run(pw):
     check(wid is None or name_of(wid) in tvtext(".ut-winner-name"), "the final screen names the winner")
     check(tv.evaluate("() => TV.current().root.querySelectorAll('.ut-final-board .ut-c > i[class*=ut-a]').length") == len(E()["moves"]), "the final screen shows the whole board")
     tvshot("08-final")
-    perf_post_check(tv, "ultimate", "1.0.0", NAMES)
+    perf_post_check(tv, "ultimate", "1.1.0", NAMES)
     explore(tv, "final")
     if wid:
         wp = phones[name_of(wid)]
@@ -524,10 +527,57 @@ def run(pw):
     check(E()["winner"] == "X", "X (the remote) is the winner")
     check(wait(lambda: pb.ev("() => !document.querySelector('#join').hidden")), "the removed phone is back at the join screen")
     tvshot("13-final-remote")
+
+    # ------------------------------------------------------------------ game 4: infinite 3 × 3, phone against phone
+    tv_press_id("lobby")
+    check(wait(lambda: screen(tv) == "lobby"), "«Sides» -> the lobby")
+    tv.wait_for_timeout(300)
+    tv_press_id("opts")
+    check(wait(lambda: screen(tv) == "options"), "the game rules")
+    tv_press_id("mode")
+    for _ in range(3):
+        tv_press_id("timer")
+    cfg = tv.evaluate("() => Ut.cfg")
+    check(cfg["mode"] == "infinite" and cfg["timer"] == 0, "infinite 3 × 3, no timer", cfg)
+    tv.keyboard.press("Escape")
+    check(wait(lambda: screen(tv) == "lobby"), "back to the lobby")
+    tv.wait_for_timeout(300)
+    goto_id(tv, "seat-X")
+    for _ in range(4):
+        tv.keyboard.press("Enter"); tv.wait_for_timeout(120)
+    check(tv.evaluate("() => [Ut.cfg.X, Ut.cfg.O]") == ["phone", "phone"], "both sides phones again")
+    pa.tap(T("Хочу играть", "I want to play"))
+    check(wait(lambda: G()["seats"]["X"]["pid"] == A), "the first spectator takes X")
+    spect.tap(T("Хочу играть", "I want to play"))
+    check(wait(lambda: G()["seats"]["O"]["pid"] == C), "the second takes O")
+    check(wait(lambda: not tv.evaluate("() => TV.current().root.querySelector('[data-id=start]').hasAttribute('data-disabled')")), "Start is enabled")
+    goto_id(tv, "start"); tv.keyboard.press("Enter")
+    check(wait(lambda: screen(tv) == "game" and E().get("inf") and E()["mode"] == "classic"), "an infinite 3 × 3 game")
+    pc = spect
+    seq = [5, 3, 1, 4, 2, 0, 8, 7, 5]         # X 5 1 2, O 3 4 0; X's 4th takes 5 off, O's 4th 3, X's 5th wins 2 5 8
+    for k, g in enumerate(seq[:6]):
+        check(phone_move("X" if k % 2 == 0 else "O", g, "double" if k % 2 else "place"), "move %d" % (k + 1))
+    check(pa.wait_kind("target") and wait(lambda: pa.ev("() => { const c = document.querySelector(\"#view .gd.ttt .gc[data-i='5']\"); return !!c && c.classList.contains('is-fade'); }"), 4),
+          "X has 3 marks: its oldest (c2) blinks, faded, on X's phone")
+    check(pa.ev("() => document.querySelectorAll('#view .gd.ttt .gc.is-fade').length") == 1 and pa.ev("() => document.querySelector(\"#view .gd.ttt .gc[data-i='3']\").classList.contains('is-fade2')"),
+          "... only that one; O's oldest (a2) is a little faded")
+    check(re.search(T("исчезнет", "vanishes"), pa.body()), "X's phone says the blinking mark vanishes with the move", pa.body()[:200])
+    check(tv.evaluate("() => TV.current().root.querySelector('.ut-c[data-i=\"5\"]').classList.contains('is-fade')"), "the TV frames it too")
+    pa.page.screenshot(path=os.path.join(SHOTS, "p09-infinite-fade.png"))
+    tvshot("14-infinite", pause=300)
+    check(phone_move("X", 8, "place") and E()["cells"][5] == "." and E()["q"]["X"][0] == [1, 2, 8], "X's 4th mark: c2 is taken off, X keeps b1 c1 c3")
+    check(wait(lambda: tv.evaluate("() => TV.current().root.querySelector('.ut-c[data-i=\"5\"] > i').classList.contains('is-gone')"), 3), "the TV fades the vanished mark out")
+    check(pc.wait_kind("target") and pc.ev("() => !!document.querySelector(\"#view .gd.ttt .gc[data-i='5'].g-x\")"), "O's phone shows it fading out, and O's oldest (a2) now blinks")
+    check(pc.ev("() => document.querySelector(\"#view .gd.ttt .gc[data-i='3']\").classList.contains('is-fade')"), "... (O's a2 framed on O's phone)")
+    pc.page.screenshot(path=os.path.join(SHOTS, "p10-infinite-gone.png"))
+    check(phone_move("O", 7, "double") and E()["cells"][3] == ".", "O's 4th mark takes a2 off")
+    check(phone_move("X", 5, "place") and E()["winner"] == "X" and E()["line"] == [2, 5, 8], "X plays c2 again: c1 c2 c3 — three in a row (b1 went with this move)")
+    check(wait(lambda: screen(tv) == "final", 8) and re.search(NAMES[0], tvtext(".ut-winner-name")), "the final screen: X wins")
+    check(wait(lambda: pa.kind() == "msg" and re.search(T("Победа", "You won"), pa.kicker())), "X's phone: «You won!»")
     tv_press_id("menu")
     check(wait(lambda: screen(tv) == "home"), "Menu on the final screen -> home")
     st = tv.evaluate("() => TV.store.get('stats', {})")
-    check(st.get("games") == 3 and st.get("moves", 0) >= 20 and st.get("boards", 0) >= 3, "the home statistics count games, moves and boards won", st)
+    check(st.get("games") == 4 and st.get("moves", 0) >= 25 and st.get("boards", 0) >= 3, "the home statistics count games, moves and boards won", st)
     browser.close()
 
 

@@ -2,7 +2,7 @@
   "id": "UltimateTT",
   "name": "Крестики-нолики Ultimate",
   "name_en": "Ultimate Tic-Tac-Toe",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description_en": "Ultimate tic-tac-toe for two: nine boards in one, and every move sends the other player to another board. Play from phones, on the remote or against the computer (three levels), with a classic 3×3 mode for children.",
   "description": "«Крестики-нолики Ultimate» на двоих: девять полей в одном, каждый ход отправляет соперника в другое поле. С телефонов, с пульта или против компьютера (три уровня); есть классика 3×3 для детей.",
   "repo": "duntik/tizen_game_ultimate"

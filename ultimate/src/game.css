@@ -291,3 +291,19 @@ body.gfx-high .ut-sb.is-allowed .ut-hl { animation: ut-breathe calc(var(--motion
    own, a fading box is painted again every frame; the marks still pop in (transform / opacity, a layer while it runs) */
 body:not(.gfx-high) .ut-hl, body:not(.gfx-high) .ut-c > i, body:not(.gfx-high) .ut-sl, body:not(.gfx-high) .ut-cursor { transition: none; }
 body.gfx-min .ut-c > i.is-new, body.gfx-min .ut-ring.is-new { animation: none; }
+
+/* infinite (1.1): the mark that vanishes with this move — faded, in a blinking red dashed frame (at «high» a CSS
+   animation; below it the board's timer switches .is-blink twice a second: a repaint of that one small box); the other
+   side's next one a little faded; a mark that has just vanished fades out where it was */
+.ut-c.is-fade > i { opacity: .4; }
+.ut-c.is-fade::before { content: ""; position: absolute; left: 5px; top: 5px; right: 5px; bottom: 5px; border-radius: 16px; border: 4px dashed rgba(47, 43, 38, .85); pointer-events: none; }
+body.gfx-high .ut-c.is-fade::before { animation: ut-blink calc(var(--motion) * 1s + 1ms) steps(2, jump-none) infinite; }
+@keyframes ut-blink { from { opacity: 1; } to { opacity: .2; } }
+body:not(.gfx-high) .ut-board.is-blink .ut-c.is-fade::before { opacity: .2; }
+.ut-board.is-classic .ut-c.is-fade::before { left: 16px; top: 16px; right: 16px; bottom: 16px; border-width: 7px; border-radius: 30px; }
+.ut-c.is-fade2 > i { opacity: .66; }
+.ut-c > i.is-gone { animation: ut-vanish calc(var(--motion) * 700ms + 1ms) ease-in forwards; }
+@keyframes ut-vanish { from { opacity: .9; transform: none; } to { opacity: 0; transform: scale(.55) rotate(14deg); } }
+body.gfx-min .ut-c > i.is-gone { animation: none; opacity: 0; }
+.ut-hrow.is-gone .ut-hrow-mark, .ut-hrow.is-gone .ut-hrow-c { opacity: .45; }
+.ut-hrow.is-gone .ut-hrow-c { text-decoration: line-through; }

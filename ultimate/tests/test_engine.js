@@ -140,6 +140,78 @@ var C2 = T.replay('classic', {}, 'X', [0, 1, 2, 4, 3, 5, 7, 6, 8]);
 check(C2 && C2.winner === 'D', 'classic: a full board with no line is a draw');
 check(T.grid(T.newGame('classic', {}, 'X')) === '.........', 'classic: the phone grid has 9 cells');
 
+// ------------------------------------------------------------------ infinite (1.1)
+var I = T.newGame('classic', { inf: true }, 'X');
+[0, 4, 8, 2, 6].forEach(function (m) { T.play(I, m); });   // X 0 8 6 · O 4 2
+check(I.cells === 'X.O.O.X.X' && JSON.stringify(I.q.X[0]) === '[0,8,6]' && JSON.stringify(I.q.O[0]) === '[4,2]' && !I.winner, 'infinite 3 × 3: each side keeps its marks in the order placed');
+check(JSON.stringify(T.vanishNext(I)) === '[]' && JSON.stringify(T.vanishLater(I)) === '[0]', 'O has 2 marks: nothing vanishes with its move; X\'s oldest (a1) goes with X\'s next move');
+T.play(I, 3);                                               // O 4 2 3
+check(JSON.stringify(T.vanishNext(I)) === '[0]' && I.turn === 'X', 'X to move with 3 marks: its oldest (a1) is the one that vanishes');
+check(T.isLegal(I, 0) === false, 'the cell of the mark about to vanish is still taken (no move there)');
+r = T.play(I, 7);                                           // X places its 4th: 0 goes, X = 8 6 7 -> bottom row
+check(r.gone === 0 && I.cells.charAt(0) === '.' && JSON.stringify(I.q.X[0]) === '[8,6,7]' && JSON.stringify(I.gone) === '[0]', 'the 4th mark takes the oldest off first (a1 is empty again)');
+check(I.winner === 'X' && JSON.stringify(I.line) === '[6,7,8]', '... and a line made with the new mark wins');
+var I2 = T.replay('classic', { inf: true }, 'X', [0, 4, 1, 5, 6, 8]);   // X 0 1 6 · O 4 5 8
+r = T.play(I2, 2);                                          // X: 0 goes -> 1 6 2: no line (0 1 2 would have been)
+check(r.gone === 0 && !I2.winner && I2.cells.charAt(0) === '.', 'a line through the mark that vanished does not count (a1 b1 c1 with a1 gone)');
+T.play(I2, 3);                                              // O: 4 goes -> 5 8 3: no line
+check(!I2.winner && I2.cells.charAt(4) === '.' && I2.cells.charAt(3) === 'O', 'O\'s oldest goes with O\'s 4th mark');
+var U3 = T.undo(I2, 2);
+check(U3.cells === T.replay('classic', { inf: true }, 'X', [0, 4, 1, 5, 6, 8]).cells && U3.cells.charAt(0) === 'X', 'undo brings a vanished mark back');
+check(T.undoCount(I2, 'X') === 2 && T.undoCount(I2, 'O') === 1, 'undo counts moves by who made them, even when the mark has gone');
+// threefold repetition: X walks the corners 0 2 8 6, O the edges 1 5 7 3 — no line ever, the same position every 8 moves
+var R = T.newGame('classic', { inf: true }, 'X'), cyc = [0, 1, 2, 5, 8, 7, 6, 3], k2 = 0;
+while (!R.winner && k2 < 40) { T.play(R, cyc[k2 % 8]); k2++; }
+check(R.winner === 'D' && R.end === 'repeat' && R.moves.length <= 24, 'a position seen for the third time is a draw (' + R.moves.length + ' moves)', [R.winner, R.end, R.moves.length]);
+// the move limit
+var lim = T.LIMIT.classic; T.LIMIT.classic = 7;
+var Lm = T.newGame('classic', { inf: true }, 'X');
+[0, 1, 2, 5, 8, 7, 6].forEach(function (m) { T.play(Lm, m); });
+check(Lm.winner === 'D' && Lm.end === 'limit', 'infinite 3 × 3: the move limit ends the game in a draw');
+T.LIMIT.classic = lim;
+check(T.LIMIT.classic === 60 && T.LIMIT.ultimate === 200, 'the limits: 60 moves (3 × 3), 200 (ultimate)');
+var lu = T.LIMIT.ultimate; T.LIMIT.ultimate = 3;
+var Lu = T.newGame('ultimate', { inf: true }, 'X');
+Lu.boards = 'XX.O.....';
+T.play(Lu, 2 * 9 + 0); T.play(Lu, 0 * 9 + 0 + 20); T.play(Lu, T.legal(Lu)[0]);
+check(Lu.end === 'limit' && Lu.winner === 'X', 'ultimate infinite: at the move limit the side with more small boards wins', [Lu.end, Lu.winner, Lu.moves.length]);
+T.LIMIT.ultimate = lu;
+// ultimate infinite: three of each per small board; the oldest in that board goes
+var UI = T.newGame('ultimate', { inf: true }, 'X');
+// X plays cells 0 1 ... of board 4 via O sending X back to board 4 (O plays position 4 of other boards)
+[36, 4, 37, 13, 39, 31].forEach(function (m) { if (!T.play(UI, m)) { console.log('  (refused ' + m + ')'); } });
+check(JSON.stringify(UI.q.X[4]) === '[36,37,39]' && UI.q.O[0].length === 1 && UI.q.O[1].length === 1 && UI.q.O[3].length === 1, 'ultimate infinite: marks are kept per small board', UI.q);
+check(JSON.stringify(T.vanishNext(UI)) === '[36]' && UI.next === 4, 'sent to a board where it already has 3: that board\'s oldest is the one that vanishes');
+r = T.play(UI, 44);
+check(r.gone === 36 && JSON.stringify(UI.q.X[4]) === '[37,39,44]' && UI.cells.charAt(36) === '.', '... and goes when the 4th mark is placed there (the other boards keep theirs)');
+var okInf = true, decided = 0, lens = 0;
+for (var s3 = 0; s3 < 200; s3++) {
+  var RG = T.newGame(s3 % 2 ? 'ultimate' : 'classic', { inf: true }, 'X'), rr3 = T.rng('ri' + s3);
+  while (!RG.winner) { var L3 = T.legal(RG); T.play(RG, L3[Math.floor(rr3() * L3.length)]); }
+  if (RG.winner !== 'D') { decided++; }
+  lens += RG.moves.length;
+  var rp = T.replay(RG.mode, T.opts(RG), 'X', RG.moves);
+  if (!rp || rp.cells !== RG.cells || rp.winner !== RG.winner) { okInf = false; }
+  var counts = { X: 0, O: 0 };
+  for (var c4 = 0; c4 < RG.cells.length; c4++) { if (RG.cells.charAt(c4) !== '.') { counts[RG.cells.charAt(c4)]++; } }
+  if (RG.mode === 'classic' && (counts.X > 3 || counts.O > 3)) { okInf = false; }
+}
+check(okInf && decided >= 150, '200 random infinite games end and replay the same; never more than 3 marks each in 3 × 3 (' + decided + ' decided, ' + Math.round(lens / 200) + ' moves on average)');
+var dmOk2 = true;
+for (var s4 = 0; s4 < 60; s4++) {
+  var P4 = T.newGame('ultimate', { inf: true }, 'X'), r4 = T.rng('dmi' + s4);
+  for (var k4 = 0; k4 < 20 + s4 && !P4.winner; k4++) { var L4 = T.legal(P4); T.play(P4, L4[Math.floor(r4() * L4.length)]); }
+  if (P4.winner) { continue; }
+  var map4 = T.destMap(P4);
+  T.legal(P4).forEach(function (g5) {
+    var C5 = T.replay('ultimate', T.opts(P4), 'X', P4.moves.concat([g5]));
+    if (C5.winner) { return; }
+    var want5 = T.free(C5) ? -1 : C5.next;
+    if (map4[g5] !== want5) { dmOk2 = false; }
+  });
+}
+check(dmOk2, 'ultimate infinite: the hint\'s map (where a move sends the other player) matches playing the move');
+
 // ------------------------------------------------------------------ the computer
 function play(lvA, lvB, seed, opts) {
   var G2 = T.newGame(opts.mode || 'ultimate', { open: !!opts.open }, seed % 2 ? 'O' : 'X'), rr = T.rng('g' + seed), illegal = 0;
@@ -176,6 +248,35 @@ check(cl.lost === 0, 'classic: hard (minimax) never loses to random in 60 games'
 var hh = 0;
 for (q = 0; q < 6; q++) { if (play('hard', 'hard', q, { mode: 'classic' }).w === 'D') { hh++; } }
 check(hh === 6, 'classic: hard against hard is always a draw');
+
+var illI = 0;
+for (q = 0; q < 180; q++) {
+  var PI = T.newGame(q % 2 ? 'ultimate' : 'classic', { inf: true }, 'X'), rI = T.rng('pi' + q);
+  for (var kI = 0; kI < q % 40 && !PI.winner; kI++) { var LI = T.legal(PI); T.play(PI, LI[Math.floor(rI() * LI.length)]); }
+  if (PI.winner) { continue; }
+  if (!T.isLegal(PI, T.pick(PI, levels[q % 3], { seed: q, iters: 80, budget: 1e9 }))) { illI++; }
+}
+check(illI === 0, 'infinite: easy, medium and hard never choose an illegal move (180 positions)', illI);
+function playInf(lvA, lvB, seed, mode, iters) {
+  var G3 = T.newGame(mode, { inf: true }, seed % 2 ? 'O' : 'X'), rr5 = T.rng('gi' + seed);
+  while (!G3.winner) { var lv5 = G3.turn === 'X' ? lvA : lvB; if (!T.play(G3, T.pick(G3, lv5, { rng: rr5, iters: iters, budget: 1e9 }))) { return '!'; } }
+  return G3.winner;
+}
+['classic', 'ultimate'].forEach(function (mode) {
+  var hw = 0, n5 = mode === 'classic' ? 40 : 20;
+  for (q = 0; q < n5; q++) { if (playInf('hard', 'random', q, mode, 300) === 'X') { hw++; } }
+  check(hw / n5 >= 0.95, 'infinite ' + (mode === 'classic' ? '3 × 3' : 'ultimate') + ': hard (300 iterations) beats random in ≥ 95 %: ' + hw + '/' + n5);
+  var mw = 0;
+  for (q = 0; q < 30; q++) { if (playInf('medium', 'random', q, mode, 0) === 'X') { mw++; } }
+  check(mw >= 26, 'infinite ' + (mode === 'classic' ? '3 × 3' : 'ultimate') + ': medium beats random: ' + mw + '/30');
+  var hmw = 0, hml = 0;
+  for (q = 0; q < 8; q++) { var o6 = playInf('hard', 'medium', 50 + q, mode, 1500); if (o6 === 'X') { hmw++; } if (o6 === 'O') { hml++; } }
+  check(hmw > hml && hmw >= 5, 'infinite ' + (mode === 'classic' ? '3 × 3' : 'ultimate') + ': hard (1500 iterations) beats medium: ' + hmw + ' won, ' + hml + ' lost of 8');
+});
+var thI = T.think(T.replay('classic', { inf: true }, 'X', [0, 4, 8, 2, 6]), 'hard', { budget: 200, seed: 4 }), stI = [];
+while (!thI.done) { var aI = Date.now(); thI.step(8); stI.push(Date.now() - aI); }
+stI.sort(function (x, y) { return x - y; });
+check(thI.spent >= 200 && thI.spent <= 240 && stI[stI.length - 1] <= 45, 'infinite hard: a search in slices of 8 ms (longest ' + stI[stI.length - 1] + ' ms), stops on its budget (' + thI.spent + ' ms)');
 
 // the search runs in slices and keeps to its budget
 var clock = Date.now, th = T.think(randomGame('budget', 6), 'hard', { budget: 300, seed: 1 }), steps = [], guard = 0;

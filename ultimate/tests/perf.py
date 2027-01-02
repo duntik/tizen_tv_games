@@ -140,6 +140,22 @@ def main():
             st = tv.evaluate(STATE)
             if st["winner"] and st["winner"] != "D":
                 m("the winning line", 1.4)
+            # infinite 3 × 3, phone against phone: six moves, then X to move with its oldest blinking (the board's
+            # timer below «high»), then the 4th mark (the oldest fades out)
+            tv.evaluate("() => { Ut.party.backToLobby(); Ut.cfg.mode = 'infinite'; Ut.cfg.O = 'phone'; Ut.saveCfg(); const G = Ut.party.state(); Object.keys(G.players).forEach(k => G.players[k].watch = false); Ut.party.changed(); TV.home(); TV.go('lobby'); }")
+            tv.wait_for_timeout(800)
+            tv.evaluate("() => Ut.party.start() && TV.go('game')")
+            common.wait(lambda: (tv.evaluate(STATE) or {}).get("k") in ("start", "turn"), 10)
+            def put(i):
+                st = tv.evaluate(STATE)
+                pid = st["seats"][st["turn"]]["pid"]
+                by[pid].event("action", "fire:%d" % i, tv.evaluate(VIEWS).get(pid))
+                return common.wait(lambda: (tv.evaluate(STATE) or {}).get("n") == st["n"] + 1, 5)
+            for i in (5, 3, 1, 4, 2, 0):
+                put(i)
+            tv.wait_for_timeout(800)
+            m("infinite 3x3: the oldest blinking")
+            m("infinite 3x3: a mark vanishes", 1.2, during=once(lambda: put(8)))
             print("\n" + table(rows))
             print("quality level at the end:", tv.evaluate("() => (window.Gfx && Gfx.level()) || '-'"), "· a board won measured:", won)
             print("the computer's search:", tv.evaluate("() => Ut.AI_BUDGET"), "ms of work per move")

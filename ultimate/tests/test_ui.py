@@ -46,7 +46,7 @@ def main():
                 check(page.evaluate("() => TV.current().root.querySelectorAll('.ut-howto-page .ut-exsmall.is-lit').length") == 1, "the section on where to play shows the rule on a small board")
                 layout("u02-howto-send")
             page.keyboard.press("ArrowDown"); page.wait_for_timeout(60)
-        check(n == 6 and len(set(texts)) == n and all(len(t) > 120 for t in texts), "how to play: 6 sections, each with its own text", n)
+        check(n == 7 and len(set(texts)) == n and all(len(t) > 120 for t in texts), "how to play: 7 sections, each with its own text", n)
         allt = " ".join(texts)
         check(re.search(T("отправляет соперника", "sends the other player"), allt) and re.search(T("любое открытое поле", "any open board"), allt) and re.search(T("вничью", "draw"), allt) and re.search(T("Отменить", "Undo"), allt),
               "the rules cover the sent-to rule, the free move, draws and undo")
@@ -98,6 +98,12 @@ def main():
             side = page.evaluate("() => TV.current().root.querySelector('.ut-settings-side .ut-side-text').textContent")
             if a != bn and len(side) > 40:
                 changed.append(i)
+            if i == "mode":
+                names = [bn]
+                for _ in range(4):
+                    page.keyboard.press("Enter"); page.wait_for_timeout(60)
+                    names.append(page.evaluate("() => TV.current().root.querySelector('[data-id=mode] .tv-btn-note').textContent"))
+                check(names == T(["Классика 3×3", "Бесконечные 3×3", "Ultimate бесконечные", "Ultimate 9×9", "Классика 3×3"], ["Classic 3×3", "Infinite 3×3", "Ultimate infinite", "Ultimate 9×9", "Classic 3×3"]), "the game: classic, infinite 3×3, ultimate infinite, ultimate", names)
         check(len(changed) == len(ids), "OK changes every row, and each has an explanation", sorted(set(ids) - set(changed)))
         cfg = page.evaluate("() => Ut.cfg")
         check(cfg["mode"] == "classic" and cfg["hints"] is False and cfg["open"] is True and cfg["timer"] == 15, "the values change: classic, no hint, won boards playable, 15 s", cfg)
@@ -105,7 +111,7 @@ def main():
         for _ in range(3):
             goto_id(page, "timer"); page.keyboard.press("Enter")
         check(page.evaluate("() => Ut.cfg.timer") == 0, "the timer cycles 15 -> 30 -> 60 -> off")
-        for i in ("mode", "hints", "open"):
+        for i in ("mode", "mode", "mode", "hints", "open"):
             goto_id(page, i); page.keyboard.press("Enter")
         stored = page.evaluate("() => JSON.parse(localStorage.getItem('tv.ultimate.cfg'))")
         check(stored and stored["mode"] == "ultimate" and stored["hints"] is True and stored["open"] is False, "the game rules are stored", stored)
@@ -233,6 +239,59 @@ def main():
         page.evaluate("() => Ut.party.backToLobby()")
         st2 = page.evaluate("() => TV.store.get('stats', {})")
         check(st2.get("games") == 1 and st2.get("moves", 0) >= 5, "the statistics count games and moves", st2)
+        # ------------------------------------------------------------ infinite 3 × 3, the pointer against the computer
+        page.evaluate("() => { TV.home(); Ut.cfg.mode = 'infinite'; Ut.cfg.X = 'remote'; Ut.cfg.O = 'medium'; Ut.saveCfg(); Ut.AI_BUDGET = 150; TV.go('lobby'); }")
+        check(wait(lambda: screen(page) == "lobby"), "the lobby: infinite 3 × 3, the remote against the medium computer")
+        page.wait_for_timeout(300)
+        goto_id(page, "start"); page.keyboard.press("Enter")
+        check(wait(lambda: screen(page) == "game") and page.evaluate("() => { const E = Ut.party.state().E; return E.inf && E.mode === 'classic'; }"), "an infinite 3 × 3 game")
+        page.wait_for_timeout(1700)
+        most, faded, gone_seen = 0, False, False
+        for k in range(40):
+            if not wait(lambda: (st()["turn"] == "X" and st()["k"] == "turn") or st()["winner"] or st()["phase"] != "game", 10):
+                break
+            if st()["winner"] or st()["phase"] != "game":
+                break
+            cells = page.evaluate("() => Ut.party.state().E.cells")
+            most = max(most, cells.count("X"), cells.count("O"))
+            vn = page.evaluate("() => Ttt.vanishNext(Ut.party.state().E)")
+            if vn and not faded:
+                faded = True
+                check(page.evaluate("(g) => TV.current().root.querySelector('.ut-c[data-i=\"' + g + '\"]').classList.contains('is-fade')", vn[0]) and
+                      page.evaluate("() => TV.current().root.querySelectorAll('.ut-c.is-fade').length") == 1, "X has 3 marks: its oldest is faded and framed before the move")
+                check(re.search(T("исчезнет", "vanishes"), page.evaluate("() => TV.current().root.querySelector('.ut-status-text').textContent")), "the TV says the blinking mark vanishes with this move")
+                layout("u12-infinite-before")
+            first = page.evaluate("(k) => Ttt.pick(Ut.party.state().E, 'hard', {seed: 'ui' + k, iters: 600})", k)   # a strong player on the pointer
+            page.click(".ut-board.is-classic .ut-c[data-i='" + str(first) + "']"); page.wait_for_timeout(150)
+            if vn and not gone_seen:
+                gone_seen = True
+                check(page.evaluate("(g) => Ut.party.state().E.cells.charAt(g)", vn[0]) == "." and page.evaluate("(g) => TV.current().root.querySelector('.ut-c[data-i=\"' + g + '\"] > i').classList.contains('is-gone')", vn[0]),
+                      "the 4th mark: the oldest is taken off, and fades out on the TV")
+                shot(page, "u12-infinite-vanish", 150)
+        check(faded and gone_seen and most <= 3, "never more than 3 marks of a side on the board (at most " + str(most) + ")")
+        check(wait(lambda: st()["winner"] is not None, 12), "the infinite game ends", st())
+        end = page.evaluate("() => Ut.party.state().E.end || ''")
+        check(wait(lambda: screen(page) == "final", 6), "the final screen (" + str(st()["winner"]) + (" · " + end if end else "") + ")")
+        if end:
+            why = page.evaluate("() => Ut.party.endWhy()")
+            check(len(why) > 5 and why in page.evaluate("() => TV.current().root.textContent"), "the final screen says why it ended", why)
+        layout("u13-infinite-final")
+        # ultimate infinite, two people on the remote: a set game up to a position where marks vanish in two boards
+        page.evaluate("() => { Ut.party.backToLobby(); TV.home(); Ut.cfg.mode = 'uinfinite'; Ut.cfg.X = 'remote'; Ut.cfg.O = 'remote'; Ut.saveCfg(); TV.go('lobby'); }")
+        page.wait_for_timeout(400)
+        goto_id(page, "start"); page.keyboard.press("Enter")
+        check(wait(lambda: screen(page) == "game") and page.evaluate("() => { const E = Ut.party.state().E; return E.inf && E.mode === 'ultimate'; }"), "an ultimate infinite game on one remote")
+        page.wait_for_timeout(1700)
+        moves = [49,42,56,25,65,21,31,40,38,20,22,36,3,27,6,58,44,73,9,5,53,72,0,74,24,57,30,28,10,11,19,13,41,47,23,45,32,46,16,67,70,71,15,62,17]
+        ok = page.evaluate("(m) => m.every(g => Ut.party.remoteMove(g))", moves)
+        page.wait_for_timeout(500)
+        e = page.evaluate("() => Ut.party.state().E")
+        per = max(max(len(q) for q in e["q"][m]) for m in ("X", "O"))
+        check(ok and not e["winner"] and per <= 3, str(len(moves)) + " moves played; at most 3 marks of a side in any small board")
+        vn = page.evaluate("() => Ttt.vanishNext(Ut.party.state().E)")
+        check(len(vn) == 2 and page.evaluate("() => TV.current().root.querySelectorAll('.ut-c.is-fade').length") == 2, "a free move: the mark that would vanish is framed in each board where the mover has 3", vn)
+        layout("u14-uinfinite")
+        page.evaluate("() => Ut.party.backToLobby()")
         # language: switch and remember
         page.evaluate("() => TV.home()")
         page.wait_for_timeout(300)
@@ -244,7 +303,7 @@ def main():
         page.goto(("file://%s?hub=http://127.0.0.1:9") % SRC)
         wait(lambda: page.evaluate("() => TV.current() && TV.current().name") == "home")
         check(page.evaluate("() => TV.lang") == other, "the language choice is remembered")
-        check(page.evaluate("() => Ut.cfg.mode") == "classic", "the game rules survive a restart")
+        check(page.evaluate("() => Ut.cfg.mode") == "uinfinite", "the game rules survive a restart")
         bad = page.evaluate("""() => new Promise(done => {
           const list = [['logo', UtArt.logo()], ['grid', UtArt.grid(9)], ['grid3', UtArt.grid(3)], ['small', UtArt.small()], ['ring', UtArt.ring()], ['bigX', UtArt.bigX()], ['bigO', UtArt.bigO()]];
           for (let k = 0; k < 3; k++) { list.push(['x' + k, UtArt.x(k)]); list.push(['o' + k, UtArt.o(k)]); }

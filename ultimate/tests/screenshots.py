@@ -6,7 +6,8 @@
 docs/screenshots/01-home-en.png  02-play-en.png (late in a game)  03-phone-en.png (1080 wide, aiming on the phone)
                  04-home-ru.png  05-lobby-en.png  06-board-won-en.png  07-win-en.png  08-final-en.png
                  09-phone-sent-en.png  10-game-ru.png  11-phone-undo-ru.png  12-computer-en.png  13-classic-en.png
-                 14-phone-classic-en.png  15-lobby-nohub-en.png;  docs/preview.png (1280x720)
+                 14-phone-classic-en.png  15-lobby-nohub-en.png  16-infinite-en.png  17-phone-infinite-en.png
+                 18-uinfinite-en.png  19-infinite-ru.png;  docs/preview.png (1280x720)
 With a folder argument the pictures are copied there too.
 """
 import os, shutil, sys
@@ -31,6 +32,10 @@ PICK = [
     (EN, "u10-classic-line.png", "13-classic-en.png"),
     (EN, "p08-classic-timer.png", "14-phone-classic-en.png"),
     (EN, "u06-lobby-nohub.png", "15-lobby-nohub-en.png"),
+    (EN, "14-infinite.png", "16-infinite-en.png"),
+    (EN, "p09-infinite-fade.png", "17-phone-infinite-en.png"),
+    (EN, "u14-uinfinite.png", "18-uinfinite-en.png"),
+    (RU, "14-infinite.png", "19-infinite-ru.png"),
 ]
 
 

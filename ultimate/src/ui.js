@@ -5,12 +5,17 @@ var Ut = (function () {
   'use strict';
   var T = Ttt, el = TV.el, A = {};
   A.GAME = 'ultimate';
-  A.VERSION = '1.0.0';
+  A.VERSION = '1.1.0';
   T.setLang(LANG);
 
   /* -------------------------------------------------------------- settings */
   A.TIMERS = [0, 15, 30, 60];
   A.KINDS = ['phone', 'remote', 'easy', 'medium', 'hard'];
+  /* the games: ultimate 9 × 9, classic 3 × 3, infinite 3 × 3 (at most 3 marks each, the oldest vanishes), ultimate
+     with the infinite rule in every small board */
+  A.MODES = ['ultimate', 'classic', 'infinite', 'uinfinite'];
+  A.modeBase = function (m) { return m === 'classic' || m === 'infinite' ? 'classic' : 'ultimate'; };
+  A.modeInf = function (m) { return m === 'infinite' || m === 'uinfinite'; };
   A.DEFAULTS = { mode: 'ultimate', hints: true, open: false, timer: 0, X: 'phone', O: 'phone' };
   A.cfg = null;
   A.loadCfg = function () {
@@ -18,7 +23,7 @@ var Ut = (function () {
     A.cfg = {};
     for (k in A.DEFAULTS) { if (A.DEFAULTS.hasOwnProperty(k)) { A.cfg[k] = c.hasOwnProperty(k) ? c[k] : A.DEFAULTS[k]; } }
     var C = A.cfg;
-    if (C.mode !== 'classic') { C.mode = 'ultimate'; }
+    if (A.MODES.indexOf(C.mode) < 0) { C.mode = 'ultimate'; }
     if (A.TIMERS.indexOf(+C.timer) < 0) { C.timer = 0; }
     C.timer = +C.timer; C.hints = !!C.hints; C.open = !!C.open;
     if (A.KINDS.indexOf(C.X) < 0) { C.X = 'phone'; }
@@ -46,30 +51,34 @@ var Ut = (function () {
     return { mode: L('Игра', 'Game'), hints: L('Подсказка: куда можно ходить', 'Hint: where you may play'),
              open: L('Сыгранные поля тоже можно выбирать', 'Won boards stay playable'), timer: L('Время на ход', 'Time per move') }[k];
   };
-  A.modeName = function (m) { return m === 'classic' ? L('Классика 3×3', 'Classic 3×3') : L('Ultimate 9×9', 'Ultimate 9×9'); };
+  A.modeName = function (m) {
+    return { classic: L('Классика 3×3', 'Classic 3×3'), infinite: L('Бесконечные 3×3', 'Infinite 3×3'), uinfinite: L('Ultimate бесконечные', 'Ultimate infinite') }[m] || L('Ultimate 9×9', 'Ultimate 9×9');
+  };
+  /* the name of a game in progress (its engine state) */
+  A.gameName = function (E) { return A.modeName(E.inf ? (E.mode === 'classic' ? 'infinite' : 'uinfinite') : E.mode); };
   A.rowValue = function (k) {
     var C = A.cfg, on = L('вкл', 'on'), off = L('выкл', 'off');
     if (k === 'mode') { return A.modeName(C.mode); }
     if (k === 'timer') { return C.timer ? C.timer + L(' с', ' s') : L('без таймера', 'no timer'); }
-    if (k === 'open' && C.mode === 'classic') { return (C.open ? on : off) + L(' · не действует', ' · not used'); }
+    if (k === 'open' && C.mode !== 'ultimate') { return (C.open ? on : off) + L(' · не действует', ' · not used'); }
     return C[k] ? on : off;
   };
   A.rowNext = function (k) {
     var C = A.cfg;
     if (k === 'timer') { C.timer = A.cycle(A.TIMERS, C.timer); }
-    else if (k === 'mode') { C.mode = C.mode === 'classic' ? 'ultimate' : 'classic'; }
+    else if (k === 'mode') { C.mode = A.cycle(A.MODES, C.mode); }
     else if (k === 'X' || k === 'O') { C[k] = A.nextKind(C[k], A.hub.ok); }
     else { C[k] = !C[k]; }
     A.saveCfg();
   };
   A.rowHelp = function (k) {
     return {
-      mode: L('Ultimate — девять маленьких полей в одном большом: твой ход решает, в каком поле пойдёт соперник. Классика 3×3 — обычные крестики-нолики, для детей и для разминки.',
-              'Ultimate: nine small boards inside one big board, and your move decides where the other player goes next. Classic 3×3 is the ordinary game, for children and a warm-up.'),
+      mode: L('Ultimate — девять маленьких полей в одном большом: твой ход решает, в каком поле пойдёт соперник. Классика 3×3 — обычные крестики-нолики. Бесконечные 3×3 — у каждого не больше трёх знаков: ставишь четвёртый — твой самый старый исчезает (он мигает заранее). Ultimate бесконечные — то же правило в каждом маленьком поле.',
+              'Ultimate: nine small boards inside one big board, and your move decides where the other player goes next. Classic 3×3 is the ordinary game. Infinite 3×3: at most three marks each — place a fourth and your oldest vanishes (it blinks beforehand). Ultimate infinite: the same rule in every small board.'),
       hints: L('Поля, где можно ходить, подсвечены всегда. С подсказкой ещё и свободные клетки отмечены точками, а выбранная клетка показывает, куда после неё пойдёт соперник. Для новичков.',
                'The boards you may play in are always lit. With the hint the free cells there are dotted too, and the cell you pick shows where the other player will be sent. For beginners.'),
-      open: L('Обычно выигранное поле закрыто: если тебя отправили туда, ходи в любое открытое. С этим правилом в выигранное поле можно ходить, пока в нём есть клетки (оно остаётся за тем, кто выиграл), и туда можно отправить. Свободный ход — только когда поле заполнено.',
-              'Normally a won board is closed: sent there, you may play in any open board. With this rule a won board stays playable while it has free cells (it stays with whoever won it), and players can be sent there. Only a full board gives a free move.'),
+      open: L('Только для Ultimate 9×9. Обычно выигранное поле закрыто: если тебя отправили туда, ходи в любое открытое. С этим правилом в выигранное поле можно ходить, пока в нём есть клетки (оно остаётся за тем, кто выиграл), и туда можно отправить. Свободный ход — только когда поле заполнено.',
+              'Ultimate 9×9 only. Normally a won board is closed: sent there, you may play in any open board. With this rule a won board stays playable while it has free cells (it stays with whoever won it), and players can be sent there. Only a full board gives a free move.'),
       timer: L('Сколько секунд на ход. Кто не успел — за него ходит телевизор, в случайную клетку. Компьютер таймера не ждёт. Без таймера игра ждёт.', 'How many seconds a move may take. If time runs out, the TV moves for the player, into a random cell. The computer doesn\'t use the timer. With no timer the game waits.')
     }[k];
   };
@@ -85,7 +94,7 @@ var Ut = (function () {
   A.optsSummary = function () {
     var C = A.cfg, on = [A.modeName(C.mode)];
     if (C.hints) { on.push(L('с подсказкой', 'with hints')); }
-    if (C.open && C.mode !== 'classic') { on.push(L('сыгранные поля открыты', 'won boards playable')); }
+    if (C.open && C.mode === 'ultimate') { on.push(L('сыгранные поля открыты', 'won boards playable')); }
     on.push(C.timer ? L('ход ', 'move ') + C.timer + L(' с', ' s') : L('без таймера', 'no timer'));
     return on.join(' · ');
   };
@@ -255,8 +264,12 @@ var Ut = (function () {
       { id: 'draw', t: L('Ничья', 'A draw'), p: [
         L('Маленькое поле, заполненное без трёх в ряд, — ничейное: оно ничьё и закрыто.', 'A small board filled with no three in a row is drawn: it belongs to nobody and is closed.'),
         L('Если ходить больше некуда, а три поля в ряд никто не собрал, — партия вничью.', 'If there is nowhere left to play and nobody has three boards in a row, the game is a draw.')] },
+      { id: 'infinite', t: L('Бесконечные', 'Infinite'), p: [
+        L('У каждого не больше трёх знаков. Ставишь четвёртый — твой самый старый знак исчезает, и в линию он уже не идёт. Тот, что исчезнет с твоим ходом, мигает и бледнеет заранее — на телевизоре и на телефоне.', 'Each side keeps at most three marks. Place a fourth and your oldest mark vanishes, so it no longer counts for a line. The one that goes with your move blinks and fades beforehand, on the TV and on the phone.'),
+        L('Поле никогда не заполняется, поэтому ничьей по заполнению нет. Чтобы партия не шла вечно: позиция, повторившаяся трижды, — ничья; после 60 ходов — ничья.', 'The board never fills, so there is no draw by a full board. So that a game never goes on for ever: a position seen for the third time is a draw, and so is move 60.'),
+        L('Ultimate бесконечные: то же правило в каждом маленьком поле (по три знака каждого в поле), правило отправки — как в Ultimate. Выигранное поле закрыто. После 200 ходов побеждает тот, у кого больше полей.', 'Ultimate infinite: the same rule in every small board (three marks each per board), and the sending rule of Ultimate. A won board is closed. At move 200 the side with more boards wins.')] },
       { id: 'classic', t: L('Классика 3×3', 'Classic 3×3'), p: [
-        L('Обычные крестики-нолики на одном поле — для детей и для разминки. Включается в правилах партии («Игра»).', 'Ordinary tic-tac-toe on one board, for children and a warm-up. Switch it on in the game rules (“Game”).'),
+        L('Обычные крестики-нолики на одном поле — для детей и для разминки. Включается в правилах партии («Игра»), там же — бесконечные.', 'Ordinary tic-tac-toe on one board, for children and a warm-up. Switch it on in the game rules (“Game”), where the infinite games are too.'),
         L('Сложный компьютер в классике не проигрывает никогда: попробуйте добиться ничьей.', 'The hard computer never loses the classic game: try to get a draw.')] },
       { id: 'players', t: L('Игроки', 'Players'), p: [
         L('За крестики и за нолики может играть телефон, пульт или компьютер (лёгкий, средний, сложный). Выбор — в комнате ожидания: нажми OK на стороне.', 'X and O can each be a phone, the remote or the computer (easy, medium, hard). Choose in the lobby: press OK on a side.'),

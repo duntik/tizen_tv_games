@@ -35,12 +35,42 @@ var Ttt = (function () {
   T.boardOf = function (E, g) { return E.mode === 'classic' ? 0 : Math.floor(g / 9); };
   T.posOf = function (E, g) { return E.mode === 'classic' ? g : g % 9; };
 
+  /* opts: {open, inf}. inf — «Бесконечные» / Infinite: a player keeps at most 3 marks (in ultimate: 3 in each small
+     board); placing a 4th takes the player's oldest one there off first. No board ever fills, so: a position seen for
+     the third time is a draw, and at the move limit (T.LIMIT) the game ends — a draw in 3 × 3, in ultimate the side
+     with more small boards wins (equal: a draw). The option open does nothing with inf. */
+  T.LIMIT = { classic: 60, ultimate: 200 };
   T.newGame = function (mode, opts, first) {
-    var classic = mode === 'classic', f = first === 'O' ? 'O' : 'X';
-    return { v: 1, mode: classic ? 'classic' : 'ultimate', open: !classic && !!(opts && opts.open), first: f, turn: f,
+    var classic = mode === 'classic', f = first === 'O' ? 'O' : 'X', inf = !!(opts && opts.inf);
+    var E = { v: 1, mode: classic ? 'classic' : 'ultimate', open: !classic && !inf && !!(opts && opts.open), first: f, turn: f,
              cells: new Array((classic ? 9 : 81) + 1).join('.'), boards: classic ? '.' : '.........', next: -1,
              moves: [], winner: null, line: null, blines: {} };
+    if (inf) { E.inf = true; E.q = { X: [], O: [] }; for (var b = 0; b < (classic ? 1 : 9); b++) { E.q.X.push([]); E.q.O.push([]); } E.reps = {}; E.gone = []; }
+    return E;
   };
+  T.opts = function (E) { return { open: E.open, inf: !!E.inf }; };
+  /* who made move k (the sides take turns, so it is known even after the mark has vanished) */
+  T.moverOf = function (E, k) { return k % 2 === 0 ? E.first : other(E.first); };
+  T.limit = function (E) { return E.inf ? T.LIMIT[E.mode] : 0; };
+  /* the marks that vanish with the move of the side to move (infinite): its oldest where it already has 3 — in
+     ultimate one per allowed board */
+  T.vanishNext = function (E) {
+    var out = [];
+    if (!E.inf || E.winner) { return out; }
+    var bs = T.allowed(E), m = E.turn;
+    for (var k = 0; k < bs.length; k++) { var q = E.q[m][bs[k]]; if (q.length >= 3) { out.push(q[0]); } }
+    return out;
+  };
+  /* the same for the other side (what goes when they move next): for a fainter mark */
+  T.vanishLater = function (E) {
+    var out = [];
+    if (!E.inf || E.winner) { return out; }
+    var m = other(E.turn);
+    for (var b = 0; b < E.q[m].length; b++) { var q = E.q[m][b]; if (q.length >= 3 && (E.mode === 'classic' || E.boards.charAt(b) === '.')) { out.push(q[0]); } }
+    return out;
+  };
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function posKey(E) { return hash(E.cells + E.turn + E.next + JSON.stringify(E.q)); }
   function lineOf(s, off, mark) {
     for (var k = 0; k < LINES.length; k++) {
       var l = LINES[k];
@@ -80,7 +110,14 @@ var Ttt = (function () {
   /* make a move: the result, or false when it isn't allowed */
   T.play = function (E, g) {
     if (!T.isLegal(E, g)) { return false; }
-    var m = E.turn, b = T.boardOf(E, g), p = T.posOf(E, g), res = { g: g, b: b, p: p, by: m, boardWon: null, boardDraw: false, winner: null };
+    var m = E.turn, b = T.boardOf(E, g), p = T.posOf(E, g), res = { g: g, b: b, p: p, by: m, boardWon: null, boardDraw: false, winner: null, gone: -1 };
+    if (E.inf) {
+      /* the oldest of the mover's marks in this board goes first, so it never counts for the line */
+      var qb = E.q[m][b];
+      if (qb.length >= 3) { var old = qb.shift(); E.cells = rep(E.cells, old, '.'); res.gone = old; }
+      qb.push(g);
+      E.gone = res.gone >= 0 ? [res.gone] : [];
+    }
     E.cells = rep(E.cells, g, m);
     E.moves.push(g);
     if (E.mode === 'classic') {
@@ -103,6 +140,16 @@ var Ttt = (function () {
       }
     }
     if (!E.winner) { E.turn = other(m); }
+    if (E.inf && !E.winner) {
+      var key = posKey(E);
+      E.reps[key] = (E.reps[key] || 0) + 1;
+      if (E.reps[key] >= 3) { E.winner = 'D'; E.end = 'repeat'; }
+      else if (E.moves.length >= T.limit(E)) {
+        var c3 = T.count3(E);
+        E.winner = E.mode === 'classic' || c3.X === c3.O ? 'D' : (c3.X > c3.O ? 'X' : 'O');
+        E.end = 'limit';
+      }
+    }
     res.winner = E.winner;
     res.line = E.line;
     return res;
@@ -117,11 +164,11 @@ var Ttt = (function () {
   /* take back the last n moves; returns the game (a new object, same shape) */
   T.undo = function (E, n) {
     var keep = E.moves.slice(0, Math.max(0, E.moves.length - (n || 1)));
-    return T.replay(E.mode, { open: E.open }, E.first, keep);
+    return T.replay(E.mode, T.opts(E), E.first, keep);
   };
   /* how many moves to take back so that `mark`'s last move is undone; 0 if they haven't moved */
   T.undoCount = function (E, mark) {
-    for (var k = E.moves.length - 1; k >= 0; k--) { if (E.cells.charAt(E.moves[k]) === mark) { return E.moves.length - k; } }
+    for (var k = E.moves.length - 1; k >= 0; k--) { if (T.moverOf(E, k) === mark) { return E.moves.length - k; } }
     return 0;
   };
   /* the boards the other player would be sent to after a move at g (a preview for the hints) */
@@ -138,7 +185,7 @@ var Ttt = (function () {
     if (E.mode === 'classic') { return out; }
     for (var k = 0; k < L.length; k++) {
       var g = L[k], b = Math.floor(g / 9), p = g % 9, closed;
-      var st = E.boards.charAt(b), wonNow = st === '.' && lineAfter(E, b, g, m), fullNow = E.cells.substr(b * 9, 9).split('.').length - 1 === 1;
+      var st = E.boards.charAt(b), wonNow = st === '.' && lineAfter(E, b, g, m), fullNow = !E.inf && E.cells.substr(b * 9, 9).split('.').length - 1 === 1;
       if (wonNow) {
         var bs = E.boards.slice(0, b) + m + E.boards.slice(b + 1);
         if (lineOf(bs, 0, m)) { continue; }
@@ -149,7 +196,11 @@ var Ttt = (function () {
     }
     return out;
   };
-  function lineAfter(E, b, g, m) { var s = E.cells.slice(0, g) + m + E.cells.slice(g + 1); return !!lineOf(s, b * 9, m); }
+  function lineAfter(E, b, g, m) {
+    var s = E.cells.slice(0, g) + m + E.cells.slice(g + 1);
+    if (E.inf && E.q[m][b].length >= 3) { var o = E.q[m][b][0]; s = s.slice(0, o) + '.' + s.slice(o + 1); }
+    return !!lineOf(s, b * 9, m);
+  }
   T.mark = function (E, g) { return E.cells.charAt(g); };
   /* the 9 × 9 row-major marks, as the phones get them: 'x' / 'o', '.' an allowed empty cell, '*' another empty cell */
   T.grid = function (E) {
@@ -169,16 +220,21 @@ var Ttt = (function () {
      S = {c: Int8Array(81) 0 / 1 X / 2 O, bs: Int8Array(9) 0 open / 1 / 2 won / 3 drawn, fill: Int8Array(9), next, turn
      1 | 2, over: 0 | 1 | 2 | 3 (draw), open, classic} */
   function toSim(E) {
-    var classic = E.mode === 'classic', n = classic ? 9 : 81, S = { c: new Int8Array(81), bs: new Int8Array(9), fill: new Int8Array(9), next: E.next, turn: E.turn === 'X' ? 1 : 2, over: 0, open: !!E.open, classic: classic };
+    var classic = E.mode === 'classic', n = classic ? 9 : 81, S = { c: new Int8Array(81), bs: new Int8Array(9), fill: new Int8Array(9), next: E.next, turn: E.turn === 'X' ? 1 : 2, over: 0, open: !!E.open, classic: classic,
+      inf: !!E.inf, q: new Int16Array(54), qn: new Int8Array(18) };
+    if (E.inf) {
+      ['X', 'O'].forEach(function (mk, mi) { for (var b0 = 0; b0 < E.q[mk].length; b0++) { var qq = E.q[mk][b0]; S.qn[mi * 9 + b0] = qq.length; for (var j = 0; j < qq.length; j++) { S.q[(mi * 9 + b0) * 3 + j] = qq[j]; } } });
+    }
     for (var i = 0; i < n; i++) { var ch = E.cells.charAt(i); S.c[i] = ch === 'X' ? 1 : (ch === 'O' ? 2 : 0); if (S.c[i]) { S.fill[classic ? 0 : Math.floor(i / 9)]++; } }
     for (var b = 0; b < (classic ? 1 : 9); b++) { var st = E.boards.charAt(b); S.bs[b] = st === 'X' ? 1 : (st === 'O' ? 2 : (st === '-' ? 3 : 0)); }
     S.over = E.winner === 'X' ? 1 : (E.winner === 'O' ? 2 : (E.winner === 'D' ? 3 : 0));
     return S;
   }
   function simCopy(S, into) {
-    var D = into || { c: new Int8Array(81), bs: new Int8Array(9), fill: new Int8Array(9) };
+    var D = into || { c: new Int8Array(81), bs: new Int8Array(9), fill: new Int8Array(9), q: new Int16Array(54), qn: new Int8Array(18) };
     D.c.set(S.c); D.bs.set(S.bs); D.fill.set(S.fill);
-    D.next = S.next; D.turn = S.turn; D.over = S.over; D.open = S.open; D.classic = S.classic;
+    D.next = S.next; D.turn = S.turn; D.over = S.over; D.open = S.open; D.classic = S.classic; D.inf = S.inf;
+    if (S.inf) { D.q.set(S.q); D.qn.set(S.qn); }
     return D;
   }
   function simPlayable(S, b) { return S.bs[b] === 0 || (S.open && S.bs[b] !== 3 && S.fill[b] < 9); }
@@ -205,8 +261,16 @@ var Ttt = (function () {
     return false;
   }
   /* make move g (assumed legal); returns 1 if it won a small board */
+  /* infinite: the mover's oldest mark in board b, if it already has 3 there (-1 if not) */
+  function simOldest(S, m, b) { var k = (m - 1) * 9 + b; return S.qn[k] >= 3 ? S.q[k * 3] : -1; }
+  function simPush(S, m, b, g) {
+    var k = (m - 1) * 9 + b, base = k * 3;
+    if (S.qn[k] >= 3) { var old = S.q[base]; S.c[old] = 0; S.fill[b]--; S.q[base] = S.q[base + 1]; S.q[base + 1] = S.q[base + 2]; S.qn[k] = 2; }
+    S.q[base + S.qn[k]] = g; S.qn[k]++;
+  }
   function simPlay(S, g) {
     var m = S.turn, won = 0;
+    if (S.inf) { simPush(S, m, S.classic ? 0 : (g / 9) | 0, g); }
     S.c[g] = m;
     if (S.classic) {
       S.fill[0]++;
@@ -229,11 +293,13 @@ var Ttt = (function () {
   }
   /* would move g win a small board for the player to move (g legal) */
   function simWinsBoard(S, g) {
-    var m = S.turn;
-    if (S.classic) { S.c[g] = m; var w0 = wins3(S.c, 0, g, m); S.c[g] = 0; return w0; }
-    var b = (g / 9) | 0;
-    if (S.bs[b] !== 0) { return false; }
-    S.c[g] = m; var w = wins3(S.c, b * 9, g - b * 9, m); S.c[g] = 0;
+    var m = S.turn, b = S.classic ? 0 : (g / 9) | 0, old = S.inf ? simOldest(S, m, b) : -1, w;
+    if (!S.classic && S.bs[b] !== 0) { return false; }
+    if (old >= 0) { S.c[old] = 0; }
+    S.c[g] = m;
+    w = S.classic ? wins3(S.c, 0, g, m) : wins3(S.c, b * 9, g - b * 9, m);
+    S.c[g] = 0;
+    if (old >= 0) { S.c[old] = m; }
     return w;
   }
   function simWinsGame(S, g) {
@@ -355,11 +421,11 @@ var Ttt = (function () {
   function Node(parent, move, by) { this.p = parent; this.m = move; this.by = by; this.n = 0; this.w = 0; this.ch = []; this.un = null; }
   function playout(S, rng, buf) {
     var guard = 0;
-    while (!S.over && guard++ < 90) {
+    while (!S.over && guard++ < (S.inf ? (S.classic ? 40 : 120) : 90)) {
       var n = simMoves(S, buf), pick = -1;
       if (!n) { break; }
       /* a cheap look for a move that wins the game at once (only when a board can be taken) */
-      if (!S.classic) {
+      if (!S.classic || S.inf) {
         for (var i = 0; i < n; i++) { if (simWinsGame(S, buf[i])) { pick = buf[i]; break; } }
       }
       simPlay(S, pick >= 0 ? pick : buf[Math.floor(rng() * n)]);
@@ -430,7 +496,7 @@ var Ttt = (function () {
     if (!n) { th.step = function () { return finish(-1); }; return th; }
     if (n === 1) { th.step = function () { return finish(buf[0]); }; return th; }
     if (level === 'easy') { th.step = function () { return finish(easyMove(S, rng)); }; return th; }
-    if (level === 'medium' || (level === 'hard' && S.classic)) {
+    if (level === 'medium' || (level === 'hard' && S.classic && !S.inf)) {
       th.step = function () { return finish(level === 'hard' ? perfectMove(S, rng) : (S.classic && rng() < 0.12 ? randomMove(S, rng, buf) : mediumMove(S, rng))); };
       return th;
     }

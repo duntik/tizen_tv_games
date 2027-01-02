@@ -57,7 +57,7 @@
   function sideName(m, short) {
     var s = G.seats[m];
     if (s.kind === 'phone') { return s.pid && G.players[s.pid] ? G.players[s.pid].name : L('Телефон', 'Phone'); }
-    if (s.kind === 'remote') { return bothRemote() ? L('Пульт · ', 'Remote · ') + m : L('Пульт', 'Remote'); }
+    if (s.kind === 'remote') { return bothRemote() && !short ? L('Пульт · ', 'Remote · ') + m : L('Пульт', 'Remote'); }
     return short ? L('Компьютер', 'Computer') : A.kindName(s.kind);
   }
   A.party.sideName = function (m) { return G ? sideName(m) : ''; };
@@ -89,7 +89,7 @@
     }
     for (k = 0; k < 2; k++) {
       m = MARKS[k]; s = G.seats[m];
-      if (s.kind !== 'phone' || s.pid) { continue; }
+      if (s.kind !== 'phone' || s.pid || (!lobby && G.phase !== 'game')) { continue; }
       var list = present();
       for (var i = 0; i < list.length; i++) {
         var e = list[i];
@@ -157,7 +157,7 @@
     G.started = true; G.phase = 'game';
     G.opts = JSON.parse(JSON.stringify(A.cfg));
     G.first = first === 'O' ? 'O' : 'X';
-    G.E = T.newGame(G.opts.mode, { open: G.opts.open }, G.first);
+    G.E = T.newGame(A.modeBase(G.opts.mode), { open: G.opts.open, inf: A.modeInf(G.opts.mode) }, G.first);
     G.games = (G.games || 0) + 1;
     G.paused = false; G.undo = null; G.last = null; G.ann = null;
     cur = {};
@@ -226,7 +226,7 @@
     G.undo = null;
     G.last = null;
     var lm = G.E.moves.length ? G.E.moves[G.E.moves.length - 1] : -1;
-    if (lm >= 0) { G.last = { g: lm, by: G.E.cells.charAt(lm), how: 'undo', n: G.E.moves.length, won: -1 }; }
+    if (lm >= 0) { G.last = { g: lm, by: T.moverOf(G.E, G.E.moves.length - 1), how: 'undo', n: G.E.moves.length, won: -1 }; }
     G.undos = (G.undos || 0) + 1;
     announce(L('Ход отменён', 'Move taken back'), (n > 1 ? L('Отменено ходов: ', 'Moves taken back: ') + n + '. ' : '') + L('Снова ходит ', 'Back to ') + sideName(G.E.turn) + '.');
     A.cue('rub');
@@ -266,7 +266,7 @@
     var u = G.undo, st = { ask: null, agree: null };
     if (u && kindOf(T.other(u.by)) === 'remote') { st.agree = T.other(u.by); }
     /* «Undo» for a remote side: with two people on the remote, the one who moved last */
-    if (bothRemote()) { if (Ex.moves.length) { st.ask = Ex.cells.charAt(Ex.moves[Ex.moves.length - 1]); } }
+    if (bothRemote()) { if (Ex.moves.length) { st.ask = T.moverOf(Ex, Ex.moves.length - 1); } }
     else { for (var k = 0; k < 2; k++) { var m = MARKS[k]; if (kindOf(m) === 'remote' && canUndo(m) && !(u && u.by === m)) { st.ask = m; } } }
     return st;
   };
@@ -338,9 +338,17 @@
     if (me) { v.me = me.toLowerCase(); }
     if (Ex.moves.length) { var lm = Ex.moves[Ex.moves.length - 1]; v.last = classic ? lm : T.rc(lm); }
     if (Ex.winner && Ex.winner !== 'D' && Ex.line) { v.wline = Ex.line.slice(); }
+    if (Ex.inf) {
+      /* infinite: the marks that vanish with the next move (the mover's, blinking) and later (the other side's), and
+         the one that vanished with the last move (it fades out on the phone) */
+      var rcOf = function (g) { return classic ? g : T.rc(g); };
+      v.fade = T.vanishNext(Ex).map(rcOf);
+      v.fade2 = T.vanishLater(Ex).map(rcOf);
+      if (Ex.gone && Ex.gone.length && Ex.moves.length) { v.gone = Ex.gone.map(function (g) { return [rcOf(g), T.moverOf(Ex, Ex.moves.length - 1).toLowerCase()]; }); }
+    }
     v.labels = { taken: L('Сюда нельзя — ходи в подсвеченное поле', 'Not there — play in the lit board'), full: L('Клетка занята', 'That cell is taken'),
                  send: L('Соперник пойдёт в поле с пунктиром', 'They will be sent to the dashed board'), free: L('После этой клетки соперник ходит куда угодно', 'After this cell they may play anywhere'),
-                 aim: L('Нажми клетку — и ещё раз или «Поставить»', 'Tap a cell, then tap it again or “Place”') };
+                 aim: Ex.inf && T.vanishNext(Ex).length && T.vanishNext(Ex)[0] >= 0 && Ex.turn === me ? L('Мигающий знак исчезнет с твоим ходом', 'The blinking mark vanishes with your move') : L('Нажми клетку — и ещё раз или «Поставить»', 'Tap a cell, then tap it again or “Place”') };
     /* where each allowed cell would send the other player (the hint on the phone) */
     if (mode === 'target' && G.opts.hints && !classic) {
       var d = '', n = Ex.cells.length, dm = T.destMap(Ex);
@@ -354,9 +362,10 @@
     return v;
   }
   function whereText(Ex) {
-    if (Ex.mode === 'classic') { return L('Любая свободная клетка.', 'Any free cell.'); }
-    if (T.free(Ex)) { return L('Свободный ход — любое открытое поле.', 'A free move — any open board.'); }
-    return L('Ход в поле: ', 'Play in the board: ') + T.boardName(Ex.next) + '.';
+    var fadeLine = Ex.inf && T.vanishNext(Ex).length ? ' ' + L('Мигающий знак ', 'The blinking mark of ') + Ex.turn + L(' исчезнет с этим ходом.', ' vanishes with this move.') : '';
+    if (Ex.mode === 'classic') { return L('Любая свободная клетка.', 'Any free cell.') + fadeLine; }
+    if (T.free(Ex)) { return L('Свободный ход — любое открытое поле.', 'A free move — any open board.') + fadeLine; }
+    return L('Ход в поле: ', 'Play in the board: ') + T.boardName(Ex.next) + '.' + fadeLine;
   }
   function undoActions(pid, side) {
     var u = G.undo, opp = T.other(side), acts = [];
@@ -394,9 +403,18 @@
     if (th) { v.note = L('Скоро ход.', 'A move is coming.'); }
     return { view: v, kind: 'wait', sid: 'w' + G.games + '-' + pid, meta: { side: side } };
   }
+  /* why an infinite game ended without three in a row (or by the board count at the move limit) */
+  function endWhy(Ex) {
+    if (Ex.end === 'repeat') { return L('Позиция повторилась трижды — ничья', 'The same position three times — a draw'); }
+    if (Ex.end === 'limit') {
+      return Ex.winner === 'D' ? T.limit(Ex) + L(' ходов — ничья', ' moves — a draw') : T.limit(Ex) + L(' ходов: больше полей у ', ' moves: more boards for ') + Ex.winner;
+    }
+    return '';
+  }
+  A.party.endWhy = function () { return G && G.E ? endWhy(G.E) : ''; };
   function endView(pid, side) {
     var Ex = E(), w = Ex.winner, t, title, pill;
-    if (w === 'D') { title = L('Ничья', 'A draw'); t = L('Никто не собрал три поля в ряд.', 'Nobody got three boards in a row.'); pill = { text: L('ничья', 'draw'), kind: 'miss' }; }
+    if (w === 'D') { title = L('Ничья', 'A draw'); t = Ex.end ? endWhy(Ex) + '.' : (Ex.mode === 'classic' ? L('Никто не собрал три в ряд.', 'Nobody got three in a row.') : L('Никто не собрал три поля в ряд.', 'Nobody got three boards in a row.')); pill = { text: L('ничья', 'draw'), kind: 'miss' }; }
     else if (w === side) { title = L('Победа!', 'You won!'); t = L('Три в ряд! ', 'Three in a row! ') + L('Счёт вечера ', 'Tonight ') + scoreText() + '.'; pill = { text: L('победа', 'win'), kind: 'sunk' }; }
     else { title = L('Победа: ', 'Winner: ') + sideName(w); t = L('В этот раз не вышло. Счёт вечера ', 'Not this time. Tonight ') + scoreText() + '.'; pill = { text: L('поражение', 'lost'), kind: 'hit' }; }
     /* the last move on the board; then, with the vote for a rematch under it, a message (the board and the vote don't
@@ -421,7 +439,10 @@
   function hostLobbyView(pid) {
     var me = sideOf(pid);
     /* the phone has room for five buttons: the game, the hint, the timer, the opponent and «Start» (the TV has the rest) */
-    var rows = ['mode', 'hints', 'timer', me === 'O' ? 'X' : 'O'], opts = rows.map(function (k) { return { id: 'set:' + k, text: A.rowShort(k), color: 'gray' }; });
+    var rows = ['mode', 'hints', 'timer'], opts = rows.map(function (k) { return { id: 'set:' + k, text: A.rowShort(k), color: 'gray' }; });
+    /* a host on a side sets the opponent; a host who watches can take a free side */
+    if (me) { opts.push({ id: 'set:' + (me === 'O' ? 'X' : 'O'), text: A.rowShort(me === 'O' ? 'X' : 'O'), color: 'gray' }); }
+    else { opts.push({ id: 'play', text: L('Хочу играть', 'I want to play'), color: 'blue' }); }
     opts.push({ id: 'start', text: L('Начать игру', 'Start game'), color: 'green' });
     return choiceView('host', L('Ты ведущий', 'You are the host'), (me ? L('Ты играешь за ', 'You play ') + me + L(', соперник: ', ', against: ') + sideName(T.other(me)) + '. ' : '') + L('Настрой партию и начни игру.', 'Set up the game and start it.') + ' ' + (notReady() || ''), opts, {}, true, 'hl-' + (G.games || 0) + '-' + pid);
   }
@@ -521,7 +542,7 @@
     G.players[id].gone = true;
     var Ex = E();
     if (!Ex.winner) {
-      Ex.winner = T.other(side); Ex.line = null; Ex.gone = side;
+      Ex.winner = T.other(side); Ex.line = null; Ex.quit = side;
       announce(L('Игрок ушёл', 'A player left'), nm(id) + L(' выходит из партии — победа за ', ' leaves the game — the win goes to ') + sideName(T.other(side)) + '.');
       finish();
     } else { changed(); }
@@ -542,6 +563,7 @@
       case 'host':
         if ((!G.started || G.phase === 'lobby') && pid === hostId()) {
           if (v === 'start') { var lb = TV.current(); if (startGame('X') && lb && lb.name === 'lobby') { TV.go('game'); } return; }
+          if (v === 'play') { G.players[pid].watch = false; syncSeats(); if (!sideOf(pid)) { TV.toast(L('Свободной стороны с телефоном нет', 'No free phone side')); } break; }
           var k = v.indexOf('set:') === 0 ? v.slice(4) : '';
           if (A.ROWS.indexOf(k) >= 0 || k === 'X' || k === 'O') { A.rowNext(k); }
         }
@@ -820,7 +842,9 @@
     var classic = b.classic, n = classic ? 9 : 81, prev = b.st, i, k;
     var allowed = o.allowed || T.allowed(Ex), legal = {}, L0 = o.hints ? T.legal(Ex) : [];
     for (i = 0; i < L0.length; i++) { legal[L0[i]] = 1; }
-    var dest = o.dest || [];
+    var dest = o.dest || [], fade = {}, fade2 = {}, vn = T.vanishNext(Ex), vl = T.vanishLater(Ex);
+    for (i = 0; i < vn.length; i++) { fade[vn[i]] = 1; }
+    for (i = 0; i < vl.length; i++) { fade2[vl[i]] = 1; }
     for (k = 0; k < b.sbs.length; k++) {
       var sb = b.sbs[k], st = classic ? Ex.boards.charAt(0) : Ex.boards.charAt(k);
       var want = 'ut-sb' + (allowed.indexOf(k) >= 0 && !Ex.winner ? ' is-allowed' : '') + (dest.indexOf(k) >= 0 ? ' is-dest' : '') +
@@ -833,11 +857,15 @@
     }
     for (i = 0; i < n; i++) {
       var g = classic ? i : T.g(i), ch = Ex.cells.charAt(g), cell = b.cells[i];
-      var cw = 'ut-c' + (ch === '.' ? (legal[g] ? ' is-ok' : '') : ' is-' + ch.toLowerCase()) + (o.cursor === i ? ' is-cur' : '');
+      var cw = 'ut-c' + (ch === '.' ? (legal[g] ? ' is-ok' : '') : ' is-' + ch.toLowerCase()) + (o.cursor === i ? ' is-cur' : '') +
+        (fade[g] ? ' is-fade' : (fade2[g] ? ' is-fade2' : ''));
       if (cell.className !== cw) { cell.className = cw; }
       if (!prev || prev.cells.charAt(g) !== ch) {
+        var was = prev ? prev.cells.charAt(g) : '.';
         cell.mk.className = ch === 'X' ? 'ut-ax' + variant(g) : (ch === 'O' ? 'ut-ao' + variant(g) : '');
         if (ch !== '.' && prev && o.live) { cell.mk.className += ' is-new'; }
+        /* infinite: a mark that has just vanished fades out where it was */
+        if (ch === '.' && was !== '.' && o.live) { cell.mk.className = (was === 'X' ? 'ut-ax' : 'ut-ao') + variant(g) + ' is-gone'; }
       }
     }
     /* the ring of the last move, the remote's cursor, the winning line */
@@ -864,6 +892,7 @@
     }
     b.classList.toggle('is-over', !!Ex.winner);
     b.classList.toggle('is-hints', !!o.hints);
+    b.classList.toggle('is-inf', !!Ex.inf);
     b.st = { cells: Ex.cells, boards: Ex.boards, last: lm, line: lineKey };
   }
   A.boardEl = boardEl; A.syncBoard = syncBoard;
@@ -944,7 +973,7 @@
       this.chip.classList.toggle('is-down', !!room && hubStatus !== 'connected');
       this.pauseEl.classList.toggle('is-on', !!G.paused);
       var sub = this.ui.header.querySelector('.tv-title-sub');
-      if (sub) { sub.textContent = A.modeName(Ex.mode) + L(' · партия ', ' · game ') + G.games; }
+      if (sub) { sub.textContent = A.gameName(Ex) + L(' · партия ', ' · game ') + G.games; }
       /* the board: built once per game and level */
       var key = G.games + ':' + Ex.mode + ':' + Gfx.level();
       if (this.bkey !== key || !this.bwrap || !this.bwrap.parentNode) {
@@ -983,7 +1012,7 @@
         P.wins.textContent = String(G.score[ident(m)] || 0);
       });
       /* status */
-      var who = Ex.winner ? (Ex.winner === 'D' ? L('Ничья!', 'A draw!') : L('Победа: ', 'The winner: ') + sideName(Ex.winner)) : L('Ходит ', 'To move: ') + sideName(Ex.turn) + ' · ' + Ex.turn;
+      var who = Ex.winner ? (Ex.winner === 'D' ? L('Ничья!', 'A draw!') : L('Победа: ', 'The winner: ') + sideName(Ex.winner)) : L('Ходит ', 'To move: ') + sideName(Ex.turn, true) + ' · ' + Ex.turn;
       this.stTitle.textContent = who;
       var st = '';
       if (!Ex.winner) {
@@ -991,7 +1020,8 @@
         if (G.undo) { st = sideName(G.undo.by) + L(' просит отменить ход.', ' asks to undo a move.'); }
         else if (rt && G.opts.hints && dest.length && !classic) { st += ' ' + (dest.length > 1 ? L('Эта клетка даст сопернику свободный ход.', 'This cell gives the other player a free move.') : L('Эта клетка отправит соперника в поле: ', 'This cell sends the other player to: ') + T.boardName(dest[0]) + '.'); }
         else if (G.last && G.last.how === 'timer') { st += ' ' + L('(время вышло)', '(time ran out)'); }
-      } else if (Ex.winner !== 'D') { st = classic ? L('Три в ряд!', 'Three in a row!') : L('Три поля в ряд!', 'Three boards in a row!'); }
+      } else if (Ex.end) { st = endWhy(Ex) + '.'; }
+      else if (Ex.winner !== 'D') { st = classic ? L('Три в ряд!', 'Three in a row!') : L('Три поля в ряд!', 'Three boards in a row!'); }
       this.stText.textContent = st;
       this.tBox.hidden = !(G.endsAt && !Ex.winner);
       /* the banner at the start */
@@ -1018,18 +1048,24 @@
       this.tickPaint();
     },
     paintHist: function (Ex) {
-      var key = Ex.moves.join(',');
+      var key = Ex.moves.join(',') + '|' + Ex.cells;
       if (key === this.histKey) { return; }
       this.histKey = key;
       TV.clear(this.hist);
       var from = Math.max(0, Ex.moves.length - 9);
       for (var k = Ex.moves.length - 1; k >= from; k--) {
-        var g = Ex.moves[k], m = Ex.cells.charAt(g), row = el('div', 'ut-hrow' + (k === Ex.moves.length - 1 ? ' is-last' : ''), null, this.hist);
+        var g = Ex.moves[k], m = T.moverOf(Ex, k), row = el('div', 'ut-hrow' + (k === Ex.moves.length - 1 ? ' is-last' : '') + (Ex.cells.charAt(g) !== m || (Ex.inf && !this.stillThere(Ex, k)) ? ' is-gone' : ''), null, this.hist);
         el('span', 'ut-hrow-n', String(k + 1), row);
         A.markEl(m, 'ut-hrow-mark', row);
         el('span', 'ut-hrow-c', T.coord(Ex, g) + (Ex.mode === 'classic' ? '' : ' · ' + T.boardName(T.boardOf(Ex, g))), row);
       }
       if (!Ex.moves.length) { el('div', 'ut-hist-empty', L('Пока ни одного', 'None yet'), this.hist); }
+    },
+    /* infinite: is move k's mark still on the board (and not a later mark in the same cell) */
+    stillThere: function (Ex, k) {
+      var g = Ex.moves[k];
+      for (var j = k + 1; j < Ex.moves.length; j++) { if (Ex.moves[j] === g) { return false; } }
+      return Ex.cells.charAt(g) === T.moverOf(Ex, k);
     },
     startCursor: function (Ex, legal) {
       if (!legal.length) { return -1; }
@@ -1102,6 +1138,11 @@
       var f = TV.focused();
       if (!TV.dialogOpen() && (!f || !document.body.contains(f)) && TV.current().name === 'game') { this.fixFocus(); }
       if (this.thinkShown !== !!AI) { this.thinkShown = !!AI; this.paint(); return; }
+      /* infinite, below «high»: the frame of the mark that vanishes blinks from here (no endless animation) */
+      if (this.board && this.board.classList.contains('is-inf')) {
+        var bl = Gfx.level() !== 'high' && Math.floor(now() / 500) % 2 === 1;
+        if (this.board.classList.contains('is-blink') !== bl) { this.board.classList.toggle('is-blink', bl); }
+      }
       if (this.tBox && !this.tBox.hidden) {
         var lft = A.party.left(), total = G.total || 30000, sec = Math.ceil(lft / 1000);
         if (this.tNum.textContent !== String(sec) && sec <= 5 && sec > 0 && !G.paused) { A.cue('tick'); }
@@ -1189,7 +1230,7 @@
       var lft = el('div', 'ut-final-left', null, wrap);
       var ban = el('div', 'ut-panel ut-winner tv-anim-pop' + (w === 'D' ? ' is-draw' : ' is-' + String(w).toLowerCase()), null, lft);
       if (w === 'X' || w === 'O') { A.markEl(w, 'ut-winner-mark', ban); } else { var dm = el('div', 'ut-winner-marks', null, ban); A.markEl('X', 'ut-winner-mark', dm); A.markEl('O', 'ut-winner-mark', dm); }
-      el('div', 'tv-eyebrow', w === 'D' ? L('Никто не собрал три в ряд', 'Nobody got three in a row') : (Ex.gone ? L('Соперник покинул партию', 'The other player left') : (classic ? L('Три в ряд', 'Three in a row') : L('Три поля в ряд', 'Three boards in a row'))), ban);
+      el('div', 'tv-eyebrow', w === 'D' ? (Ex.end ? endWhy(Ex) : L('Никто не собрал три в ряд', 'Nobody got three in a row')) : (Ex.quit ? L('Соперник покинул партию', 'The other player left') : Ex.end ? endWhy(Ex) : (classic ? L('Три в ряд', 'Three in a row') : L('Три поля в ряд', 'Three boards in a row'))), ban);
       el('div', 'ut-winner-name', w === 'D' ? L('Ничья', 'A draw') : sideName(w), ban);
       var cnt = T.count3(Ex);
       el('div', 'ut-winner-sub', L('Партия ', 'Game ') + G.games + L(' · ходов: ', ' · moves: ') + Ex.moves.length + (classic ? '' : L(' · поля: ', ' · boards: ') + 'X ' + cnt.X + ' · O ' + cnt.O), ban);
