@@ -3,6 +3,46 @@
 All notable changes to this game are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2027-01-02
+
+Infinite tic-tac-toe.
+
+- «Infinite 3×3» (game rules → Game): each side keeps at most three marks; placing a fourth takes your oldest one
+  off first, so it no longer counts for a line. The mark that goes with your move is faded and blinks in a dashed
+  frame beforehand, on the TV and on your phone (the other side's next one is a little faded); when it goes it fades
+  out on the TV and on the phones. The board never fills, so instead: a position seen for the third time is a draw,
+  and so is move 60.
+- «Ultimate infinite»: the same rule in each small board (three marks of each side per board, the oldest there
+  vanishes), with the sending rule of Ultimate; a won board is closed; at move 200 the side with more small boards
+  wins (equal: a draw).
+- The computer plays both at all three levels; hard searches in slices between frames as before (in 3 × 3 it
+  searches instead of the perfect play of the classic game).
+- The move list strikes out the moves whose marks have gone; the final screen says why a game ended (a repeated
+  position, the move limit).
+- A host who is watching can take a free side from the phone («I want to play»); after a game has ended, a phone
+  no longer takes the side of a player who left.
+- Phones: the phone page draws the marks that vanish (`fade`, `fade2`, `gone` in the `ttt` board).
+
+### По-русски
+
+Бесконечные крестики-нолики.
+
+- «Бесконечные 3×3» (правила партии → Игра): у каждого не больше трёх знаков; ставишь четвёртый — самый старый
+  сначала исчезает и в линию уже не идёт. Знак, который исчезнет с твоим ходом, заранее бледнеет и мигает в
+  пунктирной рамке — на телевизоре и на телефоне (следующий знак соперника — чуть бледнее); исчезая, он тает на
+  телевизоре и на телефонах. Поле никогда не заполняется, поэтому: позиция, повторившаяся трижды, — ничья, 60-й ход —
+  тоже ничья.
+- «Ultimate бесконечные»: то же правило в каждом маленьком поле (по три знака каждого в поле, исчезает самый старый в
+  этом поле), правило отправки — как в Ultimate; выигранное поле закрыто; на 200-м ходу побеждает тот, у кого больше
+  полей (поровну — ничья).
+- Компьютер играет в оба режима на всех трёх уровнях; сложный, как и раньше, считает порциями между кадрами (в 3 × 3 —
+  поиском, а не безошибочной игрой классики).
+- В списке ходов зачёркнуты ходы, чьи знаки исчезли; экран итогов говорит, почему партия кончилась (повтор позиции,
+  лимит ходов).
+- Ведущий, который смотрит, может с телефона занять свободную сторону («Хочу играть»); после конца партии телефон
+  больше не занимает сторону ушедшего игрока.
+- Телефоны: страница телефона рисует исчезающие знаки (`fade`, `fade2`, `gone` в поле `ttt`).
+
 ## [1.0.0] — 2027-01-02
 
 First release.
@@ -60,4 +100,5 @@ First release.
   (`/perf`).
 - Английский и русский, при первом запуске — английский, выбор запоминается.
 
+[1.1.0]: https://github.com/duntik/tizen_game_ultimate/releases/tag/v1.1.0
 [1.0.0]: https://github.com/duntik/tizen_game_ultimate/releases/tag/v1.0.0

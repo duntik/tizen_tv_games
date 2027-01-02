@@ -1,6 +1,6 @@
 {
   "name": "Ultimate Tic-Tac-Toe",
-  "description": "Ultimate tic-tac-toe for 2: nine boards in one, every move sends the other player to another board. Play from phones, on the remote or against the computer (3 levels); classic 3x3 too. English/Russian UI.",
+  "description": "Ultimate tic-tac-toe for 2: nine boards in one, every move sends the other player to another board. Play from phones, on the remote or against the computer (3 levels); classic 3x3 and infinite modes too. English/Russian UI.",
   "category": "games",
   "repo": "duntik/tizen_game_ultimate",
   "source": "release",

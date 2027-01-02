@@ -5,7 +5,7 @@ game; a phone gets only its own views. `id` UltimateTT, package `org.duntik.tvul
 (service `com.duntik.lg.ultimate.hub`), shell port 8822, test hub ports 8988 (en) / 8989 (ru), perf harness 8984.
 
 ```
-game.json            id, names (ru/en), version 1.0.0, descriptions, repo
+game.json            id, names (ru/en), version 1.1.0, descriptions, repo
 src/index.html       kit skeleton
 src/engine.js        pure rules (global Ttt, also a Node module): cells and boards, legal moves (the sent-to rule, the
                      free move, the option), a move (small board won / drawn, the match won / drawn), replay, undo,
@@ -54,6 +54,38 @@ the new page.
 - **Leaving.** A phone that leaves for good (or is removed from the TV menu) mid-game loses; the other side wins.
   A phone that drops out and comes back keeps its side; after a lost room (hub restarted without its state) the game
   goes on and the first phone to join again takes a side whose phone is gone.
+
+## Infinite (1.1)
+
+- Game rule «Game»: `ultimate` · `classic` · `infinite` (3 × 3) · `uinfinite` (ultimate); the engine takes the base
+  mode (`classic` / `ultimate`) and `{inf: true}`.
+- Each side keeps its marks in the order placed, per small board (`E.q[mark][board]`; 3 × 3: one board). A move where
+  the side already has 3 there takes the oldest off **first** (`res.gone`, `E.gone`), then places the new mark, then
+  checks the lines — so a line through the mark that went does not count, and a line made with the new mark does.
+  The cell of the mark about to go is still taken (no move onto it). In ultimate a won board is closed and its marks
+  stay frozen; boards never fill, so there are no drawn small boards and the option «won boards stay playable» is not
+  used.
+- Against endless games (boards never fill): after every move the position (cells, the side to move, the board sent
+  to, the order of every side's marks) is hashed; the **third** time the same position is seen the game is a draw
+  (`E.end = 'repeat'`). **Move limit** (`Ttt.LIMIT`): 60 in 3 × 3 — a draw; 200 in ultimate — the side with more small
+  boards wins, equal is a draw (`E.end = 'limit'`). Random games end in 56 moves on average (200 games: 190 decided).
+- «Next to vanish» (`Ttt.vanishNext`): the mover's oldest in every allowed board where it has 3 — on the TV faded to
+  40 % in a dashed graphite frame that blinks (at «high» a CSS animation with two steps; below it the board's 10 Hz
+  timer switches `.is-blink` every 0.5 s — a repaint of one small box, no endless animation), on the phone the same
+  (`fade`). The other side's next one (`Ttt.vanishLater`, `fade2`) is faded to 66 %. A mark that went fades out and
+  shrinks (700 ms, one-shot, only when seen live; at «min» it simply goes); the phones get `gone` with the last move.
+  The status line and the phone's note say that the blinking mark vanishes with this move; the move list strikes out
+  the moves whose marks have gone.
+- Undo replays the game, so vanished marks come back; `Ttt.undoCount` / `Ttt.moverOf` count moves by parity (a
+  vanished mark's cell is empty).
+- The computer: the simulation keeps the queues (`q`, `qn`: three slots per side per board), `winsBoard` takes the
+  oldest off for the check, playouts stop after 40 (3 × 3) / 120 (ultimate) moves as a draw. Easy and medium as
+  before; hard is the tree search in both (3 × 3 infinite has cycles, so no minimax). Measured (`test_engine.js`):
+  hard (300 iterations) beats random 40 / 40 (3 × 3) and 20 / 20 (ultimate); medium beats random 30 / 30 in both;
+  hard (1 500 iterations) beats medium 8 / 8 (3 × 3) and 7 of 8 with 1 loss (ultimate); slices of 8 ms stay 8 ms.
+- Ultimate infinite was tried before it went in: random games end (100 moves on average, 7 % draws), the computer
+  levels are clearly ordered (hard beat medium 9 : 2 in 12 games), and games between equal players are decided
+  more often than not — so it plays well enough to keep.
 
 ## The computer
 
@@ -160,6 +192,8 @@ p99 frame (ms) · long tasks · layers / MP · main-thread CPU (ms per s, thrott
 | a board won | 60 · 17 · 0 · 5 / 4.2 · 126 | 58 · 17 · 0 · 8 / 5.1 · 279 | 59 · 17 · 0 · 5 / 4.2 · 338 |
 | board idle (late, 45 moves) | 60 · 17 · 0 · 5 / 4.2 · 43 | 59 · 17 · 0 · 13 / 5.6 · 121 | 60 · 17 · 0 · 5 / 4.2 · 69 |
 | hard computer thinking | 57 · 33 · 0 · 5 / 4.2 · 513 | 57 · 33 · 0 · 7 / 4.8 · 512 | 59 · 17 · 0 · 17 / 5.7 · 574 |
+| infinite 3 × 3: the oldest blinking (1.1) | 60 · 17 · 0 · 5 / 4.2 · 112 | | |
+| infinite 3 × 3: a mark vanishes (1.1) | 58 · 17 · 0 · 9 / 6.9 · 281 | | |
 
 The machine is shared with other jobs, so single runs are noisy (the one long task of «min» in the moves row did not
 come back in the low runs, where the CPU per second is lower); layers / MP are steady. The computer's CPU while

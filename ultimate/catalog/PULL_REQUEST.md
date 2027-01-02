@@ -9,7 +9,7 @@ board. Win three in a row in a small board and it is yours; three small boards i
 play sends the other player to the board in the same place, so every move is also a choice of where they play next.
 Each side can be a phone (join by the QR code on the TV), the TV remote, or the computer at three levels. The board
 is drawn like squared paper with ink marks; the boards you may play in are highlighted, with an optional hint for
-beginners, undo by agreement, an optional move timer, the evening's score, and a classic 3×3 mode for children.
+beginners, undo by agreement, an optional move timer, the evening's score, a classic 3×3 mode for children, and «infinite» modes where your oldest mark vanishes when you place a fourth.
 English and Russian UI; English on first start.
 
 - Open source, MIT: https://github.com/duntik/tizen_game_ultimate

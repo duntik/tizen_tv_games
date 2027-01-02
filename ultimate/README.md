@@ -4,7 +4,8 @@ Tic-tac-toe grown up, for Samsung Smart TVs (Tizen) and for two players. The big
 its squares holds a small board of three by three. Win a small board and it is yours; get three small boards in a
 row and you win. The catch: the cell you play sends the other player to the board in the same place — so every move
 is also a choice of where your opponent plays next. Play from two phones, on the TV remote, or against the computer
-(easy, medium, hard). A classic 3 × 3 mode is there for children and a warm-up.
+(easy, medium, hard). A classic 3 × 3 mode is there for children and a warm-up, and two «infinite» games where your
+oldest mark vanishes when you place a fourth.
 
 The board is a page of squared paper on a walnut desk: the big lines drawn with a marker, the small ones in pencil,
 crosses in blue ballpoint and noughts in red; the board you may play in is lit with a yellow highlighter.
@@ -31,6 +32,11 @@ crosses in blue ballpoint and noughts in red; the board you may play in is lit w
   random cell. Phones count down from the hub's clock, so they end together with the TV.
 - The TV keeps the evening's score; the final screen has **Rematch**, **Sides** and **Menu** — also from the phones.
 - **Classic 3×3** (game rules): one board, three in a row wins. The hard computer never loses it — try for a draw.
+- **Infinite 3×3** (game rules): each side keeps at most three marks. Place a fourth and your oldest vanishes first,
+  so it no longer counts for a line; the one that goes with your move blinks, faded, in a dashed frame beforehand. The
+  board never fills: a position seen three times is a draw, and so is move 60.
+- **Ultimate infinite**: the same rule in each small board (three of each side per board), with the sending rule of
+  Ultimate. A won board is closed. At move 200 the side with more small boards wins.
 - Graphics (Settings): auto, high, low or minimum. Auto starts at low on a TV and gets simpler by itself if frames
   come slowly; press 0 three times on the remote for a frame counter.
 
@@ -42,9 +48,10 @@ crosses in blue ballpoint and noughts in red; the board you may play in is lit w
 | ![Three boards in a row](docs/screenshots/07-win-en.png) | ![The final screen with the evening's score](docs/screenshots/08-final-en.png) |
 | ![The lobby: who plays X and O](docs/screenshots/05-lobby-en.png) | ![The computer thinking](docs/screenshots/12-computer-en.png) |
 | ![The game in Russian](docs/screenshots/10-game-ru.png) | ![Classic 3×3](docs/screenshots/13-classic-en.png) |
-| ![No hub: the remote and the computer](docs/screenshots/15-lobby-nohub-en.png) | |
+| ![No hub: the remote and the computer](docs/screenshots/15-lobby-nohub-en.png) | ![Infinite 3×3: the blinking mark goes next](docs/screenshots/16-infinite-en.png) |
+| ![Ultimate infinite](docs/screenshots/18-uinfinite-en.png) | ![Infinite 3×3 in Russian](docs/screenshots/19-infinite-ru.png) |
 
-<img src="docs/screenshots/03-phone-en.png" width="270" alt="Aiming on the phone: the dashed board is where the other player goes"> <img src="docs/screenshots/09-phone-sent-en.png" width="270" alt="Sent to one board: only its cells can be played"> <img src="docs/screenshots/11-phone-undo-ru.png" width="270" alt="Asked to undo a move"> <img src="docs/screenshots/14-phone-classic-en.png" width="270" alt="Classic 3×3 on the phone, with the move timer">
+<img src="docs/screenshots/03-phone-en.png" width="270" alt="Aiming on the phone: the dashed board is where the other player goes"> <img src="docs/screenshots/09-phone-sent-en.png" width="270" alt="Sent to one board: only its cells can be played"> <img src="docs/screenshots/11-phone-undo-ru.png" width="270" alt="Asked to undo a move"> <img src="docs/screenshots/14-phone-classic-en.png" width="270" alt="Classic 3×3 on the phone, with the move timer"> <img src="docs/screenshots/17-phone-infinite-en.png" width="270" alt="Infinite 3×3 on the phone: the blinking mark vanishes with your move">
 
 ## Install
 
@@ -134,7 +141,7 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_ultimate/i
 — маленькое поле 3 на 3. Выиграл маленькое поле — оно твоё; собрал три маленьких поля в ряд — победил. Хитрость в том,
 что клетка, куда ты пошёл, отправляет соперника в поле на том же месте: каждый ход — ещё и выбор, где сопернику
 ходить дальше. Играйте с двух телефонов, с пульта или против компьютера (лёгкий, средний, сложный). Есть классика
-3 × 3 — для детей и для разминки.
+3 × 3 — для детей и для разминки — и две «бесконечные» игры, где самый старый знак исчезает, когда ставишь четвёртый.
 
 Поле — лист в клетку на столе из ореха: большие линии маркером, маленькие карандашом, крестики синей ручкой, нолики
 красной; поле, куда можно ходить, подсвечено жёлтым маркером.
@@ -162,6 +169,11 @@ Found a problem? [Open an issue](https://github.com/duntik/tizen_game_ultimate/i
 - Телевизор ведёт счёт вечера; на экране итогов — **Реванш**, **Кто играет** и **В меню**, и с телефонов тоже.
 - **Классика 3×3** (правила партии): одно поле, три в ряд — победа. Сложный компьютер в ней не проигрывает —
   попробуйте добиться ничьей.
+- **Бесконечные 3×3** (правила партии): у каждого не больше трёх знаков. Ставишь четвёртый — самый старый сначала
+  исчезает и в линию уже не идёт; тот, что уйдёт с твоим ходом, заранее бледнеет и мигает в пунктирной рамке. Поле
+  не заполняется: позиция, повторившаяся трижды, — ничья, 60-й ход — тоже ничья.
+- **Ultimate бесконечные**: то же правило в каждом маленьком поле (по три знака каждого в поле), правило отправки —
+  как в Ultimate. Выигранное поле закрыто. На 200-м ходу побеждает тот, у кого больше полей.
 - Графика (настройки): авто, высокая, низкая или минимум. «Авто» на телевизоре начинает с низкой и сама упрощается,
   если кадры идут медленно; 0 три раза на пульте — счётчик кадров.
 
