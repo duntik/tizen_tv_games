@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a33"/><stop offset=".55" stop-color="#5e3a1f"/><stop offset="1" stop-color="#43280f"/></linearGradient>
+    <radialGradient id="felt" cx=".42" cy=".38" r=".75"><stop offset="0" stop-color="#2a8256"/><stop offset=".5" stop-color="#1d5a3c"/><stop offset="1" stop-color="#143f2a"/></radialGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7bb"/><stop offset=".52" stop-color="#ecc884"/><stop offset="1" stop-color="#d9aa62"/></linearGradient>
+    <linearGradient id="tile2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2b679"/><stop offset=".55" stop-color="#c8915a"/><stop offset="1" stop-color="#a9743f"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#wood)"/>
+  <rect x="40" y="40" width="432" height="432" rx="34" fill="url(#felt)"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="132" text-anchor="middle" fill="#3a2412">
+    <g transform="translate(70 92)"><rect width="176" height="176" rx="28" fill="#5a3413" opacity=".35" transform="translate(0 10)"/><rect width="176" height="176" rx="28" fill="url(#tile2)"/><text x="88" y="136">Б</text></g>
+    <g transform="translate(266 92)"><rect width="176" height="176" rx="28" fill="#5a3413" opacity=".35" transform="translate(0 10)"/><rect width="176" height="176" rx="28" fill="url(#tile2)"/><text x="88" y="136">А</text></g>
+    <g transform="translate(266 288)"><rect width="176" height="176" rx="28" fill="#5a3413" opacity=".35" transform="translate(0 10)"/><rect width="176" height="176" rx="28" fill="url(#tile)"/><rect x="-9" y="-9" width="194" height="194" rx="34" fill="none" stroke="#f2c14e" stroke-width="12"/><text x="88" y="136">Л</text></g>
+  </g>
+  <polyline points="158,180 354,180 354,376" fill="none" stroke="#e8573f" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+</svg>

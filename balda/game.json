@@ -1,0 +1,9 @@
+{
+  "id": "BaldaWords",
+  "name": "Балда",
+  "name_en": "Balda",
+  "version": "1.0.0",
+  "description_en": "Balda, the Russian word game, for 2 to 4: add one letter and trace a word through it on a board of wooden tiles. Phones, the remote or the computer (three levels); Russian and English words.",
+  "description": "«Балда» на 2–4 игроков: поставь одну букву и составь слово через неё на поле из деревянных фишек. С телефонов, с пульта или против компьютера (три уровня); слова на русском и английском.",
+  "repo": "duntik/tizen_game_balda"
+}
