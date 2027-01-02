@@ -68,6 +68,26 @@ with sync_playwright() as p:
                 pg.evaluate("() => { Ut.cfg.X = 'remote'; Ut.cfg.O = 'easy'; Ut.saveCfg(); Ut.party.changed(); Ut.party.start() && TV.go('game'); }"); time.sleep(2)
                 pg.keyboard.press("Enter"); time.sleep(2)
                 check(pg.evaluate("() => Ut.party.state().E.moves.length") >= 2, "%s: the remote moves, the computer answers" % app_id, pg.evaluate("() => Ut.party.state().E.moves"))
+            if app_id.endswith(".knowme"):
+                # the TV's own hub makes the room; two phones over the hub's API play a question of «Party» to its reveal
+                pg.evaluate("() => { TV.home(); TV.go('lobby'); }"); time.sleep(2)
+                code = pg.evaluate("() => Km.party.state() && Km.party.state().code")
+                check(bool(code) and pg.evaluate("() => !!TV.current().root.querySelector('.km-qr svg')"), "%s: the lobby has a room on the TV hub and a QR code" % app_id)
+                sys.path.insert(0, os.path.join(ROOT, "tools"))
+                from perfkit import HubPhone                  # phones over the hub's HTTP API, with their streams open
+                ph = [HubPhone(port, code, n) for n in ("Anna", "Ben")]
+                for _ in range(50):
+                    if pg.evaluate("() => Object.keys(Km.party.state().players).length") == 2:
+                        break
+                    time.sleep(0.1)
+                pg.evaluate("() => { Km.cfg.mode = 'crowd'; Km.cfg.timer = 0; Km.saveCfg(); Km.party.start() && TV.go('game'); }"); time.sleep(0.5)
+                pg.evaluate("() => { const L = Knowme.BANK[LANG].friends.list.filter(q => !q.opts && !q.scale && !q.adult); Km.party.state().E.q = L[0].id; Km.party.revealNow(); }"); time.sleep(1.5)
+                cur = pg.evaluate("() => { const c = Km.party.cur(), o = {}; for (const k in c) o[k] = c[k].id; return o; }")
+                for hp in ph:
+                    hp.event("submit", "Pizza", cur.get(hp.id))
+                time.sleep(2.5)
+                st = pg.evaluate("() => { const s = Km.party.state().step; return s && s.k === 'reveal' ? s.r.res : null; }")
+                check(st and "exact" in st.values(), "%s: two phones answer through the TV's hub, the reveal matches them" % app_id, st)
             if app_id.endswith(".quiz"):
                 pg.goto("file://" + os.path.join(a, "app", "index.html")); time.sleep(3)
                 pg.keyboard.press("ArrowRight"); time.sleep(0.2); pg.keyboard.press("ArrowLeft"); time.sleep(0.2)
