@@ -28,7 +28,7 @@ PORTS = {
     "five-letters": 8801, "hat": 8802, "higher-lower": 8803, "quiz": 8804, "timeline": 8805, "geo": 8806,
     "spy": 8807, "whoami": 8808, "codenames": 8809, "svoya": 8810, "mafia": 8811, "wavelength": 8812,
     "brekhnya": 8813, "risovalka": 8814, "kadr": 8815, "bunker": 8816, "perudo": 8817, "battleship": 8818, "tir": 8819, "sync": 8820,
-    "oneword": 8821, "ultimate": 8822, "knowme": 8823, "balda": 8824,
+    "oneword": 8821, "ultimate": 8822, "knowme": 8823, "balda": 8824, "bulls": 8825,
 }
 GAMES = sorted(PORTS)
 

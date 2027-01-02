@@ -68,6 +68,25 @@ with sync_playwright() as p:
                 pg.evaluate("() => { Ut.cfg.X = 'remote'; Ut.cfg.O = 'easy'; Ut.saveCfg(); Ut.party.changed(); Ut.party.start() && TV.go('game'); }"); time.sleep(2)
                 pg.keyboard.press("Enter"); time.sleep(2)
                 check(pg.evaluate("() => Ut.party.state().E.moves.length") >= 2, "%s: the remote moves, the computer answers" % app_id, pg.evaluate("() => Ut.party.state().E.moves"))
+            if app_id.endswith(".bulls"):
+                # the TV's own hub makes the room; a phone over the hub's API sets its code and guesses against the computer
+                pg.evaluate("() => { TV.home(); Bc.cfg.mode = 'ai'; Bc.cfg.level = 'easy'; Bc.cfg.seats[0] = 'phone'; Bc.fixSeats(); Bc.saveCfg(); TV.go('lobby'); }"); time.sleep(2)
+                code = pg.evaluate("() => Bc.party.state() && Bc.party.state().code")
+                check(bool(code) and pg.evaluate("() => !!TV.current().root.querySelector('.bc-qr svg')"), "%s: the lobby has a room on the TV hub and a QR code" % app_id)
+                sys.path.insert(0, os.path.join(ROOT, "tools"))
+                from perfkit import HubPhone
+                hp = HubPhone(port, code, "Anna")
+                for _ in range(50):
+                    if pg.evaluate("() => Bc.party.state().seats[0].pid"):
+                        break
+                    time.sleep(0.1)
+                pg.evaluate("() => { Bc.party.start() && TV.go('game'); }"); time.sleep(1.5)
+                vid = pg.evaluate("(p) => (Bc.party.cur()[p] || {}).id", hp.id)
+                hp.event("action", "s:1357", vid); time.sleep(3)
+                vid = pg.evaluate("(p) => (Bc.party.cur()[p] || {}).id", hp.id)
+                hp.event("action", "g:0246", vid); time.sleep(5)
+                st = pg.evaluate("() => { const E = Bc.party.state().E; return [E.locks[0].code, E.sides.map(s => s.rows.length)]; }")
+                check(st[0] == "1357" and st[1][0] == 1 and st[1][1] >= 1, "%s: a phone's code and guess through the TV's hub, the computer answers" % app_id, st)
             if app_id.endswith(".balda"):
                 # the TV's own hub makes the room; a phone over the hub's API plays a word against the computer
                 pg.evaluate("() => { TV.home(); TV.go('lobby'); }"); time.sleep(2)
