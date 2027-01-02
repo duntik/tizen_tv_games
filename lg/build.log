@@ -144,7 +144,7 @@ Create com.duntik.lg.sync_1.0.1_all.ipk to /home/runner/work/tizen_tv_games/tize
 [Warning] The Node.js version available on the target device may be lower than your development environment. Check the supported version before using recent Node.js features:
 https://webostv.developer.lge.com/develop/guides/js-service-basics#supported-nodejs-version
 Success
-IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.sync.ipk (871 KB)
+IPK /home/runner/work/tizen_tv_games/tizen_tv_games/lg/dist/com.duntik.lg.sync.ipk (872 KB)
 ===== oneword
 OK  /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.oneword  (com.duntik.lg.oneword «Одно слово» 1.0.1, phones: hub service, port 8821)
 Create com.duntik.lg.oneword_1.0.1_all.ipk to /home/runner/work/tizen_tv_games/tizen_tv_games/build/lg/com.duntik.lg.oneword/pkg
@@ -327,7 +327,7 @@ main: main.js
 Package: com.duntik.lg.lab
 Version: 1.1.0
 Architecture: all
-Installed-Size: 2081712
+Installed-Size: 2081933
 app: com.duntik.lg.lab
 services: ["com.duntik.lg.lab.hub"]
 
