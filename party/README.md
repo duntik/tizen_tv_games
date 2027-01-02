@@ -466,6 +466,35 @@ chosen until the player touches the slider), `button` (default «Отправи�
 unchanged; an older page shows the view's `title` and `text` only. Used by «Насколько ты меня знаешь» (the «Шкала»
 mode).
 
+### `code` — a secret code and guesses at another one (phone page of 3 January 2027)
+```json
+{"type": "code", "id": "t3-5-0-p1", "mode": "guess", "kind": "digits", "len": 4, "alpha": "0123456789", "rep": false,
+ "title": "Your turn", "text": "Crack the code: Ben · 4 digits.", "button": "Send", "repeat": true,
+ "rows": [{"g": "0126", "b": 0, "c": 2}, {"g": "5089", "b": 1, "c": 1}], "pad": "3-k2x9q-0", "left": 96,
+ "mine": {"code": "1479", "rows": [{"g": "0235", "b": 0, "c": 0}]}, "actions": [{"id": "give", "text": "Give up", "color": "gray"}],
+ "timer": {"seconds": 60}}
+```
+Bulls and Cows on the phone: `len` slots (tap one to change that symbol) and a big keypad — `kind` `digits` (two rows
+of five), `letters` (a ЙЦУКЕН / QWERTY keyboard when `alpha` is the Russian / English alphabet, else rows of 9) or
+`colors` (round pegs: `colors` — a `#rrggbb` per symbol of `alpha` — and `marks`, a shape on each peg, so the colours
+need not be told apart); ⌫ and the main button (`button`). `rep: false` — a symbol may not repeat (the phone refuses
+it at the key, with the reason). Mode **`set`**: the player's secret — the main button sends `{type: "action", value:
+"s:<code>"}`, «Случайный» / “Random” sends `"rand"` and the game answers with `fill: {n, code}` (a new `n` fills the
+slots); **`guess`**: `"g:<code>"` (a code that is in `rows` already is refused on the phone); **`show`**: no keypad.
+Before sending the phone checks the length and the repeats and says why (`labels.len`, `labels.rep`,
+`labels.again`); a refusal of the game (say, a word not in its list) comes back as the same view with `flash: {n,
+text}` — shown under the slots, the code typed kept. Under it: `actions` (up to 3), `left` («Подходит кодов: N» /
+“Codes that still fit: N”), `open` (at the end: the code cracked, after `target`), the history `rows` (`{g, b, c, who,
+skip}`, newest first, with the bulls as a lit lamp and the cows as a ring), the **notepad** when `pad` is given (the
+alphabet; a tap cycles a symbol: not in the code → in the code → in place 1 … `len` → nothing; the marks show on the
+keypad too and are kept in the phone's `localStorage` under `pad`, so they last across views and a reload) and `mine:
+{code, rows}` (the player's own code, hidden until «Показать» / “Show”, and the guesses at it). `warn` is the secret
+strip, `labels` (`bulls`, `cows`, `history`, `theirs`, `pad`, `padHelp`, `clear`, `left`, `mine`, `show`, `hide`,
+`rand`, `len`, `rep`, `again`, `skip`, `none`) the texts in the game's language. The code being typed lives on the phone
+per view id; while a finger is down on a key or a button of the view an update waits until it lifts (and 350 ms more,
+for the click). Send it with `repeat: true`. `party.js` and the hubs are unchanged; an older page shows the view's
+`title` and `text`. Used by «Быки и коровы» / Bulls and Cows.
+
 ### `draw` — finger drawing (since 1.2.0)
 ```json
 {"type": "draw", "id": "d4", "header": "Ход 3 из 8", "title": "Нарисуй", "word": "Снеговик",

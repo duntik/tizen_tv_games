@@ -808,6 +808,77 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
   .lobby .avatar, .msg .badge { width: 72px; height: 72px; font-size: 36px; margin-bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* the code view (phone page of 3 January 2027; party.js and the hubs unchanged): a secret code and guesses at another
+   one — «Быки и коровы» / Bulls and Cows. Slots, a big keypad (digits, a letter keyboard or colour pegs), the history
+   with bulls (a lit lamp) and cows (a ring), a notepad to mark symbols, the player's own code. */
+.cv { --brass: #d9a441; --steel: #1c222b; }
+.cv .gv-prompt .q { font-size: 16.5px; }
+.cv-slots { display: flex; gap: 8px; justify-content: center; margin: 4px 0 2px; }
+.cv-slot { flex: 1; max-width: 66px; height: 66px; border-radius: 14px; display: flex; align-items: center; justify-content: center; position: relative;
+  background: linear-gradient(180deg, #2a313c, #171c23); box-shadow: inset 0 0 0 2px #3a4350, inset 0 -4px 0 rgba(0, 0, 0, .35); font-weight: 900; font-size: 34px; color: #f4e6c2; }
+.cv-slot.is-cur { box-shadow: inset 0 0 0 3px var(--brass), 0 0 14px rgba(217, 164, 65, .45); }
+.cv-slot.is-bad { box-shadow: inset 0 0 0 3px var(--bad); }
+.cv.cv-colors .cv-slot { border-radius: 50%; max-width: 60px; height: 60px; }
+.cv-peg { position: absolute; left: 12%; top: 12%; right: 12%; bottom: 12%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 45%), var(--peg); box-shadow: inset 0 -3px 5px rgba(0, 0, 0, .35), 0 2px 4px rgba(0, 0, 0, .4);
+  color: rgba(0, 0, 0, .62); font-size: 22px; line-height: 1; font-weight: 900; }
+.cv-err { margin: 8px 2px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 84, 104, .16); border: 1.5px solid rgba(255, 84, 104, .55); color: #ffc7cf; font-size: 15.5px; font-weight: 700; line-height: 1.25; }
+.cv-kb { margin-top: 10px; display: grid; gap: 7px; }
+.cv-kb.dg { grid-template-columns: repeat(5, 1fr); }
+.cv-kb.dg .btn { min-height: 54px; font-size: 30px; font-weight: 900; border-radius: 14px; }
+.cv-kb.lt { display: flex; flex-direction: column; gap: 6px; }
+.cv-kb.lt .kr { display: flex; gap: 4px; justify-content: center; }
+.cv-kb.lt .btn { flex: 1; max-width: 40px; min-height: 48px; padding: 0; font-size: 19px; font-weight: 900; border-radius: 9px; }
+.cv-kb.pg { grid-template-columns: repeat(4, 1fr); }
+.cv-kb.pg .btn { min-height: 70px; padding: 0; border-radius: 18px; position: relative; }
+.cv-kb.pg .btn .cv-peg { left: 18%; right: 18%; top: 10%; bottom: 10%; border-radius: 50%; font-size: 24px; }
+.cv-kb .btn { position: relative; }
+.cv-kb .btn.m-x { opacity: .33; text-decoration: line-through; }
+.cv-kb .btn.m-y { box-shadow: inset 0 0 0 2.5px #4fd18b, inset 0 -4px 0 rgba(0, 0, 0, .28); }
+.cv-kb .btn.m-p { box-shadow: inset 0 0 0 2.5px var(--brass), inset 0 -4px 0 rgba(0, 0, 0, .28); }
+.cv-kb .btn i, .cv-pad .btn i { position: absolute; right: 3px; top: 2px; font-style: normal; font-size: 11px; font-weight: 900; color: var(--brass); }
+.cv-go { display: flex; gap: 8px; margin-top: 10px; }
+.cv-go .btn { min-height: 58px; font-size: 20px; }
+.cv-go .btn.go { flex: 2; }
+.cv-go .btn.del, .cv-go .btn.rnd { flex: 1; }
+.cv-acts { display: flex; gap: 8px; margin-top: 10px; }
+.cv-acts .btn { flex: 1; min-height: 44px; font-size: 16px; }
+.cv-left { margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(217, 164, 65, .12); color: #f1d28c; font-weight: 800; font-size: 15.5px; }
+.cv-open { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--dim); font-size: 15px; }
+.cv-box { margin-top: 14px; padding: 10px 12px 12px; border-radius: 16px; background: linear-gradient(180deg, #1a1f27, #12161c); box-shadow: inset 0 0 0 1.5px #2f3641; }
+.cv-box .bt { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--brass); font-size: 13.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 6px; }
+.cv-box .bt .btn { width: auto; min-height: 34px; padding: 4px 12px; font-size: 14px; letter-spacing: 0; text-transform: none; }
+.cv-box .bh { color: var(--dim); font-size: 13.5px; font-weight: 650; margin: -2px 0 8px; }
+.cv-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+.cv-row:first-of-type { border-top: 0; }
+.cv-row .rn { flex: none; width: 24px; color: var(--dim); font-weight: 800; font-size: 14px; text-align: right; }
+.cv-row .rg { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.cv-row .rg span { width: 30px; height: 34px; border-radius: 7px; display: flex; align-items: center; justify-content: center; position: relative; background: #262d37; color: #f4e6c2; font-weight: 900; font-size: 19px; }
+.cv.cv-colors .cv-row .rg span { border-radius: 50%; width: 32px; height: 32px; background: none; }
+.cv-row .rg span .cv-peg { left: 0; top: 0; right: 0; bottom: 0; font-size: 15px; }
+.cv-row .rw { flex: none; color: var(--dim); font-size: 12.5px; font-weight: 700; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-row .skip { color: var(--dim); font-style: italic; font-size: 14px; }
+.cv-row.win .rg span { box-shadow: 0 0 0 2px #4fd18b; }
+.cv-bc { flex: none; display: flex; gap: 4px; }
+.cv-bc b { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 999px; font-size: 15px; font-weight: 900; }
+.cv-bc b:before { content: ""; width: 11px; height: 11px; border-radius: 50%; }
+.cv-bc .bb { background: rgba(255, 122, 69, .16); color: #ffb088; }
+.cv-bc .bb:before { background: #ff8a4c; box-shadow: 0 0 6px #ff8a4c; }
+.cv-bc .cc { background: rgba(63, 200, 210, .14); color: #8fe3ea; }
+.cv-bc .cc:before { border: 2.5px solid #4fd3dc; width: 7px; height: 7px; }
+.cv-bc b.z { opacity: .38; }
+.cv-pad .pg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.cv-pad.lt .pg { grid-template-columns: repeat(8, 1fr); }
+.cv-pad .btn { min-height: 40px; padding: 0; font-size: 17px; font-weight: 900; border-radius: 9px; position: relative; }
+.cv-pad .btn.m-x { opacity: .35; text-decoration: line-through; }
+.cv-pad .btn.m-y { background: #1f6b43; color: #eafff2; }
+.cv-pad .btn.m-p { background: #7a5a1e; color: #fff3d6; }
+.cv-pad .btn .cv-peg { left: 20%; right: 20%; top: 12%; bottom: 12%; font-size: 14px; }
+.cv-mine .code { display: flex; gap: 6px; align-items: center; }
+.cv-mine .code span { width: 34px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; background: #2a2114; color: #f1d28c; font-weight: 900; font-size: 21px; box-shadow: inset 0 0 0 1.5px #6b5424; }
+.cv.cv-colors .cv-mine .code span { border-radius: 50%; background: none; box-shadow: none; }
+.cv-mine .code span .cv-peg { left: 0; top: 0; right: 0; bottom: 0; }
+.cv-mine .sub { margin-top: 8px; color: var(--dim); font-size: 13px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -3423,6 +3494,261 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
      separate files next to this page, loaded the first time such a view comes; an older hub without them shows the
      view's text. See map.js for the view's fields. */
   var MAPJS = 0;
+  /* ------------------------------------------------------------------ code
+     The code view (phone page of 3 January 2027; party.js and the hubs unchanged) — «Быки и коровы» / Bulls and Cows:
+     mode "set" (a secret code: «Загадать» sends s:<code>, «Случайный» asks the TV for one: rand, it comes back as
+     `fill`), "guess" (g:<code>) or "show". kind digits | letters | colors, `len`, `alpha`, `rep` (may a symbol repeat),
+     colors / marks (a colour and a shape per peg), rows (the guesses so far: {g, b, c, who, skip}), mine ({code, rows}:
+     the player's own code and the guesses at it), pad (the key of the notepad, kept in localStorage), left (codes that
+     still fit), open (the code cracked, at the end), flash ({n, text}: why the TV refused), labels, button, actions (up
+     to 3). The code being typed lives on the phone (per view id); while a finger is on a key or a button an update of
+     the view waits until it lifts (and 350 ms more, for the click). */
+  var CV = null, CVM = {};
+  function cvLab(v, k, ru, en) { var lab = v.labels && typeof v.labels === 'object' ? v.labels : {}; return lab[k] ? str(lab[k]) : (LANG === 'en' ? en : ru); }
+  function cvPadGet(v) { if (!v.pad) return {}; var p = store('party:pad:' + S.code + ':' + str(v.pad)); return p && typeof p === 'object' ? p : {}; }
+  function cvPadSet(v, p) { if (v.pad) store('party:pad:' + S.code + ':' + str(v.pad), p); }
+  function cvSym(v, ch, tag) {
+    var n = el(tag || 'span');
+    if (v.kind === 'colors' && ch !== '' && ch !== '•') {
+      var i = str(v.alpha).indexOf(ch), cols = v.colors instanceof Array ? v.colors : [], mk = v.marks instanceof Array ? v.marks : [];
+      var pg = el('span', 'cv-peg', str(mk[i] || ''));
+      if (/^#[0-9a-fA-F]{3,8}$/.test(str(cols[i]))) pg.style.setProperty('--peg', str(cols[i]));
+      add(n, pg);
+    } else n.textContent = ch === '' ? '' : ch.toUpperCase();
+    return n;
+  }
+  function cvRows(v, rows, parent, withWho) {
+    for (var k = rows.length - 1; k >= 0; k--) {
+      var r = rows[k];
+      if (!r || typeof r !== 'object') continue;
+      var row = el('div', 'cv-row' + (!r.skip && +r.b === +v.len ? ' win' : ''));
+      add(row, el('span', 'rn', r.n !== undefined ? str(r.n) : String(k + 1)));
+      var g = el('span', 'rg');
+      if (r.skip) add(g, el('span', 'skip', cvLab(v, 'skip', 'пропуск', 'skipped')));
+      else for (var j = 0; j < str(r.g).length; j++) add(g, cvSym(v, str(r.g).charAt(j)));
+      add(row, g);
+      if (withWho && r.who) add(row, el('span', 'rw', str(r.who)));
+      if (!r.skip) {
+        var bc = el('span', 'cv-bc');
+        add(bc, el('b', 'bb' + (+r.b ? '' : ' z'), str(r.b)), el('b', 'cc' + (+r.c ? '' : ' z'), str(r.c)));
+        add(row, bc);
+      }
+      add(parent, row);
+    }
+  }
+  function cvLayout(v) {
+    var a = str(v.alpha);
+    if (v.kind === 'digits') return ['12345', '67890'];
+    if (v.kind === 'colors') return [a];
+    var ru = 'абвгдежзийклмнопрстуфхцчшщъыьэюя', en = 'abcdefghijklmnopqrstuvwxyz';
+    function same(x, y) { return x.length === y.length && x.split('').sort().join('') === y.split('').sort().join(''); }
+    if (same(a, ru)) return ['йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю'];
+    if (same(a, en)) return ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+    var out = []; for (var i = 0; i < a.length; i += 9) out.push(a.slice(i, i + 9));
+    return out;
+  }
+  VIEWS.code = function (v, root) {
+    var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id);
+    var len = Math.max(1, Math.min(8, parseInt(v.len, 10) || 4)), alpha = str(v.alpha) || '0123456789', mode = v.mode === 'set' || v.mode === 'guess' ? v.mode : 'show';
+    var input = mode !== 'show', rows = v.rows instanceof Array ? v.rows.slice(-60) : [];
+    root.className = 'cv cv-' + mode + ' cv-' + (v.kind === 'letters' || v.kind === 'colors' ? v.kind : 'digits');
+    if (!(l.slots instanceof Array) || l.slots.length !== len) { l.slots = []; for (var q = 0; q < len; q++) l.slots.push(''); l.cur = 0; l.err = ''; }
+    if (v.flash && typeof v.flash === 'object' && v.flash.n !== l.fseen) { l.fseen = v.flash.n; l.err = str(v.flash.text); }
+    if (v.fill && typeof v.fill === 'object' && v.fill.n !== l.fill && str(v.fill.code).length === len) {
+      l.fill = v.fill.n; l.err = '';
+      for (q = 0; q < len; q++) l.slots[q] = str(v.fill.code).charAt(q);
+      l.cur = len - 1;
+    }
+    if (v.warn) { var w = el('div', 'secret'); add(w, el('span', 'eye'), el('span', null, v.warn)); add(root, w); }
+    gdPrompt(v, root);
+    var pad = cvPadGet(v), slotEls = [], keyEls = {}, errBox = null, bGo = null, bDel = null;
+    function code() { return l.slots.join(''); }
+    function mark(ch) { var m = str(pad[ch]); return m === 'x' ? ' m-x' : (m === 'y' ? ' m-y' : (/^[1-8]$/.test(m) ? ' m-p' : '')); }
+    function paint() {
+      for (var j = 0; j < slotEls.length; j++) {
+        var sEl = slotEls[j], ch = l.slots[j];
+        TVClear(sEl);
+        var inner = cvSym(v, ch);
+        while (inner.firstChild) sEl.appendChild(inner.firstChild);
+        if (!inner.firstChild && inner.textContent) sEl.textContent = inner.textContent;
+        sEl.className = 'cv-slot' + (act && j === l.cur ? ' is-cur' : '') + (l.badAt === j ? ' is-bad' : '');
+        sEl.setAttribute('data-k', ch || '');
+      }
+      for (var k in keyEls) if (keyEls.hasOwnProperty(k)) {
+        var kc = 'btn c-gray' + mark(k) + (act ? '' : ' is-off');
+        if (keyEls[k].className !== kc) keyEls[k].className = kc;
+        var badge = keyEls[k].querySelector('i'), pm = str(pad[k]);
+        if (/^[1-8]$/.test(pm)) { if (!badge) { badge = el('i'); keyEls[k].appendChild(badge); } badge.textContent = pm; } else if (badge) keyEls[k].removeChild(badge);
+      }
+      if (errBox) { errBox.hidden = !l.err; errBox.textContent = l.err || ''; }
+      if (bGo) {
+        var full = code().length === len;
+        bGo.className = 'btn go ' + (full && act ? 'c-green' : 'c-gray') + (act ? '' : ' is-off') + (done && !done.pending && !v.repeat ? ' is-picked' : '');
+        bGo.disabled = !act;
+      }
+      if (bDel) { bDel.disabled = !act; bDel.className = 'btn c-gray del' + (act ? '' : ' is-off'); }
+    }
+    function TVClear(x) { while (x.firstChild) x.removeChild(x.firstChild); }
+    function bad(text, j) { l.err = text; l.badAt = j; buzzPhone(30); paint(); l.badAt = -1; }
+    function type(ch) {
+      if (!canAct(v, effectiveDone(v))) return;
+      l.err = '';
+      if (!v.rep) { for (var j = 0; j < len; j++) if (j !== l.cur && l.slots[j] === ch) { bad(cvLab(v, 'rep', 'Символы не должны повторяться', 'Symbols must not repeat'), j); return; } }
+      l.slots[l.cur] = ch;
+      var nx = -1;
+      for (var k2 = 1; k2 <= len; k2++) { var c2 = (l.cur + k2) % len; if (!l.slots[c2]) { nx = c2; break; } }
+      l.cur = nx >= 0 ? nx : Math.min(len - 1, l.cur + 1);
+      buzzPhone(6); paint();
+    }
+    function del() {
+      if (!canAct(v, effectiveDone(v))) return;
+      l.err = '';
+      if (l.slots[l.cur]) l.slots[l.cur] = '';
+      else { var p = l.cur > 0 ? l.cur - 1 : 0; l.slots[p] = ''; l.cur = p; }
+      buzzPhone(5); paint();
+    }
+    function send() {
+      if (!canAct(v, effectiveDone(v))) return;
+      var c = code();
+      if (c.length < len) { for (var j = 0; j < len; j++) if (!l.slots[j]) { l.cur = j; break; } bad(cvLab(v, 'len', 'Нужно символов: ' + len, 'It takes ' + len + ' symbols'), l.cur); return; }
+      if (!v.rep) { for (j = 0; j < len; j++) if (c.indexOf(c.charAt(j)) !== j) { bad(cvLab(v, 'rep', 'Символы не должны повторяться', 'Symbols must not repeat'), j); return; } }
+      if (mode === 'guess') { for (j = 0; j < rows.length; j++) if (rows[j] && str(rows[j].g) === c) { bad(cvLab(v, 'again', 'Этот вариант уже был', 'You have tried that one already')); return; } }
+      l.err = '';
+      emit('action', (mode === 'set' ? 's:' : 'g:') + c);
+    }
+    if (input) {
+      var sl = el('div', 'cv-slots');
+      for (var j = 0; j < len; j++) (function (jj) {
+        var b = el('button', 'cv-slot'); b.type = 'button';
+        b.onclick = function () { if (!canAct(v, effectiveDone(v))) return; l.cur = jj; l.err = ''; buzzPhone(4); paint(); };
+        slotEls.push(b); add(sl, b);
+      })(j);
+      add(root, sl);
+      errBox = el('div', 'cv-err'); add(root, errBox);
+      var lay = cvLayout(v), kb = el('div', 'cv-kb ' + (v.kind === 'digits' ? 'dg' : (v.kind === 'colors' ? 'pg' : 'lt')));
+      lay.forEach(function (rowS) {
+        var holder = kb;
+        if (v.kind === 'letters') { holder = el('div', 'kr'); add(kb, holder); }
+        for (var k = 0; k < rowS.length; k++) (function (ch) {
+          if (alpha.indexOf(ch) < 0) return;
+          var b = el('button', 'btn c-gray'); b.type = 'button'; b.setAttribute('data-k', ch);
+          var inner = cvSym(v, ch);
+          while (inner.firstChild) b.appendChild(inner.firstChild);
+          if (!b.firstChild) b.textContent = ch.toUpperCase();
+          b.onclick = function () { type(ch); };
+          keyEls[ch] = b; add(holder, b);
+        })(rowS.charAt(k));
+      });
+      add(root, kb);
+      var go = el('div', 'cv-go');
+      bDel = el('button', 'btn c-gray del', '⌫'); bDel.type = 'button'; bDel.onclick = del;
+      add(go, bDel);
+      if (mode === 'set') {
+        var rnd = el('button', 'btn c-gray rnd', cvLab(v, 'rand', 'Случайный', 'Random')); rnd.type = 'button';
+        rnd.disabled = !act; if (!act) rnd.className += ' is-off';
+        rnd.onclick = function () { if (canAct(v, effectiveDone(v))) { l.err = ''; emit('action', 'rand'); } };
+        add(go, rnd);
+      }
+      bGo = el('button', 'btn go', v.button || (mode === 'set' ? (LANG === 'en' ? 'Set' : 'Загадать') : (LANG === 'en' ? 'Send' : 'Отправить'))); bGo.type = 'button';
+      bGo.onclick = send;
+      add(go, bGo); add(root, go);
+    } else if (v.flash && v.flash.text) { errBox = el('div', 'cv-err'); add(root, errBox); }
+    var acts = v.actions instanceof Array ? v.actions.slice(0, 3) : [];
+    if (acts.length) {
+      var ab = el('div', 'cv-acts');
+      acts.forEach(function (a) {
+        if (a === null || typeof a !== 'object') a = { id: a, text: str(a) };
+        var x = el('button', 'btn' + colorClass(a.color || 'gray'), a.text);
+        x.type = 'button'; x.disabled = !canAct(v, done) || !!a.off;
+        if (x.disabled) x.className += ' is-off';
+        x.onclick = function () { emit('action', a.id !== undefined ? a.id : str(a.text)); };
+        add(ab, x);
+      });
+      add(root, ab);
+    }
+    if (typeof v.left === 'number') add(root, el('div', 'cv-left', cvLab(v, 'left', 'Подходит кодов: ', 'Codes that still fit: ') + v.left));
+    if (v.open && str(v.open).length) {
+      var op = el('div', 'cv-open'); add(op, el('span', null, (v.target ? str(v.target) + ': ' : '')));
+      var oc = el('span', 'cv-mine'), ocd = el('span', 'code');
+      for (var oi = 0; oi < str(v.open).length; oi++) add(ocd, cvSym(v, str(v.open).charAt(oi)));
+      add(oc, ocd); add(op, oc); add(root, op);
+    }
+    if (v.note) add(root, el('div', 'gv-note', v.note));
+    var stb = statusBlock(v, done, null);
+    if (stb && !(done && !done.pending)) add(root, stb);
+    /* the history */
+    if (v.rows instanceof Array) {
+      var hb = el('div', 'cv-box cv-hist'), ht = el('div', 'bt');
+      add(ht, el('span', null, cvLab(v, 'history', 'Твои попытки', 'Your guesses') + (rows.length ? ' · ' + rows.length : '')));
+      add(hb, ht);
+      if (!rows.length) add(hb, el('div', 'bh', cvLab(v, 'none', 'пока нет попыток', 'no guesses yet')));
+      cvRows(v, rows, hb, true);
+      add(root, hb);
+    }
+    /* the notepad: tap a symbol — not in the code → in the code → in place 1, 2… → nothing */
+    if (v.pad) {
+      var pb = el('div', 'cv-box cv-pad' + (v.kind === 'letters' ? ' lt' : '')), pt = el('div', 'bt');
+      add(pt, el('span', null, cvLab(v, 'pad', 'Блокнот', 'Notepad')));
+      var clr = el('button', 'btn ghost', cvLab(v, 'clear', 'Очистить', 'Clear')); clr.type = 'button';
+      clr.onclick = function () { pad = {}; cvPadSet(v, pad); buzzPhone(8); paintPad(); paint(); };
+      add(pt, clr); add(pb, pt);
+      add(pb, el('div', 'bh', cvLab(v, 'padHelp', 'Нажимай: нет в коде → есть в коде → на месте 1, 2…', 'Tap: not in the code → in the code → in place 1, 2…')));
+      var pg = el('div', 'pg'), padEls = {};
+      for (var pi = 0; pi < alpha.length; pi++) (function (ch) {
+        var b = el('button', 'btn c-gray'); b.type = 'button'; b.setAttribute('data-k', ch);
+        var inner = cvSym(v, ch);
+        while (inner.firstChild) b.appendChild(inner.firstChild);
+        if (!b.firstChild) b.textContent = ch.toUpperCase();
+        b.onclick = function () {
+          var m = str(pad[ch]), nx = m === '' ? 'x' : (m === 'x' ? 'y' : (m === 'y' ? '1' : (/^[1-8]$/.test(m) && +m < len ? String(+m + 1) : '')));
+          if (nx) pad[ch] = nx; else delete pad[ch];
+          cvPadSet(v, pad); buzzPhone(5); paintPad(); paint();
+        };
+        padEls[ch] = b; add(pg, b);
+      })(alpha.charAt(pi));
+      add(pb, pg); add(root, pb);
+      var paintPad = function () {
+        for (var k in padEls) if (padEls.hasOwnProperty(k)) {
+          var c = 'btn c-gray' + mark(k);
+          if (padEls[k].className !== c) padEls[k].className = c;
+          var badge = padEls[k].querySelector('i'), pm = str(pad[k]);
+          if (/^[1-8]$/.test(pm)) { if (!badge) { badge = el('i'); padEls[k].appendChild(badge); } badge.textContent = pm; } else if (badge) padEls[k].removeChild(badge);
+        }
+      };
+      paintPad();
+    }
+    /* the player's own code (hidden until «Show») and the guesses at it */
+    var mine = v.mine && typeof v.mine === 'object' ? v.mine : null;
+    if (mine && str(mine.code)) {
+      var key = str(v.pad || v.id), mb = el('div', 'cv-box cv-mine'), mt = el('div', 'bt');
+      add(mt, el('span', null, cvLab(v, 'mine', 'Твой код', 'Your code')));
+      var tg = el('button', 'btn ghost', CVM[key] ? cvLab(v, 'hide', 'Скрыть', 'Hide') : cvLab(v, 'show', 'Показать', 'Show')); tg.type = 'button';
+      tg.onclick = function () { CVM[key] = !CVM[key]; render(); };
+      add(mt, tg); add(mb, mt);
+      var cd = el('div', 'code');
+      for (var mi = 0; mi < str(mine.code).length; mi++) add(cd, CVM[key] ? cvSym(v, str(mine.code).charAt(mi)) : el('span', null, '•'));
+      add(mb, cd);
+      var theirs = mine.rows instanceof Array ? mine.rows : [];
+      if (theirs.length) { add(mb, el('div', 'sub', cvLab(v, 'theirs', 'Попытки соперника', 'Their guesses at your code'))); cvRows(v, theirs, mb, true); }
+      add(root, mb);
+    }
+    paint();
+    /* a finger on a key or a button: an update waits until it lifts (the listeners are on this render's own elements,
+       so a hold always belongs to the view on screen) */
+    function hold(e) {
+      if (e.isPrimary === false) return;
+      CV = { id: v.id, down: true, at: Date.now() };
+      var mine0 = CV;
+      function up() {
+        window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        setTimeout(function () { if (CV === mine0) { CV = null; if (mine0.stale) render(); } }, 350);   // after the tap's click
+      }
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }
+    Array.prototype.forEach.call(root.querySelectorAll('.cv-slots, .cv-kb, .cv-go, .cv-acts, .cv-pad'), function (x) { x.addEventListener('pointerdown', hold, true); });
+  };
+
   VIEWS.map = function (v, root) {
     if (window.PartyMapView) {
       window.PartyMapView(v, root, { el: el, add: add, emit: emit, done: effectiveDone, canAct: canAct, result: resultBlock, prompt: promptBlock,
@@ -4024,7 +4350,7 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     var tg = e.target, root = $('view');
     if (!tg || !tg.closest || !root.contains(tg) || !S.inGame) return false;
     var v = S.view || {};
-    if (v.type === 'aim' || v.type === 'draw' || v.type === 'grid') return false;   // they keep their own DOM
+    if (v.type === 'aim' || v.type === 'draw' || v.type === 'grid' || v.type === 'code') return false;   // they keep their own DOM / holds
     if (tg.closest('.keys')) return false;            // the text view's typing keys act on touch-down
     return !!tg.closest('button, input, label, select, textarea, a');
   }
@@ -4068,6 +4394,7 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     if (v.type === 'grid' && GD && GD.id === v.id && GD.drag) { GD.stale = true; return; }   // a ship is being dragged
     if (v.type === 'grid' && BW && BW.id === v.id && (BW.drag || BW.down) && Date.now() - BW.at < 2500) { BW.stale = true; return; }   // a word is being traced / a key held
     if (v.type === 'scale' && SC && SC.id === v.id && SC.drag) { SC.stale = true; return; }  // the slider is being dragged
+    if (v.type === 'code' && CV && CV.id === v.id && CV.down && Date.now() - CV.at < 2500) { CV.stale = true; return; }   // a finger on a key of the code view
     if (v.type === 'draw' && DR && DR.id === v.id && DR.root === root && DR.box && DR.box.parentNode === root) {
       DR.update(v); tick();                          // keep the canvas (and a stroke in progress)
       return;
