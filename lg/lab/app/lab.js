@@ -3,7 +3,8 @@
  *   B  the cloud Party Hub (cloud/worker), TV and phones meet over the internet
  *   C  a WebRTC data channel (checked here as a loopback inside the TV: is it there, does it open, how fast)
  * and the platform facts the port needs (webOS / Chromium / Node versions, keeping the service alive,
- * keeping the screensaver away, remote keys and the Magic Remote pointer).
+ * keeping the screensaver away — rows 17-18, tvpower veto and media keep-alive, each a timed idle test —, remote keys
+ * and the Magic Remote pointer).
  * Everything is shown on screen and logged; the log can be read from a computer at http://<TV>:<port>/lab/log,
  * through a cloud room (lg/lab/tools/cloud_log.py), or sent to a beacon (dance/tools/beacon_server.py).
  * Launch parameters (stored for later starts):  ares-launch -d tv com.duntik.lg.lab -p '{"cloud":"https://…","log":"http://<mac>:8765"}'
@@ -55,7 +56,7 @@
   var cfg = {};
   try { cfg = JSON.parse(window.localStorage.getItem('lglab.cfg') || '{}') || {}; } catch (e) { cfg = {}; }
   var lp = window.LG ? LG.launchParams() : {};
-  ['cloud', 'log', 'transport', 'ssmode'].forEach(function (k) {
+  ['cloud', 'log', 'transport', 'ssmin'].forEach(function (k) {
     if (lp[k] !== undefined) { cfg[k] = lp[k] === '' ? null : lp[k]; }
   });
   if (cfg.cloud) { cfg.cloud = String(cfg.cloud).replace(/\/+$/, ''); }
@@ -137,14 +138,16 @@
 
   /* ------------------------------------------------------------------ state shared with the service and the cloud */
   var S = { device: null, svc: null, pid: null, restarts: 0, hubA: null, ip: null, keys: [], pointer: { moves: 0, clicks: 0, cursor: null },
-            hidden: [], phones: {}, ssMode: cfg.ssmode || 'always', rtc: null };
+            hidden: [], phones: {}, ssMode: 'window', ssTests: [], ssControl: null, rtc: null };
   var stateTimer = null;
   function summary() {
     var tests = {};
     TESTS.forEach(function (t) { tests[t.id] = { label: t.label, res: t.res, info: t.info }; });
     return { lab: VERSION, app: APP, at: now(), uptime: now() - T0, device: S.device, service: S.svc, restarts: S.restarts,
              hubA: S.hubA, cloud: cfg.cloud || null, tests: tests, phones: S.phones, keys: S.keys.slice(-10), pointer: S.pointer,
-             hidden: S.hidden, screensaver: window.LG ? LG.screensaver.status() : null, ssMode: S.ssMode };
+             hidden: S.hidden, screensaver: window.LG ? LG.screensaver.status() : null, ssMode: S.ssMode, ssTests: S.ssTests,
+             ssTest: SST ? { kind: SST.kind, leftMs: SST.dur - (now() - SST.t0), sign: SST.sign, asks: SST.asks } : null,
+             media: media ? media.status() : null, power: powerState, foreground: frontApp, rafGapMax: rafGapMax };
   }
   function reportState() {
     if (stateTimer) { return; }
@@ -193,8 +196,8 @@
   T('roomB', 'B: room + host stream on the cloud', function () { openRoomB(); });
   T('phoneB', 'B: phone → cloud hub (scan QR B)', null);
   T('rtc', 'C: WebRTC data channel (loopback)', function () { rtcTest(); });
-  T('ss', 'Screensaver: tvpower from the app (Green)', function () { ssApp(); });
-  T('ssSvc', 'Screensaver: tvpower from the service', function () { ssService(); });
+  T('ss', 'Screensaver A: tvpower veto', function () { ssTest('A'); });
+  T('ssSvc', 'Screensaver B: media keep-alive', function () { ssTest('B'); });
   T('store', 'localStorage', function () { storeTest(); });
   T('keys', 'Remote keys / Magic Remote pointer', null);
 
@@ -267,6 +270,7 @@
       if (m.key) { log('key from the computer: ' + m.key); remoteKey(m.key); }
       if (m.seen) { onSeen(m.seen); }
       if (m.human) { /* a phone action */ }
+      if (m.screensaver) { sstEvent('ask', 'the TV asked the service, answer ack ' + m.screensaver.ack); ssShow(); }
       if (m.status) {
         S.brief = m.status;
         var up = Math.round(m.status.uptime / 1000);
@@ -538,9 +542,21 @@
     window.setTimeout(function () { fin('FAIL', 'no open data channel in 12 s (ICE ' + (pc1 && pc1.iceConnectionState) + ')'); }, 12000);
   }
 
-  /* ------------------------------------------------------------------ screensaver */
-  var SS_MODES = ['always', 'window', 'off'];
-  var lastKeyAt = 0;
+  /* ------------------------------------------------------------------ screensaver
+   * Rows 17-18 test the two ways of keeping the TV awake, one at a time, with the TV left alone for a few minutes
+   * (LG Lab has no screenSaverProperties, so the TV's own short timeout applies; the games have type 2 = 30 min):
+   *   A (row 17, OK)  tvpower veto: the app and the service answer every request of the TV with ack: false
+   *   B (row 18, OK)  media keep-alive: tvpower answers ack: true, an invisible muted clip plays full screen
+   *   control (Green) nothing keeps it awake: shows when the TV's screensaver comes by itself (its timeout)
+   * The verdict comes from what the app sees (focus lost, page hidden or paused, the TV's requests, the foreground
+   * app, the power state) and from the owner's eyes. A real remote key ends a test (it restarts the TV's timer);
+   * keys from a computer (/lab/key?k=TestA|TestB|TestC|TestBtiny) do not. Duration: {"ssmin": N} (stored), default 5.
+   * Outside a test (mode 'window'): the app and the service say "no" while a person acted in the last 10 minutes. */
+  var SS_TEST_MIN = Math.max(0.1, Math.min(60, parseFloat(cfg.ssmin) || 5));
+  var lastKeyAt = 0, fromComputer = false;
+  var media = window.LGAwake ? new LGAwake.Media({ document: document, log: log }) : null;
+  var SST = null, sstLast = null, sstBy = {};
+  S.ssMode = 'window';
   function humanRecent() {
     var b = S.brief || {};
     return (lastKeyAt && now() - lastKeyAt < 600000) || !!b.humanWindow;
@@ -548,36 +564,176 @@
   function ssDecide() { return S.ssMode === 'always' ? true : S.ssMode === 'window' ? humanRecent() : false; }
   function ssApp() {
     LG.screensaver.stop();
-    LG.screensaver.start({ clientName: APP, decide: ssDecide, log: function (s) { log('screensaver (app): ' + s); }, onRequest: function () { ssShow(); } });
+    LG.screensaver.start({ clientName: APP, decide: ssDecide, log: function (s) { log('screensaver (app): ' + s); }, onRequest: function (ack) { sstEvent('ask', 'the TV asked the app, answer ack ' + ack); ssShow(); } });
     window.setTimeout(ssShow, 2000);
   }
-  function ssShow() {
-    var st = LG.screensaver.status();
-    var res = st.error ? 'FAIL' : st.requests ? 'OK' : 'WAIT';
-    set('ss', res, 'mode ' + S.ssMode + ' (Green) · ' + (st.error ? 'error: ' + st.error : st.on ? 'registered' : 'off') +
-        ' · requests ' + st.requests + ' (blocked ' + st.blocked + ', allowed ' + st.allowed + ')' + (st.last ? ' · last ' + hms(st.last) : '') +
-        ' · app hidden ' + S.hidden.length + '×' + (S.hidden.length ? ' last ' + S.hidden[S.hidden.length - 1] : '') +
-        (st.requests ? '' : ' · waits for the TV to ask (screensaver timeout, ~2+ min without keys)'));
-  }
   function ssService() {
-    if (!S.svc) { set('ssSvc', 'SKIP', 'no service'); return; }
+    if (!S.svc) { return; }
     LG.call('luna://' + SVC + '/screensaver', { on: true, block: S.ssMode === 'off' ? false : S.ssMode === 'always' ? 'always' : true }, function (r) {
-      set('ssSvc', r.returnValue ? 'WAIT' : 'FAIL', r.returnValue ? 'registered from the service: ' + js(r.first || r).substring(0, 160) : (r.errorText || js(r)));
+      S.ssSvcReg = r.returnValue ? 'registered ' + js(r.first || {}).substring(0, 80) : 'failed: ' + (r.errorText || js(r));
+      log('screensaver (service) registration: ' + S.ssSvcReg);
+      ssShow();
     });
   }
-  window.setInterval(function () {
-    if (BY.ss.res !== 'RUN') { ssShow(); }
-    var b = S.brief && S.brief.ss;
-    if (b && b.on && BY.ssSvc.res !== 'FAIL') {
-      set('ssSvc', b.requests ? 'OK' : 'WAIT', 'service: requests ' + b.requests + ' (blocked ' + b.blocked + ', allowed ' + b.allowed + ')' + (b.error ? ' · error ' + b.error : ''));
-    }
-  }, 15000);
+  function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); }
+  function ssRegInfo() {
+    var st = LG.screensaver.status(), b = S.brief && S.brief.ss;
+    return 'app: ' + (st.error ? 'error ' + st.error : st.first ? 'registered' : st.on ? 'no answer yet' : 'off') + ', asked ' + st.requests +
+           (st.requests ? ' (no ' + st.blocked + ', yes ' + st.allowed + ')' : '') +
+           ' · service: ' + (b ? (b.error ? 'error ' + b.error : b.on ? 'registered' : 'off') + ', asked ' + b.requests + (b.requests ? ' (no ' + b.blocked + ', yes ' + b.allowed + ')' : '') : (S.ssSvcReg || 'no service'));
+  }
+  function mediaInfo() {
+    if (!media) { return 'lgawake.js missing'; }
+    var m = media.status();
+    return (m.on ? (m.playing ? 'playing' : 'not playing') + ' t=' + m.t + ' s (' + m.size + ')' : 'off') + ' · errors ' + m.errors + (m.lastError ? ' (' + m.lastError + ')' : '') + ' · stalls ' + m.stalls;
+  }
+  function ssShow() {
+    var a = SST && SST.kind === 'A' ? SST : sstBy.A || null, b = SST && SST.kind === 'B' ? SST : sstBy.B || null;
+    function head(t) { return t ? (t.line || 'running, ' + mmss(t.dur - (now() - t.t0)) + ' left') + ' · ' : 'OK = ' + SS_TEST_MIN + '-min test, leave the remote · '; }
+    var ia = head(a) + ssRegInfo() + (S.ssControl ? ' · ' + S.ssControl : ' · Green = control test');
+    var ib = head(b) + 'media ' + mediaInfo();
+    if (BY.ss.res !== (a ? a.res : 'WAIT') || BY.ss.info !== ia) { set('ss', a ? a.res : 'WAIT', ia); }
+    if (BY.ssSvc.res !== (b ? b.res : 'WAIT') || BY.ssSvc.info !== ib) { set('ssSvc', b ? b.res : 'WAIT', ib); }
+  }
+
+  /* the signs of a screensaver over the app, during a test */
+  function sstEvent(kind, what) {
+    if (!SST) { return; }
+    var at = now() - SST.t0;
+    SST.events.push({ at: at, kind: kind, what: what });
+    log('sstest ' + SST.kind + ' +' + mmss(at) + ' ' + kind + ': ' + what);
+    if (kind === 'sign' && !SST.sign) { SST.sign = { at: at, what: what }; }
+    if (kind === 'ask') { SST.asks++; }
+    sstRender();
+  }
   document.addEventListener('visibilitychange', function () {
     log('visibility: ' + (document.hidden ? 'hidden' : 'visible'));
-    if (document.hidden) { S.hidden.push(hms(now())); }
+    if (document.hidden) { S.hidden.push(hms(now())); sstEvent('sign', 'the app went to the background (page hidden)'); }
+    else { sstEvent('info', 'the page is visible again'); }
   });
-  window.addEventListener('blur', function () { log('window blur'); });
-  window.addEventListener('focus', function () { log('window focus'); });
+  window.addEventListener('blur', function () { log('window blur'); sstEvent('sign', 'the app lost the focus (something came over it)'); });
+  window.addEventListener('focus', function () { log('window focus'); sstEvent('info', 'the app has the focus again'); });
+  /* frames: a covered app may stop drawing; also the frame rate with the clip playing */
+  var rafLast = 0, rafN = 0, rafGapMax = 0;
+  function raf() {
+    var t = now();
+    if (rafLast && t - rafLast > 2500) { sstEvent('sign', 'the page did not draw for ' + Math.round((t - rafLast) / 1000) + ' s'); }
+    if (rafLast) { rafGapMax = Math.max(rafGapMax, t - rafLast); }
+    rafLast = t; rafN++;
+    window.requestAnimationFrame(raf);
+  }
+  if (window.requestAnimationFrame) { window.requestAnimationFrame(raf); }
+  /* the TV's power state and the foreground app, logged always (diagnostics), signs during a test */
+  var powerState = null, frontApp = null;
+  function watchTv() {
+    LG.subscribe('luna://com.webos.service.tvpower/power/getPowerState', {}, function (r) {
+      log('power state: ' + js(r).substring(0, 200));
+      if (!r.returnValue) { powerState = 'error ' + (r.errorText || ''); return; }
+      var s = r.state + (r.processing ? ' / ' + r.processing : '') + (r.powerOnReason ? '' : '');
+      if (powerState !== null && s !== powerState) { sstEvent(/^Active$/.test(String(r.state)) && !r.processing ? 'info' : 'sign', 'power state ' + s); }
+      powerState = s;
+    });
+    LG.subscribe('luna://com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+      log('foreground app: ' + js(r).substring(0, 200));
+      if (!r.returnValue) { frontApp = 'unknown (' + (r.errorText || 'error') + ')'; return; }
+      var id = r.appId || '';
+      if (frontApp !== null && id !== frontApp) { sstEvent(id === APP ? 'info' : 'sign', 'foreground app ' + (id || '(none)')); }
+      frontApp = id;
+    });
+  }
+  /* WebAudio while the clip plays: does the game sound keep working? */
+  var actx = null;
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { return 'no WebAudio'; }
+      if (!actx) { actx = new AC(); actx.onstatechange = function () { log('audio context ' + actx.state); if (actx.state !== 'running') { sstEvent('info', 'WebAudio ' + actx.state); } }; }
+      if (actx.resume) { actx.resume(); }
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.08;
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + 0.15);
+      return actx.state;
+    } catch (e) { return 'WebAudio error ' + e; }
+  }
+
+  function setMode(mode) {
+    S.ssMode = mode;
+    ssService();
+  }
+  function ssTest(kind, size) {
+    if (SST) { ssTestEnd('replaced by a new test'); }
+    var names = { A: 'A · tvpower veto', B: 'B · media keep-alive', C: 'control · nothing keeps it awake' };
+    SST = { kind: kind, name: names[kind], t0: now(), dur: SS_TEST_MIN * 60000, events: [], sign: null, asks: 0, res: 'RUN', line: '', frames0: rafN, size: size || 'full' };
+    log('sstest start ' + SST.name + ' for ' + SS_TEST_MIN + ' min (leave the remote alone)');
+    if (media) { media.stop('test'); }
+    if (kind === 'A') { setMode('always'); }
+    else { setMode('off'); }
+    if (kind === 'B' && media) {
+      media.size = SST.size;
+      media.start('test B');
+      window.setTimeout(function () { if (SST && SST.kind === 'B') { SST.audio = beep(); sstEvent('info', 'beep (WebAudio ' + SST.audio + ') with the clip ' + mediaInfo()); } }, 2500);
+    }
+    sstRender();
+  }
+  function ssTestEnd(why) {
+    var t = SST;
+    if (!t) { return; }
+    SST = null;
+    var ran = now() - t.t0, asked = t.asks ? ' · the TV asked ' + t.asks + '×' : ' · the TV did not ask';
+    var full = ran >= t.dur - 1000;
+    if (t.kind === 'C') {
+      if (t.sign) { t.res = 'OK'; t.line = 'control: the TV\'s screensaver came after ' + mmss(t.sign.at) + ' (' + t.sign.what + ')' + asked; }
+      else if (full) { t.res = 'WARN'; t.line = 'control: no sign of a screensaver in ' + mmss(ran) + asked + ' — did you see one? If not, the TV\'s timeout is longer: {"ssmin": 15}'; }
+      else { t.res = 'WARN'; t.line = 'control interrupted after ' + mmss(ran) + ' (' + why + ')' + asked; }
+    } else if (t.sign) {
+      t.res = 'FAIL'; t.line = t.name + ': screensaver after ' + mmss(t.sign.at) + ' (' + t.sign.what + ')' + asked;
+    } else if (full) {
+      t.res = 'OK'; t.line = t.name + ': no screensaver in ' + mmss(ran) + asked + (t.kind === 'A' && !t.asks ? ' (no request: run the control test)' : '') + ' — if you saw none either, it works';
+    } else {
+      t.res = 'WARN'; t.line = t.name + ': interrupted after ' + mmss(ran) + ' (' + why + ')' + (t.sign ? '' : ', no sign until then') + asked;
+    }
+    if (t.kind === 'B') {
+      var fps = ran > 0 ? Math.round((rafN - t.frames0) / (ran / 1000)) : 0;
+      t.line += ' · clip ' + mediaInfo() + ' · ' + fps + ' fps' + (t.audio ? ' · WebAudio ' + (actx ? actx.state : t.audio) : '');
+      if (media) { media.stop('test over'); }
+    }
+    log('sstest end: ' + t.res + ' ' + t.line + ' · events ' + js(t.events).substring(0, 1500));
+    S.ssTests = S.ssTests || [];
+    S.ssTests.push({ kind: t.kind, res: t.res, line: t.line, ranMs: ran, asks: t.asks, sign: t.sign, events: t.events.slice(0, 30), at: t.t0 });
+    sstLast = t; sstBy[t.kind] = t;
+    setMode('window');
+    if (t.kind === 'C') { S.ssControl = t.line; }
+    sstRender();
+    ssShow();
+  }
+  function sstRender() {
+    var box = $('sstest');
+    if (!box) { return; }
+    var t = SST || sstLast;
+    if (!t) { box.className = 'hidden'; return; }
+    box.className = SST ? 'running' : 'done ' + t.res.toLowerCase();
+    var head = SST ? t.name : t.res + ' · ' + t.name;
+    var big = SST ? mmss(t.dur - (now() - t.t0)) : t.res === 'OK' ? 'OK' : t.res === 'FAIL' ? 'FAIL' : '?';
+    var tail = SST ? 'leave the remote alone · ' + (t.kind === 'C' ? 'the TV\'s screensaver should come' : 'the screensaver must not come') +
+      (t.sign ? ' · seen: ' + mmss(t.sign.at) + ' ' + t.sign.what : '') + (t.asks ? ' · the TV asked ' + t.asks + '×' : '') : t.line;
+    box.firstChild.textContent = head;
+    box.childNodes[1].textContent = big;
+    box.childNodes[2].textContent = tail;
+  }
+  window.setInterval(function () {
+    if (SST) {
+      if (now() - SST.t0 >= SST.dur) { ssTestEnd('time'); } else { sstRender(); }
+      if (media && SST && SST.kind === 'B') { media.check(); }
+    }
+  }, 1000);
+  window.setInterval(function () { if (!SST) { ssShow(); } }, 15000);
+  /* keys: a real remote key ends a running test (it restarts the TV's own timer) and is used up by it */
+  function ssKey(code) {
+    if (!SST || fromComputer) { return false; }
+    ssTestEnd('a remote key was pressed (' + code + ')');
+    return true;
+  }
 
   /* ------------------------------------------------------------------ storage */
   function storeTest() {
@@ -613,13 +769,14 @@
     lastKeyAt = now();
     S.keys.push({ code: code, at: now() });
     if (S.keys.length > 200) { S.keys.shift(); }
+    if (ssKey(code)) { return; }
     if (!$('full').className && code !== 406) { $('full').className = 'hidden'; return; }
     switch (code) {
       case 38: sel = (sel + TESTS.length - 1) % TESTS.length; renderSel(); break;
       case 40: sel = (sel + 1) % TESTS.length; renderSel(); break;
       case 13: runOne(TESTS[sel]); break;
       case 403: runAll(); break;
-      case 404: S.ssMode = SS_MODES[(SS_MODES.indexOf(S.ssMode) + 1) % SS_MODES.length]; cfg.ssmode = S.ssMode; try { window.localStorage.setItem('lglab.cfg', js(cfg)); } catch (e) { /* ignore */ } log('screensaver mode ' + S.ssMode); ssShow(); if (BY.ssSvc.res !== 'SKIP') { ssService(); } break;
+      case 404: ssTest('C'); break;
       case 405: keepAliveTest(); break;
       case 406: $('full').className = $('full').className ? '' : 'hidden'; renderTail(); break;
       case 461: case 27: case 8:
@@ -635,7 +792,13 @@
     handleKey(code);
     if (code === 461 || code === 8 || (code >= 37 && code <= 40)) { e.preventDefault(); }
   }, false);
-  function remoteKey(name) { var code = KEYS[name] || parseInt(name, 10); if (code) { log('key (computer) ' + name); handleKey(code); } }
+  function remoteKey(name) {
+    var tests = { TestA: 'A', TestB: 'B', TestC: 'C', TestBtiny: 'B' };
+    if (tests[name]) { log('key (computer) ' + name); ssTest(tests[name], name === 'TestBtiny' ? 'tiny' : 'full'); return; }
+    if (name === 'TestEnd') { ssTestEnd('ended from the computer'); return; }
+    var code = KEYS[name] || parseInt(name, 10);
+    if (code) { log('key (computer) ' + name); fromComputer = true; try { handleKey(code); } finally { fromComputer = false; } }
+  }
   document.addEventListener('mousemove', function () { S.pointer.moves++; }, false);
   document.addEventListener('click', function (e) { S.pointer.clicks++; log('click at ' + e.clientX + ',' + e.clientY + ' on ' + (e.target && e.target.tagName)); keyRow(); }, false);
   document.addEventListener('cursorStateChange', function (e) {
@@ -659,6 +822,7 @@
     window.setTimeout(rtcTest, 3000);
     ssApp();
   }
+  watchTv();
   function boot() {
     fit();
     $('ver').textContent = VERSION + ' · ' + APP;
@@ -672,6 +836,6 @@
     runAll();
     try { if (LG.system() && LG.system().stageReady) { LG.system().stageReady(); } } catch (e) { /* ignore */ }
   }
-  window.LAB = { S: S, cfg: cfg, tests: BY, log: LOG, summary: summary, key: remoteKey };
+  window.LAB = { S: S, cfg: cfg, tests: BY, log: LOG, summary: summary, key: remoteKey, ssTest: ssTest, ssTestEnd: ssTestEnd, media: media };
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();

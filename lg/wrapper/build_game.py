@@ -39,14 +39,20 @@ def build_game(name, cloud, packs, B):
     title_en = (meta.get("name_en") or meta["name"]).strip()
     service = app_id + ".hub" if phones else None
     info = {"app": app_id, "service": service, "port": port, "party": phones, "cloud": cloud or None, "mode": "auto",
-            "game": slug, "version": version, "keepAwake": meta.get("keep_awake") is not False}
-    tags = ('<script src="lg-info.js"></script>\n<script src="lgbridge.js"></script>\n<script src="lg.js"></script>\n' +
+            "game": slug, "version": version, "keepAwake": meta.get("keep_awake") is not False,
+            "awakeMedia": meta.get("keep_awake_media") is not False}
+    tags = ('<script src="lg-info.js"></script>\n<script src="lgbridge.js"></script>\n<script src="lgawake.js"></script>\n'
+            '<script src="lg.js"></script>\n' +
             ('<script src="party-ws.js"></script>\n' if phones else ""))
     files = dict(files)
     files["index.html"] = head_inject(html, tags).encode("utf-8")
     files["lg-info.js"] = ("window.LG_INFO = %s;\n" % json.dumps(info, ensure_ascii=False)).encode("utf-8")
     files["lgbridge.js"] = (B.LG / "common" / "lgbridge.js").read_bytes()
+    files["lgawake.js"] = (B.LG / "common" / "lgawake.js").read_bytes()
     files["lg.js"] = (HERE / "lg.js").read_bytes()
+    if info["keepAwake"] and info["awakeMedia"]:
+        files["lg-awake.mp4"] = (B.LG / "common" / "lg-awake.mp4").read_bytes()   # the media keep-alive (lg.js)
+        files["lg-awake.webm"] = (B.LG / "common" / "lg-awake.webm").read_bytes()
     if phones:
         files["party-ws.js"] = (B.ROOT / "cloud" / "client" / "party-ws.js").read_bytes()
     for rel, data in files.items():

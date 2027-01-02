@@ -8,6 +8,7 @@
  *                       <data dir>/perf.json so they survive the service's restarts
  *   /story/<id>         the page of a kept story (res/phone/story.html); /api/stories/<id> its JSON, POST
  *                       /api/rooms/CODE/story keeps one (hub 1.5.0)
+ *   /awake              GET: keeping the TV awake (the 10-minute window, tvpower requests/answers, the media keep-alive)
  *   /lab, /lab/echo     the LG Lab phone page and a bare echo for round-trip timing
  *   /lab/log            GET: the service's log + what the app posted; POST: the app adds lines
  *   /lab/state          GET: the app's last reported state (JSON)      /lab/key?k=Down  press a key in the app
@@ -46,7 +47,7 @@ function cleanIp(ip) { ip = String(ip || ''); return ip.indexOf('::ffff:') === 0
 function isLocal(ip) { return ip === '127.0.0.1' || ip === '::1' || ip === 'localhost'; }
 
 /* opts: {hub, resDir, log(s), logText() -> string, upstream (base URL for packs), packs (packs.js runner or null),
- *        hooks: {seen(ip, path), state(), key(k), appLog(text)}} */
+ *        hooks: {seen(ip, path), state(), key(k), appLog(text), awake()}} */
 function Server(opts) {
   this.hub = opts.hub;
   this.resDir = opts.resDir;
@@ -207,6 +208,7 @@ Server.prototype.route2 = function (req, res, method, p, query, body, ip) {
       throw new ApiError(404, 'not_found', 'Нет такого адреса');
     }
     if (p === '/health') { reply(res, 200, hub.health({ packs: this.packNames(), service: this.version })); return; }
+    if (p === '/awake') { reply(res, 200, this.hooks.awake ? this.hooks.awake() : { ok: false, error: 'no keep-awake here' }); return; }
     if (p === '/perf') {
       var g = query.game ? String(query.game) : null;
       reply(res, 200, { ok: true, records: this.perf.filter(function (r) { return !g || r.game === g; }) });

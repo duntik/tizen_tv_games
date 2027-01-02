@@ -13,8 +13,9 @@ ES5 with Node core modules only for the service, so webOS 5/6 (Node 8.12) and ev
 | `service/hub.js` | rooms, players, views, events, drawings: the relay (same rules and limits as `Hub.cs`) |
 | `service/server.js` | HTTP: `/api/…`, SSE streams, `/health`, the phone page, `/party.js`, `/packs/…` (shipped, else from the cloud hub), `/lab/…`, `/perf` (the frame-time records the game page posts, kit `gfx.js`; kept in `<data dir>/perf.json`; `curl http://<TV>:<port>/perf`) |
 | `service/packs.js`, `service/packs/` | content packs built on the TV (port of the hub's pack runner): «Кадр» builds `kadr_films` from TMDB with the owner's key (`lg-service.json` `builders`, set per game in `build.py` BUILDERS) |
-| `service/main.js` | the service: Luna methods `start`, `info`, `heartbeat` (subscription), `keepAlive`, `screensaver`, `selftest`, `log`, `stop`; standalone with `--port` for tests |
+| `service/main.js` | the service: Luna methods `start`, `info`, `heartbeat` (subscription), `keepAlive`, `screensaver`, `awake`, `selftest`, `log`, `stop`; standalone with `--port` for tests |
 | `common/lgbridge.js` | Luna calls without webOSTV.js (`PalmServiceBridge`), device info, launch params, the screensaver client (tvpower) |
+| `common/lgawake.js`, `common/lg-awake.mp4`/`.webm` | keeping the TV awake while people play: the 10-minute window (page and service) and the media keep-alive clip (page) |
 | `wrapper/` | the game wrapper: `loader.js` (starts the service, chooses the hub), `lg.js` (first script of every game page), `build_game.py` |
 | `lab/` | **LG Lab**, the test app (below), and `phone.html`, its phone page |
 | `build.py` | `build/lg/<app id>/{app,service}` → `ares-package` → `lg/dist/<app id>.ipk` |
@@ -36,10 +37,26 @@ that port is taken, the service tries the next ones.
   the choice and is stored.
 - `lg.js` holds a heartbeat subscription. Without one, `webos-service` exits about 5 s after its last call, so the
   subscription keeps the hub alive while the game is open. `lg.js` restarts the hub if it dies.
-- **Screensaver**: `lg.js` registers with `luna://com.webos.service.tvpower/power/registerScreenSaverRequest`
-  (the calls Kodi's webOS port uses). Before the TV starts its screensaver, `lg.js` answers `ack: false` if the
-  remote or a phone was used in the last 10 minutes; otherwise the screensaver comes as usual. `appinfo.json` also
-  has `screenSaverProperties.preferredType: 2` (documented: 30-minute timeout on OLED).
+- **Keeping the TV awake** (as `shell/src/Awake.cs` on Samsung): every human action — a phone answer, button, vote,
+  typing or aim, a new player (counted by the hub), a remote key or the Magic Remote — opens a 10-minute window
+  (`common/lgawake.js`). Game events (a new screen on the phones), open phone streams and reconnects do not. Inside
+  the window:
+  1. **tvpower veto**: the page (client name = app id) and the service (`<app id>.hub`) are registered with
+     `luna://com.webos.service.tvpower/power/registerScreenSaverRequest` (the calls of Kodi's webOS port, SDL-webOS,
+     RetroArch and the YouTube ports). When the TV is about to start its screensaver it asks, and both answer
+     `responseScreenSaverRequest {ack: false}`. Outside the window, or while the app is in the background, `ack: true`.
+  2. **media keep-alive**: a muted, silent 320×180 black H.264 clip (`lg-awake.mp4`, 23 KB; WebM fallback for desktop
+     tests) loops in a `<video>` over the whole window at opacity 0.01 under the page (LG: no screensaver during
+     full-screen video). Started when the window opens, removed (decoder freed) when it closes or the app goes to the
+     background. Off with the launch parameter `{"awakeMedia": false}` (stored; `true` or `""` undoes it) or
+     `"keep_awake_media": false` in game.json.
+  3. best effort: a screen Wake Lock where the engine has one, and a phone action while the TV's screensaver app is in
+     front (`getForegroundAppInfo`) brings the game back with `webOSSystem.activate()` (another app is left alone).
+  Ten minutes after the last human action all of it stops and the screensaver comes as usual. `appinfo.json` of the
+  games has `screenSaverProperties.preferredType: 2` (OLED: 30-minute timeout, the OSD dimmed; `--ss-type 0` leaves it
+  out); LG Lab has none. Every request, answer and state change is in the service log (`/lab/log`), and
+  `curl http://<TV>:<port>/awake` shows the window, the humans by kind, the tvpower counters of the service and the
+  page, and the clip. `game.json` `"keep_awake": false` turns it all off.
 - Keys and the Magic Remote are handled by tvkit (`TV.platform === 'webos'`): Back 461, colour keys 403–406, the
   pointer, `cursorStateChange`. Exit uses `window.close()`.
 - Titles: English in `appinfo.json`, Russian in `resources/ru/appinfo.json`.
@@ -62,12 +79,20 @@ serves both at `http://<TV>:8890/lab/log` and `/lab/state`.
 | Service self-test | binds on 0.0.0.0, 127.0.0.1, the LAN IP, ports 80 and 1023, an ephemeral port; outbound HTTP from Node |
 | B: cloud hub (3 rows) | `/health` from the TV, a room on the cloud (**QR B** → `https://<cloud>/lab.html`), phone round trips |
 | C: WebRTC | an RTCPeerConnection data channel inside the TV (loopback): open time, RTT, ICE candidate types |
-| Screensaver (app / service) | tvpower registration and the requests the TV sends; Green cycles *always block / block while people play / allow* |
+| 17 Screensaver A: tvpower veto | OK starts a timed idle test (5 min; `{"ssmin": N}`): the app and the service answer every request `ack: false`, no clip |
+| 18 Screensaver B: media keep-alive | OK starts the same test with tvpower answering `ack: true` and the invisible full-screen clip playing (frame rate and WebAudio checked) |
+| control (Green) | nothing keeps the TV awake: when does its screensaver come by itself (the TV's timeout)? |
 | localStorage, keys / pointer | storage survives restarts; every key code seen, pointer moves and clicks |
 
-Keys: ▲▼ choose, OK runs a row again, Red runs everything again, Green changes the screensaver mode, Yellow runs
+Keys: ▲▼ choose, OK runs a row again, Red runs everything again, Green runs the screensaver control test, Yellow runs
 the keep-alive test, Blue shows the full log, Back twice exits. From a computer:
-`curl 'http://<TV>:8890/lab/key?k=Red'` (Up, Down, OK, Back, Red, Green, Yellow, Blue).
+`curl 'http://<TV>:8890/lab/key?k=Red'` (Up, Down, OK, Back, Red, Green, Yellow, Blue; `TestA`, `TestB`, `TestC`,
+`TestBtiny` (a 16 px clip, for comparison), `TestEnd` start and end the screensaver tests without touching the TV's timer).
+
+Screensaver tests: a big box shows the countdown and then the verdict. A real remote key ends a test (it restarts the
+TV's own timer). The app looks for the signs of a screensaver over it (focus lost, page hidden or not drawn, the
+foreground app, the power state, the TV's requests); what you see counts too: if the screensaver came in test A or B,
+that method does not work on this TV. Order: control first (expect the screensaver after ~2 min), then A, then B.
 
 The log can also be read without approach A:
 - `ares-launch … -p '{"log":"http://<computer>:8765"}'` with `python3 dance/tools/beacon_server.py --port 8765`;
@@ -116,6 +141,8 @@ python3 lg/build.py --all                 # needs ares-package (npm i -g @webos-
 python3 lg/build.py quiz --cloud https://party-hub.NAME.workers.dev --packs packs
 python3 lg/build.py --all --no-package && python3 lg/tests/games_smoke.py && python3 lg/tests/lab_smoke.py
 python3 lg/tests/kadr_pack.py              # «Кадр»: the TV's pack builder = kadr/packs/kadr_films.py (fake TMDB)
+node lg/tests/awake_unit.js                # the keep-awake window and the clip (fake clock)
+python3 lg/tests/awake_shim.py             # lg.js + service: simulated tvpower requests, acks, the clip, GET /awake
 # the Party Hub suites against the service, under any Node:
 cd party && PARTY_SERVER_CMD="node ../lg/service/main.js --port {port} --res . --state {state}" python3 tests/e2e.py
 ```
@@ -126,7 +153,9 @@ under Node 22, Node 8.12 and Node 0.12. The CI workflow starts the service under
 
 - Can a phone reach a port opened by a Developer Mode service (row *A: phone*)? LG staff on the forum: "webOS TV
   cannot be used as a server". If it cannot, build with `--cloud` and launch with `{"hub":"cloud"}`.
-- Does a web app get `tvpower` screensaver requests, and does `ack: false` hold the screensaver off?
+- Does a web app get `tvpower` screensaver requests, and does `ack: false` hold the screensaver off (LG Lab row 17)?
+  Does the invisible full-screen clip hold it off (row 18)? SDL-webOS apps (ack: false) were reported to keep it
+  away on C2/webOS 25 and C6/webOS 26; LG staff: the screensaver always runs except during full-screen video.
 - How long does the service stay alive with the heartbeat, and is `keepAlive` honoured?
 - ACG: `requiredACG` lists `activity.operation`, `network.query`, `systemconfig.query` and `deviceinfo.query`.
   It is enforced from webOS 27; on webOS 26 only when enforcement is switched on.

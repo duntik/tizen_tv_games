@@ -6,11 +6,14 @@
  *   info                           Node/process/network facts, without starting anything
  *   heartbeat (subscribe: true)    status every 5 s + {key} pressed from /lab/key + {seen} phones; keeps the service alive
  *   keepAlive {on}                 hold / release an ActivityManager activity (the service outlives the app while held)
- *   screensaver {on, block}        the TV's screensaver requests (tvpower), answered from the service
+ *   screensaver {on, block}        the TV's screensaver requests (tvpower), answered from the service: "no" while
+ *                                  the keep-awake window is on and the app page is open and visible (block 'always': always "no", LG Lab)
+ *   awake {human, visible, page}   from the app page: a remote key (extends the window), its visibility, its keep-awake status
  *   selftest {cloud}               bind tests (0.0.0.0, 127.0.0.1, port 80, ephemeral), outbound HTTP, writable dirs
  *   log                            the recent log lines            applog {lines} / state {state}  from the app
  *   stop                           close the HTTP hub
  *
+ * HTTP GET /awake: the keep-awake window, the tvpower counters (service and page) and the page's media keep-alive.
  * Without webos-service (a computer, tests):  node main.js --port 8890 --res DIR [--state FILE] [--data DIR] [--dev]
  * [--builders kadr_films] [--fetch-interval S] [--fetch-retries N] [--rebuild-interval S]
  * (positional "PORT RESDIR [STATE]" works too).
@@ -29,6 +32,8 @@ var Hub = require('./hub');
 var Server = require('./server');
 var PacksLib = null;
 try { PacksLib = require('./packs'); } catch (e0) { PacksLib = null; }
+var Awake = null;
+try { Awake = require('./lgawake'); } catch (e1) { try { Awake = require('../common/lgawake'); } catch (e1b) { Awake = null; } }
 
 var HERE = __dirname;
 var CFG = {};
@@ -123,12 +128,16 @@ function findDataDir() {
 
 /* ------------------------------------------------------------------ the hub */
 var lastHuman = 0, lastGame = 0, humans = 0;
+/* the keep-awake window (lgawake.js, as shell/src/Awake.cs): phones here, remote keys from the app page */
+var AW = Awake ? new Awake.Window({ log: log }) : null;
+var awakePage = { visible: null, report: null, at: 0, keys: 0 };
+if (AW) { setInterval(function () { AW.tick(); }, 1000); }
 var DATA = findDataDir();
 var statePath = OPT.state ? path.resolve(OPT.state) : DATA.dir ? path.join(DATA.dir, 'party-state.json') : null;
 var hub = new Hub({
   statePath: statePath, log: log,
-  onHuman: function (why) { lastHuman = Date.now(); humans++; push({ human: why }); },
-  onGame: function () { lastGame = Date.now(); }
+  onHuman: function (why) { lastHuman = Date.now(); humans++; if (AW) { AW.human(why); } push({ human: why }); },
+  onGame: function (why) { lastGame = Date.now(); if (AW) { AW.game(why); } }
 });
 hub.load();
 
@@ -173,8 +182,21 @@ var hooks = {
   },
   state: function () { return { ok: true, service: status(), app: appState }; },
   key: function (k) { push({ key: k }); log('key from HTTP: ' + k + ' (subscribers: ' + subs.length + ')'); return subs.length > 0; },
-  appLog: function (text, ip) { addAppLog(String(text || '').split('\n'), ip); }
+  appLog: function (text, ip) { addAppLog(String(text || '').split('\n'), ip); },
+  awake: function () { return awakeStatus(); }
 };
+
+/* GET /awake: what keeps the TV awake, for a computer (lg-kit collect.command) */
+function awakeStatus() {
+  var t = Date.now();
+  return { ok: true, service: SERVICE_ID, version: CFG.version || PKG.version || '', now: t, uptime: t - STARTED,
+           window: AW ? AW.status() : null, keeping: awakeKeeping(), tvpower: ss.status(),
+           page: { visible: awakePage.visible, open: subs.length > 0, keysReported: awakePage.keys,
+                   reportAgo: awakePage.at ? t - awakePage.at : null, status: awakePage.report },
+           phones: Object.keys(phones).length, players: hub.playerCount() };
+}
+/* the service's own vote: the window is on, the page is open (a heartbeat subscriber) and not in the background */
+function awakeKeeping() { return !!AW && AW.tick() && subs.length > 0 && awakePage.visible !== false; }
 
 function addAppLog(lines, ip) {
   (lines || []).forEach(function (l) { l = String(l); if (l.length) { log('app' + (ip && !own(ip) ? '@' + ip : '') + ': ' + l.substring(0, 2000)); } });
@@ -189,7 +211,7 @@ function status() {
     port: serverPort || null, host: server ? server.host : null, listening: !!server, startError: startError,
     ip: bestIp(), ips: lanIps(), rooms: hub.roomCount(), players: hub.playerCount(), requests: server ? server.requests : 0,
     lastHumanAgo: lastHuman ? Date.now() - lastHuman : null, humanWindow: !!lastHuman && Date.now() - lastHuman < HUMAN_WINDOW_MS,
-    humans: humans, lastGameAgo: lastGame ? Date.now() - lastGame : null,
+    humans: humans, lastGameAgo: lastGame ? Date.now() - lastGame : null, awake: AW ? AW.status() : null,
     phones: Object.keys(phones).map(function (k) { return phones[k]; }),
     dataDir: DATA.dir, statePath: statePath, keepAlive: !!keepActivity, subscribers: subs.length,
     screensaver: ss.status(), upstream: upstream, onTv: ON_TV, mem: process.memoryUsage ? process.memoryUsage().rss : null,
@@ -235,7 +257,7 @@ function brief() {
   return { uptime: Date.now() - STARTED, pid: process.pid, port: serverPort || null, listening: !!server, rooms: hub.roomCount(),
            players: hub.playerCount(), lastHumanAgo: lastHuman ? Date.now() - lastHuman : null,
            humanWindow: !!lastHuman && Date.now() - lastHuman < HUMAN_WINDOW_MS, phones: Object.keys(phones).length,
-           requests: server ? server.requests : 0, ss: ss.status() };
+           requests: server ? server.requests : 0, ss: ss.status(), awake: AW ? AW.status() : null };
 }
 
 /* ------------------------------------------------------------------ keep-alive activity */
@@ -258,31 +280,40 @@ function keepAlive(on, cb) {
 
 /* ------------------------------------------------------------------ screensaver (tvpower), service side */
 var ss = (function () {
-  var st = { on: false, block: true, requests: 0, blocked: 0, allowed: 0, last: null, error: null, reg: null };
+  var st = { on: false, block: true, requests: 0, blocked: 0, allowed: 0, failed: 0, last: null, lastAck: null, error: null, first: null, since: null };
   var sub = null;
   return {
-    status: function () { return { on: st.on, block: st.block, requests: st.requests, blocked: st.blocked, allowed: st.allowed, last: st.last, error: st.error }; },
+    status: function () {
+      return { on: st.on, block: st.block, requests: st.requests, blocked: st.blocked, allowed: st.allowed, failed: st.failed,
+               last: st.last, lastAgo: st.last ? Date.now() - st.last : null, lastAck: st.lastAck, error: st.error, first: st.first, since: st.since };
+    },
     set: function (on, block, cb) {
       st.block = block !== false;
       if (!theService) { st.error = 'not on a TV'; cb({ returnValue: false, errorText: st.error }); return; }
       if (!on) { if (sub) { try { sub.cancel(); } catch (e) { /* ignore */ } sub = null; } st.on = false; cb({ returnValue: true, on: false }); return; }
-      if (sub) { cb({ returnValue: true, on: true, already: true }); return; }
-      st.on = true; st.error = null;
+      if (sub) { cb({ returnValue: true, on: true, already: true, first: st.first }); return; }
+      st.on = true; st.error = null; st.since = Date.now();
+      log('screensaver (service): register as ' + SERVICE_ID + ', block ' + st.block);
       sub = theService.subscribe('luna://com.webos.service.tvpower/power/registerScreenSaverRequest', { subscribe: true, clientName: SERVICE_ID });
       var answered = false;
       sub.on('response', function (m) {
         var pl = m.payload || {};
-        if (!answered) { answered = true; cb({ returnValue: pl.returnValue !== false, first: pl }); }
+        if (!answered) { answered = true; st.first = JSON.stringify(pl).substring(0, 200); cb({ returnValue: pl.returnValue !== false, first: pl }); }
         log('screensaver (service): ' + JSON.stringify(pl).substring(0, 300));
-        if (pl.returnValue === false) { st.error = pl.errorText || 'failed'; return; }
-        if (pl.timestamp === undefined) { return; }
+        if (pl.returnValue === false) { st.error = pl.errorText || ('errorCode ' + pl.errorCode); return; }
+        if (pl.timestamp === undefined || pl.timestamp === null) { return; }
         st.requests++; st.last = Date.now();
-        var inWindow = !!lastHuman && Date.now() - lastHuman < HUMAN_WINDOW_MS;
-        var ack = !(st.block && (inWindow || st.block === 'always'));
+        var ack = decideAck(st.block), t0 = Date.now(), w = AW ? AW.status() : {};
+        st.lastAck = ack;
         if (ack) { st.allowed++; } else { st.blocked++; }
+        log('screensaver (service): the TV asks (#' + st.requests + '), answer ack=' + ack + (ack ? ' (let it come)' : ' (keep awake)') +
+            ' · window ' + (w.active ? 'on, last human ' + Math.round((w.lastHumanAgo || 0) / 1000) + ' s ago (' + w.why + ')' : 'off') +
+            ' · page ' + (subs.length ? (awakePage.visible === false ? 'hidden' : 'open') : 'closed') + (st.block === 'always' ? ' · mode always' : ''));
         theService.call('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
           { clientName: SERVICE_ID, ack: ack, timestamp: pl.timestamp }, function (r) {
-            log('screensaver response ack=' + ack + ': ' + JSON.stringify(r.payload).substring(0, 200));
+            var rp = r.payload || {};
+            if (rp.returnValue === false) { st.failed++; }
+            log('screensaver (service): response ack=' + ack + ' -> ' + JSON.stringify(rp).substring(0, 200) + ' in ' + (Date.now() - t0) + ' ms');
           });
         push({ screensaver: { from: 'service', ack: ack, timestamp: pl.timestamp } });
       });
@@ -290,6 +321,13 @@ var ss = (function () {
     }
   };
 })();
+
+/* the answer to one tvpower request: block 'always' (LG Lab) -> no; true -> no while people play; false -> yes */
+function decideAck(block) {
+  if (block === 'always') { return false; }
+  if (!block) { return true; }
+  return !awakeKeeping();
+}
 
 /* ------------------------------------------------------------------ self test */
 function tryListen(port, host, cb) {
@@ -359,6 +397,16 @@ var METHODS = {
     m.respond({ returnValue: true });
   },
   keepAlive: function (m) { keepAlive(!!(m.payload || {}).on, function (r) { m.respond(r); }); },
+  awake: function (m) {
+    var p = m.payload || {};
+    if (p.human && AW) { AW.human(String(p.human).substring(0, 60)); awakePage.keys++; }
+    if (p.visible === true || p.visible === false) {
+      if (awakePage.visible !== p.visible) { log('awake: the app page is ' + (p.visible ? 'visible' : 'in the background')); }
+      awakePage.visible = p.visible;
+    }
+    if (p.page && typeof p.page === 'object') { awakePage.report = p.page; awakePage.at = Date.now(); if (p.page.visible === true || p.page.visible === false) { awakePage.visible = p.page.visible; } }
+    m.respond({ returnValue: true, window: AW ? AW.status() : null, keeping: awakeKeeping() });
+  },
   screensaver: function (m) { var p = m.payload || {}; ss.set(p.on !== false, p.block === 'always' ? 'always' : p.block !== false, function (r) { m.respond(r); }); },
   selftest: function (m) { selftest(m.payload || {}, function (r) { r.returnValue = true; m.respond(r); }); },
   heartbeat: function (m) {

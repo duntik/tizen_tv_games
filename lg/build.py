@@ -5,7 +5,8 @@
     python3 lg/build.py quiz spy ...        -> lg/dist/com.duntik.lg.<slug>.ipk
     python3 lg/build.py --all               -> LG Lab + every game of tools/build_shell.py
 Options: --cloud URL (fallback hub baked into games), --packs DIR (content packs for the service),
-         --ares DIR_OR_BIN (ares-package; default: on PATH), --out DIR (default lg/dist), --no-package.
+         --ares DIR_OR_BIN (ares-package; default: on PATH), --out DIR (default lg/dist), --no-package,
+         --ss-type 2|0  screenSaverProperties.preferredType of the games (default 2; 0 leaves it out).
          --kadr-config FILE  a PRIVATE build of «Кадр» with the owner's TMDB key (kadr_config.json, see
                              kadr/packs/README.md): only `kadr`, only with --out outside the repository, built in a
                              temporary folder that is removed afterwards (lg/tools/build_kadr_private.sh does this).
@@ -32,7 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LG = ROOT / "lg"
 BUILD = ROOT / "build" / "lg"
-VERSION_LAB = "1.0.0"
+VERSION_LAB = "1.1.0"
 LAB_PORT = 8890
 PREFIX = "com.duntik.lg."
 # game folder -> content packs its service builds on the TV (lg/service/packs/<name>.js)
@@ -40,6 +41,10 @@ BUILDERS = {"kadr": ["kadr_films"]}
 # fields of kadr_config.json a private build carries (kadr/packs/README.md)
 KADR_FIELDS = ("api_key", "read_token", "max_items", "exclude_ids", "time_budget_s", "refresh_days", "api_base")
 PRIVATE = {"kadr_config": None}
+# screenSaverProperties.preferredType of the games (--ss-type): 2 = OLED timeout 30 min with the OSD dimmed (LG's guide),
+# 0 = none (the TV's own short timeout; the keep-awake of lg.js answers it). LG Lab never has it, so its screensaver
+# tests (rows 17-18) see the TV's short timeout within a few minutes.
+SS = {"type": 2}
 
 
 def load(name, path):
@@ -128,6 +133,7 @@ def service_dir(out, app_id, port, version, title, cloud, packs, slug=None):
     d.mkdir(parents=True, exist_ok=True)
     for f in ("main.js", "hub.js", "server.js", "packs.js"):
         shutil.copy(LG / "service" / f, d / f)
+    shutil.copy(LG / "common" / "lgawake.js", d / "lgawake.js")      # the keep-awake window (also in the page)
     builders = BUILDERS.get(slug, [])
     write_builders(d, builders)
     if slug == "kadr" and PRIVATE["kadr_config"]:
@@ -154,16 +160,18 @@ def service_dir(out, app_id, port, version, title, cloud, packs, slug=None):
     return d, svc
 
 
-def appinfo(app_id, version, title, extra=None):
+def appinfo(app_id, version, title, extra=None, ss_type=None):
+    ss_type = SS["type"] if ss_type is None else ss_type
     info = {
         "id": app_id, "version": version, "vendor": "duntik", "type": "web", "main": "index.html", "title": title,
         "icon": "icon.png", "largeIcon": "largeIcon.png", "splashBackground": "splash.png", "resolution": "1920x1080",
         "disableBackHistoryAPI": True, "handlesRelaunch": False, "iconColor": "#101114",
-        "screenSaverProperties": {"preferredType": 2},
         # ACG (Luna permissions): checked on webOS 26 when enforcement is on, required from webOS 27. The app's
         # own service needs no group; the in-app service has no declaration of its own (it is covered here).
         "requiredACG": ["activity.operation", "network.query", "systemconfig.query", "deviceinfo.query"],
     }
+    if ss_type:
+        info["screenSaverProperties"] = {"preferredType": ss_type}
     info.update(extra or {})
     return json.dumps(info, ensure_ascii=False, indent=2) + "\n"
 
@@ -178,6 +186,9 @@ def build_lab(cloud=None, packs=None):
     for f in (LG / "lab" / "app").iterdir():
         shutil.copy(f, app / f.name)
     shutil.copy(LG / "common" / "lgbridge.js", app / "lgbridge.js")
+    shutil.copy(LG / "common" / "lgawake.js", app / "lgawake.js")
+    shutil.copy(LG / "common" / "lg-awake.mp4", app / "lg-awake.mp4")
+    shutil.copy(LG / "common" / "lg-awake.webm", app / "lg-awake.webm")
     shutil.copy(ROOT / "party" / "party.js", app / "party.js")
     shutil.copy(ROOT / "cloud" / "client" / "party-ws.js", app / "party-ws.js")
     svcd, svc = service_dir(out, app_id, LAB_PORT, VERSION_LAB, "LG Lab", cloud, packs)
@@ -188,7 +199,7 @@ def build_lab(cloud=None, packs=None):
     write(app / "icon.png", lab_icon(80))
     write(app / "largeIcon.png", lab_icon(130))
     write(app / "splash.png", shellb.make_splash(lab_icon(512), "#0a0c12"))
-    write(app / "appinfo.json", appinfo(app_id, VERSION_LAB, "LG Lab"))
+    write(app / "appinfo.json", appinfo(app_id, VERSION_LAB, "LG Lab", ss_type=0))
     print("OK  %s  (LG Lab %s, service %s, port %d)" % (out, VERSION_LAB, svc, LAB_PORT))
     return out
 
@@ -243,6 +254,11 @@ def main(argv):
     ares_hint = take("--ares")
     dist = Path(take("--out") or (LG / "dist"))
     kadr_cfg = take("--kadr-config")
+    ss_type = take("--ss-type")
+    if ss_type is not None:
+        if ss_type not in ("0", "2"):
+            kit.fail("--ss-type: 2 or 0")
+        SS["type"] = int(ss_type)
     nopkg = "--no-package" in argv
     argv = [a for a in argv if a != "--no-package"]
     names = argv

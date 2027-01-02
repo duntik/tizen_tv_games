@@ -41,10 +41,12 @@ jobs:
             mkdir -p /tmp/n$v && (cd /tmp/n$v && npm pack node-linux-x64@$v >/dev/null 2>&1 && tar xzf node-linux-x64-$v.tgz)
             N=/tmp/n$v/package/bin/node
             $N --version
+            $N lg/tests/awake_unit.js > /tmp/awake$v.log || { cat /tmp/awake$v.log; exit 1; }
             $N lg/service/main.js --port 8877 --res party --state /tmp/st$v.json > /tmp/svc$v.log 2>&1 &
             P=$!
             for i in $(seq 1 50); do curl -fs localhost:8877/health > /dev/null && break; sleep 0.1; done
             curl -fs -X POST localhost:8877/api/rooms -d '{"game":"ci","title":"CI"}' | grep -q '"ok":true'
+            curl -fs localhost:8877/awake | grep -q '"window"'
             kill $P; wait $P 2>/dev/null || true
           done
       - name: Content packs (latest cloud-packs run, optional)

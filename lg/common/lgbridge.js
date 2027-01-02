@@ -109,34 +109,43 @@
    *   luna://com.webos.service.tvpower/power/registerScreenSaverRequest {subscribe: true, clientName}
    *   -> a message with `timestamp` when the screensaver is about to start
    *   luna://com.webos.service.tvpower/power/responseScreenSaverRequest {clientName, ack, timestamp}
+   * (SDL-webOS, RetroArch and the YouTube ports do the same; tvpower waits ~3 s for the answers, then goes on). The
+   * TV asks only when its own timeout is over: a few minutes on OLED, 30 min with screenSaverProperties type 2.
    * opts.decide() -> true to block this time (e.g. "somebody played in the last 10 minutes"). */
   LG.screensaver = (function () {
-    var st = { on: false, sub: null, requests: 0, blocked: 0, allowed: 0, last: null, error: null, first: null, log: [] };
+    var st = { on: false, sub: null, requests: 0, blocked: 0, allowed: 0, failed: 0, last: null, error: null, first: null, since: null, name: null, log: [] };
     var opts = {};
     function note(s) { st.log.push(new Date().toTimeString().substring(0, 8) + ' ' + s); if (st.log.length > 30) { st.log.shift(); } if (opts.log) { opts.log(s); } }
     return {
       start: function (o) {
         opts = o || {};
         if (st.sub) { return; }
-        st.on = true; st.error = null;
-        var name = opts.clientName || LG.appId() || 'lg-app';
+        st.on = true; st.error = null; st.first = null; st.since = Date.now();
+        var name = st.name = opts.clientName || LG.appId() || 'lg-app';
+        note('register as ' + name);
         st.sub = LG.subscribe('luna://com.webos.service.tvpower/power/registerScreenSaverRequest', { clientName: name }, function (r) {
-          if (!st.first) { st.first = r; note('register: ' + JSON.stringify(r).substring(0, 200)); }
-          if (!r.returnValue) { st.error = r.errorText || 'failed'; note('error: ' + st.error); return; }
-          if (r.timestamp === undefined) { return; }
+          if (!st.first) { st.first = JSON.stringify(r).substring(0, 200); note('register: ' + st.first); }
+          if (!r.returnValue) { st.error = r.errorText || ('errorCode ' + r.errorCode); note('error: ' + st.error); return; }
+          if (r.timestamp === undefined || r.timestamp === null) { return; }
           st.requests++; st.last = Date.now();
           var block = true;
-          try { block = opts.decide ? !!opts.decide() : true; } catch (e) { block = true; }
+          try { block = opts.decide ? !!opts.decide(r) : true; } catch (e) { block = true; }
           if (block) { st.blocked++; } else { st.allowed++; }
+          var t0 = Date.now();
           LG.call('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
             { clientName: name, ack: !block, timestamp: r.timestamp }, function (r2) {
-              note('request ' + r.timestamp + ' -> ack ' + !block + ': ' + (r2.returnValue ? 'ok' : r2.errorText));
+              if (!r2.returnValue) { st.failed++; }
+              note('request #' + st.requests + ' ' + JSON.stringify(r).substring(0, 120) + ' -> ack ' + !block + (block ? ' (keep awake)' : ' (let it come)') +
+                   ': ' + (r2.returnValue ? 'ok' : 'error ' + (r2.errorText || r2.errorCode)) + ' in ' + (Date.now() - t0) + ' ms');
               if (opts.onRequest) { opts.onRequest(!block, r, r2); }
             });
         });
       },
-      stop: function () { if (st.sub) { st.sub.cancel(); st.sub = null; } st.on = false; },
-      status: function () { return { on: st.on, requests: st.requests, blocked: st.blocked, allowed: st.allowed, last: st.last, error: st.error, log: st.log.slice(0) }; }
+      stop: function () { if (st.sub) { st.sub.cancel(); st.sub = null; note('unregistered'); } st.on = false; },
+      status: function () {
+        return { on: st.on, name: st.name, first: st.first, requests: st.requests, blocked: st.blocked, allowed: st.allowed, failed: st.failed,
+                 last: st.last, since: st.since, error: st.error, log: st.log.slice(0) };
+      }
     };
   })();
 })(window);
