@@ -535,6 +535,19 @@ by `key` (memory and `localStorage`), so later views may send just `"art": "bs-1
 unknown key or a sheet that isn't such a URI the board is drawn as before; an older page ignores both fields. Used by
 Battleship.
 
+**Skin «ttt»** (phone page of 2 January 2027; `party.js` and the hubs unchanged): `"skin": "ttt"` draws ultimate
+tic-tac-toe — `size` 9 as 3 × 3 small boards on squared paper, or `size` 3 as one board. `cells` as usual, row by row
+over the whole grid: `x` / `o` the marks (blue cross, red nought), `.` a cell that may be played, `*` another empty
+cell; the small boards that have a `.` cell are lit with a highlighter. `won` (9 characters, a small board each: `.`
+open, `x` / `o` won — covered by a big mark, `-` drawn — hatched), `wline` (the small boards of the winning line,
+outlined), `me` (`x` | `o`: the aimed cell shows the player's mark faintly), `hint: false` (no dots on the playable
+cells), `dest` (81 characters: for each `.` cell the board it sends the other player to, `0`–`8`, or `f` for a free
+move — shown as a dashed frame and `labels.send` / `labels.free` when that cell is aimed at), `labels` (`taken`,
+`full`: the toasts for a cell that can't be played; `aim`: the note before aiming), `last` (a pencil ring). Mode
+`target`: tap a `.` cell to aim, tap it again or the button (`button`, no cell name) → `{type: "action", value:
+"fire:<index>"}`; `actions` (up to 2) are shown in `target` mode too. An older page draws the same view as a plain
+board of `size` 9 (`size` 3 falls back to 10 there). Used by Ultimate Tic-Tac-Toe.
+
 ### `aim` — a crosshair on the TV (since 1.8.0)
 ```json
 {"type": "aim", "id": "r2", "repeat": true, "title": "Round 2 · Clay", "text": "Gold ×5 · don't hit the pigeons",

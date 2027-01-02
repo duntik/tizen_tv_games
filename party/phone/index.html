@@ -477,6 +477,46 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
 .gd .gc.gh-ok { background: rgba(43, 208, 123, .55); }
 .gd .gc.gh-bad { background: rgba(255, 84, 104, .6); }
 .gd .gc.is-dim { opacity: .45; }
+/* grid skin «ttt» (phone page of 2 January 2027; party.js and the hubs unchanged): ultimate tic-tac-toe — a 9 × 9 board
+   in 3 × 3 small boards (or one 3 × 3 board with size 3) on squared paper, crosses in blue ink, noughts in red; the
+   small boards with a cell to play lit with a highlighter, a won board covered by its big mark, a drawn one hatched */
+.gd.ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0; margin: 0 calc(6px - var(--pad)); border-radius: 10px;
+  background: #2f2b26; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); --tx: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='100' height='100'%3E%3Cg fill='none' stroke='%231f4ea3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 20 C40 38 62 60 80 80' stroke-width='10'/%3E%3Cpath d='M79 21 C60 41 40 61 21 80' stroke-width='10'/%3E%3C/g%3E%3C/svg%3E"); --to: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='100' height='100'%3E%3Cpath d='M56 18 C30 14 14 36 18 58 C22 80 46 88 64 80 C82 72 88 48 78 32 C72 22 60 17 46 20' fill='none' stroke='%23cf3b2a' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E"); --tbx: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='100' height='100'%3E%3Cg fill='none' stroke='%231f4ea3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 24 C42 40 60 58 78 78' stroke-width='7'/%3E%3Cpath d='M76 19 C58 40 41 60 24 82' stroke-width='7'/%3E%3C/g%3E%3C/svg%3E"); --tbo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='100' height='100'%3E%3Cpath d='M60 20 C36 12 16 32 17 54 C18 76 40 88 60 83 C80 77 88 54 80 35 C75 24 64 18 48 22' fill='none' stroke='%23cf3b2a' stroke-width='6.5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.gd.ttt.n3 { grid-template-columns: 1fr; gap: 0; background: #fbf6ea; }
+.gd.ttt .tb { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 5px; overflow: hidden;
+  background: repeating-linear-gradient(0deg, rgba(120, 160, 200, .22) 0 1px, rgba(0, 0, 0, 0) 1px 9px), repeating-linear-gradient(90deg, rgba(120, 160, 200, .22) 0 1px, rgba(0, 0, 0, 0) 1px 9px), #fbf6ea; }
+.gd.ttt .tb.is-ok { background-color: #ffe27a; box-shadow: inset 0 0 0 2.5px #e7a913; }
+.gd.ttt.n3 .tb.is-ok { background-color: #fbf6ea; box-shadow: none; }
+.gd.ttt .tb.is-dest:after { content: ""; position: absolute; left: 2px; top: 2px; right: 2px; bottom: 2px; border: 2.5px dashed rgba(47, 43, 38, .75); border-radius: 4px; pointer-events: none; }
+.gd.ttt .gc { box-shadow: none; background: transparent; border-right: 1px solid rgba(70, 62, 52, .45); border-bottom: 1px solid rgba(70, 62, 52, .45); }
+.gd.ttt .tb .gc:nth-child(3n) { border-right: 0; }
+.gd.ttt .tb .gc:nth-child(n+7) { border-bottom: 0; }
+.gd.ttt .gc i { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; background: none; border-radius: 0; box-shadow: none; }
+.gd.ttt .gc.c-x i { background: var(--tx) center / 100% 100% no-repeat; }
+.gd.ttt .gc.c-o i { background: var(--to) center / 100% 100% no-repeat; }
+.gd.ttt .gc.c-a, .gd.ttt .gc.c-a i { background: transparent; }
+.gd.ttt .gc.c-w:before { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(47, 43, 38, .38); }
+.gd.ttt.nohint .gc.c-w:before { display: none; }
+.gd.ttt .gc.is-last:after { left: 8%; top: 8%; right: 8%; bottom: 8%; border-radius: 50%; box-shadow: 0 0 0 2px rgba(61, 58, 52, .6); animation: none; }
+.gd.ttt .gc.is-aim { background: rgba(46, 154, 90, .2); box-shadow: inset 0 0 0 3px #2e9a5a; }
+.gd.ttt .gc.is-aim i { opacity: .5; box-shadow: none; }
+.gd.ttt .gc.is-aim:before { display: none; }
+.gd.ttt.me-x .gc.is-aim i { background: var(--tx) center / 100% 100% no-repeat; }
+.gd.ttt.me-o .gc.is-aim i { background: var(--to) center / 100% 100% no-repeat; }
+.gd.ttt .tb .bm { position: absolute; left: 4%; top: 4%; width: 92%; height: 92%; pointer-events: none; }
+.gd.ttt .tb.won-x .bm { background: var(--tbx) center / 100% 100% no-repeat; }
+.gd.ttt .tb.won-o .bm { background: var(--tbo) center / 100% 100% no-repeat; }
+.gd.ttt .tb.won .gc i { opacity: .22; }
+.gd.ttt .tb.drawn { background-image: repeating-linear-gradient(45deg, rgba(47, 43, 38, .16) 0 2px, rgba(0, 0, 0, 0) 2px 9px); }
+.gd.ttt .tb.drawn .gc i { opacity: .5; }
+.gd.ttt .tb.is-line { box-shadow: inset 0 0 0 3px #2e9a5a; }
+.gd.ttt.n3 .gc { border-right-width: 2px; border-bottom-width: 2px; border-color: #2f2b26; }
+.gd.ttt.n3 .gc.c-w:before { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.gd.ttt.off .gc { cursor: default; }
+.gv-ttt .gv-row { flex-direction: column; gap: 8px; margin-top: 10px; }
+.gv-ttt .gv-side .btn.fire { min-height: 56px; }
+.gv-ttt .gv-acts { display: flex; gap: 8px; }
+.gv-ttt .gv-acts .btn { flex: 1; min-height: 46px; font-size: 17px; }
 /* grid art (optional, phone page of 1 January 2027): the ships drawn from an image sheet the TV sends, fire, smoke and
    splashes in the cells, light moving on the water. Without `art` the board looks as above. */
 .gd.art { overflow: hidden; flex-shrink: 0; background: radial-gradient(130% 95% at 28% 18%, #1f6f93, #114466 58%, #0a2b47); }
@@ -2079,7 +2119,7 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
      (mini.ships: the small one); a placing phone draws its own. Without art (or with an unknown key) the board is
      drawn as before. */
   var GD = null, gdLastDrag = 0;
-  function gdN(v) { var n = parseInt(v.size, 10); return n >= 5 && n <= 10 ? n : 10; }
+  function gdN(v) { var n = parseInt(v.size, 10); if (v.skin === 'ttt') return n === 3 ? 3 : 9; return n >= 5 && n <= 10 ? n : 10; }
   function gdLab(list, n, def) {
     var out = [], src = list instanceof Array ? list : [];
     for (var i = 0; i < n; i++) out.push(src[i] !== undefined && src[i] !== null ? str(src[i]) : def(i));
@@ -2342,6 +2382,50 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     box.className += ' art';
   }
 
+  /* grid skin «ttt» (phone page of 2 January 2027): ultimate tic-tac-toe. size 9 (3 × 3 small boards) or 3 (one board);
+     cells row by row on the whole grid as usual: 'x' / 'o' the marks, '.' a cell the move may go to, '*' another empty
+     cell; won: 9 characters, the state of each small board ('.' open, 'x' / 'o' won, '-' drawn); wline: the small
+     boards of the winning line; me: 'x' | 'o' (the aimed cell shows a faint mark of the player's own); hint: false
+     hides the dots on the free cells; dest: 81 characters, for each '.' cell the board the other player is then sent
+     to ('0'–'8', 'f' for a free move), shown as a dashed frame when the cell is aimed at (with labels.send /
+     labels.free as the note); labels.taken / labels.full: the toasts for a cell that can't be played. An older page
+     draws the same cells as a plain board of 9 × 9 (a mark is a hit or a miss there). */
+  function ttBoard(v, chars, opts) {
+    var n = gdN(v), classic = n === 3, won = str(v.won), me = str(v.me).replace(/[^xo]/g, '');
+    var box = el('div', 'gd big ttt n' + n + (opts.cls ? ' ' + opts.cls : '') + (v.hint === false ? ' nohint' : '') + (me ? ' me-' + me : ''));
+    var line = v.wline instanceof Array ? v.wline : [], dest = opts.dest || [], tbs = [], nodes = [], k, p;
+    for (k = 0; k < (classic ? 1 : 9); k++) {
+      var w = classic ? '' : won.charAt(k);
+      var tb = el('div', 'tb' + (w === 'x' || w === 'o' ? ' won won-' + w : (w === '-' ? ' drawn' : '')) + (dest.indexOf(k) >= 0 ? ' is-dest' : '') + (!classic && line.indexOf(k) >= 0 ? ' is-line' : ''));
+      tbs.push(tb); add(box, tb);
+    }
+    for (k = 0; k < (classic ? 1 : 9); k++) {
+      for (p = 0; p < 9; p++) {
+        var r = classic ? Math.floor(p / 3) : Math.floor(k / 3) * 3 + Math.floor(p / 3), c = classic ? p % 3 : (k % 3) * 3 + p % 3, i = r * n + c;
+        var ch = chars.charAt(i) || '*';
+        var b = el('button', 'gc ' + ({ '.': 'c-w', o: 'c-o', '*': 'c-a', x: 'c-x' }[ch] || 'c-a'));
+        b.type = 'button';
+        b.setAttribute('data-i', String(i));
+        if (opts.last === i) b.className += ' is-last';
+        if (opts.aim === i) b.className += ' is-aim';
+        if (ch === '.' && !classic) tbs[k].className += tbs[k].className.indexOf('is-ok') < 0 ? ' is-ok' : '';
+        add(b, el('i'));
+        add(tbs[k], b); nodes[i] = b;
+      }
+      if (!classic) add(tbs[k], el('b', 'bm'));
+    }
+    box.cells = nodes;
+    return box;
+  }
+  /* the board(s) the other player goes to after the aimed cell (skin ttt, from v.dest) */
+  function ttDest(v, aim) {
+    var d = str(v.dest).charAt(aim), out = [], won = str(v.won);
+    if (aim < 0 || v.hint === false || gdN(v) !== 9) return { list: out, free: false };
+    if (/[0-8]/.test(d)) return { list: [+d], free: false };
+    if (d === 'f') { for (var k = 0; k < 9; k++) if (won.charAt(k) === '.') out.push(k); return { list: out, free: true }; }
+    return { list: out, free: false };
+  }
+
   VIEWS.grid = function (v, root) {
     var done = effectiveDone(v), act = canAct(v, done), l = loc(v.id), n = gdN(v);
     var mode = v.mode === 'place' || v.mode === 'target' ? v.mode : 'show';
@@ -2492,27 +2576,34 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
     }
 
     var cellsStr = str(v.cells), aim = typeof l.aim === 'number' ? l.aim : (done && typeof done.value === 'string' && /^fire:\d+$/.test(done.value) ? +done.value.slice(5) : -1);
-    var big = gdBoard(v, cellsStr, { own: !!v.own, last: v.last, mark: v.mark, aim: mode === 'target' ? aim : -1, cls: mode === 'target' ? (act ? 'tgt' : 'tgt off') : 'shw',
-      art: gdArt(v), ships: gsList(v.ships) });
+    var ttt = v.skin === 'ttt', tdest = ttt && mode === 'target' ? ttDest(v, aim) : { list: [], free: false };
+    if (ttt) { root.className += ' gv-ttt'; if (aim >= 0 && cellsStr.charAt(aim) !== '.') { aim = -1; l.aim = undefined; } }
+    var bopts = { own: !!v.own, last: v.last, mark: v.mark, aim: mode === 'target' ? aim : -1, cls: mode === 'target' ? (act ? 'tgt' : 'tgt off') : 'shw',
+      art: gdArt(v), ships: gsList(v.ships), dest: tdest.list };
+    var big = ttt ? ttBoard(v, cellsStr, bopts) : gdBoard(v, cellsStr, bopts);
     add(root, big);
     var row = el('div', 'gv-row');
     if (v.mini && typeof v.mini === 'object') add(row, gdMini(v, v.mini));
     var side = el('div', 'gv-side');
     if (v.note) add(side, el('div', 'gv-note', v.note));
     if (mode === 'target') {
-      var fire = el('button', 'btn fire ' + (aim >= 0 ? 'c-red' : 'c-gray'), (v.button || t('grid_fire')) + (aim >= 0 ? ' · ' + gdName(v, aim) : ''));
+      var fire = el('button', 'btn fire ' + (aim >= 0 ? (ttt ? 'c-green' : 'c-red') : 'c-gray'), (v.button || t('grid_fire')) + (aim >= 0 && !ttt ? ' · ' + gdName(v, aim) : ''));
       fire.type = 'button'; fire.disabled = !act || aim < 0;
       if (fire.disabled && !(done && aim >= 0)) fire.className += ' is-off';
       fire.onclick = function () { if (aim >= 0) emit('action', 'fire:' + aim); };
-      if (aim < 0 && act) add(side, el('div', 'gv-note', t('grid_aim')));
+      if (ttt && aim >= 0 && tdest.list.length) add(side, el('div', 'gv-note', tdest.free ? (lab.free || '') : (lab.send || '')));
+      else if (aim < 0 && act) add(side, el('div', 'gv-note', ttt && lab.aim ? lab.aim : t('grid_aim')));
       add(side, fire);
+      if (ttt) { var ta = el('div', 'gv-acts'); if (gdActions(v, act, done, ta)) add(side, ta); }
       big.onclick = function (e) {
         if (!canAct(v, effectiveDone(v))) return;
         var i = gdIndex(e);
-        if (i < 0 || cellsStr.charAt(i) !== '.') { if (i >= 0) toast(t('grid_taken')); return; }
+        if (i < 0 || cellsStr.charAt(i) !== '.') { if (i >= 0) toast(ttt ? (cellsStr.charAt(i) === '*' ? lab.taken : lab.full) || t('grid_taken') : t('grid_taken')); return; }
         if (l.aim === i) { emit('action', 'fire:' + i); return; }
         l.aim = i; buzzPhone(8); render();
       };
+    } else if (ttt) {
+      var ts = el('div', 'gv-acts'); if (gdActions(v, act, done, ts)) add(side, ts);
     } else {
       gdActions(v, act, done, side);
     }
