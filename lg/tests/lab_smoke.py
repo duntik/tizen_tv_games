@@ -82,6 +82,8 @@ try:
         tv.keyboard.press("ArrowUp"); time.sleep(0.5)
         check(tv.evaluate("LAB.tests.ss.res") == "WARN" and "interrupted" in tv.evaluate("LAB.tests.ss.info"), "a remote key ends a test (interrupted)", tv.evaluate("LAB.tests.ss.info"))
         check(tv.evaluate("LAB.tests.ssSvc.res") == "OK", "row 18 keeps the verdict of test B")
+        urllib.request.urlopen("http://127.0.0.1:8890/lab/key?k=Min7").read(); time.sleep(0.5)
+        check(tv.evaluate("LAB.cfg.ssmin") == 7 and any("tests: 7 min" in l for l in tv.evaluate("LAB.log")), "Min7 from the computer sets the test length", tv.evaluate("LAB.cfg"))
         log = urllib.request.urlopen("http://127.0.0.1:8890/lab/log").read().decode()
         check("app: " in log and "[svc] OK" in log, "the app log reaches GET /lab/log", log[-300:])
         st = json.loads(urllib.request.urlopen("http://127.0.0.1:8890/lab/state").read().decode())

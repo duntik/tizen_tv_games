@@ -550,7 +550,8 @@
    *   control (Green) nothing keeps it awake: shows when the TV's screensaver comes by itself (its timeout)
    * The verdict comes from what the app sees (focus lost, page hidden or paused, the TV's requests, the foreground
    * app, the power state) and from the owner's eyes. A real remote key ends a test (it restarts the TV's timer);
-   * keys from a computer (/lab/key?k=TestA|TestB|TestC|TestBtiny) do not. Duration: {"ssmin": N} (stored), default 5.
+   * keys from a computer (/lab/key?k=TestA|TestB|TestC|TestBtiny|TestEnd) do not. Duration: {"ssmin": N} or
+   * /lab/key?k=Min10 (stored), default 5 min.
    * Outside a test (mode 'window'): the app and the service say "no" while a person acted in the last 10 minutes. */
   var SS_TEST_MIN = Math.max(0.1, Math.min(60, parseFloat(cfg.ssmin) || 5));
   var lastKeyAt = 0, fromComputer = false;
@@ -796,6 +797,13 @@
     var tests = { TestA: 'A', TestB: 'B', TestC: 'C', TestBtiny: 'B' };
     if (tests[name]) { log('key (computer) ' + name); ssTest(tests[name], name === 'TestBtiny' ? 'tiny' : 'full'); return; }
     if (name === 'TestEnd') { ssTestEnd('ended from the computer'); return; }
+    var mm = /^Min(\d+(?:\.\d+)?)$/.exec(name);
+    if (mm) {
+      SS_TEST_MIN = Math.max(0.1, Math.min(60, parseFloat(mm[1])));
+      cfg.ssmin = SS_TEST_MIN;
+      try { window.localStorage.setItem('lglab.cfg', js(cfg)); } catch (e) { /* ignore */ }
+      log('screensaver tests: ' + SS_TEST_MIN + ' min (stored)'); ssShow(); return;
+    }
     var code = KEYS[name] || parseInt(name, 10);
     if (code) { log('key (computer) ' + name); fromComputer = true; try { handleKey(code); } finally { fromComputer = false; } }
   }

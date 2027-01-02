@@ -87,7 +87,8 @@ serves both at `http://<TV>:8890/lab/log` and `/lab/state`.
 Keys: ▲▼ choose, OK runs a row again, Red runs everything again, Green runs the screensaver control test, Yellow runs
 the keep-alive test, Blue shows the full log, Back twice exits. From a computer:
 `curl 'http://<TV>:8890/lab/key?k=Red'` (Up, Down, OK, Back, Red, Green, Yellow, Blue; `TestA`, `TestB`, `TestC`,
-`TestBtiny` (a 16 px clip, for comparison), `TestEnd` start and end the screensaver tests without touching the TV's timer).
+`TestBtiny` (a 16 px clip, for comparison), `TestEnd` start and end the screensaver tests without touching the TV's timer;
+`Min10` sets their length, stored).
 
 Screensaver tests: a big box shows the countdown and then the verdict. A real remote key ends a test (it restarts the
 TV's own timer). The app looks for the signs of a screensaver over it (focus lost, page hidden or not drawn, the
