@@ -513,6 +513,16 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
 .gd.ttt.n3 .gc { border-right-width: 2px; border-bottom-width: 2px; border-color: #2f2b26; }
 .gd.ttt.n3 .gc.c-w:before { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
 .gd.ttt.off .gc { cursor: default; }
+/* infinite (ultimate 1.1): the mark that vanishes with the player's move fades and blinks in a dashed frame, the other
+   side's next one is a little faded, the one that vanished with the last move fades out where it was */
+.gd.ttt .gc.is-fade i { opacity: .42; }
+.gd.ttt .gc.is-fade:after { content: ""; position: absolute; left: 7%; top: 7%; right: 7%; bottom: 7%; border-radius: 22%; border: 2.5px dashed #2f2b26; animation: tt-blink 1s steps(2, jump-none) infinite; }
+@keyframes tt-blink { from { opacity: 1; } to { opacity: .15; } }
+.gd.ttt .gc.is-fade2 i { opacity: .68; }
+.gd.ttt .gc.g-x i, .gd.ttt .gc.g-o i { animation: tt-vanish .8s ease-in forwards; }
+.gd.ttt .gc.g-x i { background: var(--tx) center / 100% 100% no-repeat; }
+.gd.ttt .gc.g-o i { background: var(--to) center / 100% 100% no-repeat; }
+@keyframes tt-vanish { from { opacity: .9; transform: none; } to { opacity: 0; transform: scale(.55) rotate(14deg); } }
 .gv-ttt .gv-row { flex-direction: column; gap: 8px; margin-top: 10px; }
 .gv-ttt .gv-side .btn.fire { min-height: 56px; }
 .gv-ttt .gv-acts { display: flex; gap: 8px; }
@@ -2388,12 +2398,19 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
      boards of the winning line; me: 'x' | 'o' (the aimed cell shows a faint mark of the player's own); hint: false
      hides the dots on the free cells; dest: 81 characters, for each '.' cell the board the other player is then sent
      to ('0'–'8', 'f' for a free move), shown as a dashed frame when the cell is aimed at (with labels.send /
-     labels.free as the note); labels.taken / labels.full: the toasts for a cell that can't be played. An older page
+     labels.free as the note); labels.taken / labels.full: the toasts for a cell that can't be played. Infinite
+     (ultimate 1.1): fade — cells whose mark vanishes with the player's move (faded, a blinking dashed frame), fade2 —
+     the other side's next one (a little faded), gone: [[index, 'x' | 'o'], …] — marks that vanished with the last move
+     (they fade out where they were). An older page
      draws the same cells as a plain board of 9 × 9 (a mark is a hit or a miss there). */
   function ttBoard(v, chars, opts) {
     var n = gdN(v), classic = n === 3, won = str(v.won), me = str(v.me).replace(/[^xo]/g, '');
     var box = el('div', 'gd big ttt n' + n + (opts.cls ? ' ' + opts.cls : '') + (v.hint === false ? ' nohint' : '') + (me ? ' me-' + me : ''));
-    var line = v.wline instanceof Array ? v.wline : [], dest = opts.dest || [], tbs = [], nodes = [], k, p;
+    var line = v.wline instanceof Array ? v.wline : [], dest = opts.dest || [], tbs = [], nodes = [], k, p, q;
+    var fade = {}, fade2 = {}, gone = {};
+    (v.fade instanceof Array ? v.fade : []).forEach(function (x) { fade[+x] = 1; });
+    (v.fade2 instanceof Array ? v.fade2 : []).forEach(function (x) { fade2[+x] = 1; });
+    (v.gone instanceof Array ? v.gone : []).forEach(function (x) { if (x instanceof Array && (x[1] === 'x' || x[1] === 'o')) gone[+x[0]] = x[1]; });
     for (k = 0; k < (classic ? 1 : 9); k++) {
       var w = classic ? '' : won.charAt(k);
       var tb = el('div', 'tb' + (w === 'x' || w === 'o' ? ' won won-' + w : (w === '-' ? ' drawn' : '')) + (dest.indexOf(k) >= 0 ? ' is-dest' : '') + (!classic && line.indexOf(k) >= 0 ? ' is-line' : ''));
@@ -2408,6 +2425,8 @@ a.linkbtn { display: block; margin-top: 22px; text-decoration: none; text-align:
         b.setAttribute('data-i', String(i));
         if (opts.last === i) b.className += ' is-last';
         if (opts.aim === i) b.className += ' is-aim';
+        if (fade[i]) b.className += ' is-fade'; else if (fade2[i]) b.className += ' is-fade2';
+        if (gone[i] && ch !== 'x' && ch !== 'o' && opts.aim !== i) b.className += ' g-' + gone[i];
         if (ch === '.' && !classic) tbs[k].className += tbs[k].className.indexOf('is-ok') < 0 ? ' is-ok' : '';
         add(b, el('i'));
         add(tbs[k], b); nodes[i] = b;

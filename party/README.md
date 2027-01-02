@@ -546,7 +546,12 @@ move — shown as a dashed frame and `labels.send` / `labels.free` when that cel
 `full`: the toasts for a cell that can't be played; `aim`: the note before aiming), `last` (a pencil ring). Mode
 `target`: tap a `.` cell to aim, tap it again or the button (`button`, no cell name) → `{type: "action", value:
 "fire:<index>"}`; `actions` (up to 2) are shown in `target` mode too. An older page draws the same view as a plain
-board of `size` 9 (`size` 3 falls back to 10 there). Used by Ultimate Tic-Tac-Toe.
+board of `size` 9 (`size` 3 falls back to 10 there).
+
+Infinite tic-tac-toe (phone page of 2 January 2027, later the same day): `fade` (cell indexes whose mark vanishes with
+this player's move: faded, in a blinking dashed frame), `fade2` (the other side's next ones: a little faded), `gone`
+(`[[index, "x" | "o"], …]`: marks that vanished with the last move, faded out where they were). Used by Ultimate
+Tic-Tac-Toe.
 
 ### `aim` — a crosshair on the TV (since 1.8.0)
 ```json
